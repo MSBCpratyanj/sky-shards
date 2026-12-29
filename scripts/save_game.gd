@@ -11,10 +11,14 @@ signal message(text: String)
 
 const Controls = preload("res://scripts/controls.gd")
 
-const VERSION := 2
+const VERSION := 4
 const FILE := "home.json"
 const BACKUP := "home_backup.json"
 const INTERVAL := 30.0
+
+## Systems of the expansion, in the order in which they are put back. Each has save_data() and load_data(),
+## and copes with an empty dictionary, which is what an older home gives it.
+const SYSTEMS: Array[String] = ["discovery", "restoration", "ruins", "energy", "sky", "companions", "wrecks", "guardians", "spire"]
 
 static var folder := "user://" ## tests use another one
 static var forced := false ## tests turn this on; otherwise only real play is saved
@@ -25,6 +29,8 @@ var _data := {}
 var _loaded := false # nothing may be written before everything has been put back
 var _closing := false
 var _note := ""
+var _older := false # the home is from before the expansion
+var _small := false # it is from when the islands were small
 
 
 func setup(main: Node) -> void:
@@ -51,17 +57,27 @@ func restore() -> void:
 	if not enabled:
 		return
 	if not _data.is_empty():
+		if _small and _main.anchor:
+			load("res://scripts/save_moves.gd").move(_data, _main.world, _main.anchor)
 		_main.world.load_data(_dictionary(_data.get("world")))
 	for i in 2: # until the physics engine knows where the islands are now
 		await get_tree().physics_frame
 	if not _data.is_empty():
 		var begin := Time.get_ticks_msec()
+		_main.progress.load_data(_dictionary(_data.get("progress")))
+		_main.apply_bonuses()
 		_main.building.load_data(_dictionary(_data.get("building")))
 		print_verbose("Buildings put back in %d ms" % (Time.get_ticks_msec() - begin))
 		for i in 2:
 			await get_tree().physics_frame
 		_main.player.load_data(_dictionary(_data.get("player")))
 		_main.creatures.load_data(_dictionary(_data.get("creatures")))
+		for system: String in SYSTEMS:
+			_main.get(system).load_data(_dictionary(_data.get(system)))
+		if _older:
+			_main.progress.recognise(_main.world, _main.building, _main.creatures)
+		if _small and _note == "":
+			_note = "Welcome back! The islands have grown. What you built stands where it stood on them"
 		_note = _note if _note != "" else "Welcome back!"
 	if _note != "":
 		message.emit(_note)
@@ -85,8 +101,10 @@ func save() -> bool:
 		"version": VERSION, "saved": Time.get_datetime_string_from_system(false, true),
 		"hour": _main.atmosphere.time_of_day if _main.atmosphere else 16.5,
 		"player": _main.player.save_data(), "building": _main.building.save_data(), "world": _main.world.save_data(_main.anchor),
-		"creatures": _main.creatures.save_data(),
+		"creatures": _main.creatures.save_data(), "progress": _main.progress.save_data(),
 	}
+	for system: String in SYSTEMS:
+		data[system] = _main.get(system).save_data()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	var fresh := folder.path_join("home_new.json")
 	var file := FileAccess.open(fresh, FileAccess.WRITE)
@@ -139,6 +157,7 @@ func _read() -> Dictionary:
 				_note = "Your last save was damaged, so an older one was loaded"
 			elif file == BACKUP:
 				_note = "Welcome back!"
+			_keep_older(file, int(number(data.get("version"), 1.0)))
 			return _migrate(data)
 		damaged = true
 		_put_aside(file, "home_unreadable")
@@ -161,6 +180,12 @@ func _migrate(data: Dictionary) -> Dictionary:
 	if int(number(data.get("version"), 1.0)) == 1:
 		_migrate_creatures(data)
 		data["version"] = 2
+	if int(number(data.get("version"), 2.0)) == 2: # nothing changes place; progress.gd looks at what is there
+		_older = true
+		data["version"] = 3
+	if int(number(data.get("version"), 3.0)) == 3: # the rest needs the islands: restore() lets save_moves.gd do it
+		_small = true
+		data["version"] = 4
 	return data
 
 
@@ -195,6 +220,13 @@ func _move(from: String, to: String) -> Error:
 	if FileAccess.file_exists(target):
 		DirAccess.remove_absolute(target)
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(folder.path_join(from)), target)
+
+
+## A copy of a home from an older version of the game, so that nobody has to trust the conversion.
+func _keep_older(file: String, version: int) -> void:
+	var copy := folder.path_join("home_version_%d.json" % version)
+	if version < VERSION and not FileAccess.file_exists(copy):
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(folder.path_join(file)), ProjectSettings.globalize_path(copy))
 
 
 func _put_aside(file: String, title: String) -> void:

@@ -1,6 +1,6 @@
 # Completed work
 
-Only what is finished, tested and committed. Work in progress: [current_progress.md](current_progress.md). How things
+Only what is finished and tested. Work in progress: [current_progress.md](current_progress.md). How things
 work is in the linked documents.
 
 ## State at commit `a74db95` (29 December 2026)
@@ -19,6 +19,24 @@ work is in the linked documents.
 | Interface | HUD, build, craft and creature pages, pause menu, keys that can be changed | - |
 | Package | `tools/make_game.py` | [project_overview.md](project_overview.md) |
 
+## The Shattered Sky and the large islands (29 December 2026)
+
+| Area | Done | Document |
+|---|---|---|
+| Journal, quests, research, records | page J, tracker, 58 quests, 36 technologies | `docs/STORY_AND_PROGRESSION.md` |
+| Healing the islands | sites, visible change, help by friends | `docs/ISLANDS.md` |
+| Ruins, resonance, spire | five puzzles, relics, five pairs, five repair stages | `docs/ISLANDS.md`, `docs/STORY_AND_PROGRESSION.md` |
+| Guardians | five and the Skyheart | same |
+| Sky | calendar, weather, events, currents with rings, glider | `docs/TECHNICAL_ARCHITECTURE.md` |
+| Companions | mastery, expeditions, outposts | `docs/CREATURES.md` |
+| Wrecks | five kinds that drift by | `docs/TECHNICAL_ARCHITECTURE.md` |
+| Energy | generators, batteries, conduits, machines | `docs/BUILDING.md` |
+| Large islands | six islands of 320 to 400 m, caves in the Hollow, docking at five headlands | `docs/WORLD.md` |
+| Wooden and stone parts | new models, same grid, prices and collision | `docs/BUILDING.md` |
+| Ancient architecture | five ruins, the spire and the anchor tower from one kit of stone modules | `docs/ANCIENT.md` |
+| Energy devices | new models with states and cables | `docs/BUILDING.md` |
+| Saving | versions 3 and 4, islands move with everything on them | `docs/SAVING.md` |
+
 ## Details worth knowing
 
 - The interface has no scenes or image files of its own: icons are SVG texts in `hud_style.gd`, pictures of parts are
@@ -29,13 +47,19 @@ work is in the linked documents.
 
 ## Test results
 
-Full run of 29 December 2026, before the expansion, as reported in `docs/CREATURES.md`: taming 24 of 24, riding 178
-checks, home life 28 + 17 + 10, saving 26; islands, building, grid, seams, game and settings without failures.
+29 December 2026, after the last change, all with 0 failed: `check_scripts`, grid 20, seams 10, build 25, anchor 19, stuck 3, game 7,
+settings, save 26, old home 42, story 12, progress 41, ruins 71, restoration 31, energy 81, companions 115, guardians 107 in eight
+parts, sky 111, wrecks 351, islands (all six), home life 56, taming 24 of 24, riding 178.
 
-Run again while this file was written, with the first expansion files present: `check_scripts.gd` and
-`test_grid.gd`, 0 failed. The other tests were not repeated.
+The packed game was started with an empty profile: it runs on Vulkan and has all six islands.
+
+`test_riding.gd` can miss by chance: E is pressed while the creature takes a step or hops. Skyrill missed once, then passed ten times.
 
 ## Fixed problems
 
 The git history has three commits (`init`, `remaining`, `Add missing creature assets...`) and does not list single
 fixes. Add important ones here from now on.
+
+- A walker stopped at the upright edge of the entrance slab of the ruins in the Grove and the Quarry: the slab has sloping sides now
+  (`ruin_builder.gd`, `way_in()`).
+- The player could be caught between two solids at the spire: `player.gd`, `_get_free()`; test `test_stuck.gd`.

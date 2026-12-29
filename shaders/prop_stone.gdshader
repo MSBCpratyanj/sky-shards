@@ -15,10 +15,17 @@ uniform sampler2D grass_albedo : source_color, filter_linear_mipmap, repeat_enab
 uniform vec3 stone_tint : source_color = vec3(1.0);
 uniform float brightness = 1.35;
 uniform float tiles = 0.55;
+uniform float living_color = 1.0; // how much of the texture's own colour is kept
 uniform float moss_amount = 0.6;
 uniform vec3 rune_color : source_color = vec3(0.25, 1.0, 0.92);
 
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+// OpenGL has room for about 256 objects with values of their own. There the size decides, which also stays the same on
+// an island that moves.
+#define own_seed fract(length(MODEL_MATRIX[1].xyz) * 37.0)
+#else
 instance uniform float own_seed = -1.0; // for things on islands that move
+#endif
 
 varying vec3 local_pos;
 varying vec3 local_normal;
@@ -90,6 +97,7 @@ void fragment() {
 	vec3 world_n = normalize(to_world * normalize(n + bump));
 	float up = normalize(to_world * n).y;
 	float drift = textureLod(macro_noise, p.xz * 0.3 + p.y * 0.2, 0.0).r;
+	stone.rgb = mix(vec3(dot(stone.rgb, vec3(0.3, 0.5, 0.2))), stone.rgb, living_color);
 	vec3 color = stone.rgb * stone_tint * COLOR.rgb * brightness * mix(0.8, 1.2, drift) * mix(0.92, 1.1, seed);
 
 	// Moss settles on top, first in the low parts of the stone.
@@ -97,6 +105,8 @@ void fragment() {
 	if (mossy > 0.01) {
 		vec4 cover = mix(textureLod(moss_albedo, p.xz * 1.4, lod + 0.5),
 			textureLod(grass_albedo, p.xz * 1.4, lod + 0.5) * 1.15, smoothstep(0.35, 0.6, fract(seed * 5.1 + drift * 0.6)));
+		// The textures only give light and dark; the colour is the green of the meadow.
+		cover.rgb = dot(cover.rgb, vec3(0.30, 0.50, 0.20)) * mix(vec3(0.62, 1.02, 0.42), vec3(0.74, 1.18, 0.40), drift);
 		float k = smoothstep(0.35, 0.65, mossy + (cover.a - stone.a) * 0.35);
 		color = mix(color, cover.rgb, k);
 		ao_rough = mix(ao_rough, vec2(0.7 + 0.3 * cover.a, 0.95), k);

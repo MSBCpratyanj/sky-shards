@@ -1,0 +1,55 @@
+{
+"calendar": {
+	"visit_start": [0.0, 0.25], "visit_days": [0.6, 0.74], "booked_longer": 0.5, "booking_price": { "crystal": 3 },
+	"current_every": 3.0, "current_days": 0.5, "discount": 0.3334
+},
+"visitors": {
+	"station": { "name": "Research station", "about": "Somebody studied the singing crystals here." },
+	"transport": { "name": "Lost transport", "about": "A cargo ship that never arrived." },
+	"platform": { "name": "Watch platform", "about": "It counted the lamps on the islands." },
+	"settlement": { "name": "Drifting settlement", "about": "Empty houses, and a table that is set." },
+	"garden": { "name": "Garden adrift", "about": "Seeds that the wind collected." }
+},
+"weather": {
+	"block_hours": 4.0, "first_days": 1.2, "calm_days": 2.7, "seconds": 14.0,
+	"kinds": {
+		"clear": { "name": "Clear sky", "short": "", "icon": "ffd98a", "weight": 60 },
+		"rain": { "name": "Light rain", "short": "Light rain", "icon": "6fb4ff", "weight": 14, "cloud": 0.75, "fog": 0.12, "rain": 0.6, "wind": 0.15, "push": 0.8, "regrow": 1.5, "farm": 1.5, "visibility": 0.8, "storminess": 0.15, "about": "Plants and garden beds grow half as fast again. Sun leaves make less." },
+		"fog": { "name": "Fog", "short": "Fog", "icon": "b9c4d6", "weight": 5, "cloud": 0.35, "fog": 1.0, "wind": -0.4, "visibility": 0.35, "farm": 1.1, "about": "You see less, and so do they." },
+		"wind": { "name": "Strong wind", "short": "Strong wind", "icon": "9fe8c8", "weight": 10, "cloud": 0.2, "wind": 1.0, "push": 4.5, "streaks": 0.7, "visibility": 1.0, "storminess": 0.35, "about": "Flying is harder and costs more. Gliders go further with it." },
+		"crystal": { "name": "Crystal shower", "short": "Crystal shower", "icon": "5ff0e0", "weight": 5, "cloud": 0.3, "glitter": 1.0, "visibility": 1.0, "about": "Small crystals fall on the islands. Look for the glow." },
+		"storm": { "name": "Thunderstorm", "short": "Thunderstorm", "icon": "a48cff", "weight": 6, "cloud": 1.0, "fog": 0.2, "rain": 1.0, "wind": 1.2, "push": 6.0, "streaks": 0.4, "regrow": 1.5, "farm": 1.3, "visibility": 0.6, "storminess": 1.0, "about": "Bolts strike in the open. Stay under a roof, or put up a storm rod." },
+		"celestial": { "name": "Sky lights", "short": "Lights in the sky", "icon": "ff9ad8", "weight": 0, "night_weight": 9, "cloud": -0.4, "aurora": 1.0, "visibility": 1.0, "about": "A rare night. Hidden things show themselves." }
+	}
+},
+"storm": { "bolt_every": [20.0, 38.0], "warning": 2.0, "reach": 2.6, "damage": 12.0, "near": [1.0, 4.0], "rod_reach": 20.0, "flash_every": [11.0, 24.0] },
+"shower": { "near": [6, 32], "most": 5, "every": [10.0, 22.0], "crystal": [1, 2] },
+"flight": { "wind_cost": 0.9, "in_current": 0.35 },
+"glider": { "speed": 9.0, "dive_speed": 14.0, "sink": 2.2, "dive_sink": 7.5, "slow": 0.55, "turn": 14.0, "room": 1.5 },
+"events": {
+	"first_day": 0.95, "pause": [0.45, 0.85], "reach": 26.0,
+	"distance": [10, 38], "tower": 70.0,
+		"kinds": {
+		"migration": { "distance": [14, 32], "name": "Creatures passing through", "text": "A small herd passes through. Watch them quietly, or leave them some berries.", "hours": 7.0, "weight": 12, "from": 6.5, "to": 14.0, "watch": 22.0, "near": 14.0, "count": 4, "species": ["mossback", "reedhopper", "honeydrift", "cloudbison", "coralstrider"], "price": { "berry": 3 }, "reward": { "knowledge": 6, "items": { "fiber": 4 } }, "color": "8fdc7a" },
+		"bloom": { "name": "Crystal bloom", "text": "Crystal flowers open for a few hours. Pick all of them before they close.", "hours": 6.0, "weight": 12, "count": 5, "reward": { "knowledge": 5, "items": { "crystal": 5 } }, "color": "5ff0e0" },
+		"find": { "name": "Something washed ashore", "text": "The sky has left a chest. It is half buried.", "hours": 9.0, "weight": 10, "count": 4, "reward": { "knowledge": 5, "items": { "wood": 8, "stone": 8, "fiber": 4 } }, "color": "ffb35e" },
+		"anchor": { "name": "Restless anchor", "text": "An anchor tower hums out of tune. Steady it at the three lights around it.", "hours": 5.0, "weight": 9, "count": 3, "needs": "tower", "reward": { "knowledge": 8, "items": { "crystal": 3 } }, "color": "ffd45e" },
+		"curious": { "distance": [10, 24], "name": "A curious visitor", "text": "Something small wants a closer look at you. Come slowly, then stand still.", "hours": 6.0, "weight": 10, "from": 6.5, "to": 15.0, "watch": 7.0, "near": 5.5, "species": ["skyrill", "reedhopper", "bramblekin"], "reward": { "knowledge": 6, "items": { "honey": 1, "berry": 4 } }, "color": "ff9ad8" },
+		"threat": { "distance": [16, 28], "name": "Shadows at the shore", "text": "More of them than usual tonight. Drive them off, or stay in the light until dawn.", "hours": 7.0, "weight": 8, "from": 20.5, "to": 23.5, "count": 3, "needs": "home", "reward": { "knowledge": 8, "items": { "crystal": 3, "hide": 1 } }, "color": "ff6f7d" },
+		"wisp": { "distance": [10, 20], "name": "A light that leads", "text": "A light from the old days wanders over the island. Follow it to the end.", "hours": 5.0, "weight": 4, "count": 5, "near": 2.6, "reward": { "knowledge": 12, "items": { "crystal": 4 } }, "color": "c0a5ff" }
+	}
+},
+"currents": {
+	"speed": 8.0, "radius": 4.6, "ring": 2.7, "gap": 16.0, "ready": 5.0, "pace": 18.0, "inland": { "count": 4, "share": 0.5, "height": 44.0 }, "lost": 60.0, "updraft_speed": 6.5, "updraft_radius": 3.6, "glide_time": 1.1,
+	"ring_pause": 15.0, "most_rings": 400, "reward": { "knowledge": 8, "items": { "crystal": 2 } }, "hidden_knowledge": 15,
+	"routes": [
+		{ "id": "grove", "name": "Grove current", "island": "grove", "color": "8fdc9a" },
+		{ "id": "quarry", "name": "Quarry current", "island": "quarry", "color": "ffc07a" },
+		{ "id": "marsh", "name": "Marsh current", "island": "marsh", "color": "7fd0ff" },
+		{ "id": "hollow", "name": "Hollow current", "island": "hollow", "color": "5ff0e0" },
+		{ "id": "storm", "name": "Storm current", "island": "storm", "color": "c0a5ff" },
+		{ "id": "high", "name": "The High River", "hidden": true, "color": "ff9ad8", "height": 68.0, "radius": 72.0, "gap": 26.0 }
+	],
+	"updrafts": [{ "at": "storm", "top": 76.0 }]
+}
+}

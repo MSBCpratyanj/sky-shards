@@ -32,6 +32,7 @@ var _rush := {} # factor, left
 var _diving := false
 var _wall := Vector3.ZERO
 var _leaping := 0.0
+var _in_current := false
 var _stomp := -1.0 # seconds since a great leap that ends with a blow, -1 = none
 
 
@@ -126,7 +127,8 @@ func step(delta: float, input: Vector2, direction: Vector3) -> void:
 	else:
 		use = _run(delta, direction, fast)
 	if _rush.is_empty() or _mount.has("tailwind") == false or not fast:
-		r.stamina = clampf(r.stamina + (RECOVERY if use == 0.0 else -use) * delta, 0.0, r.most("stamina"))
+		var tire: float = _mount._m.companions.stamina_factor(r) if _mount._m.companions else 1.0 # masters tire less
+		r.stamina = clampf(r.stamina + (RECOVERY if use == 0.0 else -use * tire) * delta, 0.0, r.most("stamina"))
 	r.hunger = maxf(r.hunger - delta * 0.03, 0.0)
 	# It turns the way it goes, large ones more slowly. In the air it follows the look.
 	var flat := Vector2(_p.velocity.x, _p.velocity.z)
@@ -162,11 +164,13 @@ func _run(delta: float, direction: Vector3, fast: bool) -> float:
 	_gliding = move_toward(_gliding, 0.0, delta * 3.0)
 	if not floor:
 		_p.velocity.y -= GRAVITY * delta
-		if mode() == "glide" and _held("jump") and _p.velocity.y < 1.0:
+		var air := _air()
+		if mode() == "glide" and _held("jump") and (_p.velocity.y < 1.0 or air.y > 0.5):
 			_gliding = move_toward(_gliding, 1.0, delta * 6.0)
-			_p.velocity.y = move_toward(_p.velocity.y, -1.7, 60.0 * delta)
+			# A current holds a glider up and takes it along; an updraft lifts it.
+			_p.velocity.y = move_toward(_p.velocity.y, air.y if _in_current else -1.7, 60.0 * delta)
 			var ahead: Vector3 = -Basis(Vector3.UP, aim_yaw).z
-			wanted = Vector2(ahead.x, ahead.z) * float(_ride["glide"]) * _mount.r.most("speed")
+			wanted = Vector2(ahead.x, ahead.z) * float(_ride["glide"]) * _mount.r.most("speed") * (0.7 if _in_current else 1.0) + Vector2(air.x, air.z)
 			rate = 16.0
 		elif _leaping > 0.0:
 			wanted = Vector2(_p.velocity.x, _p.velocity.z)
@@ -204,6 +208,7 @@ func _fly(delta: float, input: Vector2, fast: bool) -> float:
 		wish.y = -0.4
 	if _tired: # it has to come down
 		wish.y = minf(wish.y, -3.0)
+	wish += _air()
 	# Turn back at the edge of the world, and never below the clouds.
 	var out := Vector2(_p.global_position.x, _p.global_position.z)
 	if out.length() > _p.WORLD_EDGE and wish.dot(Vector3(out.x, 0, out.y)) > 0.0:
@@ -217,7 +222,19 @@ func _fly(delta: float, input: Vector2, fast: bool) -> float:
 		_p.flying = false
 	if _p.global_position.y < _p.FALL_LIMIT + 10.0: # nothing to land on down there
 		return 0.0
-	return (HURRY_COST if fast else FLY_COST) if input != Vector2.ZERO or not _ride.get("hover", false) else 0.0
+	var effort: float = _p.sky.effort(_in_current) if _p.sky else 1.0
+	return (HURRY_COST if fast else FLY_COST) * effort if input != Vector2.ZERO or not _ride.get("hover", false) else 0.0
+
+
+## How the air moves here: sky currents, updrafts and the wind of the weather.
+func _air() -> Vector3:
+	_in_current = false
+	if _p.sky == null:
+		return Vector3.ZERO
+	var at := _p.global_position + Vector3.UP
+	var flow: Vector3 = _p.sky.flow(at)
+	_in_current = flow.length_squared() > 1.0
+	return flow + _p.sky.wind_on(at, _p)
 
 
 func _wall_ahead(input: Vector2) -> bool:

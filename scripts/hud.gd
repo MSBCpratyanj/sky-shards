@@ -15,12 +15,16 @@ const Controls = preload("res://scripts/controls.gd")
 const Keys = preload("res://scripts/keys.gd")
 const CreatureParts = preload("res://scripts/hud_creature.gd")
 const CreaturePage = preload("res://scripts/hud_creatures.gd")
+const Journal = preload("res://scripts/hud_journal.gd")
+const Story = preload("res://scripts/journal/story.gd")
 
 const EDGE := 18.0
 const MIN_UI_SCALE := 0.82 # small windows enlarge the interface so that text stays readable
 const HELP_SECONDS := 8.0
 const MAX_TOASTS := 3
 const ALWAYS_SHOWN := ["wood", "stone", "crystal", "berry"] # other things only when there are some
+
+var main: Node ## for the pages of the journal
 
 var _player: Node
 var _building: Node
@@ -68,6 +72,14 @@ var choosing_island := Callable() ## whether the anchor is in use, see main.gd
 var _resume_ticket := 0
 var _build_open := false
 var _craft_open := false
+var _journal: Journal
+var _journal_open := false
+var _tracker: PanelContainer
+var _tracked := ""
+var _notices: Array = [] # large cards that wait: [kind, title, text]
+var _notice: Control
+var _challenge: PanelContainer
+var _news: Label # the weather, under the clock
 var _craft_closed := 0 # ticks; the key that closes the menu must not open it again
 
 
@@ -124,6 +136,11 @@ func _ready() -> void:
 		_page.ride_wanted.connect(func(creature: Node3D) -> void:
 			close_creature_page()
 			_creatures.ride(creature))
+	if main and main.get("discovery"):
+		_journal = Journal.new()
+		_journal.setup(main)
+		base.add_child(_journal)
+		_journal.closed.connect(close_journal)
 	_menu = Menu.new()
 	_menu.controls = _controls()
 	_menu.saving = not _automated()
@@ -132,6 +149,11 @@ func _ready() -> void:
 	_menu.resumed.connect(close_menu)
 	_overlay = _layer(base)
 	_build_overlay()
+	if _journal:
+		_build_tracker()
+		main.progress.message.connect(show_toast)
+		main.progress.notice.connect(show_notice)
+		main.progress.changed.connect(_refresh_tracker)
 
 	_building.inventory_changed.connect(_on_inventory_changed)
 	_building.selection_changed.connect(_on_selection_changed)
@@ -205,8 +227,15 @@ func _input(event: InputEvent) -> void:
 	if code == Keys.code("build_menu") and not get_viewport().gui_get_focus_owner() is LineEdit:
 		if _build_open:
 			close_build_menu()
-		elif not _menu_open() and not _craft_open and not _page_open and not _riding:
+		elif not _menu_open() and not _craft_open and not _page_open and not _journal_open and not _riding:
 			open_build_menu()
+		get_viewport().set_input_as_handled()
+		return
+	if _journal and code == Keys.code("journal") and not get_viewport().gui_get_focus_owner() is LineEdit:
+		if _journal_open:
+			close_journal()
+		else:
+			open_journal()
 		get_viewport().set_input_as_handled()
 		return
 	if _craft_open and code == Keys.code("use"):
@@ -225,6 +254,8 @@ func _input(event: InputEvent) -> void:
 				close_craft_menu()
 			elif _page_open:
 				close_creature_page()
+			elif _journal_open:
+				close_journal()
 			elif _menu_open():
 				_menu.back()
 			else:
@@ -275,7 +306,7 @@ func close_build_menu() -> void:
 
 
 func open_craft_menu() -> void:
-	if _craft_open or _menu_open() or Time.get_ticks_msec() - _craft_closed < 250:
+	if _craft_open or _journal_open or _menu_open() or Time.get_ticks_msec() - _craft_closed < 250:
 		return
 	_craft_open = true
 	_set_help(false)
@@ -297,7 +328,7 @@ func close_craft_menu() -> void:
 
 
 func open_creature_page(creature: Node3D = null) -> void:
-	if _page_open or _menu_open() or _craft_open or _build_open or Time.get_ticks_msec() - _craft_closed < 250:
+	if _page_open or _journal_open or _menu_open() or _craft_open or _build_open or Time.get_ticks_msec() - _craft_closed < 250:
 		return
 	_page_open = true
 	_set_help(false)
@@ -322,6 +353,155 @@ func close_creature_page() -> void:
 	_page.close()
 	if not _menu_open():
 		Controls.capture()
+
+
+func open_journal(tab := "") -> void:
+	if _journal == null or _journal_open or _page_open or _menu_open() or _craft_open or _build_open or choosing_island.is_valid() and choosing_island.call():
+		return
+	_journal_open = true
+	_notices.clear()
+	if _notice:
+		_notice.queue_free()
+		_notice = null
+	_set_help(false)
+	_clear_toasts()
+	_building.busy = true
+	_root.visible = false
+	Controls.release()
+	_journal.open(tab)
+
+
+func close_journal() -> void:
+	if not _journal_open:
+		return
+	_journal_open = false
+	_craft_closed = Time.get_ticks_msec()
+	_building.busy = _player.mount != null or choosing_island.is_valid() and choosing_island.call()
+	_root.visible = true
+	_journal.close()
+	if not _menu_open():
+		Controls.capture()
+
+
+# --- Quest tracker and large notices ----------------------------------------
+
+func _build_tracker() -> void:
+	_tracker = PanelContainer.new()
+	_tracker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tracker.add_theme_stylebox_override("panel", Style.panel(Style.INK, 12, Style.EDGE, Vector2(12, 9)))
+	_root.add_child(_tracker)
+	_tracker.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+	_tracker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_refresh_tracker()
+
+
+func _covered() -> bool:
+	return _journal_open or _menu_open() or _build_open or _craft_open or _page_open
+
+
+## A bar in the upper middle for races, storms and guardians. `value` from 0 to 1; "" hides it.
+func show_challenge(title: String, value := 1.0, color := Style.ACCENT) -> void:
+	if _challenge == null:
+		_challenge = PanelContainer.new()
+		_challenge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_challenge.add_theme_stylebox_override("panel", Style.panel(Style.INK, 12, Style.EDGE, Vector2(14, 7)))
+		var box := VBoxContainer.new()
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_theme_constant_override("separation", 5)
+		_challenge.add_child(box)
+		var label := Style.label("", Style.BODY, Style.TEXT, 700)
+		label.name = "Title"
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(label)
+		var bar := CreatureParts.Bar.new(color, 300.0)
+		bar.name = "Bar"
+		box.add_child(bar)
+		_root.add_child(_challenge)
+	_challenge.visible = title != ""
+	if title == "":
+		return
+	_challenge.get_child(0).get_node("Title").text = title
+	var bar: Control = _challenge.get_child(0).get_node("Bar")
+	bar.color = color
+	bar.set_value(value)
+	_challenge.reset_size()
+	_challenge.position = Vector2((_root.size.x - _challenge.get_combined_minimum_size().x) * 0.5, EDGE).round()
+
+
+func _refresh_tracker() -> void:
+	var quest: Dictionary = main.progress.shown()
+	_tracker.visible = not quest.is_empty()
+	if quest.is_empty():
+		return
+	var state: String = quest["id"]
+	for goal: Dictionary in quest["goals"]:
+		state += " %d" % mini(int(main.progress.fact(goal["fact"])), int(goal.get("need", 1)))
+	if state == _tracked:
+		return
+	_tracked = state
+	for child in _tracker.get_children():
+		_tracker.remove_child(child)
+		child.queue_free()
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 5)
+	_tracker.add_child(box)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(top)
+	var title := Style.label(quest["title"], Style.BODY, Style.ACCENT, 700)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	top.add_child(Style.glyph(Keys.glyph("journal"), 18.0))
+	for goal: Dictionary in quest["goals"]:
+		box.add_child(Story.goal_row(main.progress, goal, 210.0, Style.SMALL))
+	_tracker.reset_size()
+	_tracker.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+	_tracker.offset_bottom += 84.0
+	_tracker.offset_top += 84.0
+
+
+## A card at the left for things that matter: finished quests, technologies, recordings.
+func show_notice(kind: String, title: String, text: String) -> void:
+	_notices.append([kind, title, text])
+	if _notice == null:
+		_next_notice()
+
+
+func _next_notice() -> void:
+	if _notices.is_empty() or _notice != null or _covered():
+		return # it would cover the page; see _tick()
+	var entry: Array = _notices.pop_front()
+	var box := PanelContainer.new()
+	_notice = box
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var color: Color = { "quest": Style.ACCENT, "tech": Style.SECOND, "record": Color("b9a7ff"), "fragment": Color("8dfff2"), "island": Color("9fe8a0") }.get(entry[0], Style.ACCENT)
+	box.add_theme_stylebox_override("panel", Style.panel(Style.INK_SOLID, 14, Color(color, 0.7), Vector2(22, 12)))
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 2)
+	box.add_child(column)
+	var small := Style.label({ "quest": "Finished", "tech": "New technology", "record": "Record found", "fragment": "Fragment of the Skyheart", "island": "Island" }.get(entry[0], ""), Style.SMALL, color, 600)
+	column.add_child(small)
+	var large := Style.label(entry[1], 22, Style.TEXT, 700)
+	column.add_child(large)
+	if entry[2] != "":
+		var body := Style.label(entry[2], Style.BODY, Style.MUTED)
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.custom_minimum_size.x = 340
+		column.add_child(body)
+	_overlay.add_child(box)
+	box.position = Vector2(EDGE, 96.0)
+	box.modulate.a = 0.0
+	var stay := 2.2 + String(entry[2]).length() * 0.035
+	var tween := box.create_tween()
+	tween.tween_property(box, "modulate:a", 1.0, 0.25)
+	tween.tween_interval(stay if _notices.size() < 3 else 1.4)
+	tween.tween_property(box, "modulate:a", 0.0, 0.35)
+	tween.tween_callback(func() -> void:
+		box.queue_free()
+		_notice = null
+		_next_notice())
 
 
 ## In the saddle the hotbar makes room for the panel of the mount.
@@ -349,6 +529,7 @@ func open_menu() -> void:
 	close_build_menu()
 	close_craft_menu()
 	close_creature_page()
+	close_journal()
 	_resume_ticket += 1 # odd while open; also cancels a resume that is still waiting
 	get_tree().paused = true
 	Controls.release()
@@ -400,12 +581,14 @@ static func _automated() -> bool:
 # --- Health -----------------------------------------------------------------
 
 func _on_health_changed(value: float, change: float) -> void:
+	_health.most = _player.most_health()
 	_health.set_health(value, change)
 	if change < 0.0:
 		_hurt_flash = 1.0
 		close_build_menu() # to be able to defend oneself
 		close_craft_menu()
 		close_creature_page()
+		close_journal()
 
 
 func _process(delta: float) -> void:
@@ -697,6 +880,10 @@ func _refresh_prompt() -> void:
 			rows.append([Keys.glyph("use"), "Pull an island", 0, "", false])
 		if _aim.get("bench", false):
 			rows.append([Keys.glyph("use"), "Craft", 0, "", false])
+	var use: String = _aim.get("use", "")
+	if use != "":
+		state = "gather"
+		rows.append(["" if use.begins_with("!") else Keys.glyph("use"), use.trim_prefix("!"), 0, "", use.begins_with("!")])
 	if building:
 		if can_place:
 			state = "place" if kind != "harvestable" else state
@@ -740,7 +927,7 @@ func _refresh_prompt() -> void:
 
 
 func _keep_hint(kind: String) -> bool:
-	return not _creature_rows.is_empty() or kind == "part" and (_aim.get("door", "") != "" or _aim.get("tower", false) or _aim.get("bench", false))
+	return not _creature_rows.is_empty() or _aim.get("use", "") != "" or kind == "part" and (_aim.get("door", "") != "" or _aim.get("tower", false) or _aim.get("bench", false))
 
 
 func _place_prompt() -> void:
@@ -797,6 +984,10 @@ func _build_dial() -> void:
 	_clock.custom_minimum_size.x = 48
 	_clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(_clock)
+	_news = Style.label("", Style.SMALL, Style.MUTED, 600)
+	_news.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(_news)
+	line.move_child(_news, 0)
 	_root.add_child(box)
 	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
 	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -831,6 +1022,13 @@ func _tick() -> void:
 	var rate := "%d fps" % roundi(Engine.get_frames_per_second()) if shown else ""
 	_fps.text = rate
 	_fps_box.visible = shown and not _menu_open()
+	if _journal:
+		if _notice:
+			_notice.visible = not _covered()
+		_next_notice()
+		var news: String = main.sky.headline()
+		if news != _news.text:
+			_news.text = news
 	_menu.show_fps(rate)
 	if _dial:
 		var hour := fposmod(float(_atmosphere.time_of_day), 24.0)
@@ -848,7 +1046,7 @@ func _on_gfx_changed() -> void:
 func show_toast(text: String) -> void:
 	if _menu_open():
 		return # it would cover the page, which shows the new state anyway
-	_toasts.offset_top = _overlay.size.y - 112.0 if _page_open or _craft_open else 76.0
+	_toasts.offset_top = _overlay.size.y - 112.0 if _page_open or _craft_open or _journal_open else 76.0
 	for child in _toasts.get_children():
 		if child.get_meta("text") == text or _toasts.get_child_count() >= MAX_TOASTS:
 			_toasts.remove_child(child)
@@ -881,7 +1079,7 @@ func _controls() -> Array:
 		[["1", "to", "8", "or", "mouse_wheel"], "Choose a part"], [["mouse_right"], "Place it"],
 		[[g.call("rotate_part")], "Rotate"], [[g.call("raise_part")], "Raise a foundation, feed a friend"], [[g.call("switch_material")], "Wood or stone, stay or come along"], [[g.call("empty_hands")], "Put it away"],
 		[[g.call("use")], "Use, feed, ride, get off"], [[g.call("eat")], "Eat a berry to heal"],
-		[[g.call("creature_page")], "Creatures and bestiary"], [[g.call("call_creatures")], "Call friends"], [[g.call("creature_attack")], "Friends attack"],
+		[[g.call("journal")], "Journal"], [[g.call("creature_page")], "Creatures and bestiary"], [[g.call("call_creatures")], "Call friends"], [[g.call("creature_attack")], "Friends attack"],
 		[["mouse_left", "mouse_right", g.call("creature_special")], "Attacks of the mount"], [[g.call("descend")], "Fly down"],
 		[["Ctrl", "+", "mouse_wheel"], "Zoom"],
 		[["F1"], "Show or hide this list"], [["F2"], "Shadows"], [["F3"], "FPS counter"],

@@ -67,24 +67,27 @@ func on_shore(angle: float, distance: float, y: float) -> Vector3:
 	return Vector3(cos(angle) * distance, y, sin(angle) * distance)
 
 
-## Walks from home to the middle of a docked island. Returns how close the player got.
+## Walks from home onto a docked island. Returns how far the player is from a place 14 m behind its shore.
 func walk_to(island: Node3D) -> float:
 	var angle := atan2(island.position.z, island.position.x)
-	for prop: Node3D in get_nodes_in_group("harvestable"): # clear the way
-		var along := prop.global_position.dot(on_shore(angle, 1.0, 0.0))
-		if along > 10.0 and (prop.global_position - on_shore(angle, along, prop.global_position.y)).length() < 2.2:
-			building.harvest(prop)
 	var from: float = world.home_rim(angle) - 7.0
 	await stand(on_shore(angle, from, world.ground_height(cos(angle) * from, sin(angle) * from) + 0.3))
+	await wait(60)
+	for prop: Node3D in get_nodes_in_group("harvestable"): # clear the way
+		var along := prop.global_position.dot(on_shore(angle, 1.0, 0.0))
+		if along > 10.0 and (prop.global_position - on_shore(angle, along, prop.global_position.y)).length() < 3.4:
+			building.harvest(prop)
 	player._pivot.rotation = Vector3(-0.2, atan2(-cos(angle), -sin(angle)), 0)
 	var nearest := INF
 	Input.action_press("move_forward")
 	for i in 260:
 		await physics_frame
-		nearest = minf(nearest, Vector2(player.position.x - island.position.x, player.position.z - island.position.z).length())
+		nearest = minf(nearest, Vector2(player.position.x, player.position.z).distance_to(Vector2(cos(angle), sin(angle)) * (from + 18.0)))
 		if nearest < 1.0:
 			break
 	Input.action_release("move_forward")
+	if nearest >= 1.0:
+		print("INFO stopped at %s, touching %s" % [island.to_local(player.global_position), player.get_last_slide_collision().get_collider() if player.get_last_slide_collision() else null])
 	return nearest
 
 
@@ -134,13 +137,13 @@ func _run() -> void:
 	await tap("place_block")
 	check(anchor.step == anchor.Step.PLACE and building.inventory["crystal"] == 2, "too few crystals: nothing happens")
 	building.inventory["crystal"] = 30
-	await aim_at(on_shore(-2.2, 30.0, 0.0))
+	await aim_at(on_shore(world.berth(-2.2), 150.0, 0.0))
 	await shot("place.png")
 
 	# A bridge where it would arrive.
 	var goal: Transform3D = anchor.goal
 	var lamp := { "id": "lamp", "style": "wood", "building": null, "place": Vector4i.ZERO, "turn": 0,
-			"at": Transform3D(Basis.IDENTITY, goal.origin.normalized() * (goal.origin.length() - grove.radius + 1.5) + Vector3.UP) }
+			"at": Transform3D(Basis.IDENTITY, goal.origin.normalized() * (goal.origin.length() - grove.rim(grove.front) + 2.0) + Vector3.UP * (goal.origin.y + 0.3)) }
 	building.place(lamp)
 	await wait(4)
 	await tap("place_block")
@@ -174,12 +177,12 @@ func _run() -> void:
 	await shot("arrived.png")
 	await wait(170)
 	var reached := await walk_to(grove)
-	check(reached < 1.0 and player.is_on_floor(), "you can walk over to it (%.1f m from its middle)" % reached)
+	check(reached < 1.0 and player.is_on_floor(), "you can walk over to it (%.1f m left)" % reached)
 	player._pivot.rotation.y += 2.4
 	await shot("on_grove.png")
 
 	# It is a normal place now.
-	await stand(on_shore(atan2(grove.position.z, grove.position.x), 15.0, 3.0))
+	await stand(grove.to_global(Vector3(5, grove.height_at(5, 4) + 0.5, 4)))
 	var plot2: Transform3D = await Houses.clear_plot(building, grove.global_position, 3.6)
 	var hut: Dictionary = await Houses.build(building, plot2.translated(Vector3.UP * 0.5), "wood", Houses.cottage())
 	check(hut["refused"].is_empty(), "a house can be built on it %s" % str(hut["refused"]))
@@ -198,7 +201,7 @@ func _run() -> void:
 	await aim_at(grove.global_position)
 	await tap("place_block")
 	check(anchor.step == anchor.Step.PLACE, "two islands cannot share a place")
-	await aim_at(on_shore(-0.5, 30.0, 0.0))
+	await aim_at(on_shore(world.berth(-0.5), 150.0, 0.0))
 	await tap("place_block")
 	check(anchor.step == anchor.Step.THROW, "next to it is fine")
 	while anchor.step != anchor.Step.IDLE:

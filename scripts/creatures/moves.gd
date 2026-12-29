@@ -120,7 +120,7 @@ func begin(c: Node3D, kind: String, target: Variant, warning := 0.0) -> bool:
 	if c.cool[kind] > 0.0 or c.r.stamina < float(move.get("cost", 0)):
 		return false
 	c.cool[kind] = float(move["pause"])
-	c.r.stamina -= float(move.get("cost", 0))
+	c.r.stamina -= float(move.get("cost", 0)) * (_m.companions.stamina_factor(c.r) if _m.companions and c.r.tamed else 1.0)
 	var wait := float(move.get("wait", 0.28)) + warning
 	if c.rig:
 		c.rig.act(move["move"], wait)
@@ -571,7 +571,7 @@ func _ability(c: Node3D, move: Dictionary, at: Vector3, way: Vector3) -> void:
 				_m.message.emit("There are no trees within reach")
 		"sense":
 			_circle(here, 12.0, Color("c08cff"), 1.0, false)
-			_show_crystals(here, reach)
+			_show_crystals(c, here, reach * (2.0 if _m.masters(c, "deep_sense") else 1.0))
 
 
 func _friends_near(at: Vector3, reach: float) -> Array[Node3D]:
@@ -585,24 +585,42 @@ func _friends_near(at: Vector3, reach: float) -> Array[Node3D]:
 func mend_around(c: Node3D, reach: float, part: float) -> void:
 	for friend in _friends_near(c.global_position, reach):
 		if friend.r.health < friend.r.most("health") - 1.0:
+			_m.deed(c, "heal", minf(part, 1.0 - friend.r.health / friend.r.most("health")))
 			friend.r.health = minf(friend.r.health + friend.r.most("health") * part, friend.r.most("health"))
 			beam(c.middle(), friend.middle(), Color.html(COLORS["heal"]), true)
 
 
 ## Lights over the crystals, seen through everything.
-func _show_crystals(at: Vector3, reach: float) -> void:
+func _show_crystals(c: Node3D, at: Vector3, reach: float) -> void:
 	var found: Array = _m.harvests_near(at, reach).filter(func(b: Node3D) -> bool: return b.get_meta("resource", "") == "crystal")
 	found.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(at) < b.global_position.distance_to(at))
+	var spots: Array[Vector3] = []
+	var fresh := 0
+	for body: Node3D in found:
+		spots.append(body.global_position + Vector3.UP * 1.6)
+		if not body.has_meta("sensed"):
+			body.set_meta("sensed", true)
+			fresh += 1
+	_m.deed(c, "sense", fresh)
+	var stones: Array[Vector3] = []
+	if _m.masters(c, "deep_sense"):
+		stones = _m.companions.stones_here()
+	show_marks(spots, Color("c08cff"), 14.0, stones)
+	_m.message.emit("%d crystals nearby" % found.size() + (", and %d marker stones" % stones.size() if not stones.is_empty() else ""))
+
+
+## Lights at these places, seen through everything; `others` are cyan.
+func show_marks(at: Array[Vector3], color: Color, seconds: float, others: Array[Vector3] = []) -> void:
+	var spots := others + at
 	for i in _marks.size():
-		_marks[i].visible = i < found.size()
-		if i < found.size():
-			_marks[i].global_position = found[i].global_position + Vector3.UP * 1.6
+		_marks[i].visible = i < spots.size()
+		if i < spots.size():
+			_marks[i].global_position = spots[i]
 			_marks[i].scale = Vector3.ONE * 0.55
 			var material: ShaderMaterial = _marks[i].material_override
 			material.shader = _through()
-			material.set_shader_parameter("color", Color("c08cff"))
-	_marks_left = 14.0
-	_m.message.emit("%d crystals nearby" % found.size())
+			material.set_shader_parameter("color", color if i >= others.size() else Color("5ff2e6"))
+	_marks_left = seconds
 
 
 static var _seen_through: Shader

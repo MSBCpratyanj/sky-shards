@@ -53,6 +53,8 @@ var yaw := 0.0
 var island := "home"
 var parents: Array = []
 var rest := 0.0 ## seconds until it can have young again
+var rank := 0 ## of its mastery; companions.gd knows it and keeps it
+var might := 0.0 ## what the mastery adds to its blows
 var dead_for := 0.0 ## a friend that was knocked out recovers at home
 
 
@@ -142,7 +144,7 @@ func most(skill: String) -> float:
 	if skill == "damage" and tamed and task in ["defend", "patrol"] and "guard" in info["work"]:
 		value *= 1.3
 	if skill == "damage" and tamed:
-		value *= lerpf(0.75, 1.15, loyalty / 100.0)
+		value *= lerpf(0.75, 1.15, loyalty / 100.0) * (1.0 + might)
 	return value
 
 

@@ -1,0 +1,96 @@
+{
+"all": {
+  "help": { "heal": 6 },
+  "asleep": "It lies down again. You can come back whenever you like.",
+  "asleep_gentle": "It lies down again. Next time it will be gentler with you."
+},
+"guardians": {
+  "grove": {
+    "name": "Root Warden", "calm_color": "8fe88a",
+    "girth": 1.5, "tall": 4.5, "pace": 1.25, "stride": 2.6,
+    "drink": 9.0, "pause": 3.9, "warning": 1.25, "stamp_reach": 2.7, "stamp_damage": 16, "wave_speed": 4.6, "wave_damage": 9,
+    "root_reach": 1.6, "root_damage": 12, "friend_seconds": 9,
+    "say": {
+      "begin": "Three dried roots around you. Loosen, plant and water each of them.",
+      "care": "It needs a moment to drink. Lead the warden away from it.",
+      "hurry": "The warden dislikes hurry. Walk, and it stamps less.",
+      "trampled": "It stamped on the young plant. Lead it away from the roots.",
+      "flower": "The root is in flower. The warden stops and looks.",
+      "friend": "A friend of yours cares for the roots too.",
+      "calm": "The Root Warden sits down among the flowers. It is no longer in a hurry either."
+    }
+  },
+  "quarry": {
+    "name": "Mountain Bearer", "calm_color": "7ff0e6",
+    "girth": 1.7, "tall": 3.4, "pace": 1.35, "stride": 2.3,
+    "warning": 1.2, "charge_half": 1.35, "charge_speed": 11, "charge_damage": 18, "block_reach": 1.8, "block_damage": 14,
+    "say": {
+      "begin": "Its plates are too hard for anything you carry. The old pillars are not.",
+      "blocks": "Blocks fall. Stand near a pillar for a moment, then step aside.",
+      "crack": "The pillar cracks. Once more.",
+      "plate": "A plate comes off, and the bell in its back rings.",
+      "calm": "The bell rings clear. The Mountain Bearer puts its burden down."
+    }
+  },
+  "marsh": {
+    "name": "Pool Keeper", "calm_color": "6ff0d8",
+    "girth": 1.3, "tall": 3.4, "pace": 1.4, "stride": 2.0,
+    "warning": 1.15, "near": 3.6, "work_seconds": 7.5, "stay": 6.5, "pause": 2.1, "rise_reach": 2.5, "rise_damage": 10,
+    "spit_reach": 1.45, "spit_damage": 10, "wave_speed": 4.2, "wave_damage": 8, "quiet_seconds": 12,
+    "say": {
+      "begin": "Four pools of violet water. Clear those that it is not in. It hears you when you run.",
+      "work": "Stay close until the water is clear.",
+      "cleared": "Clear water. The keeper slows down in it.",
+      "loud": "It heard you. Walk slowly or stand still, and it loses you.",
+      "quiet": "All the water is clear. Now it only wants some quiet.",
+      "calm": "The Pool Keeper closes its eyes and listens to clear water."
+    }
+  },
+  "hollow": {
+    "name": "The Counter", "calm_color": "8fd8ff",
+    "girth": 1.4, "tall": 5.0, "pace": 1.6, "stride": 3.0,
+    "lengths": [3, 4, 5], "lengths_gentle": [3, 3, 4], "count_seconds": 1.1, "again": 16, "warning": 1.2, "sweep": 0.30, "sweep_damage": 8, "wrong_damage": 8,
+    "say": {
+      "begin": "It counts to its relays. Watch the order, then wake them in the same one.",
+      "wrong": "That was not the order. It counts again.",
+      "layer": "A layer of its shield breaks. It counts one further now.",
+      "numbers": "The numbers stay over the relays.",
+      "calm": "The Counter has reached the end. You are the company that it counted to."
+    }
+  },
+  "storm": {
+    "name": "Bird of Rings", "calm_color": "8fe4ff",
+    "girth": 1.2, "tall": 3.0, "pace": 6.2, "stride": 3.0,
+    "height": 6.8, "need": 7, "need_gentle": 5, "lead": 2.9, "pause": 2.2, "warning": 1.15, "bolt_reach": 2.3, "bolt_damage": 15,
+    "gust_half": 1.25, "gust_damage": 9, "land_reach": 3.6,
+    "say": {
+      "begin": "Do not fight it. Raise the conductor that its lightning is going to strike.",
+      "conductor": "There, where it sparkles. Quickly.",
+      "missed": "The conductor was down. Raise it before the mark is full.",
+      "caught": "The conductor holds a piece of the storm.",
+      "ring": "You flew through one of its rings, and it let go of some storm.",
+      "land": "It is tired of circling. Step back from the middle and let it land.",
+      "calm": "The Bird of Rings folds its wings. Nobody had ever told it to stop."
+    }
+  },
+  "skyheart": {
+    "name": "The Fifth Voice", "calm_color": "c8fff4", "wild": true, "feel": 14,
+    "girth": 0.0, "tall": 0.0, "pace": 1.6, "stride": 3.0,
+    "height": 5.6, "lights": [3, 3, 2, 4, 3], "lights_gentle": [2, 2, 2, 3, 2], "warning": 1.3, "pause": 4.6,
+    "care_seconds": 3.0, "wave_speed": 4.6, "wave_damage": 8, "stone_reach": 2.0, "block_reach": 1.7, "block_damage": 12,
+    "pool_reach": 2.6, "quiet_seconds": 4.5, "drop_reach": 1.5, "drop_damage": 9, "count_seconds": 0.95, "again": 14,
+    "sweep": 0.36, "sweep_damage": 9, "lead": 3.4, "bolt_reach": 2.2, "bolt_damage": 14,
+    "voices": ["stay with each light", "let the blocks hit the amber places", "stand still in the violet circles", "touch the lights in their order", "touch the light before it is struck"],
+    "say": {
+      "begin": "It asks what the five islands asked. Answer once more.",
+      "voice_0": "The voice of Grove: stay with each light until it has grown.",
+      "voice_1": "The voice of Quarry: let the falling blocks hit the amber places.",
+      "voice_2": "The voice of Marsh: stand still in the violet circles.",
+      "voice_3": "The voice of Hollow: watch the lights, then touch them in their order.",
+      "voice_4": "The voice of Storm: touch the light before the lightning does.",
+      "wrong": "That was not the order. It shows it again.",
+      "calm": "The rings lie down like petals. It had only waited for somebody to answer."
+    }
+  }
+}
+}

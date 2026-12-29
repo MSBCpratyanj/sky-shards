@@ -1,0 +1,46 @@
+# Speed before the expansion
+
+Measured with `tests/bench.gd` (`-- --bench --creatures --runs=low;medium`) at 1920x1080, nothing else running.
+PC: Core i5-12500, 16 GB. Average frames per second / lowest 1 %.
+
+| Graphics card | Preset | Normal view | 12 creatures in view |
+|---|---|---|---|
+| Intel UHD 770, Vulkan | low | 96-102 | 64 |
+| Intel UHD 770, Vulkan | medium | 72 / 64 | 49.7 / 42.9 |
+| Intel UHD 770, Vulkan | high | 22 | not measured |
+| GT 730, OpenGL | low | 55-57 | 34 |
+| GT 730, OpenGL | medium | 31.6 | 21.8 |
+
+Medium on the UHD 770: 268 draw calls and 465,000 triangles normally (323 MB video memory);
+341 draw calls and 989,000 triangles with 12 creatures (333 MB).
+Per creature and frame: thinking 18 us, moving 97 us, pose 53 us.
+
+Rule for the expansion: medium on the UHD 770 stays above 60 in the normal view; a loss of more than
+about a tenth gets fixed before the next phase. Results after each phase are added below.
+
+## After the expansion and the large islands
+
+29 December 2026, same PC, 1280x720 window, nothing else running, `bench.gd` (`--places`, `--creatures`, `--village`, `--islands`).
+The old version was measured again on the same evening, so that both had the same conditions.
+
+| Intel UHD 770, Vulkan, medium | Before | Now |
+|---|---|---|
+| Normal view | 71-73 | 62-65 |
+| Meadow, forest, lake, ridge, shore of the large home | - | 67, 62, 79, 73, 63 |
+| 12 creatures with saddles close to the camera | 49.8 | 48.6 |
+| Five houses in view | not measured | 65 |
+| All five islands docked | - | 59 |
+| Low preset, normal view | 96-102 | 96 |
+
+| GT 730, OpenGL | Before | Now |
+|---|---|---|
+| Low | 51 | 37 |
+| Medium | 28 | 24 |
+
+Medium: about 600 draw calls and 1.0 to 1.1 million triangles (before: 270 and 465,000), 240 MB video memory.
+
+What made it possible: medium has no SSAO any more (about 8 fps, hardly visible because the ground has its shade baked in) and
+draws 3D at 85 % instead of 90 %; trees change to simpler models at 62 and 170 m; the trees of an island far away are one group
+for each kind; the low preset changes models at 55 % of these distances.
+
+12 creatures close to the camera stay below 60, as before. High and Ultra still need a dedicated graphics card.

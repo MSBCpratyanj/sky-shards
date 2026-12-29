@@ -1,21 +1,21 @@
 [
-  { "id": "grove", "level": [2, 5], "name": "Grove", "position": [-19, 5, -47], "radius": 11.0, "depth": 11.0, "hills": 2.4, "seed": 3,
+  { "id": "grove", "level": [2, 5], "name": "Grove", "position": [0, 14, -690], "radius": 11.0, "depth": 11.0, "hills": 2.4, "seed": 3,
     "waterfall": 2.9, "price": { "crystal": 5 }, "wild": [3, 1],
     "grows": { "tree": 8, "crystal": 2, "big_crystal": 1, "boulder": 1, "bush": 3 }, "plants": 70 },
 
-  { "id": "quarry", "level": [3, 7], "name": "Quarry", "position": [49, 3, -25], "radius": 9.5, "depth": 13.0, "hills": 3.4, "seed": 8,
+  { "id": "quarry", "level": [3, 7], "name": "Quarry", "position": [656, -8, -213], "radius": 9.5, "depth": 13.0, "hills": 3.4, "seed": 8,
     "price": { "crystal": 8, "wood": 20 }, "wild": [2, 1],
     "grows": { "big_boulder": 4, "boulder": 4, "big_crystal": 2, "tree": 1, "bush": 1 }, "plants": 25 },
 
-  { "id": "marsh", "level": [3, 7], "name": "Marsh", "position": [-66, 0, 8], "radius": 14.0, "depth": 10.0, "hills": 0.8, "seed": 14,
+  { "id": "marsh", "level": [3, 7], "name": "Marsh", "position": [-656, -20, -213], "radius": 14.0, "depth": 10.0, "hills": 0.8, "seed": 14,
     "waterfall": 0.6, "price": { "crystal": 10, "wood": 30, "fiber": 10 }, "wild": [4, 2],
     "grows": { "bush": 6, "tree": 4, "boulder": 2, "crystal": 2 }, "plants": 130 },
 
-  { "id": "hollow", "level": [5, 10], "name": "Hollow", "position": [30, -6, 66], "radius": 14.0, "depth": 17.0, "hills": 2.2, "seed": 21,
+  { "id": "hollow", "level": [5, 10], "name": "Hollow", "position": [406, 10, 558], "radius": 14.0, "depth": 17.0, "hills": 2.2, "seed": 21,
     "price": { "crystal": 14, "stone": 60 }, "wild": [2, 2], "cave": true,
     "grows": { "big_boulder": 3, "boulder": 3, "big_crystal": 4, "crystal": 5, "bush": 1 }, "plants": 30 },
 
-  { "id": "storm", "level": [6, 12], "name": "Storm", "position": [-52, 16, 66], "radius": 15.0, "depth": 15.0, "hills": 3.0, "seed": 30,
+  { "id": "storm", "level": [6, 12], "name": "Storm", "position": [-406, 46, 558], "radius": 15.0, "depth": 15.0, "hills": 3.0, "seed": 30,
     "waterfall": 4.0, "price": { "crystal": 20, "wood": 40, "chitin": 6 }, "wild": [3, 2],
     "grows": { "tree": 3, "big_crystal": 3, "crystal": 3, "big_boulder": 2, "boulder": 2, "bush": 2 }, "plants": 60 }
 ]

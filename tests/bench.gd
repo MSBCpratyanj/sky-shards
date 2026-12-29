@@ -33,13 +33,25 @@ func _initialize() -> void:
 		for i in main.world.sky_islands.size():
 			var island: Node3D = main.world.sky_islands[i]
 			island.global_transform = main.anchor.dock_place(island, -PI * 0.5 + (i - 0.5) * 1.1)
-			island.dock()
+			island.dock(true)
 		main.player.position = Vector3(0, 3, -14) # both in view, with their grass
 		main.player._pivot.rotation = Vector3(-0.15, 0, 0)
 		await create_timer(4.0).timeout
 	if "--village" in OS.get_cmdline_user_args():
 		await _build_village(main)
 
+	if "--places" in OS.get_cmdline_user_args(): # the large home from different sides
+		main.gfx.apply_preset(runs[0])
+		main.creatures.spawning = false
+		for place: Array in [["start", 0, 6, 0.0], ["meadow, looking north", 4, 40, 0.0], ["forest", -78, -40, 0.6], ["lake", 48, 8, -1.6], ["ridge, looking south", 0, -78, PI], ["shore", 60, 120, 0.6]]:
+			main.player.global_position = Vector3(place[1], main.world.ground_height(place[1], place[2]) + 0.3, place[2])
+			main.player._pivot.rotation = Vector3(-0.1, place[3], 0)
+			await create_timer(2.5).timeout
+			await _measure("%s: %s" % [runs[0], place[0]])
+			if out != "":
+				root.get_texture().get_image().save_png(out.path_join("place_%s.png" % String(place[0]).get_slice(",", 0)))
+		quit()
+		return
 	for i in runs.size():
 		var parts := runs[i].split(",")
 		main.gfx.apply_preset(parts[0])

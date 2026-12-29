@@ -9,14 +9,16 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 | The crate has no function | `data/parts.json` | `docs/BUILDING.md` |
 | A very fast camera swing past a corner can jump up to 1 m | `player_camera.gd` | `docs/VISUAL_OVERHAUL.md` 5 |
 | A renderer chosen in the menu lasts only until the game is closed | `hud_menu.gd` | `docs/VISUAL_OVERHAUL.md` 8 |
+| The GT 730 with OpenGL lost a quarter of its speed with the large islands (low: 37 fps) | land, trees | `docs/PERFORMANCE_BASELINE.md` |
+| One small opening in the mountain of the Hollow shows daylight inside the hall | `tools/world/hollow.py` | seen in pictures |
+| Water of the lakes is only painted: no swimming | `shaders/land_water.gdshader` | `docs/WORLD.md` |
+| Four "Too many instances" messages in the log with OpenGL on some islands, without visible effect | `berries.gdshader` | log |
 | About 50 fps with 12 creatures close to the camera (medium, UHD 770), below the target of 60 | creatures | `docs/PERFORMANCE_BASELINE.md` |
 | High (22 fps) and Ultra (17 fps) are not playable on the UHD 770 | presets | same, `docs/VISUAL_OVERHAUL.md` 6 |
 
 ## Risks
 
-- **Save version 3:** starting the working copy with a real version 2 home upgrades that file. The package in `build/`
-  (version 2) then puts it aside as unreadable. Copy `home.json` before trying the expansion.
-- After a migration the old file survives only as `home_backup.json`, and only until the second save, 30 s later.
+- A home of save version 4 cannot be opened by an older package. The old file stays as `home_version_<number>.json`.
 - Falling costs 20% of every inventory entry, also of things added later.
 - Changing `seed`, `grows` or the order of random calls of an island moves its props: gathered things are remembered by place.
 
@@ -27,7 +29,8 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 - SDFGI is off on Intel graphics (white surfaces).
 - Animations are calculated and simpler than handmade ones.
 - Models differ from the concept art in some places, listed in `docs/CREATURES.md`, "Test results and limits".
-- Binary assets are in git without LFS (no `.gitattributes`), so the repository grows with each new model build.
+- Binary assets are in git without LFS, so the repository grows with each new model build, and by about 260 MB with each
+  packed game in `play/`. Put a new one there only when the user asks.
 
 ## Not tested
 
@@ -39,9 +42,7 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 
 | Text | Correct |
 |---|---|
-| `docs/VISUAL_OVERHAUL.md` 8: "The game has no saving yet" | saving exists, `docs/SAVING.md` |
 | `docs/VISUAL_OVERHAUL.md` 4: `building.gd` and `block_*` | marked there as old; see `docs/BUILDING.md` |
-| `docs/SAVING.md`: version number "now 2" | 3 in the working copy; update it when the expansion is committed |
 | `scripts/building.gd`, comment at `claimed`: "see foes.gd" | that file does not exist; `creatures.gd` sets it |
 | `docs/reference/EXPANSION_SPEC.md`: 68 and 47 fps | measured baseline: 72 and 49.7 (`docs/PERFORMANCE_BASELINE.md`) |
 

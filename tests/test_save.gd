@@ -17,7 +17,7 @@ func _initialize() -> void:
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
 	create_timer(80.0).timeout.connect(quit.bind(2))
-	Save.folder = "user://test_saves"
+	Save.folder = "user://test_saves_%d" % OS.get_process_id() # two runs at once must not share it
 	Save.forced = true
 	Controls.forced = true
 	await process_frame
@@ -93,6 +93,11 @@ func aside(title: String) -> int:
 	return Array(DirAccess.get_files_at(Save.folder)).filter(func(f: String) -> bool: return f.begins_with(title)).size()
 
 
+## Things near the player come and go as bodies; these are always there.
+func fixed_props() -> int:
+	return get_nodes_in_group("harvestable").filter(func(n: Node) -> bool: return not n.has_meta("field")).size()
+
+
 func _run() -> void:
 	await start()
 	var building: Node3D = main.building
@@ -116,7 +121,7 @@ func _run() -> void:
 	var grove: Node3D = main.world.sky_islands[0]
 	var angle := -2.0
 	grove.global_transform = main.anchor.dock_place(grove, angle)
-	grove.dock()
+	grove.dock(true)
 	await wait(5)
 	building.harvest(grove.get_children().filter(func(c: Node) -> bool: return c.is_in_group("harvestable"))[0])
 	main.player.position = grove.position.lerp(Vector3.ZERO, 0.35) + Vector3.UP * 3.0
@@ -126,7 +131,7 @@ func _run() -> void:
 	main.player.position = floor_body.global_position + Vector3(0.8, 0.1, -0.8) # upstairs
 	main.player._pivot.rotation = Vector3(-0.3, 2.2, 0)
 	await wait(50)
-	var props := get_nodes_in_group("harvestable").size()
+	var props := fixed_props()
 	var before := state()
 	await shot("save_before.png")
 	var begin := Time.get_ticks_usec()
@@ -145,7 +150,7 @@ func _run() -> void:
 		if not same(before["world"][part], after["world"][part]):
 			print("INFO %s differs: %s | %s" % [part, before["world"][part], after["world"][part]])
 	check(same(before["world"], after["world"]) and main.world.sky_islands[0].docked and not main.world.sky_islands[1].docked, "the island is where it was")
-	check(get_nodes_in_group("harvestable").size() == props, "what was gathered stays gone (%d left)" % props)
+	check(fixed_props() == props, "what was gathered stays gone (%d left)" % props)
 	check(same(before["player"], after["player"]) and main.player.is_on_floor(), "the player stands upstairs again")
 	check(absf(main.atmosphere.time_of_day - 21.25) < 0.1, "the time of day is the same")
 	check(notes == ["Welcome back!"], "a greeting is shown %s" % str(notes))
@@ -209,7 +214,7 @@ func _run() -> void:
 	check(aside("home_old") == 1, "the old home is kept as a file")
 	Save.folder = "Q:/nowhere"
 	check(not main.save_game.save(), "a failed save is noticed")
-	Save.folder = "user://test_saves"
+	Save.folder = "user://test_saves_%d" % OS.get_process_id() # two runs at once must not share it
 	main.building.inventory["wood"] = 77
 	print("Results so far: %d failed. Closing the window now." % failed)
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)

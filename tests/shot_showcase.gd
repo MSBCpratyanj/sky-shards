@@ -90,7 +90,7 @@ func _saved_home() -> void:
 			for k in 2:
 				var island: Node3D = main.world.sky_islands[k]
 				island.global_transform = main.anchor.dock_place(island, [-1.95, -0.75][k])
-				island.dock()
+				island.dock(true)
 			await _wait(4)
 			for spot: Array in [[Vector3(0, 0, 2.1), "stone", true], [Vector3(11, 0, -3.0), "wood", false], [Vector3(-9, 0, -4.0), "wood", true]]:
 				var plot: Transform3D = await Houses.clear_plot(building, spot[0], 3.0)

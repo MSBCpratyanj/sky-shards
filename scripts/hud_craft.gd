@@ -238,7 +238,7 @@ func refresh() -> void:
 		var recipe: Dictionary = row["recipe"]
 		for resource: String in row["amounts"]:
 			var have := int(_building.inventory.get(resource, 0))
-			var need := int(recipe["price"][resource])
+			var need: int = _building.craft_price(recipe, resource)
 			var label: Label = row["amounts"][resource]
 			label.text = "%d / %d %s" % [have, need, resource]
 			label.add_theme_color_override("font_color", Style.TEXT if have >= need else Style.DANGER)

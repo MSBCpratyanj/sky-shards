@@ -39,6 +39,14 @@ static var _clock_registered := false
 var time_of_day := 16.5 ## hours, 0 to 24
 var day_minutes := 20.0 ## real minutes for a full day, 0 stops the clock
 
+## What the weather adds, see set_weather(). With zeros everything looks as KEYS says.
+var overcast := 0.0 ## below 0 the sky is clearer than usual
+var mist := 0.0
+var breeze := 0.0 ## on top of the usual wind; -0.5 = still air
+var flash := 0.0 ## the light of a distant bolt
+var wind_way := Vector2(0.85, 0.53) ## where the wind blows
+var gust := 0.0 ## -1..1, the slow breathing of the wind
+
 var _sun := DirectionalLight3D.new()
 var _moon := DirectionalLight3D.new()
 var _env := Environment.new()
@@ -48,6 +56,12 @@ var _applied_hour := -1.0
 var _clock := 0.0
 var _cloud_drift := Vector2.ZERO
 var _shadows := true
+var _weather_shown := Vector2.ZERO
+var _weather_wait := 0.0
+var _ambient := 1.0
+var cave := 0.0 ## how deep in a cave the camera is: less light from the sky
+var _cave := 0.0
+var _flashed := false
 
 
 func _init() -> void:
@@ -75,10 +89,22 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if day_minutes > 0.0:
 		time_of_day = fposmod(time_of_day + delta * 24.0 / (day_minutes * 60.0), 24.0)
-	if absf(time_of_day - _applied_hour) >= STEP_HOURS:
+	_weather_wait -= delta
+	if absf(time_of_day - _applied_hour) >= STEP_HOURS or _weather_wait <= 0.0 and _weather_shown.distance_to(Vector2(overcast, mist)) > 0.004:
 		_apply_time()
+	if flash > 0.0 or _flashed or absf(_cave - cave) > 0.002: # only the soft light changes, so the sky need not be drawn again
+		_flashed = flash > 0.0
+		_cave = lerpf(_cave, cave, minf(delta * 2.5, 1.0))
+		_env.ambient_light_energy = _soft_light()
 	_clock += delta
 	_update_wind(delta)
+
+
+## Clouds, fog (0..1) and wind that the weather adds. May be called every frame.
+func set_weather(clouds: float, fog: float, wind: float) -> void:
+	overcast = clouds
+	mist = fog
+	breeze = wind
 
 
 ## 0 by day, 1 at night, with a smooth change at dusk and dawn.
@@ -243,7 +269,17 @@ func _apply_quality() -> void:
 
 func _apply_time() -> void:
 	_applied_hour = time_of_day
+	_weather_shown = Vector2(overcast, mist)
+	_weather_wait = 0.2
 	var look := _look_at_hour(time_of_day)
+	var grey := clampf(overcast, 0.0, 1.0)
+	if overcast != 0.0 or mist > 0.0:
+		look["coverage"] = lerpf(look["coverage"], 0.86, grey) if overcast > 0.0 else look["coverage"] * (1.0 + overcast)
+		for key: String in ["zenith", "middle", "horizon_sun", "horizon_far", "cloud_lit", "cloud_shade"]:
+			look[key] = _dull(look[key], maxf(grey, mist * 0.7))
+		look["sun_color"] = (look["sun_color"] as Color).lerp(Color("e8ecf4"), 0.6 * grey)
+		look["sun_energy"] *= 1.0 - 0.72 * grey - 0.35 * mist * (1.0 - grey)
+		look["ambient_energy"] *= 1.0 - 0.12 * grey
 	var night := night_amount()
 
 	# The sun crosses the sky from behind the start view to the right of the planet.
@@ -261,7 +297,7 @@ func _apply_time() -> void:
 
 	# One light fades out completely before the other starts, so only one casts shadows.
 	var sun_energy: float = look["sun_energy"] * smoothstep(-0.4, 3.0, sun_angle)
-	var moon_energy := 0.6 * smoothstep(3.0, 14.0, moon_angle) * smoothstep(0.55, 1.0, night)
+	var moon_energy := 0.6 * smoothstep(3.0, 14.0, moon_angle) * smoothstep(0.55, 1.0, night) * (1.0 - 0.6 * grey)
 	_set_light(_sun, _direction(sun_turn, maxf(sun_angle, MIN_LIGHT_ANGLE)), sun_energy)
 	_set_light(_moon, _direction(lerpf(20.0, -85.0, moon_part), maxf(moon_angle, MIN_LIGHT_ANGLE)), moon_energy)
 	_sun.light_color = look["sun_color"]
@@ -273,21 +309,35 @@ func _apply_time() -> void:
 	_sky_material.set_shader_parameter("moon_dir", moon_dir)
 	_sky_material.set_shader_parameter("cloud_light_dir",
 			(sun_dir.lerp(moon_dir, smoothstep(0.3, 0.8, night)) + Vector3.UP * 0.15).normalized())
-	_sky_material.set_shader_parameter("sun_visible", smoothstep(-7.0, 2.0, sun_angle))
+	_sky_material.set_shader_parameter("sun_visible", smoothstep(-7.0, 2.0, sun_angle) * (1.0 - 0.92 * grey))
 	_sky_material.set_shader_parameter("night", night)
 
 	_env.ambient_light_color = look["ambient"]
-	_env.ambient_light_energy = look["ambient_energy"]
+	_ambient = look["ambient_energy"]
+	_env.ambient_light_energy = _soft_light()
 	var fog: Color = (look["horizon_far"] as Color).lerp(look["horizon_sun"], 0.35).lerp(look["middle"], 0.3)
+	if mist > 0.0:
+		fog = fog.lerp(Color(1, 1, 1) * (fog.get_luminance() * 1.12), 0.5 * mist)
 	_env.fog_light_color = fog
+	_env.fog_sky_affect = 0.85 * smoothstep(0.15, 1.0, mist)
 	_env.fog_light_energy = 1.0
-	_env.fog_sun_scatter = 0.12 * (1.0 - night)
-	_env.fog_density = 0.0035 if _env.volumetric_fog_enabled else 0.0045
+	_env.fog_sun_scatter = 0.12 * (1.0 - night) * (1.0 - grey)
+	_env.fog_density = (0.00062 if _env.volumetric_fog_enabled else 0.00095) + 0.034 * mist * mist + 0.004 * minf(mist * 4.0, 1.0) * grey
 	_env.volumetric_fog_albedo = fog.lerp(Color.WHITE, 0.5)
 	var low_sun := 1.0 - smoothstep(10.0, 45.0, sun_angle)
-	_env.volumetric_fog_density = lerpf(0.004, 0.008, low_sun)
+	_env.volumetric_fog_density = lerpf(0.004, 0.008, low_sun) + 0.012 * mist
 
 	RenderingServer.global_shader_parameter_set("night_amount", night)
+
+
+func _soft_light() -> float:
+	return _ambient * (1.0 + 1.1 * flash * (1.0 - _cave)) * (1.0 - 0.62 * _cave)
+
+
+## A color under clouds: grey, and a little darker.
+static func _dull(color: Color, amount: float) -> Color:
+	var light := color.get_luminance()
+	return color.lerp(Color(light * 0.92, light * 0.98, light * 1.10), 0.72 * amount) * Color(1.0 - 0.28 * amount, 1.0 - 0.27 * amount, 1.0 - 0.22 * amount)
 
 
 func _set_light(light: DirectionalLight3D, towards: Vector3, energy: float) -> void:
@@ -329,10 +379,11 @@ static func _look_at_hour(hour: float) -> Dictionary:
 
 func _update_wind(delta: float) -> void:
 	# Slow sines of unrelated length: calm air with a gust now and then.
-	var gust := sin(_clock * 0.21) * 0.5 + sin(_clock * 0.53 + 1.7) * 0.3 + sin(_clock * 1.07 + 4.0) * 0.2
-	var strength := 0.75 + 0.2 * gust + 0.55 * smoothstep(0.35, 0.95, gust)
+	gust = sin(_clock * 0.21) * 0.5 + sin(_clock * 0.53 + 1.7) * 0.3 + sin(_clock * 1.07 + 4.0) * 0.2
+	var strength := (0.75 + 0.2 * gust + 0.55 * smoothstep(0.35, 0.95, gust)) * (1.0 + 0.75 * breeze)
 	var turn := 0.56 + 0.25 * sin(_clock * 0.037)
-	RenderingServer.global_shader_parameter_set("wind", Vector3(cos(turn), sin(turn), strength))
+	wind_way = Vector2(cos(turn), sin(turn))
+	RenderingServer.global_shader_parameter_set("wind", Vector3(wind_way.x, wind_way.y, strength))
 
-	_cloud_drift = (_cloud_drift + Vector2(0.85, 0.53) * delta * 0.0011).posmod(1000.0)
+	_cloud_drift = (_cloud_drift + Vector2(0.85, 0.53) * delta * 0.0011 * (1.0 + 2.5 * maxf(breeze, 0.0))).posmod(1000.0)
 	RenderingServer.global_shader_parameter_set("sky_clock", Vector3(_cloud_drift.x, _cloud_drift.y, fmod(_clock, 3600.0)))

@@ -50,6 +50,9 @@ static func material(shader: String, variant := "") -> ShaderMaterial:
 			for layer in ["grass", "moss", "dirt", "rock"]:
 				for map in ["albedo", "normal", "orm"]:
 					result.set_shader_parameter("%s_%s" % [layer, map], Mats.texture(layer, map))
+		"land", "land_deep":
+			for layer in ["grass_albedo", "grass_normal", "moss_albedo", "dirt_albedo", "dirt_normal", "rock_albedo", "rock_normal"]:
+				result.set_shader_parameter(layer, Mats.texture(layer.get_slice("_", 0), layer.get_slice("_", 1)))
 		"grass":
 			result.set_shader_parameter("grass_albedo", Mats.texture("grass", "albedo"))
 			result.set_shader_parameter("moss_albedo", Mats.texture("moss", "albedo"))
@@ -75,7 +78,8 @@ static func material(shader: String, variant := "") -> ShaderMaterial:
 				result.set_shader_parameter("brightness", 1.25)
 				result.set_shader_parameter("stone_tint", Color(1.0, 0.96, 0.98))
 			else:
-				result.set_shader_parameter("stone_tint", Color(1.0, 0.95, 1.0))
+				result.set_shader_parameter("stone_tint", Color(1.0, 0.95, 0.98))
+				result.set_shader_parameter("living_color", 0.45)
 	_materials[key] = result
 	return result
 
@@ -157,6 +161,337 @@ static func tree(look: Dictionary, detail: float, inset := 1.0) -> ArrayMesh:
 	wood.add_smooth(mesh, material("foliage_bark"), true)
 	leaves.add_raw(mesh, material("foliage"))
 	return mesh
+
+
+## A tree for the distance: a trunk and shaded, uneven balls of leaves in the same places as in tree().
+static func tree_far(look: Dictionary) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = look["seed"]
+	var b := MeshBuilder.new()
+	var height: float = look["height"]
+	var lean: float = look["lean"]
+	var spread: float = look["spread"]
+	b.tube(PackedVector3Array([_trunk_point(0.0, height, lean), _trunk_point(0.5, height, lean), _trunk_point(1.0, height, lean)]), PackedFloat32Array([0.42, 0.20, 0.14]), 5, BARK, BARK)
+	var top := _trunk_point(1.0, height, lean)
+	var pads: Array[Array] = [[top + Vector3(0.0, 0.28, 0.0), Vector3(1.2, 0.62, 1.2) * spread], [top + Vector3(0.0, 0.78, 0.0) * spread, Vector3(0.8, 0.5, 0.8) * spread]]
+	var twist := rng.randf() * TAU
+	for i in 4:
+		var angle := twist + TAU * i / 4.0 + rng.randf_range(-0.35, 0.35)
+		var size := rng.randf_range(0.65, 0.9) * spread
+		pads.append([top + Vector3(cos(angle), 0, sin(angle)) * rng.randf_range(0.85, 1.2) * spread + Vector3.DOWN * rng.randf_range(-0.05, 0.6) * spread, Vector3(size, size * 0.6, size)])
+	var canopy: Color = look["canopy"]
+	var light: Color = look["light"]
+	canopy.a = 0.0
+	light.a = 0.0
+	for pad in pads:
+		var size: Vector3 = pad[1]
+		b.ball(pad[0], size * 0.85, 4, 7, canopy.darkened(0.12), canopy.darkened(0.5), 0.75)
+		for i in 13: # a few large leaves break the outline
+			var y := 1.0 - 1.35 * (i + 0.5) / 13.0
+			var angle := i * 2.399963 + rng.randf_range(-0.3, 0.3)
+			var unit := Vector3(cos(angle) * sqrt(1.0 - y * y), y, sin(angle) * sqrt(1.0 - y * y))
+			var along := (Vector3(unit.x, -0.45, unit.z) + unit * 0.35).normalized()
+			var up := (unit + Vector3.UP * 0.3).normalized()
+			b.leaf(pad[0] + unit * size * 0.72, along, up, size.x * rng.randf_range(0.42, 0.62), size.x * rng.randf_range(0.30, 0.44),
+					canopy.lerp(light, clampf(y * 0.5 + rng.randf_range(0.1, 0.5), 0.0, 1.0)), up, 0.012, lerpf(0.65, 1.0, y * 0.5 + 0.5))
+	var mesh := ArrayMesh.new()
+	b.add_raw(mesh, material("foliage"))
+	return mesh
+
+
+## A slender conifer: rings of drooping boughs that get shorter towards the tip.
+static func pine(height: float, rng_seed: int, detail: float, inset := 1.0) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var mesh := ArrayMesh.new()
+	var wood := MeshBuilder.new()
+	var leaves := MeshBuilder.new()
+	var bend := rng.randf_range(-0.25, 0.25)
+	wood.tube(PackedVector3Array([Vector3(0, -0.3, 0), Vector3(0, 0.3, 0), Vector3(bend, height * 0.5, 0), Vector3(bend * 0.6, height * 0.96, 0)]),
+			PackedFloat32Array([0.38, 0.24, 0.15, 0.03]), 8 if detail > 0.6 else 5, Color.WHITE, Color.WHITE, 2.0, 0.05)
+	var rings := int(lerpf(6.0, 13.0, sqrt(detail)))
+	var dark := Color(0.05, 0.22, 0.20, 0.0)
+	var light := Color(0.20, 0.52, 0.38, 0.0)
+	for ring in rings:
+		var t := (ring + 0.2) / rings
+		var y := lerpf(height * 0.17, height * 0.97, t)
+		var wide := lerpf(height * 0.25, 0.22, pow(t, 0.85)) * inset
+		var count := int(lerpf(9.0, 5.0, t) * lerpf(0.75, 1.7, detail))
+		var turn := rng.randf() * TAU
+		for i in count:
+			var angle := turn + TAU * i / count + rng.randf_range(-0.2, 0.2)
+			var out := Vector3(cos(angle), 0, sin(angle))
+			var droop := rng.randf_range(0.30, 0.52) * (1.15 - t * 0.6)
+			var along := (out + Vector3.DOWN * droop).normalized()
+			var up := (Vector3.UP + out * droop).normalized()
+			var long := wide * rng.randf_range(0.85, 1.12)
+			var from := Vector3(lerpf(0.0, bend, minf(t * 2.0, 1.0)), y, 0) + out * 0.05
+			var tone := dark.lerp(light, clampf(t * 0.55 + rng.randf_range(0.05, 0.4), 0.0, 1.0))
+			var width := long * (0.42 if detail > 0.6 else 0.60 if detail > 0.2 else 0.85)
+			leaves.leaf(from, along, up, long, width, tone, (up + out * 0.8).normalized(), 0.010, lerpf(0.6, 1.0, t))
+			if detail > 0.6: # smaller sprays on both sides
+				for side: float in [-1.0, 1.0]:
+					var way := (along + out.cross(Vector3.UP) * side * 0.75).normalized()
+					leaves.leaf(from + along * long * 0.40, way, up, long * 0.5, width * 0.6, tone.lightened(0.06), (up + way * 0.5).normalized(), 0.012, lerpf(0.65, 1.0, t))
+	leaves.leaf(Vector3(bend * 0.6, height * 0.9, 0), Vector3.UP, Vector3.BACK, height * 0.14, 0.2, light, Vector3.UP, 0.01, 1.0)
+	wood.add_smooth(mesh, material("foliage_bark"), true)
+	leaves.add_raw(mesh, material("foliage"))
+	return mesh
+
+
+## Layered rock for the steps of cliffs, about 6 m wide and 4.5 m high: flat, angular slabs that lie on each other. It
+## looks towards +z.
+static func cliff(rng_seed: int, detail: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var b := MeshBuilder.new()
+	var y := -1.6
+	var back := 0.0
+	for layer in 4:
+		var tall := rng.randf_range(0.65, 1.0)
+		var wide := rng.randf_range(2.5, 3.4) * (1.0 - layer * 0.07)
+		_slab(b, Vector3(rng.randf_range(-0.6, 0.6), y + tall, back + rng.randf_range(-0.3, 0.3)), Vector3(wide, tall, rng.randf_range(1.5, 2.0)), rng.randf_range(-0.12, 0.12), detail, rng)
+		y += tall * rng.randf_range(1.45, 1.7)
+		back -= rng.randf_range(0.15, 0.45)
+	for i in 2: # broken off
+		_slab(b, Vector3(rng.randf_range(-2.6, 2.6), -0.3, rng.randf_range(1.4, 2.4)), Vector3(rng.randf_range(0.5, 0.9), rng.randf_range(0.35, 0.6), rng.randf_range(0.5, 0.8)), rng.randf() * TAU, maxi(detail / 2, 3), rng)
+	var mesh := ArrayMesh.new()
+	b.add_smooth(mesh, material("prop_stone"))
+	return mesh
+
+
+## A block with worn edges whose sides are cut in different directions.
+static func _slab(b: MeshBuilder, center: Vector3, size: Vector3, turn: float, detail: int, rng: RandomNumberGenerator) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = rng.randi()
+	noise.frequency = 0.9
+	noise.fractal_octaves = 3
+	var cuts: Array[Plane] = []
+	for i in 6:
+		var angle := rng.randf() * TAU
+		cuts.append(Plane(Vector3(cos(angle), rng.randf_range(-0.15, 0.3), sin(angle)).normalized(), rng.randf_range(0.78, 1.0)))
+	var basis := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, rng.randf_range(-0.07, 0.07))
+	var shape := func(unit: Vector3) -> Vector3:
+		var box := unit / maxf(absf(unit.x), maxf(absf(unit.y), absf(unit.z)))
+		var p := box.lerp(unit * 1.15, 0.24)
+		for cut in cuts:
+			var over := p.dot(cut.normal) - cut.d
+			if over > 0.0:
+				p -= cut.normal * over * 0.92
+		p *= 1.0 + noise.get_noise_3dv(unit * 2.2) * 0.16 + noise.get_noise_3dv(unit * 6.0 + Vector3.ONE * 7.0) * 0.05
+		return center + basis * (p * size)
+	var shade := rng.randf_range(0.86, 1.10)
+	b.cube_ball(detail, shape, Color(shade, shade * rng.randf_range(0.96, 1.0), shade, 0.0))
+
+
+## The outline of a tree for the far distance: a stem and a few shaded balls. `pads` are [middle, half size].
+static func mass(height: float, pads: Array, canopy: Color, stem := 0.3) -> ArrayMesh:
+	var b := MeshBuilder.new()
+	b.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, height, 0)]), PackedFloat32Array([stem, stem * 0.5]), 3, BARK, BARK)
+	canopy.a = 0.0
+	for pad: Array in pads:
+		b.ball(pad[0], pad[1], 3, 6, canopy, canopy.darkened(0.45), 0.8)
+	var mesh := ArrayMesh.new()
+	b.add_raw(mesh, material("foliage"))
+	return mesh
+
+
+## A very old tree: a stem with roots like walls and a wide, layered crown. About 17 m high.
+static func giant(rng_seed: int, detail: float, inset := 1.0) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var near := detail > 0.6
+	var mesh := ArrayMesh.new()
+	var wood := MeshBuilder.new()
+	var leaves := MeshBuilder.new()
+	var bend := Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0))
+	var spine := PackedVector3Array()
+	var radii := PackedFloat32Array()
+	for i in 9 if near else 5:
+		var t := i / (8.0 if near else 4.0)
+		spine.append(bend * sin(t * 2.6) + Vector3.UP * (t * 12.0 - 0.6))
+		radii.append(lerpf(1.25, 0.45, pow(t, 0.7)) + 0.9 * exp(-t * 9.0))
+	wood.tube(spine, radii, 14 if near else 7, Color.WHITE, Color.WHITE, 3.0, 0.12)
+	var twist := rng.randf() * TAU
+	for i in 7:
+		var angle := twist + TAU * i / 7.0 + rng.randf_range(-0.25, 0.25)
+		var out := Vector3(cos(angle), 0, sin(angle))
+		var side := out.cross(Vector3.UP) * rng.randf_range(-1.2, 1.2)
+		var long := rng.randf_range(3.0, 5.2)
+		wood.tube(PackedVector3Array([out * 0.5 + Vector3.UP * 2.8, out * 1.5 + Vector3.UP * 1.1 + side * 0.2, out * long * 0.65 + Vector3.UP * 0.30 + side * 0.7, out * long + Vector3.DOWN * 0.5 + side]),
+				PackedFloat32Array([0.5, 0.46, 0.30, 0.12]), 7 if near else 4, Color.WHITE, Color.WHITE, 2.0, 0.08)
+	var pads: Array[Array] = []
+	var top := spine[-1]
+	pads.append([top + Vector3.UP * 2.2, Vector3(3.4, 1.5, 3.4) * inset])
+	for i in 7:
+		var angle := twist + TAU * i / 7.0 + rng.randf_range(-0.3, 0.3)
+		var out := Vector3(cos(angle), 0, sin(angle))
+		var from := spine[-1].lerp(spine[-3 if near else -2], rng.randf_range(0.2, 0.9))
+		var to := from + out * rng.randf_range(3.2, 5.4) + Vector3.UP * rng.randf_range(0.6, 2.4)
+		wood.tube(PackedVector3Array([from, from.lerp(to, 0.5) + Vector3.DOWN * 0.2, to]), PackedFloat32Array([0.36, 0.24, 0.10]), 6 if near else 3, Color.WHITE, Color.WHITE, 2.0, 0.05)
+		var size := rng.randf_range(2.0, 2.9) * inset
+		pads.append([to + Vector3.UP * 0.4, Vector3(size, size * 0.48, size)])
+	var tints: Array = [[Color(0.10, 0.36, 0.30), Color(0.38, 0.74, 0.50)], [Color(0.16, 0.42, 0.22), Color(0.62, 0.82, 0.40)], [Color(0.50, 0.26, 0.56), Color(0.92, 0.62, 0.86)]][rng_seed % 3]
+	for pad in pads:
+		_leaf_pad(leaves, pad, pads, (tints[0] as Color).darkened(0.4), tints[0], tints[1], detail * 0.4, rng)
+	wood.add_smooth(mesh, material("foliage_bark"), true)
+	leaves.add_raw(mesh, material("foliage"))
+	return mesh
+
+
+## A root that rises from the ground in an arch, high enough to walk below. It lies along x.
+static func root(rng_seed: int, detail: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var wood := MeshBuilder.new()
+	for strand in 3:
+		var spine := PackedVector3Array()
+		var radii := PackedFloat32Array()
+		var wide := rng.randf_range(4.6, 6.0)
+		var high := rng.randf_range(3.2, 4.4) - strand * 0.6
+		var off := (strand - 1) * 0.9
+		for i in detail + 1:
+			var t := float(i) / detail
+			spine.append(Vector3(lerpf(-wide, wide, t), sin(t * PI) * high - 0.7, off * cos(t * 5.0 + strand) + sin(t * 7.0 + strand * 2.0) * 0.5))
+			radii.append((0.62 - strand * 0.14) * (0.65 + 0.35 * cos((t - 0.35) * 3.0)))
+		wood.tube(spine, radii, 9 if detail > 8 else 5, Color.WHITE, Color.WHITE, 2.0, 0.10)
+	var mesh := ArrayMesh.new()
+	wood.add_smooth(mesh, material("foliage_bark"), true)
+	return mesh
+
+
+## A tree of the wetlands whose long shoots hang down to the water.
+static func willow(rng_seed: int, detail: float, inset := 1.0) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var near := detail > 0.6
+	var mesh := ArrayMesh.new()
+	var wood := MeshBuilder.new()
+	var leaves := MeshBuilder.new()
+	var lean := rng.randf_range(-0.9, 0.9)
+	wood.tube(PackedVector3Array([Vector3(0, -0.4, 0), Vector3(lean * 0.3, 1.2, 0.1), Vector3(lean, 2.9, 0), Vector3(lean * 0.8, 4.2, 0)]), PackedFloat32Array([0.62, 0.36, 0.28, 0.12]), 9 if near else 5, Color.WHITE, Color.WHITE, 2.0, 0.08)
+	var dark := Color(0.14, 0.34, 0.26, 0.0)
+	var light := Color(0.58, 0.80, 0.52, 0.0) if rng_seed % 2 == 0 else Color(0.66, 0.62, 0.92, 0.0)
+	var top := Vector3(lean * 0.8, 4.1, 0)
+	var boughs := 9 if near else 7
+	for i in boughs:
+		var angle := TAU * i / boughs + rng.randf_range(-0.25, 0.25)
+		var out := Vector3(cos(angle), 0, sin(angle))
+		var reach := rng.randf_range(1.6, 2.6) * inset
+		var tip := top + out * reach + Vector3.UP * rng.randf_range(0.2, 0.7)
+		if near:
+			wood.tube(PackedVector3Array([top + Vector3.DOWN * 0.7, top.lerp(tip, 0.6) + Vector3.UP * 0.3, tip]), PackedFloat32Array([0.13, 0.08, 0.03]), 5, Color.WHITE, Color.WHITE, 2.0, 0.0)
+		var shoots := int(lerpf(3.0, 11.0, detail))
+		for k in shoots:
+			var t := rng.randf_range(0.25, 1.05)
+			var foot := top.lerp(tip, t) + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.1, 0.4), rng.randf_range(-0.5, 0.5))
+			var long := rng.randf_range(1.5, 3.1) * lerpf(0.75, 1.0, t)
+			var way := (Vector3.DOWN + out * rng.randf_range(0.05, 0.3)).normalized()
+			leaves.leaf(foot, way, out, long, long * lerpf(0.42, 0.20, detail), dark.lerp(light, rng.randf_range(0.15, 0.95)), (out + Vector3.UP * 0.7).normalized(), 0.05, rng.randf_range(0.65, 1.0))
+		var cap := int(lerpf(4.0, 12.0, detail))
+		for k in cap:
+			var turn := rng.randf() * TAU
+			var way := Vector3(cos(turn), rng.randf_range(-0.3, 0.3), sin(turn)).normalized()
+			leaves.leaf(top.lerp(tip, rng.randf()) + Vector3.UP * rng.randf_range(0.2, 0.7), way, Vector3.UP, 1.0, lerpf(0.9, 0.5, detail), dark.lerp(light, rng.randf_range(0.4, 1.0)), Vector3.UP, 0.02, 1.0)
+	wood.add_smooth(mesh, material("foliage_bark"), true)
+	leaves.add_raw(mesh, material("foliage"))
+	return mesh
+
+
+## A sharp rock that leans with the wind, with smaller ones at its foot. About 11 m high.
+static func needle(rng_seed: int, detail: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var b := MeshBuilder.new()
+	for i in 4:
+		var tall: float = [11.0, 7.0, 4.6, 3.2][i] * rng.randf_range(0.85, 1.1)
+		var wide := tall * rng.randf_range(0.13, 0.17)
+		var angle := rng.randf() * TAU
+		var foot := Vector3.ZERO if i == 0 else Vector3(cos(angle), 0, sin(angle)) * rng.randf_range(1.0, 2.3)
+		var noise := FastNoiseLite.new()
+		noise.seed = rng.randi()
+		noise.frequency = 0.8
+		var cuts: Array[Plane] = []
+		for k in 5:
+			var turn := rng.randf() * TAU
+			cuts.append(Plane(Vector3(cos(turn), rng.randf_range(0.0, 0.2), sin(turn)).normalized(), rng.randf_range(0.62, 0.9)))
+		var shape := func(unit: Vector3) -> Vector3:
+			var up := unit.y * 0.5 + 0.5
+			var p := unit * Vector3(1.0, 1.0, 1.0)
+			for cut in cuts:
+				var over := p.dot(cut.normal) - cut.d
+				if over > 0.0:
+					p -= cut.normal * over * 0.95
+			p *= 1.0 + noise.get_noise_3dv(unit * 2.4) * 0.22
+			var slim := lerpf(1.35, 0.10, pow(clampf(up, 0.0, 1.0), 0.9))
+			return foot + Vector3(p.x * wide * slim + up * up * tall * 0.30, up * tall - 1.4, p.z * wide * slim)
+		var shade := rng.randf_range(0.85, 1.05)
+		b.cube_ball(maxi(detail - i, 3), shape, Color(shade, shade, shade, 0.0))
+	var mesh := ArrayMesh.new()
+	b.add_smooth(mesh, material("prop_stone"))
+	return mesh
+
+
+## An old footbridge of planks between stone ends, 10 m long. It lies along z, its deck at y = 0.
+static func footbridge(rng_seed: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var b: RefCounted = load("res://scripts/part_builder.gd").new(rng_seed)
+	for side: float in [-1.0, 1.0]:
+		b.box("beam", Vector3(side * 1.0, -0.14, 0), Vector3(0.24, 0.30, 9.6), 0.03)
+		for i in 4:
+			var z := -4.2 + i * 2.8
+			b.box("beam", Vector3(side * 1.18, 0.36, z), Vector3(0.18, 1.15, 0.18), 0.03)
+		b.box("beam", Vector3(side * 1.18, 0.86, 0), Vector3(0.12, 0.12, 9.0), 0.02)
+		for end: float in [-1.0, 1.0]:
+			b.box("ashlar", Vector3(side * 1.2, 0.05, end * 4.95), Vector3(0.62, 1.3, 0.7), 0.06, Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)))
+	for i in 27:
+		var z := -4.68 + i * 0.36
+		b.box("plank", Vector3(rng.randf_range(-0.05, 0.05), 0.0 + rng.randf_range(-0.012, 0.012), z), Vector3(2.35 + rng.randf_range(-0.1, 0.12), 0.09, 0.335), 0.015, Basis(Vector3.UP, rng.randf_range(-0.02, 0.02)))
+	return b.mesh()
+
+
+## Tall stalks with brown heads, for the edge of the water.
+static func reed() -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var b := MeshBuilder.new()
+	for i in 9:
+		var angle := i * 2.4
+		var foot := Vector3(cos(angle), 0, sin(angle)) * rng.randf_range(0.02, 0.26)
+		var out := foot.normalized()
+		var tall := rng.randf_range(0.8, 1.5)
+		var green := Color(0.20, 0.42, 0.26, 0.0).lerp(Color(0.52, 0.68, 0.34, 0.0), rng.randf())
+		b.leaf(foot, (Vector3.UP + out * rng.randf_range(0.05, 0.35)).normalized(), out, tall, 0.09, green, (Vector3.UP + out).normalized(), 0.03, 0.9)
+		if i % 3 == 0:
+			var head := foot + (Vector3.UP + out * 0.08) * tall * 1.02
+			b.tube(PackedVector3Array([foot, head]), PackedFloat32Array([0.012, 0.012]), 3, green, green)
+			b.tube(PackedVector3Array([head, head + Vector3.UP * 0.24]), PackedFloat32Array([0.035, 0.028]), 5, Color(0.40, 0.24, 0.16, 0.0), Color(0.30, 0.17, 0.12, 0.0))
+	return _plant(b)
+
+
+## Round leaves that lie on the water, with a flower that glows a little.
+static func lily() -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 78
+	var b := MeshBuilder.new()
+	for i in 3:
+		var angle := i * 2.2
+		var middle := Vector3(cos(angle), 0, sin(angle)) * 0.24 * i
+		var size := rng.randf_range(0.20, 0.30)
+		var green := Color(0.14, 0.44, 0.34, 0.0).lerp(Color(0.30, 0.60, 0.36, 0.0), rng.randf())
+		var first := b.verts.size()
+		b.add(middle + Vector3.UP * 0.005, Vector3.UP, green.darkened(0.25), Vector2(0.5, 0.0))
+		for k in 10: # with a notch
+			var turn := angle + 0.25 + (TAU - 0.5) * k / 9.0
+			b.add(middle + Vector3(cos(turn) * size, 0.012, sin(turn) * size), Vector3.UP, green, Vector2(0.5, 0.0))
+			if k > 0:
+				b.indices.append_array([first, first + k, first + k + 1])
+	for k in 7:
+		var turn := TAU * k / 7.0
+		var out := Vector3(cos(turn), 0, sin(turn))
+		b.leaf(Vector3(0, 0.03, 0) + out * 0.02, (out + Vector3.UP * 0.9).normalized(), Vector3.UP, 0.15, 0.07, Color(0.92, 0.74, 1.0, 0.35), (out + Vector3.UP).normalized(), 0.0, 1.0)
+	return _plant(b)
 
 
 static func _trunk_point(t: float, height: float, lean: float) -> Vector3:

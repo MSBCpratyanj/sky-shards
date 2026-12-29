@@ -49,13 +49,16 @@ func _ride(id: String) -> void:
 	await wait(5)
 	check(not before and c.rig.shows("saddle") and c.rig.shows("reinforced") and c.rig.shows("advanced"), "%s: the saddle is seen only when it is worn" % info["name"])
 	var asked := false
-	for i in 6: # it may walk a step meanwhile
+	for i in 12: # it may walk a step meanwhile
+		if player.global_position.distance_to(c.global_position) > c.radius() + 2.2:
+			place(c.floor_point() + Vector3(0, 0.1, c.radius() + 1.6))
 		look_at_point(c.middle())
 		await wait(6)
-		asked = rows.any(func(row: Array) -> bool: return str(row[1]).begins_with("Ride"))
-		if asked:
-			break
-	await tap("use")
+		if rows.any(func(row: Array) -> bool: return str(row[1]).begins_with("Ride")):
+			asked = true
+			await tap("use")
+			if player.mount == c:
+				break
 	if player.mount != c:
 		check(false, "%s: E gets on (prompt %s, rows %s)" % [id, asked, rows])
 		creatures.ride(c)

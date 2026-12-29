@@ -24,8 +24,8 @@ const PRESETS := {
 		"clouds": 1, "grass_density": 0.3, "grass_distance": 18.0, "particles": 0.4, "lod_threshold": 4.0,
 	},
 	"medium": {
-		"render_scale": 0.9, "aa": "fxaa", "shadows": true, "shadow_size": 2048, "shadow_distance": 35.0,
-		"shadow_splits": 1, "shadow_filter": 2, "ssao": true, "ssil": false, "ssr": false,
+		"render_scale": 0.85, "aa": "fxaa", "shadows": true, "shadow_size": 2048, "shadow_distance": 35.0,
+		"shadow_splits": 1, "shadow_filter": 2, "ssao": false, "ssil": false, "ssr": false,
 		"sdfgi": false, "volumetric_fog": false, "contact_shadows": false, "glow": true, "dof": false,
 		"clouds": 1, "grass_density": 0.6, "grass_distance": 28.0, "particles": 0.7, "lod_threshold": 2.0,
 	},
@@ -129,6 +129,20 @@ static func _detect_preset() -> String:
 	return "medium"
 
 
+## Models are seen from `from` to `to` metres (0 = without end). The low preset changes to simpler ones sooner.
+func show_between(node: GeometryInstance3D, from: float, to: float) -> void:
+	node.set_meta("seen", Vector2(from, to))
+	node.add_to_group("seen_between")
+	_set_range(node)
+
+
+func _set_range(node: GeometryInstance3D) -> void:
+	var share := 0.55 if float(value("lod_threshold")) >= 4.0 else 1.0
+	var seen: Vector2 = node.get_meta("seen")
+	node.visibility_range_begin = seen.x * share
+	node.visibility_range_end = seen.y * (share if seen.y < 400.0 else 1.0)
+
+
 func _apply() -> void:
 	if not is_inside_tree():
 		return
@@ -148,6 +162,8 @@ func _apply() -> void:
 		if full != value("fullscreen"):
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if value("fullscreen") else DisplayServer.WINDOW_MODE_WINDOWED)
 	Engine.max_fps = value("fps_limit")
+	for node: GeometryInstance3D in get_tree().get_nodes_in_group("seen_between"):
+		_set_range(node)
 	changed.emit()
 
 

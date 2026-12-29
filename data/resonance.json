@@ -1,0 +1,10 @@
+{
+  "pairs": [
+    { "islands": ["grove", "marsh"], "name": "Rain and Root", "about": "Garden beds bring more, and what you gathered grows back sooner.", "gives": { "farm": 0.4, "regrow": 0.1 }, "color": "7dffb0" },
+    { "islands": ["quarry", "hollow"], "name": "Vein and Hammer", "about": "More from every boulder and crystal, and friends work faster.", "gives": { "gather": 0.15, "work": 0.15 }, "color": "ffb070" },
+    { "islands": ["hollow", "storm"], "name": "Spark and Deep", "about": "Everything that makes energy makes more.", "gives": { "energy": 0.4 }, "color": "b890ff" },
+    { "islands": ["grove", "hollow"], "name": "Seed in Stone", "about": "Islands heal faster, and what you gathered grows back sooner.", "gives": { "restore": 0.4, "regrow": 0.1 }, "color": "a0ff80" },
+    { "islands": ["quarry", "storm"], "name": "Mast and Keel", "about": "The home lies steady: you lose less in a fall, and storms push less.", "gives": { "keep": 0.2, "wind_guard": 0.25 }, "color": "fff0a0" }
+  ],
+  "after_skyheart": 0.5
+}

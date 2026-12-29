@@ -1,5 +1,7 @@
 extends SceneTree
-## Pictures of building parts. -- --out=C:/folder [--scene=parts|houses] [--time=16.5]
+## Pictures of building parts. -- --out=C:/folder [--scene=studio|parts|houses|yard] [--only=wall,roof]
+## studio: wood above stone in front of a plain wall, no game needed; it also checks the meshes and lists triangles.
+## yard: every joint between parts, wood next to stone. parts: all of them on the island. houses: a wooden and a stone house, built like a player does it.
 
 const Shapes = preload("res://scripts/part_shapes.gd")
 const Houses = preload("res://tests/houses.gd")
@@ -14,8 +16,12 @@ func _initialize() -> void:
 			out = arg.trim_prefix("--out=")
 		elif arg.begins_with("--scene="):
 			scene = arg.trim_prefix("--scene=")
-	create_timer(45.0).timeout.connect(quit.bind(2))
+	create_timer(55.0).timeout.connect(quit.bind(2))
 	await process_frame
+	if scene == "studio":
+		await _studio()
+		quit()
+		return
 	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	camera.fov = 60.0
@@ -24,9 +30,91 @@ func _initialize() -> void:
 	camera.make_current()
 	if scene == "parts":
 		await _parts(main)
+	elif scene == "yard":
+		await _yard(main)
 	else:
 		await _houses(main)
 	quit()
+
+
+func _studio() -> void:
+	const SHAPES := ["foundation", "floor", "wall", "window", "doorway", "door", "half_wall", "railing", "arch", "post", "roof", "roof_corner", "ridge", "gable_right", "gable_full",
+			"stairs", "ramp", "bridge", "leg", "short_post", "lamp", "campfire", "crate", "planter", "pillar"]
+	const ONE_STYLE := { "door": "wood", "lamp": "wood", "campfire": "wood", "crate": "wood", "pillar": "stone" }
+	var wanted := SHAPES
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			wanted = Array(arg.trim_prefix("--only=").split(","))
+	var world := WorldEnvironment.new()
+	world.environment = Environment.new()
+	world.environment.background_mode = Environment.BG_COLOR
+	world.environment.background_color = Color(0.42, 0.46, 0.43)
+	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_color = Color(0.75, 0.80, 1.0)
+	world.environment.ambient_light_energy = 0.5
+	world.environment.ssao_enabled = true
+	world.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	root.add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48.0, -30.0, 0.0)
+	sun.light_energy = 1.5
+	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.shadow_enabled = true
+	root.add_child(sun)
+	root.msaa_3d = Viewport.MSAA_4X
+	camera.fov = 30.0
+	root.add_child(camera)
+	camera.make_current()
+	var begin := Time.get_ticks_msec()
+	for shape: String in wanted:
+		for style: String in ["wood", "stone"]:
+			Shapes.get_shape(shape, style)
+	print("shapes made in %d ms" % (Time.get_ticks_msec() - begin))
+	var page := 0
+	while page * 3 < wanted.size():
+		var models := []
+		for i in mini(3, wanted.size() - page * 3):
+			for row in 2:
+				var shape: String = wanted[page * 3 + i]
+				var style: String = ["wood", "stone"][row]
+				if ONE_STYLE.has(shape) and ONE_STYLE[shape] != style:
+					continue
+				var model := MeshInstance3D.new()
+				model.mesh = Shapes.get_shape(shape, style)["mesh"]
+				var bounds := model.mesh.get_aabb()
+				model.position = Vector3(i * 4.6 - 4.6, 2.35 - row * 4.7, 0) - Vector3(0, bounds.get_center().y, 0)
+				model.rotation.y = 0.5
+				root.add_child(model)
+				models.append(model)
+				print("%-20s %s" % [shape + "/" + style, _describe(model.mesh)])
+		await _shot("studio_%d.png" % page, Vector3(0, 6.6, 18.6), Vector3(0, -0.05, 0))
+		for model: Node3D in models:
+			model.free()
+		page += 1
+
+
+## Triangles near and far, surfaces, and what is wrong with the mesh.
+func _describe(mesh: ArrayMesh) -> String:
+	var near := 0
+	var points := 0
+	var wrong := 0
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		near += indices.size() / 3
+		points += at.size()
+		for i in range(0, indices.size(), 3):
+			var a := at[indices[i]]
+			var way := (at[indices[i + 2]] - a).cross(at[indices[i + 1]] - a)
+			if not way.is_finite() or way.dot(normals[indices[i]] + normals[indices[i + 1]] + normals[indices[i + 2]]) < 0.0:
+				wrong += 1
+	var lods := []
+	for lod: Dictionary in RenderingServer.mesh_get_surface(mesh.get_rid(), 0).get("lods", []):
+		lods.append("%d from %.3f" % [lod["index_data"].size() / (2 if RenderingServer.mesh_get_surface(mesh.get_rid(), 0)["vertex_count"] < 65536 else 4) / 3, lod["edge_length"]])
+	var bounds := mesh.get_aabb()
+	return "%5d triangles %5d points %d surfaces | far %s | %.2v to %.2v%s" % [near, points, mesh.get_surface_count(), ", ".join(lods), bounds.position, bounds.end, " | WRONG %d" % wrong if wrong > 0 else ""]
 
 
 func _parts(main: Node) -> void:
@@ -79,11 +167,56 @@ func _houses(main: Node) -> void:
 		thing[1].y = building._ground_below(thing[1] + Vector3.UP)
 		building.place({ "id": thing[0], "style": "wood", "building": null, "place": Vector4i.ZERO, "turn": 0, "at": Transform3D(Basis.IDENTITY, thing[1]) })
 	await _wait(40)
-	await _shot("stone_house.png", Vector3(6.4, 3.2, 12.8), Vector3(-0.2, 2.9, 2.0))
+	await _shot("stone_house.png", Vector3(4.2, 3.4, 11.6), Vector3(-0.4, 2.7, 2.0))
 	await _shot("corner.png", Vector3(1.4, 4.4, 0.8), Vector3(3.0, 4.2, -0.9))
 	await _shot("corner_low.png", Vector3(1.9, 1.5, 0.2), Vector3(3.0, 1.3, -0.9))
 	await _shot("eave.png", Vector3(1.4, 4.0, 1.0), Vector3(2.6, 5.2, -0.6))
 	await _shot("stone_inside.png", Vector3(-2.2, 1.7, 0.0), Vector3(2.2, 1.6, 4.2))
+
+
+## A wooden and a stone building with every kind of joint: two storeys, mixed styles, gables, hips and a hall with arches,
+## a terrace, ways up and a bridge.
+func _yard(main: Node) -> void:
+	const Grid := Houses.Grid
+	const F := Grid.FLOOR
+	const X := Grid.EDGE_X
+	const Z := Grid.EDGE_Z
+	const S := Grid.SPACE
+	await _wait(30)
+	var building: Node3D = main.building
+	building.inventory = { "wood": 9999, "stone": 9999, "crystal": 9999, "fiber": 999 }
+	building.progress = null # nothing has to be researched
+	main.hud.visible = false
+	main.player.position = Vector3(-14.0, 1.0, 20.0)
+	var plan := []
+	for x in 4:
+		for z in 2:
+			plan.append(["foundation", x, 0, -z, F, 0])
+	plan.append_array([["doorway", 0, 0, 0, Z, 0], ["window", 1, 0, 0, Z, 0], ["wall", 0, 0, -2, Z, 1], ["window", 1, 0, -2, Z, 1], ["window", -1, 0, 0, X, 1], ["wall", -1, 0, -1, X, 1],
+			["arch", 1, 0, 0, X, 0], ["wall", 1, 0, -1, X, 0], ["arch", 2, 0, 0, Z, 0], ["arch", 2, 0, -2, Z, 1], ["arch", 2, 0, -1, X, 0], ["arch", 2, 0, 0, X, 0],
+			["half_wall", 3, 0, 0, Z, 0], ["railing", 3, 0, 0, X, 0], ["railing", 3, 0, -1, X, 0],
+			["floor", 0, 1, 0, F, 0], ["floor", 0, 1, -1, F, 1], ["wall", 0, 1, 0, Z, 0], ["window", -1, 1, 0, X, 1], ["wall", -1, 1, -1, X, 1], ["window", 0, 1, -2, Z, 1], ["wall", 0, 1, 0, X, 0], ["window", 0, 1, -1, X, 0],
+			["roof", 0, 2, 0, S, 0], ["roof", 0, 2, -1, S, 2], ["roof", 1, 1, 0, S, 0], ["roof", 1, 1, -1, S, 2], ["roof_corner", 2, 1, 0, S, 0], ["roof_corner", 2, 1, -1, S, 1],
+			["stairs", 3, 0, -1, S, 0], ["bridge", 3, 0, 1, F, 0], ["bridge", 3, 0, 2, F, 0]])
+	var spots := { "wood": Vector3(-3.0, 0, -1.0), "stone": Vector3(-3.0, 0, 14.0) }
+	for style: String in spots:
+		var middle: Vector3 = spots[style] + Vector3(4.5, 0, 0)
+		await Houses.clear_plot(building, middle, 7.5)
+		var highest := -INF
+		for x in 14:
+			for z in 11:
+				highest = maxf(highest, main.world.ground_height(spots[style].x - 1.8 + x, spots[style].z - 4.8 + z * 1.2))
+		var plot := Transform3D(Basis.IDENTITY, Vector3(spots[style].x, highest + 0.25, spots[style].z))
+		var made: Dictionary = await Houses.build(building, plot, style, plan)
+		print("%s: %d parts, refused %s" % [style, made["count"], made["refused"]])
+		await _wait(110) # until the dust has settled
+		var from := plot.origin
+		await _shot("yard_%s.png" % style, from + Vector3(9.5, 4.6, 10.5), from + Vector3(3.4, 1.6, -1.0))
+		await _shot("yard_%s_left.png" % style, from + Vector3(-6.5, 2.4, 8.5), from + Vector3(1.6, 2.2, -1.0))
+		await _shot("yard_%s_top.png" % style, from + Vector3(8.0, 8.5, 6.5), from + Vector3(2.4, 2.4, -1.5))
+		await _shot("yard_%s_back.png" % style, from + Vector3(12.0, 3.6, -9.0), from + Vector3(4.0, 1.7, -1.5))
+		await _shot("yard_%s_hall.png" % style, from + Vector3(6.9, 1.7, 0.9), from + Vector3(3.8, 1.5, -2.8))
+		await _shot("yard_%s_seam.png" % style, from + Vector3(3.6, 3.9, 3.4), from + Vector3(1.4, 2.7, 0.6))
 
 
 func _wait(frames: int) -> void:

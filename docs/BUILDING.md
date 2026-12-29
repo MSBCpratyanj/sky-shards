@@ -1,6 +1,7 @@
 # Building
 
-Blocks were replaced by 17 parts that snap together, most of them in wood and in stone.
+Parts snap together, most of them in wood and in stone. 17 can be built from the start, the others need a technology:
+the menu shows them with its name.
 
 ![A stone house at night](screenshots/build_night.png)
 
@@ -25,14 +26,74 @@ Blocks were replaced by 17 parts that snap together, most of them in wood and in
 - When a part goes, everything that only stood because of it comes down too and is paid back.
 - Corner posts, gable walls and ridge caps are added by the game and cost nothing.
 
+## Energy
+
+Devices join a network by themselves when they are close enough: 7 m, a relay 14 m. The page Energy of the journal shows each
+network. When there is too little, the devices that were placed last go dark first.
+
+| Part | Does |
+|---|---|
+| Generator, Sun Leaf, Storm Rod, Wind Catcher | Make energy: always, by day, in thunderstorms, in the wind |
+| Crystal Cell | Stores it |
+| Relay | Reaches further |
+| Sky Lantern | Light |
+| Garden Bed | Grows berries, more with energy |
+| Crusher, Harvester, Purifier | Stone to crystal; gathers what stands around it; heals its island |
+| Crystal Bench | A workbench; with energy everything costs a quarter less |
+| Sky Lift | Carries you 9 m up, or as far as there is room |
+
+Look at a generator, a collector or a cell to improve it, up to level 3 (half as much again for each level). The broken spire
+at home needs 5 units at the end of the story.
+
+You see how a device is doing. Without energy its crystals and lamps are dark and nothing moves. The bars and the cell show how
+full it really is. Rollers, arm, water and rings move only while the machine works, and only within 40 m of you. The Sun Leaf
+turns to the sun and closes at night, the wind wheel turns with the wind.
+
+Dark cables on the ground join the devices of a network, with a faint pulse while energy flows. The bright lines appear
+only while you hold a part, have the build menu open or look at a device.
+
+| File | Content |
+|---|---|
+| `scripts/energy.gd` | Networks and machines, one step each second. Numbers: `energy` and `machine` in `data/parts.json` |
+| `scripts/machine_shapes.gd` | Which models there are, their collision boxes and the places where cables start |
+| `scripts/machines/energy_models.gd`, `utility_models.gd` | The models, made with the tools in `forge.gd` |
+| `scripts/machines/look.gd`, `life.gd` | Materials for each state; what moves |
+| `scripts/machines/conduits.gd` | Cables and bright lines |
+| `shaders/machine_*.gdshader` | Surface, glass, cable, line |
+
+A model is one mesh with one material (glass is a second one), so equal devices in the same state are drawn together. Pieces move
+in the shader. Each model has a plain version for the distance and for shadows.
+
+Test: `test_energy.gd`. Pictures and cost: `shot_new_parts.gd` (`--show=energy,machines,off,close,net,cost,live,menu`).
+On the Intel UHD 770 (Medium, 1280x720) 60 devices in one picture take about 1.8 ms of graphics time.
+
 ## Add your own part
 
 1. Add an entry to `data/parts.json`: `id`, `name`, `group`, `slot` (base, floor, wall, stairs, roof, tower
    or free), `shape`, `about` and `styles` with the price for each material. Optional: `holds` (carries
-   floors and roofs), `door`, `light`, `effect`.
+   floors and roofs), `door`, `light`, `effect`, `tech` (a technology of `data/research.json`), `energy`, `machine`.
 2. Reuse an existing `shape`, or add a function for a new one in `scripts/part_shapes.gd`.
 
 The build menu and the pictures follow by themselves.
+
+## The models
+
+All made in code. A piece is a block or an outline with thickness (`piece()` and `extrude()` in `part_builder.gd`):
+
+- Each side gets a letter: `r` seen with bevelled edges, `f` seen but cut off square, `s` hidden, only a groove towards the
+  neighbour, `n` hidden. Hidden sides are not made, which keeps a wall at 280 (wood) or 710 (stone) triangles.
+- What it is made of is a look: `plank`, `beam`, `pale`, `ashlar`, `trim`, `paving`, `mortar`, `tile_wood`, `tile_stone`, `iron`,
+  `bronze`. They are listed in `materials.gd` and share one material (`shaders/part_build.gdshader`), so all wood, stone, slate
+  and metal of a part is one draw call. The textures are layers of `build_albedo.png` and `build_detail.png`:
+  `python tools/make_textures.py build`, then import.
+- Worn, lighter edges come from the shader: each point knows its distance to four edges.
+- For the distance each mesh brings two simpler versions, without bevels and without small things.
+- `b.solid()` is what you bump into, and the outline. It does not follow the model: change it only with a reason.
+
+Joints: a cell is 3 m wide and 2.5 m high, and nothing may lie in the same plane as its neighbour. Walls end at the grid
+line inside the corner post. Posts are deeper than beams, beams deeper than boards. Foundations stand out 13 cm below the walls.
+Pieces on a shared corner (feet of foundations, blocks on the ridge) are built by both neighbours with `b.shared`, which makes
+them look the same. The board along a gable covers the ends of the tiles.
 
 ## Files
 
@@ -41,7 +102,8 @@ The build menu and the pictures follow by themselves.
 | `scripts/building.gd` | Placing, taking down, aiming, doors, lights, gathering, inventory |
 | `scripts/building_grid.gd` | What fits where and what falls |
 | `scripts/building_view.gd` | Hologram, grid, outline |
-| `scripts/part_shapes.gd`, `part_builder.gd`, `part_materials.gd` | The models |
+| `scripts/part_shapes.gd`, `part_builder.gd` | The models |
+| `scripts/materials.gd`, `part_materials.gd` | Looks of the wood and stone parts; the other materials |
 | `scripts/hud_build.gd`, `hud_part_icons.gd` | Menu and pictures |
 
 Every building is one node with its own grid.
@@ -55,7 +117,8 @@ powershell -ExecutionPolicy Bypass -File tools\run_hidden.ps1 -GodotArgs "--scri
 ```
 
 Also `test_save.gd`, `test_anchor.gd`, `test_game.gd`, `test_settings.gd`, `test_grid.gd`, `test_seams.gd` and `check_scripts.gd` (the last three work with
-`--headless`), and `bench.gd -- --bench --village`.
+`--headless`), and `bench.gd -- --bench --village`. `shot_parts.gd` takes pictures (`--scene=studio`, `parts`, `houses` or `yard`); `studio` also counts
+triangles and finds faces that are turned the wrong way.
 
 Measured on the Intel UHD 770, Medium, 1280x720: 73 fps on the empty island, 61 fps with 113 parts.
 

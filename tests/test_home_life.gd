@@ -244,9 +244,13 @@ func _nights() -> void:
 	main.atmosphere.time_of_day = 12.0
 	await until(func() -> bool: return guests.call() == 0, 12.0)
 	check(guests.call() == 0, "and leaves in the light")
+	var ok: bool = creatures.places().all(func(id: String) -> bool: return id == "home" or creatures._count(id, false) == 0)
+	check(ok, "nobody lives on an island before its land is there")
+	for island: Node3D in main.world.sky_islands:
+		island.land.finish()
+	await wait(5)
 	creatures.populate()
 	var wild: int = creatures.all.size()
-	var ok := true
 	for place_name: String in creatures.places():
 		for hostile: bool in [false, true]:
 			ok = ok and creatures._count(place_name, hostile) <= creatures._wanted(place_name, hostile)
@@ -314,6 +318,6 @@ func _old_save() -> void:
 	creatures.load_data(data["creatures"])
 	await wait(20)
 	var names: Array = creatures.friends().map(func(c: Creature) -> String: return "%s the %s" % [c.r.name, c.r.species])
-	check(int(data["version"]) == 2 and names.size() == 3 and "Mochi the skyrill" in names and "Boulder the mossback" in names and "Zephyr the petalfin" in names, "friends from an old save live on: %s" % str(names))
+	check(int(data["version"]) == main.save_game.VERSION and names.size() == 3 and "Mochi the skyrill" in names and "Boulder the mossback" in names and "Zephyr the petalfin" in names, "friends from an old save live on: %s" % str(names))
 	check(creatures.friends().filter(func(c: Creature) -> bool: return c.r.ride_problem() == "").size() == 2, "those with a saddle can still be ridden")
 	check(int(data["building"]["inventory"]["wood"]) == 11 and not data["building"]["inventory"].has("saddle"), "a spare saddle turns back into its materials")

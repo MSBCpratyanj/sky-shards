@@ -18,6 +18,7 @@ const GOODS := ["wood", "stone", "crystal", "fiber", "berry", "honey", "meat", "
 const MODES := { "walk": "Runs", "fly": "Flies", "glide": "Glides", "climb": "Climbs walls", "burrow": "Travels underground" }
 
 var chosen: Node3D
+var away := "" ## uid of a friend that is not here, when its page is open
 
 var _creatures: Node3D
 var _building: Node3D
@@ -83,6 +84,7 @@ func open(creature: Node3D = null, tab := "friends") -> void:
 	_tab = tab
 	if creature:
 		chosen = creature
+		away = ""
 	refresh()
 	visible = true
 	_fade(1.0)
@@ -105,7 +107,9 @@ func _process(_delta: float) -> void:
 		return
 	if _dirty and not get_viewport().gui_get_focus_owner() is LineEdit:
 		refresh()
-	if _tab == "friends" and is_instance_valid(chosen):
+	if _tab == "friends" and away != "":
+		_update_away()
+	elif _tab == "friends" and is_instance_valid(chosen):
 		_update()
 
 
@@ -133,13 +137,17 @@ func refresh() -> void:
 
 func _friends() -> void:
 	var friends: Array = _creatures.friends()
-	if friends.is_empty():
+	if _creatures.away(away) == null:
+		away = ""
+	if friends.is_empty() and away == "" and not _creatures.absent.is_empty():
+		away = _creatures.absent[0].uid
+	if friends.is_empty() and away == "":
 		var text := Style.label("You have no friends yet. Look at a wild creature: the card beside it tells how to win it over.", Style.LARGE, Style.MUTED)
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_body.add_child(text)
 		return
-	if not is_instance_valid(chosen) or chosen not in friends:
+	if away == "" and (not is_instance_valid(chosen) or chosen not in friends):
 		chosen = friends[0]
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 16)
@@ -153,11 +161,21 @@ func _friends() -> void:
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
 	for friend: Node3D in friends:
-		list.add_child(_friend_row(friend))
+		list.add_child(_friend_row(friend.r, _creatures.task_text(friend), away == "" and friend == chosen, func() -> void:
+			chosen = friend
+			away = ""
+			refresh()))
+	for record: Record in _creatures.absent:
+		list.add_child(_friend_row(record, _creatures.companions.where(record.uid), record.uid == away, func() -> void:
+			away = record.uid
+			refresh()))
 	var page := VBoxContainer.new()
 	page.size_flags_horizontal = SIZE_EXPAND_FILL
 	page.add_theme_constant_override("separation", 10)
 	line.add_child(page)
+	if away != "":
+		_away_page(page, _creatures.away(away))
+		return
 	_head(page)
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 14)
@@ -168,12 +186,67 @@ func _friends() -> void:
 	_commands(columns)
 
 
-func _friend_row(friend: Node3D) -> Control:
-	var button := _button("", func() -> void:
-		chosen = friend
-		refresh())
+## The page of a friend that is on an expedition or at an outpost: who it is, and where.
+func _away_page(page: Control, r: Record) -> void:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 14)
+	page.add_child(line)
+	line.add_child(Style.picture(Parts.portrait(r.species), 104.0))
+	var texts := VBoxContainer.new()
+	texts.add_theme_constant_override("separation", 5)
+	line.add_child(texts)
+	texts.add_child(Style.label(r.title(), Style.TITLE, Style.TEXT, 700))
+	texts.add_child(Style.label("%s, level %d" % [r.full_name(), r.level], Style.BODY, Style.MUTED))
+	var place := Style.label(_creatures.companions.where(r.uid), Style.LARGE, Style.SECOND, 600)
+	texts.add_child(place)
+	_live["where"] = place
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 14)
+	page.add_child(columns)
+	var left := _box(columns, "While it is away", 300)
+	left.add_child(_text("It is well looked after. It cannot be ridden, fed or given tasks until it is home again. The journal, page Companions, calls it back.", Style.BODY, Style.TEXT, 300))
+	left.add_child(_text("Health %d / %d" % [r.health, r.most("health")], Style.SMALL, Style.MUTED, 300))
+	_mastery(_box(columns, "Craft", 300), r, 300)
+
+
+func _update_away() -> void:
+	if _live.has("where") and _creatures.away(away) != null:
+		_live["where"].text = _creatures.companions.where(away)
+
+
+## How good it is at what its kind is made for, and what comes next.
+func _mastery(box: Control, r: Record, width: float) -> void:
+	var companions: Node = _creatures.companions
+	if companions == null:
+		return
+	var next: int = r.rank + 1
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 8)
+	line.tooltip_text = companions.craft(r.species)["does"]
+	line.mouse_filter = MOUSE_FILTER_PASS
+	box.add_child(line)
+	line.add_child(Style.label(companions.rank_title(r), Style.BODY, Style.ACCENT if r.rank == 3 else Style.TEXT, 700))
+	if next <= 3:
+		var from: float = companions.needed(r.species, r.rank) if r.rank > 0 else 0.0
+		var to: float = companions.needed(r.species, next)
+		var bar := Parts.Bar.new(Style.SECOND, 60.0)
+		bar.set_value((companions.deeds(r.uid) - from) / (to - from))
+		line.add_child(bar)
+		line.add_child(Style.label("%d / %d" % [companions.deeds(r.uid), to], Style.SMALL, Style.TEXT, 600))
+	var says: String = companions.craft(r.species)["does"]
+	if next < 3:
+		says += ". Next: " + companions.rank_text(r, next).to_lower()
+	elif next == 3:
+		says = "Next: %s. %s" % [companions.extra_info(r.species)["name"], companions.extra_info(r.species)["about"]]
+	else:
+		says = "%s: %s" % [companions.extra_info(r.species)["name"], companions.extra_info(r.species)["about"].to_lower()]
+	box.add_child(_text(says, 12, Style.MUTED, width))
+
+
+func _friend_row(r: Record, does: String, on_page: bool, pressed: Callable) -> Control:
+	var button := _button("", pressed)
 	button.toggle_mode = true
-	button.set_pressed_no_signal(friend == chosen)
+	button.set_pressed_no_signal(on_page)
 	button.custom_minimum_size = Vector2(216, 58)
 	var on := Style.panel(Color(Style.ACCENT, 0.22), 9, Style.ACCENT, Vector2(8, 4))
 	on.shadow_size = 0
@@ -184,14 +257,20 @@ func _friend_row(friend: Node3D) -> Control:
 	line.add_theme_constant_override("separation", 8)
 	button.add_child(line)
 	line.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 5)
-	line.add_child(Style.picture(Parts.portrait(friend.r.species), 46.0))
+	var picture := Style.picture(Parts.portrait(r.species), 46.0)
+	picture.modulate.a = 1.0 if _creatures.away(r.uid) == null else 0.5
+	line.add_child(picture)
 	var texts := VBoxContainer.new()
 	texts.mouse_filter = MOUSE_FILTER_IGNORE
 	texts.add_theme_constant_override("separation", 0)
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_child(texts)
-	texts.add_child(Style.label(friend.title(), 16, Style.TEXT, 700))
-	texts.add_child(Style.label("Level %d · %s" % [friend.r.level, _creatures.task_text(friend)], 12, Style.MUTED))
+	texts.size_flags_horizontal = SIZE_EXPAND_FILL
+	texts.add_child(Style.label(r.title(), 16, Style.TEXT, 700))
+	var note := Style.label("Level %d · %s" % [r.level, does], 12, Style.MUTED if _creatures.away(r.uid) == null else Style.SECOND)
+	note.clip_text = true
+	note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	texts.add_child(note)
 	return button
 
 
@@ -271,7 +350,7 @@ func _stats(parent: Control) -> void:
 	var skills := GridContainer.new()
 	skills.columns = 3
 	skills.add_theme_constant_override("h_separation", 8)
-	skills.add_theme_constant_override("v_separation", 3)
+	skills.add_theme_constant_override("v_separation", 0)
 	box.add_child(skills)
 	var ride: Dictionary = chosen.info["ride"]
 	var pace: float = float(ride.get("air", ride["speed"])[1]) * r.most("speed")
@@ -289,6 +368,8 @@ func _stats(parent: Control) -> void:
 		plus.disabled = r.points < 1
 		plus.modulate.a = 0.3 if plus.disabled else 1.0
 		skills.add_child(plus)
+	box.add_child(_heading("Craft"))
+	_mastery(box, r, 244)
 
 
 func _equipment(parent: Control) -> void:
@@ -391,6 +472,17 @@ func _commands(parent: Control) -> void:
 		button.disabled = chosen.ridden or not chosen.alive() or not r.adult() and order[0] in ["gather", "transport", "work", "patrol", "defend"]
 		button.modulate.a = 0.4 if button.disabled else 1.0
 		grid.add_child(button)
+	var more: String = _creatures.companions.command_text(r) if _creatures.companions else ""
+	if more != "": # what only masters do
+		var button := _button(more, func() -> void:
+			_creatures.companions.command(creature)
+			refresh())
+		button.custom_minimum_size = Vector2(108, 32)
+		button.add_theme_font_size_override("font_size", 14)
+		button.add_theme_color_override("font_color", Style.ACCENT)
+		button.tooltip_text = _creatures.companions.extra_info(r.species)["about"]
+		button.disabled = not chosen.alive()
+		box.add_child(button)
 	box.add_child(_text(Species.good_at(chosen.info), Style.SMALL, Style.MUTED, 206))
 	box.add_child(_heading("Abilities"))
 	for kind: String in ["primary", "secondary", "special"]:

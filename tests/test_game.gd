@@ -87,7 +87,7 @@ func _run() -> void:
 	check(after > before, "gathering adds resources")
 
 	var wood: int = building.inventory["wood"]
-	player.position = Vector3(80, 0, 0)
+	player.position = Vector3(190, 0, 0)
 	await wait(150)
 	check(player.position.distance_to(player.spawn_point) < 2.0, "falling returns you to the start")
 	check(building.inventory["wood"] == wood - wood / 5, "and costs a fifth of the resources")

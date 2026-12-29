@@ -17,6 +17,9 @@ signal harvested(resource: String, amount: int, at: Vector3)
 signal message(text: String)
 signal tower_used(tower: Node3D) ## see anchor.gd
 signal bench_used ## opens the crafting menu
+signal built(id: String, body: Node3D)
+signal unbuilt(id: String)
+signal crafted(id: String)
 
 const Keys = preload("res://scripts/keys.gd")
 const Controls = preload("res://scripts/controls.gd")
@@ -28,6 +31,7 @@ const Save = preload("res://scripts/save_game.gd")
 const PARTS_PATH := "res://data/parts.json"
 const RECIPES_PATH := "res://data/recipes.json"
 const BERRY_HEALS := 25.0
+const RATION_HEALS := 60.0
 const REACH := 8.0
 const RAY_LENGTH := 60.0 # from the camera, so it has to cover the third person boom too
 const SNAP_DISTANCE := 1.7 # how far from the crosshair a free place may be
@@ -36,7 +40,7 @@ const RAISE_STEP := 0.5 # the raise key lifts a new foundation by this, up to RA
 const RAISE_MAX := 1.0 # still low enough to jump onto
 const PLAYER_HEIGHT := 1.8
 const FALL_LOSS_DIVISOR := 5.0 # lose a fifth (20%), rounded down
-const NO_AIM := { "kind": "none", "name": "", "resource": "", "amount": 0, "door": "", "tower": false, "bench": false, "verb": "Gather", "note": "", "can_place": false, "problem": "" }
+const NO_AIM := { "kind": "none", "name": "", "resource": "", "amount": 0, "door": "", "tower": false, "bench": false, "use": "", "verb": "Gather", "note": "", "can_place": false, "problem": "" }
 
 var inventory: Dictionary = { "wood": 60, "stone": 40, "crystal": 12, "berry": 0 }
 var parts: Array = [] ## the definitions from parts.json
@@ -47,6 +51,9 @@ var style := "wood" ## material used for the next part chosen in the menu
 var buildings: Array[Building] = []
 var claimed := false ## a creature in front of the player gets the click, see foes.gd
 var busy := false ## the anchor is using the mouse, so building waits
+var forbidden: Callable ## (place) -> why nothing can be built there, or ""
+var cheap_bench: Callable ## whether the bench in use has energy
+var progress: Node ## progress.gd: technologies and bonuses; null in small tests
 
 var _player: CharacterBody3D
 var _world: Node3D
@@ -105,6 +112,23 @@ func _ready() -> void:
 
 func definition(id: String) -> Dictionary:
 	return _defs.get(id, {})
+
+
+## The technology that a part or recipe still waits for, or "".
+func locked(def: Dictionary) -> String:
+	var tech: String = def.get("tech", "")
+	return "" if progress == null or progress.knows(tech) else progress.tech(tech)["name"]
+
+
+func bonus(key: String) -> float:
+	return progress.bonus(key) if progress else 0.0
+
+
+## Lets the player use a thing that is not a building part. `text` returns what the use key does, ""
+## for nothing, or "!..." for a hint without an action.
+static func make_usable(body: CollisionObject3D, text: Callable, action: Callable) -> void:
+	body.set_meta("use_text", text)
+	body.set_meta("use", action)
 
 
 ## The part in the hands as { id, style }, or empty.
@@ -171,7 +195,7 @@ func _style_for(id: String, wanted: String) -> String:
 
 ## Whether the use key does something to the part in view.
 func wants_use() -> bool:
-	return _aim_info["door"] != "" or _aim_info["tower"] or _aim_info["bench"]
+	return _aim_info["door"] != "" or _aim_info["tower"] or _aim_info["bench"] or _aim_info["use"] != ""
 
 
 ## Whether the raise key does something for the part in the hands.
@@ -186,6 +210,10 @@ func problem(spec: Dictionary) -> String:
 	if spec.has("problem"):
 		return spec["problem"]
 	var def: Dictionary = _defs[spec["id"]]
+	if locked(def) != "":
+		return "Research %s first" % locked(def)
+	if forbidden.is_valid() and forbidden.call(spec["at"].origin) != "":
+		return forbidden.call(spec["at"].origin)
 	if def["slot"] in ["base", "free"] and _world and _world.has_method("drifting_at"):
 		var island: Node3D = _world.drifting_at(spec["at"].origin)
 		if island != null:
@@ -223,6 +251,7 @@ func place(spec: Dictionary) -> bool:
 	_animate_placed(body)
 	inventory_changed.emit()
 	part_placed.emit(_middle(body), _effect(body))
+	built.emit(spec["id"], body)
 	return true
 
 
@@ -299,6 +328,7 @@ func _take_down(body: Node3D) -> void:
 	if _world and _world.has_method("uncover_ground"):
 		_world.uncover_ground(body, body.global_position, Vector2.ONE * Grid.TILE * 0.5)
 	part_removed.emit(_middle(body), _effect(body))
+	unbuilt.emit(body.get_meta("part"))
 	_animate_broken(_detach_visuals(body))
 
 
@@ -532,6 +562,11 @@ func _is_slope(building: Building, at: Vector4i) -> bool:
 	return building.bodies.has(at) and building.bodies[at].get_meta("part") == "roof"
 
 
+## Whether a full wall stands there: a low roof that meets a taller storey needs no gable.
+func _is_closed(building: Building, at: Vector4i) -> bool:
+	return building.bodies.has(at) and building.bodies[at].get_meta("part") in ["wall", "window"]
+
+
 # --- Posts, gables and ridges -----------------------------------------------
 
 ## Adds what a carpenter would add: a post where walls end or meet, boards that close the open
@@ -561,7 +596,7 @@ func _dress(building: Building) -> void:
 				if theirs == Vector2(ours.y, ours.x):
 					if ours == Vector2.ONE and side < 2:
 						wanted[["ridge", at, side]] = ["ridge", body.get_meta("style"), where, body]
-				elif theirs.x + theirs.y < ours.x + ours.y or theirs == ours:
+				elif (theirs.x + theirs.y < ours.x + ours.y or theirs == ours) and not _is_closed(building, Grid.walls_of(at.x, at.y, at.z)[side]):
 					var shape: String = "gable_full" if ours == Vector2.ONE else ("gable_left" if ours.y > 0.0 else "gable_right")
 					wanted[["gable", at, side]] = [shape, body.get_meta("style"), where, body]
 	for key: Array in building.dressing.keys():
@@ -661,19 +696,19 @@ func _update_lights() -> void:
 		if not is_instance_valid(light):
 			_lights.erase(light)
 			continue
-		light.visible = night > 0.05
+		light.visible = night > 0.05 and not light.get_meta("off", false)
 		light.light_energy = light.get_meta("energy") * night
 
 
 # --- Gathering --------------------------------------------------------------
 
 ## `at` is where the effects appear; by default the middle of the prop. A bush gives its berries
-## and stays; without berries it is dug up. `bonus` is how much more a creature gets out of it.
-func harvest(body: Node, at := Vector3.INF, bonus := 1.0) -> bool:
+## and stays; without berries it is dug up. `more` is how much more a creature gets out of it.
+func harvest(body: Node, at := Vector3.INF, more := 1.0) -> bool:
 	var got := take(body, at)
 	if got.is_empty():
 		return false
-	var amount := roundi(int(got["amount"]) * bonus)
+	var amount := roundi(int(got["amount"]) * (more + bonus("gather")))
 	if got["resource"] != "":
 		inventory[got["resource"]] = int(inventory.get(got["resource"], 0)) + amount
 	var fiber := int(got["fiber"])
@@ -716,29 +751,47 @@ func take(body: Node, at := Vector3.INF) -> Dictionary:
 
 ## Why something cannot be made, or "".
 func craft_problem(recipe: Dictionary) -> String:
+	if locked(recipe) != "":
+		return "Research %s first" % locked(recipe)
 	if int(inventory.get(recipe["id"], 0)) >= int(recipe.get("most", 999)):
 		return "You have one"
 	for resource: String in recipe["price"]:
-		if int(inventory.get(resource, 0)) < int(recipe["price"][resource]):
+		if int(inventory.get(resource, 0)) < craft_price(recipe, resource):
 			return "Not enough " + resource
 	return ""
+
+
+## A crystal bench with energy makes everything cheaper.
+func craft_price(recipe: Dictionary, resource: String) -> int:
+	var amount := int(recipe["price"][resource])
+	return ceili(amount * 0.75) if cheap_bench.is_valid() and cheap_bench.call() else amount
 
 
 func craft(recipe: Dictionary) -> bool:
 	if craft_problem(recipe) != "":
 		return false
 	for resource: String in recipe["price"]:
-		inventory[resource] -= int(recipe["price"][resource])
+		inventory[resource] -= craft_price(recipe, resource)
 	inventory[recipe["id"]] = int(inventory.get(recipe["id"], 0)) + 1
 	inventory_changed.emit()
 	message.emit("%s made" % recipe["name"])
+	crafted.emit(recipe["id"])
 	return true
 
 
 ## Eats a berry to get health back.
 func eat() -> void:
-	if _player.health >= _player.MAX_HEALTH:
+	if _player.health >= _player.most_health():
 		message.emit("You are not hungry")
+	elif int(inventory.get("tonic", 0)) > 0 and _player.health < _player.most_health() * 0.35:
+		inventory["tonic"] -= 1
+		inventory_changed.emit()
+		_player.cure()
+		_player.heal(1000.0)
+	elif int(inventory.get("ration", 0)) > 0 and (_player.most_health() - _player.health > 45.0 or int(inventory.get("berry", 0)) < 1):
+		inventory["ration"] -= 1
+		inventory_changed.emit()
+		_player.heal(RATION_HEALS)
 	elif int(inventory.get("berry", 0)) < 1:
 		message.emit("You have no berries")
 	else:
@@ -872,8 +925,9 @@ func _numbers(value: Variant) -> Array[int]:
 
 
 func _lose_some(text: String) -> void:
+	var share := clampf(1.0 - bonus("keep"), 0.0, 1.0) / FALL_LOSS_DIVISOR
 	for key in inventory:
-		inventory[key] -= floori(inventory[key] / FALL_LOSS_DIVISOR)
+		inventory[key] -= floori(inventory[key] * share + 0.0001)
 	inventory_changed.emit()
 	message.emit(text)
 
@@ -918,14 +972,16 @@ func _physics_process(_delta: float) -> void:
 		if part.has_node("Door"):
 			info["door"] = "Close" if part.get_meta("open", false) else "Open"
 		info["tower"] = part.get_meta("part") == "anchor_tower"
-		info["bench"] = part.get_meta("part") == "workbench"
+		info["bench"] = part.get_meta("part") in ["workbench", "crystal_bench"]
 	elif target != null:
 		info["kind"] = "ground"
+	if target != null and target.has_meta("use_text") and (part != null or tree == null):
+		info["use"] = (target.get_meta("use_text") as Callable).call()
 	_view.show_ghost(spec, info["can_place"])
 	# Parts are only outlined when a click would do something to them.
 	var marked: Node3D = tree if tree != null else (part if not held().is_empty() or info["door"] != "" or info["tower"] or info["bench"] else null)
 	_view.show_outline(marked, _outline_of(marked))
-	_set_aim(tree if tree != null else part, info)
+	_set_aim(tree if tree != null else (part if part != null else (target if info["use"] != "" else null)), info)
 
 	if not can_act:
 		return
@@ -936,6 +992,12 @@ func _physics_process(_delta: float) -> void:
 		return
 	elif Input.is_action_just_pressed("use") and info["bench"]:
 		bench_used.emit()
+		return
+	elif Input.is_action_just_pressed("use") and info["use"] != "":
+		if info["use"].begins_with("!"):
+			message.emit(info["use"].substr(1))
+		else:
+			(target.get_meta("use") as Callable).call()
 		return
 	if Input.is_action_just_pressed("break_block") and not claimed:
 		if tree != null and info["note"] != "":

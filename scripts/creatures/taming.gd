@@ -59,7 +59,7 @@ func progress_now() -> float:
 func worth(food: String) -> float:
 	var value := float(_c.info["food"].get(food, 0.0))
 	var hard: float = 1.0 + 0.04 * (_c.r.level - 1)
-	return 100.0 / float(_c.info["tame"]["count"]) * value * _c.r.effect / 100.0 / hard
+	return 100.0 / float(_c.info["tame"]["count"]) * value * _c.r.effect / 100.0 / hard * (1.0 + _m.bonus("trust"))
 
 
 ## Whether it would eat out of the hand now.

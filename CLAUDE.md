@@ -53,6 +53,7 @@ godot --headless --fixed-fps 60 --path . --script res://tests/test_taming.gd -- 
 powershell -ExecutionPolicy Bypass -File tools\run_hidden.ps1 -Limit 90 -GodotArgs "--script res://tests/test_save.gd"
 godot --headless --path . --import
 python tools/make_game.py
+python tools/share_game.py
 ```
 
 Run `check_scripts.gd` after every code change. Godot can exit with 0 in spite of script errors: read the output for

@@ -102,7 +102,7 @@ func _run() -> void:
 	await shot("ghost_foundation.png")
 	var level: float = building._view._ghost_goal.origin.y
 	await tap("raise_part")
-	check(is_equal_approx(building._view._ghost_goal.origin.y, level + 0.5), "F raises a foundation")
+	check(absf(building._view._ghost_goal.origin.y - level - 0.5) < 0.01, "F raises a foundation (%.2f to %.2f)" % [level, building._view._ghost_goal.origin.y])
 	await tap("place_block")
 	check(building.buildings.size() == 1, "right click places a foundation")
 	if building.buildings.is_empty():

@@ -7,7 +7,13 @@ global uniform float night_amount;
 uniform sampler2D crystal_albedo : source_color, filter_linear_mipmap, repeat_enable;
 uniform float glow = 1.0;
 
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+// OpenGL has room for about 256 objects with values of their own. There the size decides, which also stays the same on
+// an island that moves.
+#define own_seed fract(length(MODEL_MATRIX[1].xyz) * 37.0)
+#else
 instance uniform float own_seed = -1.0; // for things on islands that move
+#endif
 
 varying vec3 local_pos;
 varying vec3 local_eye;

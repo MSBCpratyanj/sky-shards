@@ -5,8 +5,8 @@ signal chosen(id: String, style: String)
 signal closed
 
 const Style = preload("res://scripts/hud_style.gd")
-const CARD := Vector2(104, 118)
-const GROUPS_PER_ROW := [["Base", "Walls"], ["Roof", "Movement"], ["Sky", "Decoration"]]
+const CARD := Vector2(104, 98)
+const GROUPS_PER_ROW := [["Base", "Walls", "Roof"], ["Movement", "Sky", "Home"], ["Decoration", "Energy"], ["Machines"]]
 const STYLE_NAMES := { "wood": "Wood", "stone": "Stone" }
 
 var icons := {} ## "id/style" -> Texture2D, filled while the game starts
@@ -96,10 +96,12 @@ func _add_group(parent: Node, group: String) -> void:
 		var card := Card.new()
 		card.def = def
 		card.menu = self
-		card.pressed.connect(func() -> void: chosen.emit(def["id"], card.style))
+		card.pressed.connect(func() -> void:
+			if card.locked == "":
+				chosen.emit(def["id"], card.style))
 		card.mouse_entered.connect(func() -> void:
 			_name.text = def["name"]
-			_about.text = def.get("about", ""))
+			_about.text = def.get("about", "") if card.locked == "" else "Research %s in the journal first." % card.locked)
 		line.add_child(card)
 		_cards.append(card)
 
@@ -134,7 +136,8 @@ func refresh() -> void:
 	for card in _cards:
 		var styles: Dictionary = card.def["styles"]
 		card.style = _style if styles.has(_style) else styles.keys()[0]
-		card.usable = _building.affordable(card.def["id"], card.style) > 0
+		card.locked = _building.locked(card.def)
+		card.usable = card.locked == "" and _building.affordable(card.def["id"], card.style) > 0
 		card.queue_redraw()
 
 
@@ -142,6 +145,7 @@ class Card extends Button:
 	var def: Dictionary
 	var style := "wood"
 	var usable := true
+	var locked := "" ## the technology that it waits for
 	var menu: Control
 	var _box := Style.panel(Color(1, 1, 1, 0.05), 12)
 	var _hot := Style.panel(Color(1, 1, 1, 0.13), 12, Style.ACCENT)
@@ -159,15 +163,18 @@ class Card extends Button:
 		draw_style_box(_hot if hot else _box, Rect2(Vector2.ZERO, size))
 		var icon: Texture2D = menu.icons.get(def["id"] + "/" + style)
 		if icon:
-			var side := 70.0 if hot else 66.0
-			draw_texture_rect(icon, Rect2(Vector2((size.x - side) * 0.5, 36.0 - side * 0.5), Vector2.ONE * side), false,
+			var side := 62.0 if hot else 58.0
+			draw_texture_rect(icon, Rect2(Vector2((size.x - side) * 0.5, 31.0 - side * 0.5), Vector2.ONE * side), false,
 					Color.WHITE if usable else Color(0.62, 0.62, 0.7, 0.6))
 		var bold := Style.font(600)
-		draw_string(bold, Vector2(2, 84), def["name"], HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, 13, Style.TEXT if usable else Style.MUTED)
+		draw_string(bold, Vector2(2, 71), def["name"], HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, 13, Style.TEXT if usable else Style.MUTED)
+		if locked != "":
+			draw_string(bold, Vector2(2, 89), locked, HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, 11, Color(Style.ACCENT, 0.8))
+			return
 		var price: Dictionary = def["styles"][style]
 		var x := (size.x - price.size() * 34.0) * 0.5
 		for resource: String in price:
 			var enough: bool = menu._building.inventory.get(resource, 0) >= price[resource]
-			draw_texture_rect(menu._resource_icon.call(resource), Rect2(x, 92, 18, 18), false)
-			draw_string(bold, Vector2(x + 20, 106), str(int(price[resource])), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.TEXT if enough else Style.DANGER)
+			draw_texture_rect(menu._resource_icon.call(resource), Rect2(x, 76, 18, 18), false)
+			draw_string(bold, Vector2(x + 20, 90), str(int(price[resource])), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.TEXT if enough else Style.DANGER)
 			x += 34.0

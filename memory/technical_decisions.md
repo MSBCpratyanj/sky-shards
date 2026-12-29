@@ -11,7 +11,7 @@ New entries: decision, reason, alternatives (only if known), source. "Not docume
 | In larger windows integrated graphics draw 3D at about 720p | speed, while the HUD stays sharp | the player can set a scale | `gfx.gd` `_apply_scale()` |
 | No SDFGI on Intel, stronger SSIL instead | it turned surfaces white, also in an empty scene | - | `docs/VISUAL_OVERHAUL.md` 5 |
 | No texture atlases | surfaces tile, and shared materials already batch | atlases | same |
-| No occlusion culling or chunk loading | one small open island has little to hide | - (the expansion spec asks for streaming) | same |
+| Islands in chunks of 32 m with four levels of detail; drifting ones as one simple mesh until somebody comes near | 320 to 400 m of ground each on a UHD 770 | building it in the game (too slow) | `docs/WORLD.md` |
 | Saves are JSON, not Godot resources | loading a resource that anyone can edit could run code | Resource files | `save_game.gd` |
 | Write under another name, check, keep a backup, put unreadable files aside | a crash or power cut cannot destroy a home | - | `save_game.gd` |
 | Creature animation is calculated (IK), no clips | all poses blend and fit each body; simpler than handmade ones | recorded clips | `rig.gd`, `docs/CREATURES.md` |
@@ -20,6 +20,9 @@ New entries: decision, reason, alternatives (only if known), source. "Not docume
 | One save folder per test, controls forced by a flag | tests never touch the player's save or mouse | - | `tests/creature_test.gd` |
 | Tests with a window run on a hidden Windows desktop | the user works on the same PC and must not be disturbed | virtual desktops still take the focus | `tools/run_hidden.ps1`; user |
 | The package is a copy of the Godot program plus a `.pck` | the user declined downloading export templates | templates make a smaller file | `tools/make_game.py`; user |
+| Medium has no SSAO; far trees are one group per kind | the large islands must stay above 60 fps on the UHD 770 | fewer trees, less grass | `docs/PERFORMANCE_BASELINE.md` |
+| The player frees themself when wedged between two solids | such corners cannot all be found by hand | - | `player.gd` `_get_free()` |
+| The packed game is in git, in pieces, in `play/` | the user wants to fetch it at home from the branch; `gh` is not installed | release page, LFS, USB | user |
 
 No autoloads or `class_name`, all nodes in code: used throughout, reason not documented.
 
@@ -39,12 +42,13 @@ Written in `docs/TECHNICAL_ARCHITECTURE.md` and `scripts/progress.gd`:
   facts, so goals can be met in any order and in old saves. Nothing is checked per frame.
 - Rewards are handed out once (`claim()`).
 - Save version 3; what an older home contains counts as done (`recognise()`).
-- Meshes and collisions of existing islands never change, because homes stand on them.
+- The ground in the old middle of each island never changes, because homes stand on it. Around it the islands were made
+  large on request of the user (`docs/WORLD.md`); save version 4 moves docked islands with everything on them.
 - No new per-instance shader values: OpenGL allows about 256.
 - Lights only in the Vulkan renderer and at night. Pools instead of new nodes in play.
 
 From notes of the session that builds it, not in the documents yet. **Needs verification in the code before use:**
 
-- Large ruins go on an added piece of land behind each island, on the side away from home, so the old ground stays.
+- Ruins stand on level ground in the far part of the large islands (before: on a piece of land of their own).
 - Things of the story are not kept in the inventory, because a fall costs 20% of it.
 - One journal page (key J) with tabs, instead of one page for each system.

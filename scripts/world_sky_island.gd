@@ -1,21 +1,34 @@
 extends AnimatableBody3D
-## One island from data/islands.json that can be pulled home: ground, things to gather, small
-## plants and grass. It drifts until the anchor docks it (see anchor.gd). Its origin is the
-## middle of the island at the height of its shore; everything on it is a child, so moving
-## this node moves all of it.
+## One island from data/islands.json that can be pulled home. It drifts until the anchor docks it (see anchor.gd).
+## Its origin is the middle of the island at the height of its shore; everything on it is a child, so moving this node
+## moves all of it.
+##
+## The ground of the large islands comes from a file (land.gd). In their middle lies the island as it was when they were
+## small: what grew there keeps its place and its name in the saves. An island without a file is made here completely.
+## A large island is only completed when the player comes near or it is docked: `solid` says whether one can stand on it.
+
+signal settled ## one can stand on it now
 
 const Props = preload("res://scripts/world_props.gd")
 const Grass = preload("res://scripts/world_grass.gd")
+const Land = preload("res://scripts/land.gd")
 
 const CAVE := 4.3 ## room inside a cave, in metres from its middle
 const CELLS := 64 ## of the ground map along one side
+const WAKE := 210.0 ## metres from the shore at which a large island is completed
 
+const HORIZON := 420.0 ## from here on, the trees of the old middle are not drawn
 var info: Dictionary
 var title := ""
 var radius := 10.0
 var depth := 10.0
 var docked := false
-var shell: ArrayMesh ## the ground, also shown as the hologram
+var land: Land ## the ground of a large island
+var solid := true
+var front := NAN ## the side that docks at home, if it is always the same
+var shell: ArrayMesh: ## the ground, also shown as the hologram
+	get:
+		return land.shell() if land else shell
 
 var _world: Node3D
 var _height: Callable
@@ -55,17 +68,39 @@ func setup(data: Dictionary, world: Node3D, kinds: Dictionary) -> void:
 			grown.append([kinds[kind], kinds[kind][2][rng.randi() % kinds[kind][2].size()], _free_spot(rng)])
 			var at: Vector2 = grown[-1][2]
 			_spots.append(Vector3(at.x, at.y, grown[-1][1]["contact"]))
-	shell = world.small_island(radius, 22, depth, number, _height, _spots)
-	world.add_mesh(shell, self, false)
-	world.add_shape(self, shell.create_trimesh_shape())
+	if Land.exists(data["id"]):
+		land = Land.new()
+		land.open(data["id"])
+		radius = land.radius
+		depth = land.depth
+		front = PI * 0.5
+		solid = false
+		for spot in _spots:
+			land.stamp(Vector2(spot.x, spot.y), spot.z)
+	else:
+		shell = world.small_island(radius, 22, depth, number, _height, _spots)
+		shell.surface_set_material(0, Props.material("terrain", data["id"])) # its colors show its health
+		world.add_mesh(shell, self, false)
+		world.add_shape(self, shell.create_trimesh_shape())
 	for entry in grown:
 		var kind: Array = entry[0]
 		var at: Vector2 = entry[2]
 		var prop: Node3D = world.make_prop(kind[0], kind[1], rng.randi_range(kind[3], kind[4]), entry[1], rng)
 		prop.position = Vector3(at.x, height_at(at.x, at.y) - 0.07, at.y)
 		add_child(prop)
+		for part: GeometryInstance3D in prop.find_children("*", "GeometryInstance3D", true, false): # small ones are not seen from home
+			if part.visibility_range_end == 0.0 and land:
+				part.visibility_range_end = HORIZON if entry[1].has("far") else 220.0
 	if data.get("cave", false):
 		_add_cave(kinds, rng)
+	if land:
+		add_child(land)
+		land.completed.connect(func() -> void:
+			solid = true
+			settled.emit())
+		rotation.y = front - atan2(position.z, position.x) - PI # the shore that docks looks towards home
+		land.begin(self, world, kinds, world.small_plants(), world.is_covered)
+		return
 	if data.has("waterfall"):
 		world.add_mesh(world.spill(radius, number, _height, data["waterfall"], 1.0, depth * 1.25), self, false)
 	_scatter_plants(int(data.get("plants", 0)), rng)
@@ -90,17 +125,27 @@ func _add_cave(kinds: Dictionary, rng: RandomNumberGenerator) -> void:
 
 
 func height_at(x: float, z: float) -> float:
+	if land:
+		return land.height_at(x, z)
 	return _height.call(x, z)
 
 
 ## Distance from the middle to the shore, `angle` as on the island itself.
 func rim(angle: float) -> float:
+	if land:
+		return land.rim(angle)
 	return _world.small_rim(angle, radius, int(info["seed"]))
 
 
 ## Call once it has arrived: grass grows, and from now on it can be built on.
 func dock(at_once := false) -> void:
 	docked = true
+	if land:
+		if at_once:
+			land.finish()
+		else:
+			land.complete()
+		return
 	_grass = Grass.new()
 	_grass.name = "Grass"
 	_grass.setup(_map_texture, _map_size, radius + 1.0, info["id"], global_transform)
@@ -111,17 +156,28 @@ func dock(at_once := false) -> void:
 
 
 ## Even ground without props for a creature, measured from this island.
-func open_spot(rng: RandomNumberGenerator) -> Vector3:
+func open_spot(rng: RandomNumberGenerator, share := 0.5) -> Vector3:
+	if land:
+		var ruin: Vector3 = place("ruin")
+		var spot := Vector3.ZERO
+		for attempt in 12:
+			spot = land.open_spot(rng, 12.0, radius * 0.8 * sqrt(share))
+			if Vector2(spot.x - ruin.x, spot.z - ruin.z).length() > 26.0:
+				break
+		return spot
 	for attempt in 200:
-		var at := Vector2.from_angle(rng.randf() * TAU) * radius * sqrt(rng.randf_range(0.0, 0.5))
+		var at := Vector2.from_angle(rng.randf() * TAU) * radius * sqrt(rng.randf_range(0.0, share))
 		if _free(at.x, at.y) > 0.95 and _normal(at.x, at.y).y > 0.88:
 			return Vector3(at.x, height_at(at.x, at.y), at.y)
 	return Vector3(0.0, height_at(0.0, 0.0), 0.0)
 
 
 ## Hides plants and grass near a place where `covered(world position, margin)` is true.
-func refresh_covers(covered: Callable, around: Vector3) -> void:
+func refresh_covers(covered: Callable, around: Vector3, reach := 3.0) -> void:
 	const REACH := 3.0
+	if land:
+		land.refresh_covers(around, reach)
+		return
 	var local := to_local(around)
 	var middle := Vector2i(int((local.x / _map_size + 0.5) * CELLS), int((local.z / _map_size + 0.5) * CELLS))
 	var cells := ceili(REACH / _map_size * CELLS) + 1
@@ -139,6 +195,21 @@ func refresh_covers(covered: Callable, around: Vector3) -> void:
 			if place.origin.distance_to(local) > REACH + 1.5:
 				continue
 			group[0].set_instance_transform(i, place.scaled_local(Vector3.ONE * 0.001) if covered.call(global_transform * place.origin, 0.15) else place)
+
+
+## A named place on a large island, from the middle of the island.
+func place(title_: String) -> Vector3:
+	var at: Variant = land.meta["places"].get(title_) if land else null
+	return Vector3(at[0], at[1], at[2]) if at is Array else Vector3.INF
+
+
+func _physics_process(_delta: float) -> void:
+	if solid:
+		set_physics_process(false)
+		return
+	var player: Node3D = _world.get_node_or_null("../Player")
+	if player and Vector2(player.global_position.x - position.x, player.global_position.z - position.z).length() < radius + WAKE:
+		land.complete()
 
 
 func _cell(ix: int, iz: int, y := 0.0) -> Vector3:

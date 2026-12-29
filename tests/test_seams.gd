@@ -1,8 +1,6 @@
 extends SceneTree
-## Checks by calculation, all around home: a docked island can be walked onto, and it keeps
+## Checks by calculation, at every berth of home: a docked island can be walked onto, and it keeps
 ## clear of home on its way. godot --headless --path . --script res://tests/test_seams.gd
-
-const WAYS := 48
 
 
 func _initialize() -> void:
@@ -14,8 +12,7 @@ func _initialize() -> void:
 	for island: Node3D in main.world.sky_islands:
 		var steep := []
 		var touching := []
-		for i in WAYS:
-			var angle := TAU * i / WAYS
+		for angle: float in main.world.berths():
 			var place: Transform3D = main.anchor.dock_place(island, angle)
 			var slope := _steepest(main.world, island, place, angle)
 			if slope > 45.0:

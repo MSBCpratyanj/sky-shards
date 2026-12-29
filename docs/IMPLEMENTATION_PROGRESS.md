@@ -1,0 +1,47 @@
+# The two large extensions: where they stand
+
+"Done" means: its test passes and its pictures were looked at. How to run the tests: `memory/coding_standards.md`.
+
+## 1. The Shattered Sky (`reference/EXPANSION_SPEC.md`)
+
+| Phase | State | Test |
+|---|---|---|
+| 0 Audit, baseline, documents | done | - |
+| 1 Journal and quests | done | `test_progress`, `test_story` |
+| 2 Restoration | done | `test_restoration` |
+| 3 Research tree | done | `test_progress` |
+| 4 Ruins | done | `test_ruins` |
+| 5 Resonance | done | `test_story` |
+| 6 Calendar, weather, events, currents | done | `test_sky` |
+| 7 Mastery, expeditions, outposts | done | `test_companions` |
+| 8 Wrecks | done | `test_wrecks` |
+| 9 Energy network | done | `test_energy` |
+| 10 Guardians, Skyheart, endgame | done | `test_guardians` |
+
+## 2. World scale, terrain and structures (`reference/OVERHAUL_SPEC.md`)
+
+| Part | State | Where it is described |
+|---|---|---|
+| Audit, copies of old homes, pictures of before | done | below; `showcase/before_expansion` |
+| Large islands, terrain, caves, roads | done | [WORLD.md](WORLD.md), [ISLANDS.md](ISLANDS.md) |
+| Docking of large islands, old homes | done | [ISLANDS.md](ISLANDS.md), [SAVING.md](SAVING.md) |
+| Wooden and stone parts | done | [BUILDING.md](BUILDING.md) |
+| Energy devices, conduits, machines | done | [BUILDING.md](BUILDING.md) |
+| Ancient architecture, anchor sanctuary | done | [ANCIENT.md](ANCIENT.md) |
+| Light, haze, water | done | [WORLD.md](WORLD.md) |
+| Speed | measured | [PERFORMANCE_BASELINE.md](PERFORMANCE_BASELINE.md) |
+
+### What the audit found, and what was done with it
+
+| Found | Decision |
+|---|---|
+| Islands of 23 to 45 m, one mesh each | kept as the middle of the new islands, because homes stand on them; new land of 320 to 400 m around them |
+| Ruins on small pieces of land behind the islands | moved onto the large islands; puzzles and records unchanged |
+| The anchor hook reached 150 m, islands docked at any angle | 1000 m; five headlands, because islands of 400 m need room beside each other |
+| Parts and machines from boxes and cylinders | new models, with the same cells, prices, collisions and ids |
+| Quests, research, creatures, weather, energy, saving | kept; only places and distances changed |
+
+### Limits
+
+- The game is made in code; models are simpler than the concept pictures.
+- See "Limits" in the documents above and `memory/known_issues.md`.

@@ -7,6 +7,7 @@ save. "Foreign keys" are ids that must exist in another file.
 
 | File | One entry is | Fields explained in | Read by |
 |---|---|---|---|
+| `assets/world/<id>.land` | the land of an island, made by `tools/world/<id>.py` | `docs/WORLD.md` | `land.gd` |
 | `species.json` | a species (24) | `docs/CREATURES.md`, part 2 | `creatures/species.gd` |
 | `islands.json` | an island that can be pulled (5) | `docs/ISLANDS.md` | `world.gd` |
 | `parts.json` | a building part (17) | `docs/BUILDING.md` | `building.gd` |
@@ -43,7 +44,8 @@ simple checks when they are used.
 ## The save: `home.json`
 
 Player's folder `%APPDATA%\Godot\app_userdata\Sky Shards`; files and recovery: `docs/SAVING.md`.
-Version **2** at commit `a74db95`, **3** in the working copy of the expansion (`VERSION` in `scripts/save_game.gd`).
+Version **4** (`VERSION` in `scripts/save_game.gd`). 2 = before the expansion, 3 = small islands. The step from 3 to 4 needs the
+islands, so `restore()` lets `scripts/save_moves.gd` do it before anything is put back.
 
 | Key | Content | Written by |
 |---|---|---|

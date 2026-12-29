@@ -209,6 +209,15 @@ static func _svg(source: String, scale: float) -> Texture2D:
 
 
 const RESOURCE_ART := {
+	"seedling": '''
+<path d="M17 40 H47 L43 58 Q32 62 21 58Z" fill="#b9794a" stroke="#5a3115" stroke-width="2.500" stroke-linejoin="round"/><path d="M15 36 H49 V43 H15Z" fill="#d79a55" stroke="#5a3115" stroke-width="2.500" stroke-linejoin="round"/>
+<path d="M32 38 Q31 26 33 17" stroke="#3f8f5c" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M32 28 Q12 28 10 11 Q29 9 32 28Z" fill="#5fd39a" stroke="#1d5b44" stroke-width="2.500"/><path d="M33 21 Q36 4 54 5 Q54 22 33 21Z" fill="#8df0b4" stroke="#1d5b44" stroke-width="2.500"/>''',
+	"ration": '''
+<path d="M8 26 Q32 14 56 26 L52 52 Q32 62 12 52Z" fill="#e9b872" stroke="#6b3d1b" stroke-width="2.500" stroke-linejoin="round"/><path d="M8 26 Q32 38 56 26 Q32 14 8 26Z" fill="#f7d9a0" stroke="#6b3d1b" stroke-width="2.500"/>
+<circle cx="24" cy="25" r="4.500" fill="#ff5f7d"/><circle cx="35" cy="28" r="4.500" fill="#ff8a4a"/><circle cx="42" cy="23" r="3.500" fill="#ff5f7d"/><path d="M29 33 V57 M12 40 Q32 50 53 40" stroke="#8fbf6a" stroke-width="3.500" fill="none"/>''',
+	"tonic": '''
+<path d="M25 8 H39 V22 Q53 30 51 45 Q49 59 32 59 Q15 59 13 45 Q11 30 25 22Z" fill="#cfeef5" stroke="#1d3d55" stroke-width="2.500" stroke-linejoin="round"/><path d="M16 38 Q24 33 32 38 T48 38 Q51 56 32 56 Q13 56 16 38Z" fill="#3fd6c4"/>
+<rect x="23" y="4" width="18" height="8" rx="3" fill="#b9794a" stroke="#5a3115" stroke-width="2.500"/><path d="M32 41 V52 M26.500 46.500 H37.500" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/><path d="M20 30 Q17 34 17 39" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/>''',
 	"health": '''
 <defs><radialGradient id="h" cx="0.34" cy="0.30" r="0.85"><stop offset="0" stop-color="#ffb3a8"/><stop offset="0.4" stop-color="#ff5563"/><stop offset="1" stop-color="#b81c4a"/></radialGradient></defs>
 <path d="M32 57 C10 41 5 31 5 21 A13.500 13.500 0 0 1 32 17 A13.500 13.500 0 0 1 59 21 C59 31 54 41 32 57Z" fill="url(#h)" stroke="#2a0a1c" stroke-width="3" stroke-linejoin="round"/>

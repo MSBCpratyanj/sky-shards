@@ -4,6 +4,8 @@ extends Node3D
 ## below), so all of it blends. Feet are placed with IK. Chains of bones are found by their names,
 ## see tools/creatures/README.md. All bones rest with the axes of the model: -z ahead, y up.
 
+const Charm = preload("res://scripts/creatures/charm.gd")
+
 const FOLDER := "res://assets/creatures/"
 const STRIKE := 0.4 ## the moment of an attack at which it hits, as part of its length
 const LAYERS := ["saddle", "reinforced", "advanced", "armor", "bags", "decor"]
@@ -75,6 +77,9 @@ var _blink := 2.0
 var _saddle_key := ""
 var _fading := 0.0
 var _waiting := 0
+var _charm: MeshInstance3D # sign of its mastery
+var _charm_lift := 0.0 # what grows higher than its head: spikes, tails
+var _rank := 0
 
 
 func setup(species: Dictionary) -> void:
@@ -159,6 +164,33 @@ func dress(saddle: Dictionary, worn: Dictionary) -> void:
 	var tier := int(saddle.get("tier", -1))
 	for layer: String in _parts:
 		_parts[layer].visible = { "saddle": tier >= 0, "reinforced": tier >= 1, "advanced": tier >= 2 }.get(layer, worn.get(layer, false))
+
+
+## Floats over its head from the first rank on. One node, a shared mesh, no values of its own.
+func set_rank(rank: int) -> void:
+	if rank == _rank:
+		return
+	_rank = rank
+	if _charm == null:
+		_charm = MeshInstance3D.new()
+		_charm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_charm.visibility_range_end = 35.0
+		add_child(_charm)
+		if _bones.has("top"):
+			var head := (skeleton.transform * skeleton.get_bone_global_rest(_bones["top"])).origin.y
+			for mesh in _body_meshes:
+				_charm_lift = clampf((skeleton.transform * mesh.get_aabb()).end.y - head, _charm_lift, 0.35)
+	_charm.visible = rank > 0
+	if rank > 0:
+		_charm.mesh = Charm.mesh(rank)
+
+
+func _pose_charm() -> void:
+	var top_bone: Vector3 = skeleton.transform * skeleton.get_bone_global_pose(_bones["top"]).origin if _bones.has("top") else Vector3.UP * float(info["size"][1])
+	var size := clampf(float(info["size"][1]) * 0.55, 0.6, 1.5)
+	_charm.position = top_bone + Vector3.UP * (_charm_lift + 0.30 * size + 0.03 * sin(_time * 1.8))
+	_charm.rotation.y = _time * 0.7
+	_charm.scale = Vector3.ONE * size
 
 
 func shows(layer: String) -> bool:
@@ -317,6 +349,8 @@ func animate(delta: float, detail := 2) -> void:
 	for i in _q.size():
 		skeleton.set_bone_pose_rotation(i, _q[i])
 		skeleton.set_bone_pose_position(i, _rest[i] + _offset[i])
+	if _rank > 0:
+		_pose_charm()
 	_pose_eyes(delta)
 	if _bones.has("head"):
 		skeleton.set_bone_pose_scale(_bones["head"], Vector3.ONE * lerpf(1.42, 1.0, growth))

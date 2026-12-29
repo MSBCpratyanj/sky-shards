@@ -24,3 +24,7 @@ tools/creatures/preview/*
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# The game that play/PLAY.bat unpacks (its pieces are in git)
+play/SkyShards/
+play/SkyShards.zip

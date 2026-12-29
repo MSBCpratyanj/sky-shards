@@ -55,6 +55,10 @@ they never touch the player's save or mouse. Creature tests share `tests/creatur
 | `smoke.gd` | the game starts | `--headless` |
 | `test_taming.gd`, `test_riding.gd` | all 24 species (`--only=a,b`, `--limit=400`) | `--headless --fixed-fps 60` |
 | `test_home_life.gd` | `--part=1`, `2` or `3`: growth and tasks, fights, saves | `--headless --fixed-fps 60` |
+| `test_islands.gd` | `--only=room` or an island (`--ways=a,b`): every road is walked | `--headless --fixed-fps 60` |
+| `test_stuck.gd` | nobody is caught between solids at the spire | `--headless --fixed-fps 60` |
+| `test_progress.gd`, `test_story.gd`, `test_restoration.gd`, `test_ruins.gd`, `test_guardians.gd`, `test_sky.gd`, `test_wrecks.gd`, `test_companions.gd`, `test_energy.gd`, `test_old_home.gd` | the systems of the expansion; most know `--only=` | `--headless --fixed-fps 60` |
+| `land_cost.gd` | what each part of an island costs the graphics card | `run_hidden.ps1` |
 | `test_save.gd`, `test_anchor.gd`, `test_build.gd`, `test_game.gd`, `test_settings.gd` | what the name says | `run_hidden.ps1` |
 | `bench.gd` | frames per second; run nothing else meanwhile | `run_hidden.ps1` |
 | `creature_cost.gd` | time of the creature code | `--headless` |

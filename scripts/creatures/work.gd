@@ -139,7 +139,7 @@ func _gather() -> void:
 		_c.face(_target.global_position)
 		if _wait > 0.0:
 			return
-		_wait = 1.6
+		_wait = 1.6 / _m.work_speed(_c)
 		_tired += 1.0
 		if _c.rig:
 			_c.rig.act(_c.info["primary"]["move"], 0.4)
@@ -187,22 +187,25 @@ func _transport() -> void:
 func _work(delta: float) -> void:
 	var info: Dictionary = _c.info
 	_c.stroll(6.0)
-	_made += delta * (1.0 if _c.r.happiness > 40.0 else 0.5) * (1.0 + 0.03 * _c.r.level)
+	_made += delta * (1.0 if _c.r.happiness > 40.0 else 0.5) * (1.0 + 0.03 * _c.r.level) * _m.work_speed(_c)
 	if info.has("makes"):
 		var makes: Array = info["makes"]
 		if _made > float(makes[2]):
 			_made = 0.0
-			if _c.r.stow(makes[0], int(makes[1])) == 0:
-				_c.r.learn(2.0)
+			var amount := int(makes[1]) * (2 if _m.masters(_c, "plenty") else 1)
+			if _c.r.stow(makes[0], amount) == 0:
+				_c.carried += amount
+				_m.deed(_c, "make", amount)
+				_m._gain(_c, 2.0)
 				_c.cheer(1.2)
 				_m.loved.emit(_c.middle())
 			else:
 				_m.unload(_c)
 	if "farm" in info["work"] and _wait <= 0.0:
-		_wait = 6.0
+		_wait = 6.0 / _m.work_speed(_c)
 		_m.tend(_c)
 	if "heal" in info["work"] and _wait <= 0.0:
-		_wait = 5.0
+		_wait = 5.0 / _m.work_speed(_c)
 		_m.moves.mend_around(_c, 10.0, 0.04)
 	if _c.r.load_weight() >= 12.0 and _far(_m.base()) < 40.0 and _m.porter_for(_c) == null:
 		if _walk(_m.base(), 3.5 + _c.radius()):

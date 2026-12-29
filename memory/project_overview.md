@@ -19,14 +19,12 @@ Design in short: `docs/GAME_DESIGN_DOCUMENT.md`. Full requirements: `docs/refere
 | Feature | State | Document |
 |---|---|---|
 | Visuals, day and night, graphics presets | implemented | `docs/VISUAL_OVERHAUL.md` |
-| Building with 17 snapping parts | implemented | `docs/BUILDING.md` |
-| Pulling 5 islands home with an anchor tower | implemented | `docs/ISLANDS.md` |
+| Building with snapping parts in wood and stone | implemented | `docs/BUILDING.md` |
+| Six large islands; five can be pulled home with an anchor tower | implemented | `docs/ISLANDS.md` |
 | Saving | implemented | `docs/SAVING.md` |
 | 24 creatures: taming, riding, breeding, tasks, fights | implemented | `docs/CREATURES.md` |
 | Crafting, saddles, rider level | implemented | `docs/CREATURES.md` |
-| Story, quests, research, ruins, weather, energy and more | **expansion, being built** | `docs/EXPANSION_ROADMAP.md` |
-
-State of the expansion: [current_progress.md](current_progress.md).
+| Story, quests, research, ruins, guardians, weather, wrecks, energy, outposts | implemented | `docs/IMPLEMENTATION_PROGRESS.md` |
 
 ## Technology
 
@@ -51,7 +49,8 @@ example autoloads, `class_name`, Resource saves), [coding_standards.md](coding_s
 
 ## Delivery
 
-`python tools/make_game.py` writes `build/SkyShards/` and `build/SkyShards.zip` (not in git). It packs the project and
+`python tools/make_game.py` writes `build/SkyShards/` and `build/SkyShards.zip` (not in git); `python tools/share_game.py` puts it
+into `play/` in pieces that GitHub accepts. It packs the project and
 copies the installed Godot program beside it, because export templates are not installed.
 
 ## Unknown

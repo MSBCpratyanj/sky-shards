@@ -16,18 +16,24 @@ const Keys = preload("res://scripts/keys.gd")
 const SkyIsland = preload("res://scripts/world_sky_island.gd")
 const View = preload("res://scripts/anchor_view.gd")
 
-const REACH := 85.0
+const REACH := 1000.0
 const LOOKOUT := 10.0 ## height above the tower's floor from which the player looks around
 const LEASH := 10.0 ## how far the player may walk from the tower while choosing
 const OVERLAP := 3.3 ## metres that a docked island reaches over the shore, so its edge is walkable
 const APPROACH := 9.5 ## the last metres are straight and slow
-const HOOK_SPEED := 45.0
-const PULL_SPEED := 7.0
-const PULL_TIME := Vector2(9.0, 16.0)
+const HOOK_SPEED := 190.0
+const PULL_SPEED := 26.0
+const PULL_TIME := Vector2(12.0, 30.0)
+const COMPLETE := 0.72 ## of the way: from here on the island gets everything that one sees from close by
+const CLEAR := 85.0 ## metres above the ground of the others for an island that has to pass over them
 
 var step := Step.IDLE
 var island: SkyIsland ## the chosen one
 var goal := Transform3D.IDENTITY ## where it will be
+
+var sky: Node ## makes pulling cheaper on some days
+var wrecks: Node ## a visitor can be in the way
+var ruins: Node ## see ruins.gd; it lies behind each island and has to face away from home
 
 var _player: CharacterBody3D
 var _world: Node3D
@@ -118,11 +124,13 @@ func _process(delta: float) -> void:
 		_time += delta
 		var t := minf(_time / _length, 1.0)
 		island.global_transform = place_on_path(_path, t)
+		if t > COMPLETE and island.land:
+			island.land.complete()
 		_view.show_chain(_ring(), island.global_transform * _hook, 0.02 + 0.04 * (1.0 - smoothstep(0.0, 0.08, t)), 1.0)
 		_dust -= delta
 		if _dust <= 0.0:
 			_dust = 0.35
-			pulling.emit(island.global_transform * (Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-0.6, 0.6)) * island.radius + Vector3.DOWN * island.depth * 0.35))
+			pulling.emit(island.global_transform * (Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-0.6, 0.6)) * island.radius + Vector3.DOWN * island.depth * 0.45))
 		if t >= 1.0:
 			_arrive()
 
@@ -145,7 +153,7 @@ func _choose_island(click: bool) -> void:
 		_show([["mouse_right", "Look at a drifting island", 0, "", true], [Keys.glyph("empty_hands"), "Cancel", 0, "", false]])
 		return
 	var distance := _ring().distance_to(island.global_position)
-	if distance > REACH:
+	if distance > REACH * (1.0 + _building.bonus("anchor_reach")):
 		_show([["mouse_right", "%s is too far away" % island.title, 0, "", true], [Keys.glyph("empty_hands"), "Cancel", 0, "", false]])
 		return
 	_show([["mouse_right", "Choose %s (%d m away, %s)" % [island.title, roundi(distance), _price_text()], 0, "", false], [Keys.glyph("empty_hands"), "Cancel", 0, "", false]])
@@ -170,14 +178,14 @@ func _choose_place(click: bool) -> void:
 		_throw(path)
 
 
-## The part of the shore the player looks towards.
+## The headland of home nearest to where the player looks.
 func _shore_angle() -> float:
 	var at := Vector2(_player.get_camera().global_position.x, _player.get_camera().global_position.z)
 	var back: Vector3 = _player.get_camera().global_basis.z
 	var way := -Vector2(back.x, back.z).normalized()
 	var along := at.dot(way)
-	var ring := 27.0
-	return (at + way * (sqrt(maxf(along * along - at.length_squared() + ring * ring, 0.0)) - along)).angle()
+	var ring: float = _world.land.radius
+	return _world.berth((at + way * (sqrt(maxf(along * along - at.length_squared() + ring * ring, 0.0)) - along)).angle())
 
 
 ## Where an island ends up at this part of the shore. The side that is hooked will face home.
@@ -200,6 +208,10 @@ func dock_place(which: SkyIsland, angle: float) -> Transform3D:
 
 ## Direction on the island (not turned with it) from its middle to the tower.
 func _hook_side(which: SkyIsland) -> float:
+	if is_finite(which.front):
+		return which.front
+	if ruins and ruins.of(which.info["id"]):
+		return wrapf(ruins.of(which.info["id"]).angle + PI, -PI, PI)
 	var from := which.to_local(_tower.global_position if is_instance_valid(_tower) else Vector3.ZERO)
 	return atan2(from.z, from.x)
 
@@ -207,8 +219,14 @@ func _hook_side(which: SkyIsland) -> float:
 ## Why an island cannot be pulled to `place`, or "".
 func problem(which: SkyIsland, place: Transform3D, path: Dictionary) -> String:
 	for other: SkyIsland in _world.sky_islands:
-		if other != which and other.docked and _flat(other.global_position - place.origin) < other.radius + which.radius - 1.0:
+		if other == which or not other.docked:
+			continue
+		if too_close(which, place, other):
 			return "%s is already there" % other.title
+		if ruins and ruins.gap(ruins.circles(which, place), ruins.circles(other, other.global_transform)) < -1.0:
+			return "The ruin of %s is in the way" % other.title
+	if wrecks and ruins and wrecks.has_method("blocks") and wrecks.blocks(ruins.circles(which, place)):
+		return "The visitor is in the way. It leaves again"
 	var stops: Array[Transform3D] = [place.affine_inverse()]
 	for i in 30:
 		stops.append(place_on_path(path, i / 30.0).affine_inverse())
@@ -218,15 +236,41 @@ func problem(which: SkyIsland, place: Transform3D, path: Dictionary) -> String:
 			if _flat(at) < which.rim(atan2(at.z, at.x)) + 1.5 and at.y < 7.0 and at.y > -which.depth * (1.0 - _flat(at) / which.radius) - 5.0:
 				return "%s is in the way" % _building.definition(part.get_meta("part"))["name"]
 	for resource: String in which.info["price"]:
-		if int(_building.inventory.get(resource, 0)) < int(which.info["price"][resource]):
+		if int(_building.inventory.get(resource, 0)) < price(which, resource):
 			return "Not enough %s (needs %s)" % [resource, _price_text(which)]
 	return ""
+
+
+## Whether an island would touch another one if it was at `place`.
+func too_close(which: SkyIsland, place: Transform3D, other: SkyIsland) -> bool:
+	var apart := _flat(other.global_position - place.origin)
+	if apart > other.radius + which.radius:
+		return false
+	# Their outlines are uneven: what counts is the way from middle to middle and a little to both sides.
+	var there := place.affine_inverse() * other.global_position
+	var here := other.global_transform.affine_inverse() * place.origin
+	for i in range(-6, 7):
+		var turn := i * 0.07
+		var out := Vector2.from_angle(atan2(there.z, there.x) + turn)
+		var p := place * (Vector3(out.x, 0, out.y) * which.rim(out.angle()))
+		var q := other.global_transform.affine_inverse() * p
+		if _flat(q) < other.rim(atan2(q.z, q.x)) + 1.0:
+			return true
+	return _flat(here) < 1.0
+
+
+func price(which: SkyIsland, resource: String) -> int:
+	return ceili(int(which.info["price"][resource]) * (1.0 - _building.bonus("anchor_price")) * (1.0 - discount(which)))
+
+
+func discount(which: SkyIsland) -> float:
+	return clampf(sky.pull_discount(which.info["id"]), 0.0, 0.9) if sky and sky.has_method("pull_discount") else 0.0
 
 
 func _price_text(which: SkyIsland = island) -> String:
 	var texts := PackedStringArray()
 	for resource: String in which.info["price"]:
-		texts.append("%d %s" % [which.info["price"][resource], resource])
+		texts.append("%d %s" % [price(which, resource), resource])
 	return ", ".join(texts)
 
 
@@ -245,16 +289,19 @@ func make_path(which: SkyIsland, place: Transform3D) -> Dictionary:
 		path["turn"] = turn - TAU * signf(turn)
 		if _is_blocked(which, path):
 			path["turn"] = turn
-			path["over"] = 32.0
+			path["over"] = which.depth * 0.8 + CLEAR
 	return path
 
 
 func _is_blocked(which: SkyIsland, path: Dictionary) -> bool:
 	for other: SkyIsland in _world.sky_islands:
-		if other == which or not other.docked:
+		if other == which:
 			continue
 		for i in 24: # the end has its own check
-			if _flat(place_on_path(path, i / 24.0).origin - other.global_position) < other.radius + which.radius + 0.5:
+			var at := place_on_path(path, i / 24.0)
+			if too_close(which, at, other):
+				return true
+			if ruins and ruins.gap(ruins.circles(which, at), ruins.circles(other, other.global_transform)) < 0.0:
 				return true
 	return false
 
@@ -286,7 +333,7 @@ func place_on_path(path: Dictionary, t: float) -> Transform3D:
 
 func _throw(path: Dictionary) -> void:
 	for resource: String in island.info["price"]:
-		_building.inventory[resource] -= int(island.info["price"][resource])
+		_building.inventory[resource] -= price(island, resource)
 	_building.inventory_changed.emit()
 	_path = path
 	_hook_angle = path["side"]
@@ -303,9 +350,11 @@ func _start_pull() -> void:
 	var length := 0.0
 	for i in 40:
 		length += place_on_path(_path, i / 40.0).origin.distance_to(place_on_path(_path, (i + 1) / 40.0).origin)
-	_length = clampf(length / PULL_SPEED, PULL_TIME.x, PULL_TIME.y)
+	_length = clampf(length / PULL_SPEED, PULL_TIME.x, PULL_TIME.y) / (1.0 + _building.bonus("anchor_speed"))
 	_time = 0.0
 	step = Step.PULL
+	if ruins:
+		ruins.make_room(island, _path["to"])
 	hooked.emit(island.global_transform * _hook)
 	message.emit("Got it! %s is on its way" % island.title)
 

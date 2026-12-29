@@ -40,6 +40,8 @@ var angry := 0.0
 var order: Node3D ## told to attack this one
 var full := 0.0 ## seconds until it wants to eat again
 var born := 0.0
+var carried := 0 ## what it earned of the things in its bag
+var picked := 0
 
 var _m: Node3D # creatures.gd
 var _player: CharacterBody3D
@@ -475,6 +477,9 @@ func _think_wild(night: float, near: float) -> void:
 			taming.scared()
 			_flee(_player.global_position, 2.2)
 			return
+	if _m.storm > 0.6 and not hostile() and near > 5.0:
+		if _in_the_storm():
+			return
 	if not active and not hovers():
 		if state != Do.SLEEP:
 			if _flat(nest()) > 3.0 and state != Do.GO:
@@ -490,6 +495,33 @@ func _think_wild(night: float, near: float) -> void:
 	elif state == Do.SLEEP:
 		state = Do.IDLE
 	_stroll(TERRITORY * 0.6)
+
+
+## Calm ones lie down under a tree until it is over. Those of the storm island enjoy it. Returns
+## whether that decides what it does now.
+func _in_the_storm() -> bool:
+	if info["lives"].has("storm"):
+		if state == Do.SLEEP:
+			state = Do.IDLE
+		if randf() < 0.02:
+			cheer(2.5)
+		if state == Do.IDLE:
+			_until = minf(_until, _clock + 1.0)
+		return false
+	if state == Do.SLEEP:
+		return true
+	if state != Do.GO or _blocked > 1.0:
+		var tree: Vector3 = _m.shelter(self)
+		if _blocked <= 1.0 and tree.is_finite() and _flat(tree) > 2.6 + radius():
+			state = Do.GO
+			go(tree, run_speed() * 0.7, 2.0 + radius())
+			return true
+	elif _goal.is_finite():
+		return true
+	state = Do.SLEEP
+	_blocked = 0.0
+	halt()
+	return true
 
 
 ## Whom a hostile one attacks: whoever comes into its territory.
@@ -994,6 +1026,7 @@ func _have_body(distance: float) -> void:
 		rig.set_look(r.hue + Record.MUTATIONS[r.mutation].get("shift", Vector3(0, 1, 1)).x, Record.MUTATIONS[r.mutation].get("shift", Vector3(0, 1, 1)).y, r.shade * Record.MUTATIONS[r.mutation].get("shift", Vector3(0, 1, 1)).z)
 		rig.fade(0.0)
 		dress()
+		show_rank()
 		_light_up()
 	elif rig != null and distance > SEEN + 8.0 and not ridden:
 		_give_body_back()
@@ -1015,6 +1048,11 @@ func _exit_tree() -> void:
 func dress() -> void:
 	if rig:
 		rig.dress(r.saddle, r.worn)
+
+
+func show_rank() -> void:
+	if rig:
+		rig.set_rank(r.rank)
 
 
 ## A light of its own for those who glow at night.
@@ -1051,7 +1089,7 @@ func _draw(delta: float, distance: float, night: float, shown: Vector3) -> void:
 	glad -= delta
 	rig.joy = move_toward(rig.joy, 1.0 if glad > 0.0 and velocity.length() < 0.5 else 0.0, delta * 5.0)
 	rig.dying = clampf(_fallen / 0.7, 0.0, 1.0) if state == Do.OUT else 0.0
-	rig.glow = (1.0 + (1.8 if lantern else 0.0)) * (0.5 if has("blind") else 1.0)
+	rig.glow = (1.0 + (1.8 if lantern else 0.0) + 0.2 * r.rank) * (0.5 if has("blind") else 1.0)
 	if _fade > 0.0:
 		rig.fade(minf(_fade, 1.0))
 	# Looks at the player, or at its foe.

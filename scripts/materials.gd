@@ -35,3 +35,46 @@ static func surface(name: String, tiles_per_metre := 0.5, tint := Color.WHITE,
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_cache[key] = material
 	return material
+
+
+# --- Building parts ---------------------------------------------------------
+
+## What the pieces of part_builder.gd can be made of. All of them share one material, building().
+## name -> [layer of the build_* textures, tiles per metre, tint, spread between pieces, metallic, worn edges]
+const TIMBER := 0
+const ASHLAR := 1
+const SLATE := 2
+const FORGED := 3
+const LOOKS := {
+	"plank": [TIMBER, 0.75, Color(0.66, 0.51, 0.39), 0.16, 0.0, 0.55],
+	"beam": [TIMBER, 0.75, Color(0.82, 0.645, 0.45), 0.10, 0.0, 0.85],
+	"pale": [TIMBER, 0.9, Color(1.0, 0.78, 0.54), 0.08, 0.0, 0.9],
+	"ashlar": [ASHLAR, 0.6, Color(0.74, 0.705, 0.75), 0.15, 0.0, 0.85],
+	"trim": [ASHLAR, 0.6, Color(0.89, 0.85, 0.885), 0.09, 0.0, 0.95],
+	"paving": [ASHLAR, 0.6, Color(0.78, 0.745, 0.79), 0.12, 0.0, 0.7],
+	"mortar": [ASHLAR, 0.6, Color(0.30, 0.26, 0.34), 0.0, 0.0, 0.0],
+	"tile_wood": [SLATE, 0.9, Color(0.28, 0.52, 0.55), 0.24, 0.0, 0.5],
+	"tile_stone": [SLATE, 0.9, Color(0.36, 0.45, 0.60), 0.20, 0.0, 0.5],
+	"iron": [FORGED, 1.5, Color(0.26, 0.26, 0.32), 0.05, 0.35, 0.7],
+	"bronze": [FORGED, 1.5, Color(0.95, 0.66, 0.30), 0.06, 0.25, 0.9],
+}
+
+static var _building: ShaderMaterial
+
+
+## The material of all wooden and stone building parts, see shaders/part_build.gdshader.
+static func building() -> ShaderMaterial:
+	if _building == null:
+		var tints := []
+		var nature := PackedVector4Array()
+		for look: Array in LOOKS.values():
+			var tint: Color = look[2]
+			tints.append(Color(tint, look[5]))
+			nature.append(Vector4(look[0], look[1], look[3], look[4]))
+		_building = ShaderMaterial.new()
+		_building.shader = load("res://shaders/part_build.gdshader")
+		_building.set_shader_parameter("albedo_tex", load("res://assets/textures/build_albedo.png"))
+		_building.set_shader_parameter("detail_tex", load("res://assets/textures/build_detail.png"))
+		_building.set_shader_parameter("tints", PackedColorArray(tints))
+		_building.set_shader_parameter("nature", nature)
+	return _building

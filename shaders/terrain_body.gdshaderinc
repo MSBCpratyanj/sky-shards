@@ -9,6 +9,8 @@
 
 #include "res://shaders/terrain_common.gdshaderinc"
 
+uniform vec3 stone_tint = vec3(1.0); // cliffs of an island whose rock has its own colour, see land.gd
+
 group_uniforms textures;
 uniform sampler2D grass_albedo : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D grass_normal : hint_normal, filter_linear_mipmap, repeat_enable;
@@ -39,7 +41,7 @@ void vertex() {
 	world_normal = NORMAL;
 	// Large-scale variation is smooth enough to compute per vertex.
 	macro = macro_values(world_pos.xz);
-	turf = macro_tint(textureLod(grass_albedo, world_pos.xz * GROUND_TILES, 5.0).rgb, macro);
+	turf = grass_color(textureLod(grass_albedo, world_pos.xz * GROUND_TILES, 5.0).rgb, macro);
 	moss_drift = macro_tint(MOSS_TINT, macro.yx);
 }
 
@@ -133,9 +135,10 @@ void fragment() {
 			rock_ao_rough += textureLod(rock_orm, uv, rock_lod).rg * side.z;
 #endif
 		}
+		rock.rgb = rock_afar(rock.rgb, rock_albedo, q, side, rock_lod);
 		// Sediment bands that wander with the noise.
 		float band = sin(world_pos.y * 3.1 + macro.x * 7.0 + detail * 2.0) * 0.5 + 0.5;
-		rock.rgb *= mix(vec3(0.86, 0.80, 1.02), vec3(1.42, 1.12, 1.16), smoothstep(0.25, 0.8, band)) * mix(0.95, 1.3, macro.y);
+		rock.rgb *= mix(vec3(0.86, 0.80, 1.02), vec3(1.42, 1.12, 1.16), smoothstep(0.25, 0.8, band)) * mix(0.95, 1.3, macro.y) * stone_tint;
 	}
 
 	// Height blend: the higher material wins, with a soft 0.22 band.

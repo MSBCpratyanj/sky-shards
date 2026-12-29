@@ -1,0 +1,944 @@
+{
+ "about": "Mastery, expeditions and outposts. Counts are points for one deed; fly, run, storm and dig are per metre, haul is per ten things, light is per minute, heal is per full health bar.",
+ "mastery": {
+  "names": [
+   "",
+   "Skilled",
+   "Seasoned",
+   "Master"
+  ],
+  "focus": {
+   "work": {
+    "work": [
+     0.15,
+     0.3,
+     0.5
+    ],
+    "tire": [
+     0.05,
+     0.1,
+     0.15
+    ],
+    "damage": [
+     0.03,
+     0.06,
+     0.1
+    ]
+   },
+   "ride": {
+    "work": [
+     0.05,
+     0.1,
+     0.2
+    ],
+    "tire": [
+     0.12,
+     0.25,
+     0.4
+    ],
+    "damage": [
+     0.03,
+     0.06,
+     0.1
+    ]
+   },
+   "strength": {
+    "work": [
+     0.05,
+     0.1,
+     0.15
+    ],
+    "tire": [
+     0.05,
+     0.12,
+     0.2
+    ],
+    "damage": [
+     0.08,
+     0.16,
+     0.25
+    ]
+   }
+  },
+  "extras": {
+   "evergreen": {
+    "name": "Evergreen",
+    "about": "Berry bushes around it ripen twice as fast, whatever it does"
+   },
+   "mender": {
+    "name": "Green hands",
+    "about": "Every few minutes it mends one thing on the island it is on, for nothing"
+   },
+   "courier": {
+    "name": "Long way home",
+    "about": "Sends its bag home from anywhere",
+    "command": "Send bag home"
+   },
+   "bounty": {
+    "name": "Clean break",
+    "about": "Every third thing it gathers gives twice as much"
+   },
+   "look": {
+    "name": "Far sight",
+    "about": "Shows the marker stones of the island you are on",
+    "command": "Look around"
+   },
+   "everlight": {
+    "name": "Everlight",
+    "about": "Lights its lantern by itself at night, and keeps hostile creatures twice as far away"
+   },
+   "watch": {
+    "name": "Night watch",
+    "about": "While it keeps watch, nothing hostile comes near it in the night",
+    "command": "Keep watch"
+   },
+   "tracker": {
+    "name": "Good nose",
+    "about": "Finds twice as much when a hostile creature is beaten beside it"
+   },
+   "dew": {
+    "name": "Morning dew",
+    "about": "You and all friends near it heal slowly, all the time"
+   },
+   "deep_sense": {
+    "name": "Deep sense",
+    "about": "Its crystal sense reaches twice as far, and shows marker stones too"
+   },
+   "storm": {
+    "name": "Heart of the storm",
+    "about": "Never tires in a storm"
+   },
+   "plenty": {
+    "name": "Full combs",
+    "about": "Makes twice as much"
+   }
+  },
+  "world": {
+   "_": "What each master adds for everyone, by the first thing it is good at",
+   "most": 0.12,
+   "farm": {
+    "regrow": 0.03
+   },
+   "wood": {
+    "gather": 0.02
+   },
+   "stone": {
+    "gather": 0.02
+   },
+   "crystal": {
+    "gather": 0.02
+   },
+   "haul": {
+    "work": 0.03
+   },
+   "make": {
+    "farm": 0.04
+   },
+   "scout": {
+    "survey": 0.04
+   },
+   "guard": {
+    "health": 0.03
+   },
+   "hunt": {
+    "health": 0.03
+   },
+   "heal": {
+    "health": 0.04
+   }
+  },
+  "species": {
+   "mossback": {
+    "craft": "Gardener",
+    "does": "Heals plants, picks berries and carries loads home",
+    "focus": "work",
+    "extra": "evergreen",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "mend plants": 5,
+     "harvest berry": 1,
+     "haul": 1
+    }
+   },
+   "petalfin": {
+    "craft": "Pathfinder",
+    "does": "Goes on expeditions and flies far",
+    "focus": "ride",
+    "extra": "look",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "expedition": 8,
+     "fly": 0.004,
+     "scout": 3
+    }
+   },
+   "lanternmoth": {
+    "craft": "Lightkeeper",
+    "does": "Keeps its lantern lit at night, and scouts",
+    "focus": "ride",
+    "extra": "everlight",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "light": 2,
+     "expedition": 5,
+     "fly": 0.003,
+     "scout": 3
+    }
+   },
+   "bramblekin": {
+    "craft": "Woodcutter",
+    "does": "Fells trees and carries wood home",
+    "focus": "work",
+    "extra": "bounty",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "harvest wood": 1,
+     "haul": 1
+    }
+   },
+   "coralstrider": {
+    "craft": "Runner",
+    "does": "Runs far, and carries loads home",
+    "focus": "ride",
+    "extra": "courier",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "run": 0.005,
+     "haul": 2,
+     "expedition": 3
+    }
+   },
+   "honeydrift": {
+    "craft": "Honey maker",
+    "does": "Makes honey and carries loads home",
+    "focus": "work",
+    "extra": "plenty",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "make": 2,
+     "haul": 1,
+     "mend plants": 3
+    }
+   },
+   "skyrill": {
+    "craft": "Glider",
+    "does": "Glides between islands, and goes on expeditions",
+    "focus": "ride",
+    "extra": "look",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "fly": 0.012,
+     "expedition": 7,
+     "scout": 3
+    }
+   },
+   "prismtail": {
+    "craft": "Crystal seeker",
+    "does": "Senses crystals, and gathers them",
+    "focus": "work",
+    "extra": "deep_sense",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "sense": 1,
+     "harvest crystal": 2,
+     "mend crystal": 4
+    }
+   },
+   "dewbell": {
+    "craft": "Healer",
+    "does": "Heals friends, and clears foul water",
+    "focus": "ride",
+    "extra": "dew",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "heal": 3,
+     "mend water": 5,
+     "fly": 0.002
+    }
+   },
+   "cloudbison": {
+    "craft": "Porter",
+    "does": "Carries heavy loads home",
+    "focus": "work",
+    "extra": "courier",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "haul": 1,
+     "make": 2,
+     "outpost": 4
+    }
+   },
+   "reedhopper": {
+    "craft": "Berry picker",
+    "does": "Picks berries, and leaps far",
+    "focus": "work",
+    "extra": "evergreen",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "harvest berry": 1,
+     "run": 0.003,
+     "mend plants": 4
+    }
+   },
+   "rootling": {
+    "craft": "Restorer",
+    "does": "Mends what is broken or withered on the islands",
+    "focus": "work",
+    "extra": "mender",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "mend plants": 5,
+     "mend crystal": 4,
+     "mend water": 4,
+     "mend damage": 4,
+     "harvest berry": 0.5,
+     "harvest wood": 0.5
+    }
+   },
+   "riftclaw": {
+    "craft": "Duellist",
+    "does": "Calms hostile creatures by your side",
+    "focus": "strength",
+    "extra": "watch",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "calm": 5,
+     "run": 0.002
+    }
+   },
+   "thornmaw": {
+    "craft": "Guardian",
+    "does": "Calms hostile creatures by your side",
+    "focus": "strength",
+    "extra": "watch",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "calm": 5,
+     "outpost": 3
+    }
+   },
+   "ashstalker": {
+    "craft": "Tracker",
+    "does": "Finds and calms hostile creatures",
+    "focus": "strength",
+    "extra": "tracker",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "calm": 5,
+     "expedition": 4
+    }
+   },
+   "sporefang": {
+    "craft": "Warden",
+    "does": "Calms hostile creatures, and tends plants",
+    "focus": "strength",
+    "extra": "watch",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "calm": 5,
+     "harvest berry": 0.7,
+     "mend plants": 3
+    }
+   },
+   "shardback": {
+    "craft": "Stone breaker",
+    "does": "Breaks rocks and crystals",
+    "focus": "work",
+    "extra": "bounty",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "harvest stone": 1,
+     "harvest crystal": 1.5,
+     "mend damage": 4
+    }
+   },
+   "wyrmcoil": {
+    "craft": "Storm rider",
+    "does": "Flies through storms with you",
+    "focus": "ride",
+    "extra": "storm",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "storm": 0.02,
+     "fly": 0.003,
+     "calm": 3
+    }
+   },
+   "tempest_kite": {
+    "craft": "Sky hunter",
+    "does": "Calms hostile creatures, and flies in storms",
+    "focus": "strength",
+    "extra": "tracker",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "calm": 5,
+     "storm": 0.012,
+     "fly": 0.002
+    }
+   },
+   "hollowjaw": {
+    "craft": "Tunneller",
+    "does": "Travels underground, and breaks stone",
+    "focus": "work",
+    "extra": "bounty",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "dig": 0.015,
+     "harvest stone": 1,
+     "mend damage": 4
+    }
+   },
+   "obsidian_warden": {
+    "craft": "Mountain",
+    "does": "Breaks the largest rocks",
+    "focus": "work",
+    "extra": "bounty",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "harvest stone": 1,
+     "harvest crystal": 1.5,
+     "calm": 4
+    }
+   },
+   "bloomsnare": {
+    "craft": "Bloom keeper",
+    "does": "Tends berries, and calms hostile creatures",
+    "focus": "work",
+    "extra": "evergreen",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "harvest berry": 1,
+     "mend plants": 5,
+     "calm": 4
+    }
+   },
+   "gloomskitter": {
+    "craft": "Night watch",
+    "does": "Calms hostile creatures by your side",
+    "focus": "strength",
+    "extra": "watch",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "calm": 5,
+     "expedition": 3
+    }
+   },
+   "stormshell": {
+    "craft": "Thunder bearer",
+    "does": "Carries loads, and walks through storms with you",
+    "focus": "work",
+    "extra": "courier",
+    "ranks": [
+     12,
+     40,
+     100
+    ],
+    "counts": {
+     "haul": 1,
+     "storm": 0.02,
+     "calm": 4
+    }
+   }
+  }
+ },
+ "expeditions": {
+  "crew": 3,
+  "reports": 8,
+  "least_health": 0.35,
+  "tires": 22,
+  "bad_health": 0.5,
+  "bad_mood": 18,
+  "cancel_share": 0.3,
+  "xp": 14,
+  "helps": [
+   1.0,
+   0.65,
+   0.45
+  ],
+  "types": [
+   {
+    "id": "gathering",
+    "name": "Gathering",
+    "icon": "wood",
+    "about": "Wood, fiber and berries from the small islets.",
+    "days": 0.25,
+    "hard": 0.8,
+    "fit": {
+     "wood": 1.0,
+     "farm": 0.9,
+     "haul": 0.8,
+     "scout": 0.45,
+     "make": 0.5,
+     "stone": 0.4,
+     "crystal": 0.4
+    },
+    "items": {
+     "wood": 12,
+     "fiber": 6,
+     "berry": 6
+    }
+   },
+   {
+    "id": "minerals",
+    "name": "Minerals",
+    "icon": "stone",
+    "about": "Stone and crystal from the bare rocks far out.",
+    "days": 0.35,
+    "hard": 1.0,
+    "fit": {
+     "stone": 1.0,
+     "crystal": 1.0,
+     "haul": 0.6,
+     "guard": 0.4,
+     "scout": 0.35
+    },
+    "items": {
+     "stone": 14,
+     "crystal": 5
+    }
+   },
+   {
+    "id": "plants",
+    "name": "Rare plants",
+    "icon": "honey",
+    "about": "Seedlings, honey and herbs that grow nowhere near.",
+    "days": 0.4,
+    "hard": 1.1,
+    "fit": {
+     "farm": 1.0,
+     "make": 0.8,
+     "heal": 0.8,
+     "scout": 0.7,
+     "wood": 0.5
+    },
+    "items": {
+     "seedling": 2,
+     "honey": 2,
+     "fiber": 5
+    },
+    "knowledge": 3
+   },
+   {
+    "id": "scouting",
+    "name": "Scouting",
+    "icon": "berry",
+    "about": "Looks for new islands, or for marker stones that you have not read.",
+    "days": 0.3,
+    "hard": 1.0,
+    "fit": {
+     "scout": 1.0,
+     "hunt": 0.6,
+     "crystal": 0.4,
+     "haul": 0.3
+    },
+    "items": {},
+    "finds": "survey",
+    "stones": 2
+   },
+   {
+    "id": "relics",
+    "name": "Relics",
+    "icon": "crystal",
+    "about": "Searches old ruins for writings of the builders.",
+    "days": 0.6,
+    "hard": 1.6,
+    "danger": true,
+    "fit": {
+     "scout": 0.8,
+     "crystal": 0.8,
+     "guard": 0.7,
+     "stone": 0.6,
+     "hunt": 0.6
+    },
+    "items": {
+     "crystal": 3
+    },
+    "finds": "record",
+    "knowledge": 6
+   },
+   {
+    "id": "rescue",
+    "name": "Rescue",
+    "icon": "meat",
+    "about": "Somebody is lost out there. Bring them home, and they will trust you.",
+    "days": 0.7,
+    "hard": 1.8,
+    "danger": true,
+    "fit": {
+     "heal": 1.0,
+     "scout": 0.8,
+     "guard": 0.9,
+     "hunt": 0.8,
+     "haul": 0.7
+    },
+    "items": {},
+    "finds": "friend",
+    "knowledge": 2
+   }
+  ],
+  "teams": [
+   {
+    "needs": [
+     "scout",
+     "haul"
+    ],
+    "adds": 0.2,
+    "text": "One finds the way, one carries"
+   },
+   {
+    "needs": [
+     "guard",
+     "heal"
+    ],
+    "adds": 0.25,
+    "text": "One protects, one heals"
+   },
+   {
+    "needs": [
+     "scout",
+     "guard"
+    ],
+    "adds": 0.15,
+    "text": "Sharp eyes and sharp claws"
+   },
+   {
+    "needs": [
+     "wood",
+     "stone"
+    ],
+    "adds": 0.15,
+    "text": "They clear any path"
+   },
+   {
+    "needs": [
+     "farm",
+     "make"
+    ],
+    "adds": 0.15,
+    "text": "They know what grows where"
+   },
+   {
+    "needs": [
+     "same"
+    ],
+    "adds": 0.12,
+    "text": "Two of a kind stay together"
+   }
+  ],
+  "records": [
+   "home_1",
+   "home_2",
+   "grove_4",
+   "quarry_4",
+   "marsh_4",
+   "hollow_4",
+   "storm_4",
+   "grove_1",
+   "quarry_1",
+   "marsh_1",
+   "hollow_1",
+   "storm_1",
+   "grove_2",
+   "quarry_2",
+   "marsh_2",
+   "hollow_2",
+   "storm_2"
+  ]
+ },
+ "outposts": {
+  "levels": 3,
+  "price": [
+   {
+    "wood": 30,
+    "stone": 15,
+    "fiber": 8
+   },
+   {
+    "wood": 40,
+    "stone": 40,
+    "crystal": 6
+   },
+   {
+    "stone": 70,
+    "crystal": 16,
+    "hide": 6
+   }
+  ],
+  "power": [
+   1.0,
+   1.4,
+   1.9
+  ],
+  "room": [
+   45,
+   90,
+   150
+  ],
+  "helps": [
+   1.0,
+   0.7,
+   0.5
+  ],
+  "upkeep": {
+   "berry": 3,
+   "wood": 2
+  },
+  "unfed": 0.5,
+  "site_bonus": 0.25,
+  "bring_wait": 0.25,
+  "auto_wait": 1.0,
+  "store_room": 0.6,
+  "tires": 6,
+  "types": [
+   {
+    "id": "mining",
+    "name": "Mine",
+    "icon": "stone",
+    "about": "Stone and some crystal.",
+    "fit": {
+     "stone": 1.0,
+     "crystal": 1.0,
+     "haul": 0.5
+    },
+    "makes": {
+     "stone": 16,
+     "crystal": 3
+    }
+   },
+   {
+    "id": "farming",
+    "name": "Farm",
+    "icon": "berry",
+    "about": "Berries, fiber and a little honey.",
+    "fit": {
+     "farm": 1.0,
+     "make": 0.8,
+     "heal": 0.6
+    },
+    "makes": {
+     "berry": 14,
+     "fiber": 6,
+     "honey": 1
+    }
+   },
+   {
+    "id": "logging",
+    "name": "Logging camp",
+    "icon": "wood",
+    "about": "Wood and fiber.",
+    "fit": {
+     "wood": 1.0,
+     "haul": 0.6,
+     "guard": 0.3
+    },
+    "makes": {
+     "wood": 18,
+     "fiber": 3
+    }
+   },
+   {
+    "id": "research",
+    "name": "Study camp",
+    "icon": "honey",
+    "about": "Watches wild creatures. Brings knowledge, up to 60 from one camp.",
+    "fit": {
+     "scout": 0.8,
+     "heal": 0.9,
+     "crystal": 0.7,
+     "hunt": 0.7,
+     "farm": 0.6
+    },
+    "makes": {
+     "knowledge": 3
+    },
+    "knowledge_most": 60,
+    "holds": {
+     "knowledge": 6
+    }
+   },
+   {
+    "id": "exploration",
+    "name": "Lookout",
+    "icon": "crystal",
+    "about": "Draws maps. Each map finds an island, a marker stone or an old writing.",
+    "fit": {
+     "scout": 1.0,
+     "hunt": 0.6,
+     "crystal": 0.5
+    },
+    "makes": {
+     "map": 0.8
+    },
+    "holds": {
+     "map": 2
+    }
+   },
+   {
+    "id": "storage",
+    "name": "Storehouse",
+    "icon": "wood",
+    "about": "Makes nothing. All outposts hold more than half as much again, and bringing things home takes half the wait.",
+    "fit": {
+     "haul": 1.0,
+     "make": 0.5,
+     "guard": 0.5
+    },
+    "makes": {}
+   }
+  ],
+  "sites": [
+   {
+    "id": "cinder_rock",
+    "name": "Cinder Rock",
+    "at": [
+     84,
+     9,
+     -48
+    ],
+    "good": "mining",
+    "after": 0,
+    "about": "A bare rock to the east, full of ore."
+   },
+   {
+    "id": "fernhold",
+    "name": "Fernhold",
+    "at": [
+     -88,
+     18,
+     -62
+    ],
+    "good": "farming",
+    "after": 1,
+    "about": "Warm mist and deep soil beside a waterfall."
+   },
+   {
+    "id": "amber_shelf",
+    "name": "Amber Shelf",
+    "at": [
+     52,
+     -3,
+     -92
+    ],
+    "good": "logging",
+    "after": 2,
+    "about": "Old amber trees stand close together here."
+   },
+   {
+    "id": "violet_rest",
+    "name": "Violet Rest",
+    "at": [
+     112,
+     25,
+     8
+    ],
+    "good": "research",
+    "after": 3,
+    "about": "Wild creatures come here to sleep."
+   },
+   {
+    "id": "high_perch",
+    "name": "High Perch",
+    "at": [
+     34,
+     32,
+     118
+    ],
+    "good": "exploration",
+    "after": 4,
+    "about": "The view reaches to the edge of the sky."
+   }
+  ]
+ }
+}

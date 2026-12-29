@@ -1,7 +1,6 @@
 # Architecture
 
-Describes commit `a74db95`. The expansion is changing `main.gd` and others right now: see
-`docs/TECHNICAL_ARCHITECTURE.md` and [current_progress.md](current_progress.md).
+How the systems of the expansion work together: `docs/TECHNICAL_ARCHITECTURE.md`.
 
 ## Overall
 
@@ -39,7 +38,14 @@ Options after `--`: `--parts=a,b` (create only these; then there is no saving), 
 | `gfx.gd` | graphics settings and presets; reached through `Gfx.instance` |
 | `atmosphere.gd` | clock, sun, moon, sky, fog, wind; owns the only Environment |
 | `world.gd` | home island, things to gather and their growing back, distant islands |
-| `world_sky_island.gd` | one island that can be pulled home |
+| `world_sky_island.gd` | one island that can be pulled home; `solid` once its land is complete |
+| `land.gd`, `land_field.gd`, `land_flora.gd`, `land_grass.gd` | the large lands from `assets/world`, see `docs/WORLD.md` |
+| `save_moves.gd` | moves docked islands of old saves with all that stands on them |
+| `ruins.gd`, `ruins/*`, `guardians.gd`, `guardians/*` | ruins with puzzles, and who guards them |
+| `sky.gd`, `sky/*`, `wrecks.gd`, `wrecks/*`, `companions.gd` | weather, calendar, currents; drifting wrecks; mastery, expeditions, outposts |
+| `energy.gd` | the energy network |
+| `machine_shapes.gd`, `machines/*` | models, states, movement and cables of the energy devices |
+| `ancient/*` | stone kit of the ruins, the spire and the anchor tower, `docs/ANCIENT.md` |
 | `world_props.gd`, `world_island.gd`, `world_mesh.gd`, `world_grass.gd`, `berry_bush.gd` | meshes, grass, berries |
 | `player.gd`, `player_camera.gd`, `player_model.gd`, `player_mesh.gd` | movement, health, camera, body |
 | `riding.gd` | the player in the saddle: walk, fly, glide, climb, burrow |

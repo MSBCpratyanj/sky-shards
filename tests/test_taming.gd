@@ -30,6 +30,9 @@ func _lamp(near: Vector3) -> void:
 
 func _tame(id: String) -> void:
 	clear()
+	for body in building.get_children(): # not in the light of a lamp that an earlier one needed
+		if body.get_meta("part", "") == "lamp":
+			building.remove(body)
 	var info := Species.get_info(id)
 	var way: String = info["tame"]["way"]
 	main.atmosphere.time_of_day = 23.0 if info["active"] == "night" else 12.0

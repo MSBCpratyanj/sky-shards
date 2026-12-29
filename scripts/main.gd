@@ -17,6 +17,17 @@ var building: Node3D
 var anchor: Node3D
 var creatures: Node3D
 var hud: Node
+var progress: Node ## facts, quests, technologies
+var discovery: Node3D ## finding and surveying islands
+var restoration: Node3D ## the health of the islands
+var energy: Node3D ## the crystal energy network and its machines
+var sky: Node3D ## calendar, weather, events, currents
+var companions: Node ## mastery, expeditions, outposts
+var wrecks: Node3D ## what drifts past
+var guardians: Node3D ## the guardians of the ruins
+var ruins: Node3D ## the ruins behind the islands
+var resonance: Node3D ## what docked islands do for each other
+var spire: Node3D ## the monument at home
 var save_game: Node ## saves and loads the home; null when only some parts are created
 
 var _parts := PackedStringArray()
@@ -54,6 +65,10 @@ func _ready() -> void:
 	if _wants("building") and player:
 		building = _create("building")
 		building.setup(player, world)
+		progress = _create("progress")
+		progress.setup(building)
+		add_child(progress)
+		building.progress = progress
 		add_child(building)
 	if _wants("anchor") and building and world:
 		anchor = _create("anchor")
@@ -63,6 +78,40 @@ func _ready() -> void:
 		creatures = _create("creatures")
 		creatures.setup(player, world, building, atmosphere)
 		add_child(creatures)
+	if _wants("discovery") and creatures:
+		discovery = _create("discovery")
+		discovery.setup(player, world, progress)
+		add_child(discovery)
+		restoration = _create("restoration")
+		restoration.setup(world, building, creatures, progress, discovery)
+		add_child(restoration)
+		progress.add_source("restoration", restoration.bonus)
+		energy = _create("energy")
+		energy.setup(world, building, progress, discovery, restoration, atmosphere)
+		add_child(energy)
+		for system: String in ["sky", "companions", "wrecks", "guardians"]:
+			var node := _create(system)
+			node.setup(self)
+			set(system, node)
+			add_child(node)
+		energy.sky = sky
+		world.sky = sky
+		if anchor:
+			anchor.sky = sky
+			anchor.wrecks = wrecks
+		building.cheap_bench = energy.bench_ready
+		progress.add_source("companions", companions.bonus)
+		ruins = _create("ruins")
+		ruins.setup(self)
+		add_child(ruins)
+		discovery.ruins = ruins
+		resonance = _create("resonance")
+		resonance.setup(self)
+		add_child(resonance)
+		progress.add_source("resonance", resonance.bonus)
+		spire = _create("spire")
+		spire.setup(self)
+		add_child(spire)
 	if _parts.is_empty():
 		save_game = _create("save_game")
 		save_game.setup(self)
@@ -70,11 +119,14 @@ func _ready() -> void:
 		save_game.prepare(hour >= 0.0)
 	if _wants("hud") and building:
 		hud = _create("hud")
+		hud.main = self
 		hud.setup(player, building, atmosphere, anchor, save_game, creatures)
 		if anchor:
 			hud.choosing_island = func() -> bool: return anchor.step != anchor.Step.IDLE
 		add_child(hud)
 	_connect_parts()
+	if progress and creatures:
+		_connect_progress()
 	if save_game:
 		save_game.restore()
 
@@ -120,6 +172,61 @@ func _connect_parts() -> void:
 		if effects:
 			anchor.hooked.connect(func(at: Vector3) -> void: effects.gather(at, "crystal"))
 			anchor.pulling.connect(effects.crumble)
+
+
+## Values that are used every frame are copied from progress.gd when they change.
+func apply_bonuses() -> void:
+	progress.forget_bonuses()
+	player.more_health = progress.bonus("health")
+	world.regrow_factor = 1.0 + progress.bonus("regrow")
+
+
+## What happens in the game becomes facts, see progress.gd.
+func _connect_progress() -> void:
+	progress.changed.connect(apply_bonuses)
+	progress.mark("discovered home")
+	if effects:
+		discovery.read.connect(func(at: Vector3) -> void: effects.gather(at, "crystal"))
+		restoration.mended.connect(func(at: Vector3, kind: String) -> void: effects.gather(at, "wood" if kind == "plants" else ("stone" if kind == "damage" else "crystal")))
+		spire.framed.connect(func(at: Vector3) -> void: effects.gather(at, "stone"))
+		spire.whole.connect(func(at: Vector3) -> void:
+			effects.gather(at, "crystal")
+			player.shake(0.5))
+		ruins.lit.connect(func(at: Vector3, kind: String) -> void: effects.gather(at, kind))
+		spire.repaired.connect(func(at: Vector3) -> void: effects.gather(at, "crystal"))
+	building.harvested.connect(func(resource: String, amount: int, _at: Vector3) -> void:
+		if resource != "":
+			progress.note("gathered " + resource, amount)
+			progress.note("gathered any", amount))
+	building.built.connect(func(id: String, _body: Node3D) -> void:
+		progress.note("built " + id)
+		progress.note("built any")
+		if building.definition(id)["slot"] == "base":
+			progress.note("built base"))
+	building.crafted.connect(func(id: String) -> void: progress.note("crafted " + id))
+	creatures.noted.connect(_on_creature_noted)
+	if anchor:
+		anchor.docked.connect(func(island: Node3D, _seam: PackedVector3Array) -> void:
+			if progress.mark("docked " + island.info["id"]):
+				progress.mark("connected " + island.info["id"])
+				progress.note("docked any"))
+
+
+func _on_creature_noted(species: String, what: String) -> void:
+	if what == "seen":
+		if progress.mark("seen " + species):
+			progress.note("species seen")
+	elif what == "tamed" or what == "born":
+		if progress.fact("tamed " + species) < 1.0:
+			progress.note("species tamed")
+		progress.note("tamed " + species)
+		progress.note("tamed any")
+		if what == "born":
+			progress.note("bred any")
+	elif what == "ridden":
+		progress.mark("rode any")
+		if progress.mark("rode " + species):
+			progress.note("species ridden")
 
 
 func _wants(part: String) -> bool:

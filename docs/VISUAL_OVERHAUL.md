@@ -121,4 +121,3 @@ Loading takes about 2.5 s.
 
 - The renderer chosen in the menu lasts until the game is closed.
 - Not tested on a display faster than 60 Hz.
-- The game has no saving yet.

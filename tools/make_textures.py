@@ -7,6 +7,10 @@ Each surface gives three 512x512 PNGs:
     <name>_normal.png  OpenGL style normal map (Godot's convention)
     <name>_orm.png     R = ambient occlusion, G = roughness, B = metallic
 Also writes the .import files so Godot builds mipmaps and VRAM compression.
+
+"build" makes the set of the building parts instead: build_albedo.png (RGB colour, A = height) and
+build_detail.png (RG = normal, B = roughness, A = ambient occlusion), each with the layers below one
+another: timber, ashlar, slate, forged. materials.gd reads them as one texture array.
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -235,6 +239,74 @@ def metal():
     return c, h, np.clip(0.35 + 0.25 * wear - 0.1 * scratch, 0, 1), 0.85 + 0 * h, 1.5
 
 
+# --- Layers of the building parts: calm and broad, as the edges are drawn by the shader ---
+
+def timber():
+    """Sawn wood with the grain along x: long soft streaks, a few open cracks and knots. No seams."""
+    bend = fbm(2, 5, 201, 3) * 0.030
+    rng = np.random.default_rng(202)
+    knots, pull = np.zeros((N, N)), np.zeros((N, N))
+    for k in range(4): # the grain flows around a knot
+        kx, ky, size = rng.random(), (k + rng.uniform(0.2, 0.8)) / 4, rng.uniform(0.016, 0.026)
+        dx, dy = (X - kx + 0.5) % 1 - 0.5, (Y - ky + 0.5) % 1 - 0.5
+        d = np.hypot(dx * 0.55, dy)
+        knots = np.maximum(knots, step(size, size * 0.35, d))
+        pull += np.sign(dy) * size * 1.2 * np.exp(-(d / (size * 2.2)) ** 2)
+    y = (Y + bend - pull) % 1
+    broad = norm(fbm(1, 9, 203, 3, y=y))
+    streak = norm(fbm(2, 34, 204, 3, y=y))
+    fibre = norm(fbm(7, 120, 205, 2, y=y))
+    crack = step(0.955, 0.995, 1 - np.abs(perlin(2, 17, 206, X, y))) * step(0.52, 0.75, norm(fbm(4, 7, 207, 2)))
+    h = norm(0.55 + streak * 0.30 + broad * 0.15 + fibre * 0.13 - crack * 0.55 - knots * 0.12)
+    t = np.clip(broad * 0.42 + streak * 0.44 + fibre * 0.14, 0, 1)
+    c = ramp(t, (0.12, "#8a6a52"), (0.45, "#b99474"), (0.68, "#d2ae8b"), (0.95, "#ecd0ae"))
+    c = c * (1 - 0.38 * crack - 0.32 * knots)[..., None]
+    return c, h, 0.76 - 0.10 * streak + 0.1 * crack, 0 * h, 4.5
+
+
+def ashlar():
+    """Face of a hewn stone: broad worn patches, shallow chisel dents, few chips and hairlines."""
+    wx, wy = fbm(4, 4, 211, 3) * 0.05, fbm(4, 4, 212, 3) * 0.05
+    broad = norm(fbm(3, 3, 213, 3))
+    d1, d2, cid = worley(7, 214, (X + wx) % 1, (Y + wy) % 1)
+    facet = norm(cid * 0.7 + np.clip(1 - d1, 0, 1) * 0.5) # flat dents of the chisel
+    facet = blur(facet, 3)
+    grain = norm(fbm(30, 30, 215, 4, 0.6))
+    e1, e2, _ = worley(3, 216, (X + wx * 1.6) % 1, (Y + wy * 1.6) % 1)
+    hair = step(0.022, 0.0, e2 - e1) * step(0.55, 0.72, norm(fbm(3, 3, 217, 2)))
+    p1, _, pid = worley(15, 218, (X + wx) % 1, (Y + wy) % 1)
+    chip = step(0.45, 0.05, p1) * (pid > 0.93) * 0.6
+    h = norm(0.5 + facet * 0.28 + broad * 0.25 + grain * 0.10 - hair * 0.5 - chip * 0.35)
+    t = np.clip(broad * 0.45 + facet * 0.38 + grain * 0.17, 0, 1)
+    c = ramp(t, (0.15, "#857d92"), (0.5, "#a9a0b2"), (0.9, "#cdc4cf"))
+    return c * (1 - 0.40 * hair - 0.18 * chip)[..., None], h, 0.86 - 0.08 * facet, 0 * h, 4
+
+
+def slate():
+    """Split slate: thin sheets broken off in steps, with their edges across y."""
+    warp = fbm(5, 3, 221, 4) * 0.10
+    y = (Y + warp) % 1
+    sheets = (y * 5) % 1
+    lip = step(0.0, 0.05, sheets) * step(1.0, 0.55, sheets)
+    broad = norm(fbm(3, 4, 222, 3))
+    grain = norm(fbm(26, 14, 223, 4, 0.6))
+    h = norm(0.4 + (1 - sheets) * 0.22 + broad * 0.35 + grain * 0.16)
+    t = np.clip(broad * 0.55 + grain * 0.28 + lip * 0.17, 0, 1)
+    c = ramp(t, (0.1, "#7f8d92"), (0.5, "#a7b4b6"), (0.95, "#d5dedb"))
+    return c, h, 0.70 - 0.12 * broad, 0 * h, 3.5
+
+
+def forged():
+    """Hammered metal with soft round dents."""
+    d1, _, cid = worley(9, 231)
+    dents = blur(np.clip(d1, 0, 1), 2)
+    wear = norm(fbm(5, 5, 232, 4))
+    h = norm(dents * 0.7 + wear * 0.3)
+    c = ramp(np.clip(wear * 0.55 + dents * 0.45, 0, 1), (0.1, "#9a9aa0"), (0.9, "#f0f0f2"))
+    return c, h, 0.42 + 0.22 * wear, 0 * h, 3
+
+
+LAYERS = [timber, ashlar, slate, forged]
 SURFACES = [grass, moss, dirt, rock, stone_block, wood_planks, bark, leaves, crystal, fabric, metal]
 
 IMPORT = """[remap]
@@ -252,6 +324,23 @@ detect_3d/compress_to=0
 """
 
 
+IMPORT_ARRAY = """[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+
+[params]
+
+compress/mode=2
+compress/high_quality={fine}
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=1
+slices/vertical={layers}
+"""
+
+
 def save(name, kind, rgb):
     path = OUT / f"{name}_{kind}.png"
     Image.fromarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)).save(path)
@@ -260,8 +349,8 @@ def save(name, kind, rgb):
         meta.write_text(IMPORT.format(normal=1 if kind == "normal" else 2))
 
 
-def build(index):
-    surface = SURFACES[index]
+def maps(surface):
+    """(albedo, height, normal, ambient occlusion, roughness, metallic) of one surface."""
     albedo, h, rough, metal_map, strength = surface()
     h = norm(h)
     dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * strength
@@ -269,10 +358,31 @@ def build(index):
     n = np.stack([-dx, dy, np.ones_like(h)], -1)
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
     ao = np.clip(1 - np.clip(blur(h, 7) - h, 0, 1) * 1.8 - np.clip(blur(h, 2) - h, 0, 1) * 1.2, 0, 1)
+    return albedo, h, n, ao, np.clip(rough, 0, 1) * np.ones_like(h), metal_map * np.ones_like(h)
+
+
+def build(index):
+    surface = SURFACES[index]
+    albedo, h, n, ao, rough, metal_map = maps(surface)
     save(surface.__name__, "albedo", np.dstack([albedo, h]))
     save(surface.__name__, "normal", n * 0.5 + 0.5)
-    save(surface.__name__, "orm", np.stack([ao, np.clip(rough, 0, 1) * np.ones_like(h), metal_map * np.ones_like(h)], -1))
+    save(surface.__name__, "orm", np.stack([ao, rough, metal_map], -1))
     return surface.__name__
+
+
+def build_layers():
+    """The building parts: all layers in two pictures."""
+    albedos, details = [], []
+    for layer in LAYERS:
+        albedo, h, n, ao, rough, _ = maps(layer)
+        albedos.append(np.dstack([albedo, h]))
+        details.append(np.dstack([n[..., 0] * 0.5 + 0.5, n[..., 1] * 0.5 + 0.5, rough, ao]))
+    for kind, layers in (("albedo", albedos), ("detail", details)):
+        path = OUT / f"build_{kind}.png"
+        Image.fromarray((np.clip(np.concatenate(layers), 0, 1) * 255 + 0.5).astype(np.uint8)).save(path)
+        meta = path.with_suffix(".png.import")
+        if not meta.exists():
+            meta.write_text(IMPORT_ARRAY.format(fine="true" if kind == "detail" else "false", layers=len(LAYERS)))
 
 
 if __name__ == "__main__":
@@ -280,3 +390,6 @@ if __name__ == "__main__":
     wanted = [i for i, s in enumerate(SURFACES) if len(sys.argv) < 2 or s.__name__ in sys.argv[1:]]
     with ProcessPoolExecutor(max_workers=6) as pool:
         print("made:", ", ".join(pool.map(build, wanted)))
+    if len(sys.argv) < 2 or "build" in sys.argv[1:]:
+        build_layers()
+        print("made: build (%s)" % ", ".join(layer.__name__ for layer in LAYERS))

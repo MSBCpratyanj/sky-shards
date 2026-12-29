@@ -1,0 +1,85 @@
+{
+"arrival_seconds": 48.0,
+"leaving_seconds": 42.0,
+"carry_seconds": 3.4,
+"warnings": [
+	{ "hours": 2.0, "text": "%s stays for two more hours." },
+	{ "hours": 1.0, "text": "%s leaves in an hour. Take what you came for." },
+	{ "hours": 0.25, "text": "%s is about to leave. Time to go ashore." }
+],
+"texts": {
+	"where": " Look for its light at the %s shore.",
+	"shores": ["northern", "north eastern", "eastern", "south eastern", "southern", "south western", "western", "north western"],
+	"stay": " It stays for about %d hours.",
+	"high": " There is no room at the shore, so it waits above. A light leads up.",
+	"carried": "%s drifts on, and a soft light carries you home.",
+	"gone": "%s drifts on.",
+	"moved_on": "What you stood on has drifted on. You wake up at your own shore.",
+	"moves": "%s makes room and looks for another place.",
+	"no_building": "This will drift away again. Build at home",
+	"no_building_bridge": "The way across needs this place"
+},
+"kinds": {
+	"station": {
+		"name": "The research station", "script": "station", "moss": 0.37, "radius": 9.0, "light": "7ff2e6",
+		"arrives": "A research station drifts in, its dome half open.",
+		"locked": "The cache is sealed. The seal over the door waits for light",
+		"solved": "The light reaches the seal, and the cache opens its lock.",
+		"record_use": "Listen to the recording",
+		"cache": { "crystal": [5, 7], "balm": [1, 1], "knowledge": [8, 8] },
+		"cache_rich": { "crystal": [9, 12], "balm": [2, 2], "knowledge": [8, 8] },
+		"box": { "crystal": [2, 4], "fiber": [3, 5] },
+		"machine": { "crystal": [4, 6], "repair_kit": [1, 1], "knowledge": [10, 10] },
+		"creature": { "species": "dewbell", "level": 5, "looks": ["prismatic", "golden"] }
+	},
+	"transport": {
+		"name": "The old barge", "script": "transport", "moss": 0.62, "radius": 11.0, "light": "ffc27a",
+		"arrives": "An old sky barge drifts in. Nobody stands at the rail.",
+		"locked": "The hatch only opens when the scale beside it is level",
+		"solved": "The scale is level, and the hatch unlocks.",
+		"record_use": "Read the cargo list",
+		"cache": { "crystal": [3, 5], "honey": [2, 3], "hide": [3, 4], "knowledge": [8, 8] },
+		"cache_rich": { "crystal": [5, 7], "honey": [4, 5], "hide": [5, 7], "knowledge": [8, 8] },
+		"box": { "wood": [8, 12], "fiber": [4, 7] },
+		"machine": { "crystal": [3, 5], "chitin": [2, 4], "knowledge": [10, 10] },
+		"creature": { "species": "honeydrift", "level": 4, "looks": ["golden", "prismatic"] }
+	},
+	"platform": {
+		"name": "The energy platform", "script": "platform", "moss": 0.81, "radius": 9.0, "light": "8cc8ff",
+		"arrives": "A broken energy platform drifts in. Three lamps still blink.",
+		"locked": "No power. Three lamps blink, one after the other",
+		"solved": "The core hums again, and the cache unlocks.",
+		"wrong": "All breakers fall back. Watch which lamp blinks first.",
+		"record_use": "Listen to the recording",
+		"cache": { "crystal": [6, 8], "chitin": [2, 3], "knowledge": [8, 8] },
+		"cache_rich": { "crystal": [10, 13], "chitin": [4, 5], "knowledge": [8, 8] },
+		"box": { "stone": [8, 12], "crystal": [1, 3] },
+		"machine": { "crystal": [5, 7], "repair_kit": [1, 1], "knowledge": [10, 10] },
+		"creature": { "species": "prismtail", "level": 6, "looks": ["prismatic", "shadow"] }
+	},
+	"settlement": {
+		"name": "The settlement", "script": "settlement", "moss": 0.12, "radius": 9.5, "light": "ffbe78",
+		"arrives": "A piece of an old village drifts in, with the lanterns still lit.",
+		"locked": "The cache belongs to the table. The table is not set",
+		"solved": "The table is set. The hearth lights up, and the cache opens its lock.",
+		"record_use": "Read the journal",
+		"cache": { "crystal": [3, 4], "ration": [2, 2], "honey": [2, 2], "knowledge": [8, 8] },
+		"cache_rich": { "crystal": [5, 6], "ration": [3, 4], "honey": [3, 4], "knowledge": [8, 8] },
+		"box": { "wood": [6, 9], "berry": [4, 7] },
+		"machine": { "crystal": [3, 5], "hide": [2, 4], "knowledge": [10, 10] },
+		"creature": { "species": "mossback", "level": 5, "looks": ["golden", "albino"] }
+	},
+	"garden": {
+		"name": "The garden", "script": "garden", "moss": 0.5, "radius": 10.5, "light": "a5ffd8",
+		"arrives": "A garden drifts in, all by itself. Some of its roots look dry.",
+		"locked": "Roots hold the cache shut. Three of them are dry",
+		"solved": "The roots drink and let go of the cache.",
+		"record_use": "Touch the crystal",
+		"cache": { "seedling": [2, 2], "berry": [8, 10], "crystal": [3, 4], "knowledge": [8, 8] },
+		"cache_rich": { "seedling": [3, 4], "berry": [12, 15], "crystal": [5, 6], "knowledge": [8, 8] },
+		"box": { "fiber": [6, 9], "berry": [3, 6] },
+		"machine": { "crystal": [4, 6], "fiber": [4, 6], "knowledge": [10, 10] },
+		"creature": { "species": "rootling", "level": 5, "looks": ["golden", "albino"] }
+	}
+}
+}

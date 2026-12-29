@@ -1,0 +1,65 @@
+# The large islands: how they are made
+
+Required by `docs/reference/OVERHAUL_SPEC.md`. For players: [ISLANDS.md](ISLANDS.md).
+
+## From design to game
+
+```
+tools/world/<id>.py  ->  assets/world/<id>.land  ->  scripts/land.gd
+```
+
+`python tools/world/grove.py [map.png]` builds one island in 5 to 35 s; the optional picture is a map. Each design says what the
+island is (hills, terraces, lakes, streams, roads, forests); the tools do the rest. The same design always gives the same file.
+
+| File | Content |
+|---|---|
+| `tools/world/land.py` | The ground as a height grid of 1 m, its materials, chunks in four levels of detail, underside, water, writing |
+| `tools/world/kit.py` | What designs share: level places, headlands, lakes, streams, roads with footbridges, cliffs, growing things |
+| `tools/world/caves.py` | Rooms, tunnels and shafts, as a volume of 1 m; light that creeps in from outside is baked into the corners |
+| `scripts/land.gd` | Loads a file. Home at once, the others first as a simple version |
+| `scripts/land_field.gd` | Trees, stones, crystals: pictures in MultiMeshes, a real body only near the player |
+| `scripts/land_flora.gd`, `land_grass.gd` | Small plants by squares, grass around the camera |
+| `shaders/land*.gdshader*` | Ground (grass, moss, earth, gravel, rock, mud), caves, lakes, running water |
+
+A `.land` file is a JSON head and packed number blocks. Do not edit it; change the design and build it again.
+
+## Rules for a design
+
+- The old small island lies at (0, 0) and its ground is copied (`core()`), because players' houses stand there.
+- The headland that docks is in the south (+z); `even_front()` keeps the shore beside it from reaching into home.
+- The ruin stands on level ground in the north, `level("ruin", ...)`, at least 20 m in radius.
+- Roads give a way to every region: at most about 25 degrees steep. `test_islands.gd` walks each of them like a player.
+- In caves a tunnel must be level as long as it is inside a room, or a ledge remains at the wall.
+- After a change of the ground: `test_islands.gd -- --only=<id>`, `test_seams.gd`, `test_old_home.gd`.
+
+## Loading
+
+A drifting island is one simple mesh and has no collision. When the player comes within 210 m of its shore, or during the last part
+of a pull, `complete()` builds the rest in steps of at most 4 ms per frame; that takes about 1 to 2 s. Then it sends `settled` and its
+creatures appear. Nobody can stand on it earlier.
+
+## Detail by distance
+
+| What | Changes at |
+|---|---|
+| Ground chunks | `REACH` in `land.gd`, four levels |
+| Trees and stones | better model up to 62 m, simpler one up to 170 m, then only an outline (`land_field.gd`) |
+| Trees of an island far away | one group for each kind on the whole island, instead of one in every square |
+| Low preset | the same at 55 % of these distances (`Gfx.show_between()`) |
+
+## Decisions
+
+| Decision | Why |
+|---|---|
+| New ground instead of scaling nodes | trees, creatures and buildings keep their size; the spec forbids scaling |
+| Files made in advance instead of generating in the game | 5 to 35 s of work per island; caves and roads can be checked |
+| Trees and stones without bodies until one is near | about 900 of them per island |
+| Creature numbers stay as they were | speed on the UHD 770, asked for by the spec |
+| Five fixed headlands instead of any angle | islands of 400 m need room beside each other |
+| Islands drift between the headlands, 690 m out | an island docked next to them must not touch them |
+
+## Limits
+
+- Shores and cliffs come from a 1 m grid with stone meshes in front of them; there are no overhangs outside the Hollow.
+- The far version of an island has no trees nearer than its own detail; they appear when it is completed.
+- Water is a painted surface: one cannot swim in it or see through it.

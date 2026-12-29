@@ -11,6 +11,7 @@ global uniform vec3 player_position;
 global uniform float night_amount;
 
 uniform sampler2D ground_map : filter_linear, repeat_disable;
+uniform sampler2D cover_map : hint_default_white, filter_linear, repeat_disable; // black under buildings
 uniform float map_size = 56.0;
 uniform mat4 to_island = mat4(1.0); // from the world to the island the map belongs to
 uniform float grown = 1.0;
@@ -31,6 +32,7 @@ void vertex() {
 	float random = fract(sin(dot(root, vec2(12.9898, 78.233))) * 43758.5453);
 	float dist = distance(CAMERA_POSITION_WORLD.xz, root);
 	vec4 ground = textureLod(ground_map, home / map_size + 0.5, 0.0);
+	ground.g *= textureLod(cover_map, home / map_size + 0.5, 0.0).r;
 	float size = smoothstep(random * 0.75, random * 0.75 + 0.25, ground.g) * smoothstep(random * 0.6, random * 0.6 + 0.4, grown);
 	size *= smoothstep(fade_in.x, fade_in.y, dist + random * 1.5) * (1.0 - smoothstep(fade_out.x, fade_out.y, dist + random * 3.0));
 
@@ -64,7 +66,7 @@ void vertex() {
 		VERTEX = at;
 
 		float mossy = smoothstep(0.25, 0.7, ground.b + (random - 0.5) * 0.3);
-		vec3 base = mossy < 0.5 ? macro_tint(textureLod(grass_albedo, home * GROUND_TILES, 5.0).rgb, macro)
+		vec3 base = mossy < 0.5 ? grass_color(textureLod(grass_albedo, home * GROUND_TILES, 5.0).rgb, macro)
 				: macro_tint(textureLod(moss_albedo, home * GROUND_TILES * 1.2, 4.0).rgb * MOSS_TINT, macro.yx);
 		vec3 tip = base * mix(vec3(1.5, 1.7, 1.5), vec3(2.3, 2.0, 1.25), random2);
 		blade_color = mix(base * 0.72, tip, along * along * 0.75 + along * 0.25);

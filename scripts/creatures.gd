@@ -9,6 +9,7 @@ signal card_changed(card: Dictionary) ## about the creature that the player look
 signal mount_changed(info: Dictionary) ## about the one that is ridden; {} = none
 signal page_wanted(creature: Node3D) ## opens the creature screen
 signal bonded(creature: Node3D)
+signal noted(species: String, what: String) ## seen, tamed, beaten, ridden, born: for progress.gd
 signal changed ## friends, saddles or the bestiary
 signal loved(at: Vector3) ## hearts
 signal dust(at: Vector3, much: bool)
@@ -45,6 +46,9 @@ const FIST := 20.0
 const BLADE := 40.0
 
 var all: Array[Creature] = []
+var absent: Array[Record] = [] ## friends that are on an expedition or at an outpost; they have no body here
+var companions: Node ## companions.gd: mastery and who is away; null in small tests
+var storm := 0.0 ## 0..1, how bad the weather is
 var gear: Array[Dictionary] = [] ## saddles that nobody wears: { uid, species, tier, wear }
 var seen := {} ## the bestiary: species -> { tamed, beaten, ridden }
 var rider := { "level": 1, "xp": 0.0 }
@@ -99,6 +103,18 @@ func _ready() -> void:
 			elif creature.hostile():
 				creature.calm_down())
 	_player.fell.connect(thrown_off)
+	for island: Node3D in _world.sky_islands:
+		island.settled.connect(_on_settled.bind(island))
+	populate()
+
+
+## A large island can be walked on from now on, see world_sky_island.gd.
+func _on_settled(island: Node3D) -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for creature in all:
+		if creature.get_parent() == island:
+			creature.process_mode = Node.PROCESS_MODE_INHERIT
 	populate()
 
 
@@ -121,6 +137,8 @@ func _island(place: String) -> Node3D:
 func _wanted(place: String, hostile: bool) -> int:
 	if place == "home":
 		return 0 if hostile else HOME_WILD # hostile ones come by night, see _guests()
+	if not _island(place).solid:
+		return 0
 	return int(_island(place).info.get("wild", [2, 1])[1 if hostile else 0])
 
 
@@ -187,6 +205,8 @@ func _add(record: Record, at: Vector3) -> Creature:
 	creature.setup(self, _player, record)
 	var island := _island(record.island) if not record.tamed else null
 	(island if island else self).add_child(creature)
+	if island and not island.solid: # it would fall
+		creature.process_mode = Node.PROCESS_MODE_DISABLED
 	creature.global_position = at
 	if not record.home.is_finite():
 		creature.set_nest(at)
@@ -203,6 +223,97 @@ func find(uid: String) -> Creature:
 
 func friends() -> Array[Creature]:
 	return all.filter(func(c: Creature) -> bool: return c.tamed() and not c.leaving)
+
+
+## Friends here and elsewhere.
+func family() -> int:
+	return friends().size() + absent.size()
+
+
+func away(uid: String) -> Record:
+	for record in absent:
+		if record.uid == uid:
+			return record
+	return null
+
+
+## Who a friend is, wherever it is; null for strangers.
+func known(uid: String) -> Record:
+	var here := find(uid)
+	return here.r if here != null and here.tamed() and not here.leaving else away(uid)
+
+
+## Why a friend cannot leave now, or "".
+func leave_problem(c: Creature) -> String:
+	if c == null or not c.tamed() or c.leaving:
+		return "It is not here"
+	if not c.r.adult():
+		return "%s is still too young" % c.title()
+	if c.ridden or _player.mount == c:
+		return "Get off %s first" % c.title()
+	if not c.alive():
+		return "%s has to recover first" % c.title()
+	if c.eating():
+		return "%s is eating" % c.title()
+	return ""
+
+
+## It leaves the world: only its record is kept until come_home(). The things in its bag stay here.
+func send_off(c: Creature) -> bool:
+	if leave_problem(c) != "":
+		return false
+	unload(c)
+	c.calm_down()
+	c.r.task = "stay"
+	c.r.place = Vector3.INF
+	c.r.home = Vector3.INF
+	all.erase(c)
+	absent.append(c.r)
+	if target == c:
+		target = null
+		card_changed.emit({})
+	dust.emit(c.middle(), true)
+	c.queue_free()
+	changed.emit()
+	return true
+
+
+## Back beside the workbench. Null if it was not away.
+func come_home(uid: String) -> Creature:
+	var record := away(uid)
+	if record == null:
+		return null
+	absent.erase(record)
+	var here := find(uid)
+	if here != null: # never twice
+		return here
+	var creature := _add(record, base())
+	var spot := creature.ground(base() + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3)), 4.0, 8.0)
+	creature.global_position = spot if spot.is_finite() else base()
+	creature.set_nest(creature.global_position)
+	creature.cheer(3.0)
+	changed.emit()
+	return creature
+
+
+## What technologies and masters add, see progress.gd.
+func bonus(key: String) -> float:
+	return _building.bonus(key)
+
+
+func deed(c: Creature, what: String, amount := 1.0) -> void:
+	if companions and c != null and c.tamed():
+		companions.deed(c.r, what, amount)
+
+
+## Whether it is a master with this ability, see data/companions.json.
+func masters(c: Creature, ability: String) -> bool:
+	return companions != null and c.r.rank >= 3 and c.r.tamed and companions.extra(c.r.species) == ability
+
+
+## How fast it works: 1 = as fast as any.
+func work_speed(c: Creature) -> float:
+	return (1.0 + bonus("work")) * (1.0 + (companions.gain(c.r, "work") if companions else 0.0))
 
 
 func has_glow() -> bool:
@@ -316,7 +427,7 @@ func _guests(delta: float, dark: float) -> void:
 	_next_guest -= delta
 	if _next_guest > 0.0:
 		return
-	_next_guest = _rng.randf_range(30.0, 45.0)
+	_next_guest = _rng.randf_range(30.0, 45.0) * (0.7 if storm > 0.6 else 1.0)
 	if all.filter(func(c: Creature) -> bool: return c.night_guest).size() >= GUESTS or _player.flying:
 		return
 	var at := _dark_place()
@@ -356,7 +467,7 @@ func _dark_place() -> Vector3:
 		if hit.is_empty() or hit["normal"].y < 0.8 or hit["collider"].is_in_group("harvestable") or hit["collider"].has_meta("part") or hit["collider"].has_meta("belongs_to"):
 			continue
 		var at: Vector3 = hit["position"]
-		if not lit(at) and _world.drifting_at(at) == null:
+		if not lit(at) and _world.drifting_at(at) == null and not (companions and companions.watched(at)):
 			return at
 	return Vector3.INF
 
@@ -384,6 +495,7 @@ func _discover() -> void:
 	for creature in all:
 		if creature.alive() and not seen.has(creature.r.species) and creature.global_position.distance_to(_player.global_position) < 14.0:
 			seen[creature.r.species] = { "tamed": 0, "beaten": 0, "ridden": false }
+			noted.emit(creature.r.species, "seen")
 			message.emit("New in the bestiary: %s" % creature.info["name"])
 			_rider_learns(15.0)
 			changed.emit()
@@ -428,7 +540,7 @@ func lit(at: Vector3) -> bool:
 
 func _lantern_shines(at: Vector3) -> bool:
 	for creature in all:
-		if creature.lantern and creature.alive() and creature.global_position.distance_to(at) < 8.0:
+		if creature.lantern and creature.alive() and creature.global_position.distance_to(at) < (16.0 if masters(creature, "everlight") else 8.0):
 			return true
 	return false
 
@@ -469,7 +581,19 @@ func tree_near(at: Vector3, reach: float) -> bool:
 	return harvests_near(at, reach).any(func(b: Node3D) -> bool: return b.get_meta("resource", "") == "wood" and not b.has_method("ripe"))
 
 
+## The nearest tree that a wild one can hide under, INF if there is none.
+func shelter(c: Creature) -> Vector3:
+	var best := Vector3.INF
+	for body: Node3D in harvests_near(c.global_position, 16.0):
+		if body.get_meta("resource", "") == "wood" and not body.has_method("ripe") and body.global_position.distance_to(c.nest()) < 20.0:
+			if not best.is_finite() or body.global_position.distance_to(c.global_position) < best.distance_to(c.global_position):
+				best = body.global_position
+	return best
+
+
 func nearest_harvest(at: Vector3, resource: String, reach: float, who: Creature) -> Node3D:
+	_world.wake(at, reach) # far from the player nothing can be gathered otherwise
+	_harvest_age = 9.0
 	var best: Node3D = null
 	for body: Node3D in harvests_near(at, reach):
 		if body.get_meta("resource", "") != resource or body.has_method("ripe") != (resource == "berry") or resource == "berry" and not body.ripe():
@@ -756,10 +880,11 @@ func _eaten(c: Creature, food: String) -> void:
 	loved.emit(c.middle())
 	if c.tamed():
 		var value := float(c.info["food"][food])
+		var closer := 1.0 + bonus("trust")
 		c.r.hunger = minf(c.r.hunger + 16.0 + 14.0 * value, 100.0)
 		c.r.happiness = minf(c.r.happiness + 5.0 * value, 100.0)
-		c.r.loyalty = minf(c.r.loyalty + 1.5 * value, 100.0)
-		c.r.trust = minf(c.r.trust + 2.0 * value, 100.0)
+		c.r.loyalty = minf(c.r.loyalty + 1.5 * value * closer, 100.0)
+		c.r.trust = minf(c.r.trust + 2.0 * value * closer, 100.0)
 		c.r.health = minf(c.r.health + c.r.most("health") * 0.08 * value, c.r.most("health"))
 		_gain(c, 3.0 * value)
 		changed.emit()
@@ -772,9 +897,11 @@ func _eaten(c: Creature, food: String) -> void:
 
 ## From now on it belongs to the player.
 func befriend(c: Creature) -> void:
-	if friends().size() >= MOST_FRIENDS:
+	if family() >= MOST_FRIENDS:
 		message.emit("You have enough friends to look after")
 		return
+	if Species.hostile(c.info):
+		_calmed(c)
 	c.r.tamed = true
 	c.r.progress = 100.0
 	c.r.name = _free_name(c.info["names"])
@@ -800,8 +927,15 @@ func befriend(c: Creature) -> void:
 	changed.emit()
 
 
+## Friends at the player's side had a part in it.
+func _calmed(c: Creature) -> void:
+	for friend in friends():
+		if friend != c and friend.alive() and friend.global_position.distance_to(c.global_position) < 20.0 and (friend.ridden or friend.r.task in ["follow", "defend", "patrol"]):
+			deed(friend, "calm")
+
+
 func _free_name(names: Array) -> String:
-	var taken := all.map(func(c: Creature) -> String: return c.r.name)
+	var taken := all.map(func(c: Creature) -> String: return c.r.name) + absent.map(func(r: Record) -> String: return r.name)
 	var free := names.filter(func(n: String) -> bool: return not n in taken)
 	return free[_rng.randi() % free.size()] if not free.is_empty() else "%s %d" % [names[_rng.randi() % names.size()], friends().size() + 1]
 
@@ -831,8 +965,13 @@ func opened(c: Creature) -> void:
 	message.emit("The %s is dazed. Offer it food now!" % c.info["name"])
 
 
-func _on_harvested(resource: String, _amount: int, at: Vector3) -> void:
+func _on_harvested(resource: String, amount: int, at: Vector3) -> void:
 	_harvest_age = 99.0
+	if _player.mount != null and resource != "":
+		var c: Creature = _player.mount
+		deed(c, "harvest " + resource)
+		if _luck(c):
+			_store(resource, amount)
 	for creature in all:
 		if not creature.tamed():
 			if resource == "berry":
@@ -910,15 +1049,20 @@ func beaten(c: Creature, by: Node3D) -> void:
 		if by != null and is_instance_valid(by) and by != _player:
 			by.r.hunger = 100.0 # it has eaten
 		return
+	var noses := friends().any(func(f: Creature) -> bool: return masters(f, "tracker") and f.alive() and f.global_position.distance_to(c.global_position) < 20.0)
 	for thing: String in c.info["drops"]:
 		var amount := _rng.randi_range(int(c.info["drops"][thing][0]), int(c.info["drops"][thing][1]))
 		if by != _player and "hunt" in by.info["work"]:
 			amount += 1
+		if noses:
+			amount *= 2
 		if amount > 0:
 			_building.inventory[thing] = int(_building.inventory.get(thing, 0)) + amount
 			message.emit("The %s left %d %s" % [c.info["name"], amount, thing])
 	_building.inventory_changed.emit()
 	_note(c.r.species, "beaten")
+	if Species.hostile(c.info):
+		_calmed(c)
 	var gain := 10.0 * (Species.rank(c.info) + 1) * (1.0 + 0.1 * c.r.level)
 	_rider_learns(gain * 0.6)
 	for friend in friends():
@@ -939,7 +1083,7 @@ func gone(c: Creature) -> void:
 
 
 func _gain(c: Creature, amount: float) -> void:
-	if c.r.learn(amount) > 0:
+	if c.r.learn(amount * (1.0 + bonus("creature_xp"))) > 0:
 		message.emit("%s reached level %d" % [c.title(), c.r.level])
 		c.cheer(2.0)
 		loved.emit(c.middle())
@@ -949,6 +1093,7 @@ func _gain(c: Creature, amount: float) -> void:
 func _note(species: String, what: String) -> void:
 	var entry: Dictionary = seen.get_or_add(species, { "tamed": 0, "beaten": 0, "ridden": false })
 	entry[what] = true if what == "ridden" else int(entry[what]) + 1
+	noted.emit(species, what)
 
 
 func rider_needs() -> float:
@@ -966,12 +1111,24 @@ func _rider_learns(amount: float) -> void:
 
 # --- Work for the player ----------------------------------------------------
 
+## Masters of gathering get twice as much from every third thing.
+func _luck(c: Creature) -> bool:
+	if not masters(c, "bounty"):
+		return false
+	c.picked = (c.picked + 1) % 3
+	return c.picked == 0
+
+
 ## A working creature takes something into its bag.
 func creature_harvests(c: Creature, body: Node3D) -> void:
 	var got: Dictionary = _building.take(body)
 	if got.is_empty():
 		return
-	var over := c.r.stow(got["resource"], ceili(int(got["amount"]) * (1.0 + 0.02 * c.r.level)))
+	var amount := ceili(int(got["amount"]) * (1.0 + 0.02 * c.r.level)) * (2 if _luck(c) else 1)
+	var over := c.r.stow(got["resource"], amount)
+	c.carried += amount - over
+	if got["resource"] != "":
+		deed(c, "harvest " + str(got["resource"]))
 	if over > 0:
 		_store(got["resource"], over)
 	if int(got["fiber"]) > 0 and c.r.stow("fiber", int(got["fiber"])) > 0:
@@ -987,6 +1144,8 @@ func scout_finds(c: Creature) -> void:
 	var what: String = ["fiber", "crystal", "wood", "berry"][_rng.randi() % 4]
 	var amount := 1 if what == "crystal" else 3
 	if c.r.stow(what, amount) == 0:
+		c.carried += amount
+		deed(c, "scout")
 		message.emit("%s found %d %s" % [c.title(), amount, what])
 		_gain(c, 3.0)
 	else:
@@ -1012,6 +1171,9 @@ func unload(c: Creature) -> void:
 	if c.r.bag.is_empty():
 		return
 	message.emit("%s brought %s" % [c.title(), _list(c.r.bag)])
+	# Only what it was given by its work counts, not what the player put in.
+	deed(c, "haul", minf(c.carried, c.r.load_weight()) / 10.0)
+	c.carried = 0
 	for resource: String in c.r.bag:
 		_store(resource, c.r.bag[resource])
 	c.r.bag = {}
@@ -1052,12 +1214,15 @@ func fullest(porter: Creature) -> Creature:
 
 
 func hand_over(from: Creature, to: Creature) -> void:
+	var before := to.r.load_weight()
 	for resource: String in from.r.bag.keys():
 		var over := to.r.stow(resource, from.r.bag[resource])
 		if over > 0:
 			from.r.bag[resource] = over
 		else:
 			from.r.bag.erase(resource)
+	to.carried += int(to.r.load_weight() - before)
+	from.carried = 0
 	from.cheer(0.8)
 	_gain(to, 2.0)
 
@@ -1093,7 +1258,7 @@ func breed_problem(a: Creature, b: Creature) -> String:
 			return "%s is not happy enough" % c.title()
 	if a.global_position.distance_to(b.global_position) > 15.0:
 		return "They are too far from each other"
-	if friends().size() >= MOST_FRIENDS:
+	if family() >= MOST_FRIENDS:
 		return "You have enough friends to look after"
 	var food := Species.food_of(a.info)
 	if int(_building.inventory.get(food, 0)) < YOUNG_PRICE:
@@ -1129,6 +1294,7 @@ func breed(a: Creature, b: Creature) -> Creature:
 	young.cheer(3.0)
 	_rider_learns(20.0)
 	var kind: String = Record.MUTATIONS[record.mutation]["name"]
+	noted.emit(young.r.species, "born")
 	message.emit("%s was born%s" % [young.title(), ", a rare %s one!" % kind.to_lower() if kind != "" else ""])
 	changed.emit()
 	return young
@@ -1399,6 +1565,8 @@ func card_of(c: Creature) -> Dictionary:
 	if c.tamed():
 		card["bars"].append_array([["Food", c.r.hunger / 100.0, "food"], ["Mood", c.r.happiness / 100.0, "mood"], ["Loyalty", c.r.loyalty / 100.0, "trust"]])
 		card["hint"] = task_text(c)
+		if companions and c.r.rank > 0:
+			card["hint"] += "\n" + companions.rank_title(c.r)
 	else:
 		card["bars"].append_array([["Hunger", 1.0 - c.r.hunger / 100.0, "food"], ["Trust", c.r.trust / 100.0, "trust"], ["Taming", c.r.progress / 100.0, "progress"], ["Gentle hand", c.r.effect / 100.0, "effect"]])
 		card["hint"] = c.taming.hint()
@@ -1453,6 +1621,10 @@ func save_data() -> Dictionary:
 			creature.r.place = _player.safe_place()
 		creature.r.yaw = creature.rotation.y
 		rows.append(creature.r.to_data())
+	for record in absent: # among the others, so that a friend can never be missing or be there twice
+		var row := record.to_data()
+		row["away"] = true
+		rows.append(row)
 	return { "all": rows, "gear": gear, "seen": seen, "rider": rider, "last_mount": last_mount, "numbers": _numbers }
 
 
@@ -1473,10 +1645,11 @@ func load_data(data: Dictionary) -> void:
 	for creature in all.duplicate():
 		creature.queue_free()
 	all.clear()
+	absent.clear()
 	var taken := {}
 	for row: Variant in Save.list(data["all"]):
 		var record: Record = Record.from_data(row)
-		if record == null or taken.has(record.uid) or record.tamed and friends().size() >= MOST_FRIENDS:
+		if record == null or taken.has(record.uid) or record.tamed and family() >= MOST_FRIENDS:
 			continue
 		taken[record.uid] = true
 		if not record.saddle.is_empty():
@@ -1484,6 +1657,9 @@ func load_data(data: Dictionary) -> void:
 				record.saddle = {}
 			else:
 				taken[record.saddle["uid"]] = true
+		if record.tamed and row.get("away") == true: # companions.gd knows where it is, or sends it home
+			absent.append(record)
+			continue
 		var island := _island(record.island) if not record.tamed else null
 		if not record.tamed and island == null and record.island != "home":
 			continue
@@ -1491,7 +1667,7 @@ func load_data(data: Dictionary) -> void:
 		if island:
 			at = island.to_global(at)
 		var creature := _add(record, at)
-		if not creature.ground(at + Vector3.UP * 0.3, 1.4, 6.0).is_finite(): # its floor is gone
+		if (island == null or island.solid) and not creature.ground(at + Vector3.UP * 0.3, 1.4, 6.0).is_finite(): # its floor is gone
 			var free: Vector3 = island.to_global(island.open_spot(_rng)) if island else _world.open_spot(_rng)
 			creature.global_position = free
 			creature.set_nest(free)

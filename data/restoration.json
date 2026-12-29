@@ -1,0 +1,22 @@
+{
+"aspects": {
+  "plants":  { "name": "Vegetation", "color": "8fdc7a", "verb": "Plant native flowers", "done": "New green on %s", "jobs": ["farm"], "fact": "planted", "knowledge": 2,
+               "prices": [{ "seedling": 1 }, { "berry": 2, "wood": 1 }, { "fiber": 3 }] },
+  "crystal": { "name": "Crystals", "color": "7fe8ff", "verb": "Cleanse the crystal", "done": "A crystal on %s is clear again", "jobs": ["heal", "crystal"], "fact": "cleansed", "knowledge": 3,
+               "prices": [{ "crystal": 2 }, { "berry": 4 }] },
+  "water":   { "name": "Water", "color": "6fb8ff", "verb": "Purify the spring", "done": "A spring on %s runs clear", "jobs": ["heal", "farm"], "fact": "purified", "knowledge": 3,
+               "prices": [{ "crystal": 1, "fiber": 2 }, { "stone": 6 }] },
+  "damage":  { "name": "Old machines", "color": "ffc070", "verb": "Mend the pylon", "done": "A pylon on %s hums again", "jobs": ["stone", "haul", "make"], "fact": "mended", "knowledge": 3,
+               "prices": [{ "stone": 6, "wood": 2 }, { "stone": 12 }] },
+  "wildlife":{ "name": "Wildlife", "color": "ffa0c4", "about": "Let friends whose home this is stay or work here" }
+},
+"restored_at": 0.8,
+"job_seconds": 40,
+"islands": {
+  "grove":  { "sites": { "plants": 6, "crystal": 2, "water": 1, "damage": 1 }, "weights": { "plants": 0.45, "crystal": 0.15, "water": 0.10, "damage": 0.10, "wildlife": 0.20 }, "friends": 2 },
+  "quarry": { "sites": { "plants": 2, "crystal": 3, "damage": 3 }, "weights": { "plants": 0.15, "crystal": 0.30, "damage": 0.40, "wildlife": 0.15 }, "friends": 1 },
+  "marsh":  { "sites": { "plants": 3, "crystal": 2, "water": 4, "damage": 1 }, "weights": { "plants": 0.15, "crystal": 0.15, "water": 0.45, "damage": 0.05, "wildlife": 0.20 }, "friends": 2 },
+  "hollow": { "sites": { "plants": 2, "crystal": 5, "damage": 2 }, "weights": { "plants": 0.10, "crystal": 0.50, "damage": 0.20, "wildlife": 0.20 }, "friends": 2 },
+  "storm":  { "sites": { "plants": 3, "crystal": 3, "damage": 3 }, "weights": { "plants": 0.15, "crystal": 0.25, "damage": 0.40, "wildlife": 0.20 }, "friends": 1 }
+}
+}

@@ -4,12 +4,14 @@ extends SceneTree
 
 func _initialize() -> void:
 	var bad := 0
-	for folder in ["res://scripts", "res://scripts/creatures", "res://tests"]:
+	for folder: String in ["res://scripts", "res://scripts/creatures", "res://scripts/ruins", "res://scripts/journal", "res://scripts/sky", "res://scripts/wrecks", "res://scripts/guardians", "res://tests"]:
+		if not DirAccess.dir_exists_absolute(folder):
+			continue
 		for file in DirAccess.get_files_at(folder):
 			if file.ends_with(".gd"):
 				var script: GDScript = load(folder.path_join(file))
 				if script == null or not script.can_instantiate():
 					bad += 1
-					print("FAIL ", file)
+					print("FAIL ", folder.path_join(file))
 	print("Results: %d failed" % bad)
 	quit(1 if bad > 0 else 0)

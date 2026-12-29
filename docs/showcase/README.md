@@ -40,6 +40,65 @@ Each one without a saddle, with it, and ridden:
 
 The large pictures are in [creatures](creatures).
 
+## 8. Healing an island
+![Healing an island](8_restoration.png)
+
+## 9. The ruins
+![The ruins](9_ruins.jpg)
+
+The ruins before and after they got their own architecture. Puzzles, records and rewards are unchanged.
+
+## 10. The anchor spire
+![The anchor spire](10_spire.jpg)
+
+The monument at home in its stages of repair.
+
+## 11. New wooden and stone building parts
+![Wood](11_wood_parts.jpg)
+![Stone](11_stone_parts.jpg)
+
+The same buildings before and after: beams with braces and metal fittings, single stone blocks, real arches, tiled roofs.
+Grid, prices and collision are unchanged.
+
+## 12. Crystal energy equipment
+![Energy](12_energy.jpg)
+
+Generator, relay, sun leaf, storm rod, crystal cell, sky lantern and wind catcher. Gauges show the real charge, and cables on the
+ground replace the bright lines, which now appear only while building or looking at a device.
+
+## 13. Machines, benches, vault and lift
+![Machines](13_machines.jpg)
+
+The machines move only while they work and go dark without energy.
+
+## 14. The large islands
+Before: 23 to 45 m across the middle. After: 320 to 400 m, each one with its own land.
+
+![Home](14_island_home.jpg)
+![Grove](14_island_grove.jpg)
+![Quarry](14_island_quarry.jpg)
+![Marsh](14_island_marsh.jpg)
+![Hollow](14_island_hollow.jpg)
+![Storm](14_island_storm.jpg)
+![From the ground: Home, Grove, Quarry, Marsh, Storm](14_islands_from_the_ground.jpg)
+
+## 15. Weather, currents and events
+![Weather and sky](15_weather_and_sky.jpg)
+
+## 16. Drifting wrecks
+![Wrecks](16_wrecks.jpg)
+
+## 17. The guardians
+![Asleep, attacking, calmed](17_guardians.jpg)
+
+## 18. The journal
+![The journal](18_journal.jpg)
+
+## 19. The anchor tower
+![By day and by night](19_anchor_tower.jpg)
+
+The tower that players build now looks like a small sanctuary. Price, place and function are unchanged.
+
 The single pictures without labels are in this folder too (`*_before.png`, `*_after.png`).
 
 ## Adding the next step

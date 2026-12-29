@@ -1,0 +1,43 @@
+{
+  "grove": {
+    "color": "7dff8a", "stone": "ruin", "plants": 90, "sleeper": [5.4, 5.6],
+    "trees": [[0, -10.6, 9.4, 3.3], [3, 11.4, 8.4, 2.7], [2, 12.6, -5.6, 1.5], [0, -12.8, -5.0, 1.3], [2, 7.2, 13.0, 1.4]],
+    "helpers": ["prismtail", "lanternmoth"], "relic_helpers": ["rootling", "mossback"],
+    "closed": "The bloom needs light. Turn the lenses until the beam reaches it",
+    "done": "The great bloom opens",
+    "fragment": "Fragment of Growth",
+    "relic_hint": "Three dry planters stand around the court. Something listens for flowers"
+  },
+  "quarry": {
+    "color": "ffb84d", "stone": "ruin", "plants": 24, "sleeper": [5.4, 5.6], "trees": [[1, -12.2, -6.0, 1.4], [1, 8.4, 11.6, 1.7]],
+    "helpers": ["shardback", "stormshell"], "relic_helpers": ["shardback", "mossback", "cloudbison", "stormshell", "obsidian_warden"],
+    "closed": "The core waits for one note. Tune the three resonators alike",
+    "done": "Three resonators, one note",
+    "fragment": "Fragment of Stone",
+    "relic_hint": "A plate beside it wants more weight than you have"
+  },
+  "marsh": {
+    "color": "4db8ff", "stone": "ruin", "plants": 110, "sleeper": [5.4, 5.6], "trees": [[2, -12.0, 7.6, 2.4], [2, 11.6, 7.6, 2.0], [2, -9.0, -11.0, 1.3]],
+    "helpers": ["coralstrider", "reedhopper"], "relic_helpers": ["prismtail"],
+    "closed": "The core is dry. Open the sluices in the right order",
+    "done": "Clean water runs to the core",
+    "fragment": "Fragment of Water",
+    "relic_hint": "Three crystals hide nearby. They show themselves to those who come close"
+  },
+  "hollow": {
+    "color": "c07dff", "stone": "ruin_dark", "plants": 30, "sleeper": [5.4, 5.6], "trees": [],
+    "helpers": ["lanternmoth", "gloomskitter"], "relic_helpers": [],
+    "closed": "The core is dark. Light all five relays",
+    "done": "Five relays, and the pool shines",
+    "fragment": "Fragment of Depth",
+    "relic_hint": ""
+  },
+  "storm": {
+    "color": "fff07a", "stone": "ruin_storm", "plants": 26, "sleeper": [5.4, 5.6], "trees": [],
+    "helpers": ["wyrmcoil", "tempest_kite", "skyrill"], "relic_helpers": [],
+    "closed": "The cradle is empty. Charge all three conductors before the first lets go",
+    "done": "The storm gives up its charge",
+    "fragment": "Fragment of Storm",
+    "relic_hint": ""
+  }
+}

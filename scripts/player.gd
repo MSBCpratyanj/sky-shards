@@ -16,6 +16,7 @@ const PlayerModel := preload("res://scripts/player_model.gd")
 const Save := preload("res://scripts/save_game.gd")
 const PlayerCamera := preload("res://scripts/player_camera.gd")
 const Riding := preload("res://scripts/riding.gd")
+const Glider := preload("res://scripts/sky/glider.gd")
 
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.0
@@ -29,16 +30,19 @@ const FALL_LIMIT := -25.0
 const MAX_HEALTH := 100.0
 const HEALING := 3.0 ## per second, after some time without being hurt
 const CALM := 8.0
-const WORLD_EDGE := 260.0 ## how far one can fly
+const WORLD_EDGE := 1100.0 ## how far one can fly
 const CEILING := 110.0
 const LANDING_SPEED := 2.5 ## Slower touchdowns are just uneven ground.
 
 var spawn_point := Vector3.ZERO
+var more_health := 0.0 ## a share on top, see progress.gd
 var health := MAX_HEALTH
 var mount: Node3D ## the creature under the saddle, see creatures.gd
 var flying := false
 var shown_at := Vector3.ZERO ## the smoothed place that is drawn
 var riding := Riding.new(self) ## how the mount moves
+var sky: Node3D ## currents and wind, see sky.gd; null when only some parts are created
+var gliding := 0.0 ## 1 = hangs under the open glider
 
 var _pivot: PlayerCamera
 var _model: PlayerModel
@@ -46,6 +50,7 @@ var _direction := Vector3.ZERO
 var _coyote := 0.0
 var _buffer := 0.0
 var _air_time := 0.0
+var _wedged := 0.0 ## how long it has been stuck between two solids
 var _previous_position := Vector3.ZERO
 var _recapture_pending := false
 var _shape := CollisionShape3D.new()
@@ -53,6 +58,10 @@ var _calm := 0.0
 var _shield := 0.0 # cannot be hurt again for a moment
 var _harm := {} # poison and the like -> seconds left
 var _safe := Vector3.INF # where the player last stood
+var _glider: Glider
+var _glide_wanted := false
+var _glide_way := Vector3.FORWARD
+var _tilt := Vector2.ZERO # of the glider, forwards and sideways
 
 
 func _ready() -> void:
@@ -76,6 +85,9 @@ func _ready() -> void:
 	_pivot = PlayerCamera.new()
 	_pivot.setup([get_rid()])
 	add_child(_pivot)
+	_glider = Glider.new()
+	_glider.top_level = true
+	add_child(_glider)
 	_previous_position = global_position
 	if Controls.may_capture():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -88,6 +100,16 @@ func get_camera() -> Camera3D:
 ## Plays a one-shot gesture: "gather" or "place".
 func play_action(kind: String) -> void:
 	_model.play_action(kind)
+
+
+## Technologies can raise it.
+func most_health() -> float:
+	return MAX_HEALTH * (1.0 + more_health)
+
+
+## Ends poison, burns and the like.
+func cure() -> void:
+	_harm.clear()
 
 
 ## Returns whether it did any harm.
@@ -109,13 +131,14 @@ func take_damage(amount: float, from: Vector3) -> bool:
 
 
 func heal(amount: float) -> void:
-	health = minf(health + amount, MAX_HEALTH)
+	health = minf(health + amount, most_health())
 	health_changed.emit(health, amount)
 
 
 func _start_again() -> void:
 	set_mount(null, spawn_point)
-	health = MAX_HEALTH
+	_glide_wanted = false
+	health = most_health()
 	health_changed.emit(health, 0.0)
 	_shield = 2.0
 	_harm.clear()
@@ -152,6 +175,7 @@ func set_mount(creature: Node3D, spot := Vector3.INF) -> void:
 	if mount:
 		mount.ridden = false
 	var from := _model.global_transform
+	_close_glider()
 	mount = creature
 	flying = false
 	_model.ride(creature != null)
@@ -212,7 +236,7 @@ func save_data() -> Dictionary:
 
 ## Stands where the player stood, or at the start if there is no ground any more.
 func load_data(data: Dictionary) -> void:
-	health = clampf(Save.number(data.get("health"), MAX_HEALTH), 1.0, MAX_HEALTH)
+	health = clampf(Save.number(data.get("health"), most_health()), 1.0, most_health())
 	health_changed.emit(health, 0.0)
 	var at: Variant = Save.to_place(data.get("at"))
 	if at == null:
@@ -258,8 +282,8 @@ func _physics_process(delta: float) -> void:
 	_previous_position = global_position
 	_shield -= delta
 	_calm -= delta
-	if _calm <= 0.0 and health < MAX_HEALTH:
-		health = minf(health + HEALING * delta, MAX_HEALTH)
+	if _calm <= 0.0 and health < most_health():
+		health = minf(health + HEALING * delta, most_health())
 		health_changed.emit(health, 0.0)
 	var typing := get_viewport().gui_get_focus_owner() is LineEdit # the name of a creature
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if not typing else Vector2.ZERO
@@ -276,7 +300,9 @@ func _physics_process(delta: float) -> void:
 
 	var was_on_floor := is_on_floor()
 	var fall_speed := -velocity.y
+	var from := global_position
 	move_and_slide()
+	_get_free(from, delta)
 
 	if is_on_floor():
 		_air_time = 0.0
@@ -293,6 +319,18 @@ func _physics_process(delta: float) -> void:
 		fell.emit()
 
 
+## In a narrow corner between two solids the body can end up a little inside both of them. Then it has speed, but stays
+## where it is, whatever is pressed. Pushes away from what it touches, each a little longer than the last, free it.
+func _get_free(from: Vector3, delta: float) -> void:
+	if velocity.length() < 1.5 or global_position.distance_to(from) > 0.002 or get_slide_collision_count() == 0:
+		_wedged = maxf(_wedged - delta * 0.25, 0.0)
+		return
+	_wedged += delta
+	if _wedged > 0.1:
+		global_position += (get_slide_collision(0).get_normal() + Vector3.UP * 0.7) * minf(_wedged * 0.8, 0.5)
+		_wedged += 0.1
+
+
 func _suffer(delta: float) -> void:
 	for what: String in _harm.keys():
 		_harm[what] -= delta
@@ -305,6 +343,10 @@ func _suffer(delta: float) -> void:
 
 
 func _walk(delta: float) -> void:
+	_glide_wanted = _wants_glider()
+	if _glide_wanted:
+		_glide(delta)
+		return
 	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED
 	if _harm.has("slow"):
 		speed *= 0.4
@@ -325,6 +367,84 @@ func _walk(delta: float) -> void:
 		jumped.emit()
 
 
+# --- Gliding on foot ----------------------------------------------------------
+
+## Holding jump in the air opens the glider, once it is known and the ground is far enough away, so
+## that an ordinary jump stays one.
+func _wants_glider() -> bool:
+	if sky == null or is_on_floor() or riding.typing or _harm.has("slow") or not Input.is_action_pressed("jump") or not sky.main.progress.knows("glider"):
+		return false
+	if _glide_wanted:
+		return true
+	var lift: float = sky.flow(global_position + Vector3.UP).y
+	if velocity.y > 1.0 and lift < 0.5:
+		return false
+	var room: float = sky.rules["glider"]["room"]
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.1, global_position + Vector3.DOWN * room, 1, [get_rid()])
+	return lift > 0.5 or get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Slower than a creature and always sinking, but it goes where one looks. Looking down is faster.
+func _glide(delta: float) -> void:
+	var rule: Dictionary = sky.rules["glider"]
+	var at := global_position + Vector3.UP
+	var flow: Vector3 = sky.flow(at)
+	var carried := flow.length_squared() > 1.0
+	var wind: Vector3 = sky.wind_on(at, self)
+	var dive := smoothstep(0.5, 1.15, -_pivot.rotation.x)
+	var input := _direction.rotated(Vector3.UP, -_pivot.rotation.y)
+	var speed := lerpf(rule["speed"], rule["dive_speed"], dive) * (float(rule["slow"]) if input.z > 0.3 else 1.0)
+	var ahead := -Basis(Vector3.UP, _pivot.rotation.y - input.x * 0.7).z
+	_glide_way = _glide_way.slerp(ahead, 1.0 - exp(-3.5 * delta)).normalized() if _glide_way.dot(ahead) > -0.98 else ahead
+	var wish := _glide_way * speed * (0.7 if carried else 1.0) + (flow + wind) * Vector3(1, 0, 1)
+	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(wish.x, wish.z), float(rule["turn"]) * delta)
+	velocity.x = flat.x
+	velocity.z = flat.y
+	var sink := lerpf(-float(rule["sink"]), -float(rule["dive_sink"]), dive)
+	if carried: # held up, unless one dives out of it
+		sink = flow.y + sink * dive
+	velocity.y = move_toward(velocity.y, sink, 45.0 * delta)
+	var turn := signf(_glide_way.cross(ahead).y) * minf(_glide_way.angle_to(ahead), 1.0)
+	_tilt = _tilt.lerp(Vector2(-0.30 - 0.45 * dive, turn * 0.8), 1.0 - exp(-5.0 * delta))
+
+
+func _close_glider() -> void:
+	_glide_wanted = false
+	if gliding > 0.0:
+		gliding = 0.0
+		_model.ride(mount != null)
+		_pivot.ride(0.0, 0.0)
+
+
+## The body hangs from the glider: hands on the grips, legs behind.
+func _show_glider(delta: float, at: Vector3) -> void:
+	var before := gliding
+	gliding = move_toward(gliding, 1.0 if _glide_wanted else 0.0, delta * (5.0 if _glide_wanted else 7.0))
+	if gliding > 0.0 and before == 0.0:
+		_model.ride(true)
+		_pivot.ride(0.55, 1.3)
+		if velocity.length() > 1.0:
+			_glide_way = (velocity * Vector3(1, 0, 1)).normalized() if Vector2(velocity.x, velocity.z).length() > 1.0 else -Basis(Vector3.UP, _pivot.rotation.y).z
+	elif gliding <= 0.0 and before > 0.0:
+		_model.ride(false)
+		_pivot.ride(0.0, 0.0)
+	_glider.show_open(1.0 if _glide_wanted else 0.0, delta)
+	if gliding <= 0.0:
+		return
+	var sway := sin(Time.get_ticks_msec() * 0.0023) * 0.04
+	var facing := Basis(Vector3.UP, atan2(-_glide_way.x, -_glide_way.z))
+	var wing := facing * Basis(Vector3.BACK, _tilt.y + sway) * Basis(Vector3.RIGHT, _tilt.x * 0.45)
+	var hang := facing * Basis(Vector3.BACK, _tilt.y * 0.6 + sway) * Basis(Vector3.RIGHT, _tilt.x)
+	var seat := Transform3D(hang, at + Vector3.UP * 0.90)
+	_glider.global_transform = Transform3D(wing.scaled_local(_glider.scale), at + hang * Vector3(0, 0.76, -0.12) + Vector3.UP * 0.90)
+	var hands := []
+	var feet := []
+	for side: float in [1.0, -1.0]:
+		hands.append(_glider.global_position + wing * (Glider.GRIP * side))
+		feet.append(seat * Vector3(0.10 * side, -0.70, 0.16 + 0.05 * side + sway))
+	_model.sit({ "seat": seat, "on": gliding, "hands": hands, "feet": feet })
+
+
 func _process(delta: float) -> void:
 	var at := _previous_position.lerp(global_position, Engine.get_physics_interpolation_fraction())
 	if _previous_position.distance_to(global_position) > 2.0: # Teleported.
@@ -332,6 +452,7 @@ func _process(delta: float) -> void:
 	# Tiny hops over bumps still count as walking.
 	var grounded := is_on_floor() or _air_time < 0.07
 	shown_at = at
+	_show_glider(delta, at)
 	if mount == null: # a rider is drawn after the mount, see draw_rider()
 		_model.animate(delta, at, velocity, grounded, _direction, Vector2(_pivot.rotation.y, _pivot.rotation.x))
 	_pivot.follow(delta, at, velocity, grounded)
