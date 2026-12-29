@@ -1,0 +1,80 @@
+# Data schema
+
+There is **no database**. The equivalents are the content files in `data/` (read only in the game) and the player's
+save. "Foreign keys" are ids that must exist in another file.
+
+## Content files
+
+| File | One entry is | Fields explained in | Read by |
+|---|---|---|---|
+| `species.json` | a species (24) | `docs/CREATURES.md`, part 2 | `creatures/species.gd` |
+| `islands.json` | an island that can be pulled (5) | `docs/ISLANDS.md` | `world.gd` |
+| `parts.json` | a building part (17) | `docs/BUILDING.md` | `building.gd` |
+| `recipes.json` | something a workbench makes (6): `id`, `name`, `about`, `price`, optional `most` | here | `building.gd` |
+| `quests.json` | a quest (58) - expansion | below | `progress.gd` |
+| `research.json` | `categories` (9) and `techs` (36) - expansion | below | `progress.gd` |
+| `records.json` | a story text (38): `id`, `kind`, `place`, `title`, `text`, `knowledge` - expansion | here | `progress.gd` |
+
+`quests.json` and `records.json` are written by `tools/data/make_story.py`, `research.json` by
+`tools/data/make_research.py`. Running these overwrites changes made by hand.
+
+**Quest:** `id`, `kind`, `chapter` (story only), `title`, `about`, `needs` (quest ids), `goals` (`fact`, `need`, `text`,
+`optional`), `reward` (`knowledge`, `items`, `record`, `tech`, `fact`), `after`.
+**Technology:** `id`, `category`, `name`, `about`, `cost` (knowledge), `needs` (tech ids), `quest`, `price`, `gives`
+(bonus key -> share), `parts`, `recipes`, `does`. Parts and recipes point back with a field `tech`.
+
+## Relations
+
+| From | To |
+|---|---|
+| `species.lives`, creature `island` | `islands.id` or `home` |
+| `species.prey`, saddle `species` | `species.id` |
+| `species.id` | file names in `assets/creatures` (without a model the species does not appear) |
+| `islands.grows` | kinds known to `world.gd`: tree, boulder, crystal, bush, big_boulder, big_crystal |
+| `parts.shape` | a function in `part_shapes.gd` |
+| all `price`, `drops`, `food`, `makes`, `reward.items` | names in `building.inventory` |
+| `quests.needs`, `techs.quest` | `quests.id` |
+| `quests.goals.fact` | facts of `progress.gd`, listed in `docs/STORY_AND_PROGRESSION.md` |
+
+Resources: wood, stone, crystal, berry, fiber, hide, meat, chitin, honey. Made things are kept in the same inventory
+under their recipe id. `progress.gd` checks its own three files at start (`problems()`); the other files have only
+simple checks when they are used.
+
+## The save: `home.json`
+
+Player's folder `%APPDATA%\Godot\app_userdata\Sky Shards`; files and recovery: `docs/SAVING.md`.
+Version **2** at commit `a74db95`, **3** in the working copy of the expansion (`VERSION` in `scripts/save_game.gd`).
+
+| Key | Content | Written by |
+|---|---|---|
+| `version`, `saved`, `hour` | format, time of saving, clock in the game | `save_game.gd` |
+| `player` | `at` [x, y, z, turn], `look`, `health` | `player.gd` |
+| `building` | `inventory`, `hotbar`, `style`, `buildings`, `things` | `building.gd` |
+| `world` | `docked` (island -> place), `gathered` (thing -> seconds left), `growing` (bushes) | `world.gd` |
+| `creatures` | `all`, `gear`, `seen`, `rider`, `last_mount`, `numbers` | `creatures.gd` |
+| `progress` (3) | `facts`, `done`, `techs`, `claimed`, `knowledge`, `tracked` | `progress.gd` |
+| `discovery`, `spire`, ... (3) | one key for each system named in `SYSTEMS` | the system |
+
+From version 3 a new system adds its name to `SYSTEMS` in `save_game.gd`; its `load_data()` must cope with `{}`, which is
+what an older home gives it.
+
+- `buildings[]`: `at` and `parts` rows `[part, style, x, storey, z, kind, turn, door angle]`. (x, storey, z, kind) is
+  unique in a building; kind is FLOOR, EDGE_X, EDGE_Z or SPACE of `building_grid.gd`. A cell is 3 m, a storey 2.5 m.
+- `things[]` (lamps, benches...): `part`, `style`, `at`, `on` = what it stands on, by index.
+- `creatures.all[]`: `record.gd` `to_data()`: `uid`, `species`, level, skills, genes, look, growth, needs, `saddle`,
+  `worn`, `bag`, `task`, places. Friends are saved with world positions, wild ones relative to their island.
+- Saddle: `uid`, `species`, `tier` (0-2), `wear` (0-100). On a creature or in `gear`, never both.
+- `seen`: the bestiary, species -> `tamed`, `beaten`, `ridden`. `rider`: `level`, `xp`.
+
+## Rules
+
+- Each `uid` exists once; doubled creatures and saddles are dropped on loading.
+- Limits: 40 friends, level 30, tier 2, inventory 999999 of a thing.
+- A saddle only fits its species, and only friends wear one.
+- Unknown parts, styles or species are left out on loading, with what stood on them.
+- Falling or being knocked out costs 20% of **every** inventory entry, so things of the story must not be kept there.
+- Raising `VERSION` needs a step in `_migrate()`. An older game puts a newer save aside as unreadable.
+
+## Settings
+
+`graphics.cfg` (`gfx.gd`) and `keys.cfg` (`keys.gd`) in the same folder, both `ConfigFile`. Not part of a home.

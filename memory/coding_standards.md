@@ -1,0 +1,70 @@
+# Coding standards
+
+Taken from the existing code. There is no linter or formatter configuration.
+
+## GDScript
+
+- Tabs. Two empty lines between functions. Long lines are normal (over 140 characters occur).
+- Files and functions `snake_case`, constants `UPPER_CASE`, private members with `_`. Preloaded scripts, inner classes and
+  enums `PascalCase`.
+- **No `class_name`, no autoloads.** Share code with `const Save = preload("res://scripts/save_game.gd")`. The only
+  global is `Gfx.instance`.
+- Static types everywhere, with return types. `:=` only where the type is clear; values from JSON, Dictionaries or
+  untyped objects need a written type (`var x: float = ...`), or Godot cannot infer it.
+- Each file starts with `extends`, then a `##` text: what it does, who owns it, what belongs elsewhere.
+- Order: signals, consts, vars, `setup()`, `_ready()`, then sections headed `# --- Name ----`.
+- `##` documents public members, `#` explains why. Comments are short, plain English.
+- Function names read like sentences: `wants_use()`, `light_near(at)`, `regrow_near(at, reach, most)`.
+
+## Patterns to follow
+
+- A new system: script in `scripts/`, `setup(...)` with what it needs, created and connected in `main.gd`, saved through
+  `save_data()` / `load_data()` (see [database_schema.md](database_schema.md)). It reports by signals and does not reach into others.
+- A function that may refuse returns the reason as text, `""` = allowed: `problem(spec)`, `craft_problem(recipe)`,
+  `ride_problem()`. The interface shows the text.
+- Look things up on events or a few times per second, not every frame. Reuse nodes from pools during play.
+- Quality settings come from `Gfx.instance.value(key)` and its `changed` signal; surfaces from `materials.gd`.
+- Interface: colours, sizes, theme and icons from `hud_style.gd`; new pages like `hud_craft.gd` (`signal closed`,
+  `open()`, `close()`).
+- Keys: add to `DEFAULTS` in `keys.gd`, and to `NAMES` if the player may change it. Show them with `Keys.glyph()`.
+- IDs in data are short, lower case, with `_`. Never rename one: saves contain them.
+
+## Errors and validation
+
+- Mistakes of the developer (missing or wrong data file): `push_error("System: what is wrong")`, then go on.
+- Things the player should know: `message.emit("...")`, shown by the HUD.
+- Everything read from a save is checked and clamped: `Save.number(value, fallback)`, `Save.list(value)`,
+  `Save.to_place(value)` (null if invalid). Unknown ids and doubled `uid`s are left out, never a crash.
+- There are no API responses in this project.
+
+## Python tools
+
+Small scripts with a text at the top on how to run them. They write into `assets/` or `data/`. If a generator exists
+(`tools/data/*.py`, `tools/make_textures.py`, `tools/creatures`), change it together with its output.
+
+## Tests
+
+Tests are `SceneTree` scripts in `tests/`, without a framework. They print `PASS` / `FAIL` lines and
+`Results: N failed`, and exit with 0 or 1 (2 = out of time). They set `Save.folder`, `Save.forced` and `Controls.forced`, so
+they never touch the player's save or mouse. Creature tests share `tests/creature_test.gd`.
+
+| Test | Checks | Run with |
+|---|---|---|
+| `check_scripts.gd` | every script loads | `--headless` |
+| `test_grid.gd`, `test_seams.gd` | building rules, shores of docked islands | `--headless` |
+| `smoke.gd` | the game starts | `--headless` |
+| `test_taming.gd`, `test_riding.gd` | all 24 species (`--only=a,b`, `--limit=400`) | `--headless --fixed-fps 60` |
+| `test_home_life.gd` | `--part=1`, `2` or `3`: growth and tasks, fights, saves | `--headless --fixed-fps 60` |
+| `test_save.gd`, `test_anchor.gd`, `test_build.gd`, `test_game.gd`, `test_settings.gd` | what the name says | `run_hidden.ps1` |
+| `bench.gd` | frames per second; run nothing else meanwhile | `run_hidden.ps1` |
+| `creature_cost.gd` | time of the creature code | `--headless` |
+| `shot*.gd`, `make_portraits.gd` | pictures to look at | `run_hidden.ps1` |
+
+- `run_hidden.ps1` keeps test settings in `.godot/test_user` and returns 5 if `-Limit` (60 s) is exceeded.
+- After adding or changing assets run `godot --headless --path . --import` first.
+- New behaviour gets a test in the same style; a new save field also a check in a save test.
+
+## Documents
+
+Topic documents in `docs/` have a part for the player and a part for changes, with tables. Plain, short English. State
+measured results with the hardware, and list limits honestly.

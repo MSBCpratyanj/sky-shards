@@ -1,0 +1,91 @@
+# Architecture
+
+Describes commit `a74db95`. The expansion is changing `main.gd` and others right now: see
+`docs/TECHNICAL_ARCHITECTURE.md` and [current_progress.md](current_progress.md).
+
+## Overall
+
+One scene, `main.tscn`, holds one node with `scripts/main.gd`. It creates each system with `_create("name")` (loads
+`res://scripts/<name>.gd`), hands over what it needs through `setup(...)`, and connects signals in `_connect_parts()`.
+There are no autoloads and no other scenes; every system builds its own child nodes in code.
+
+Order of creation at `a74db95` (the expansion adds `progress`, `discovery` and `spire`): `gfx` -> `atmosphere` -> `world` -> `effects` -> `player` -> `building` -> `anchor` -> `creatures` ->
+`save_game` (`prepare()`) -> `hud` -> `_connect_parts()` -> `save_game.restore()`.
+
+Options after `--`: `--parts=a,b` (create only these; then there is no saving), `--time=6.5` (stop the clock),
+`--preset=low|medium|high|ultra`.
+
+## Folders
+
+| Folder | Content |
+|---|---|
+| `scripts/`, `scripts/creatures/` | the game |
+| `data/` | game content as JSON, see [database_schema.md](database_schema.md) |
+| `shaders/` | materials, sky, terrain, effects, previews, interface |
+| `assets/creatures/` | models, saddles, textures and portraits, made by `tools/creatures` |
+| `assets/textures/` | surface textures, made by `tools/make_textures.py` |
+| `tests/` | tests, benchmark, screenshot scripts |
+| `tools/` | asset and data generators, hidden test runner, packaging |
+| `docs/` | topic documents, concept art (`reference/`), before and after pictures (`showcase/`) |
+| `build/` | packed game, not in git |
+
+`build/`, `docs/`, `memory/` and `tools/creatures/preview/` have a `.gdignore`, so Godot skips them.
+
+## Modules
+
+| Script | Responsibility |
+|---|---|
+| `main.gd` | creates and connects everything |
+| `gfx.gd` | graphics settings and presets; reached through `Gfx.instance` |
+| `atmosphere.gd` | clock, sun, moon, sky, fog, wind; owns the only Environment |
+| `world.gd` | home island, things to gather and their growing back, distant islands |
+| `world_sky_island.gd` | one island that can be pulled home |
+| `world_props.gd`, `world_island.gd`, `world_mesh.gd`, `world_grass.gd`, `berry_bush.gd` | meshes, grass, berries |
+| `player.gd`, `player_camera.gd`, `player_model.gd`, `player_mesh.gd` | movement, health, camera, body |
+| `riding.gd` | the player in the saddle: walk, fly, glide, climb, burrow |
+| `building.gd` | placing parts, aiming, **inventory**, gathering, crafting |
+| `building_grid.gd` | rules for what fits where and what falls; no nodes |
+| `building_view.gd`, `part_shapes.gd`, `part_builder.gd`, `part_materials.gd` | hologram and models of parts |
+| `anchor.gd`, `anchor_view.gd` | choosing, placing and pulling an island |
+| `creatures.gd` | owns all creatures: spawning, taming, saddles, breeding, rider level |
+| `creatures/creature.gd` | one creature: state machine (`enum Do`) and walking |
+| `creatures/record.gd` | who a creature is: everything that is saved; no nodes |
+| `creatures/species.gd` | reads `data/species.json` |
+| `creatures/taming.gd`, `moves.gd`, `work.gd`, `rig.gd` | taming, attacks and abilities, tasks, model and poses |
+| `effects.gd` | particles from pools |
+| `hud.gd` | all interface and the pause; pages in `hud_build.gd`, `hud_craft.gd`, `hud_creatures.gd`, `hud_menu.gd` |
+| `hud_style.gd`, `hud_widgets.gd`, `hud_creature.gd`, `hud_part_icons.gd` | look, widgets, creature card, part pictures |
+| `keys.gd`, `controls.gd` | keys, and whether the mouse is captured |
+| `save_game.gd` | the save file, migration, backup |
+
+Large files, so search before reading: `creatures.gd` (1500 lines), `creature.gd`, `building.gd` (1100 each).
+
+## Flow
+
+- **In play:** `building.gd` casts a ray each physics frame and emits `aim_changed(info)` when the target changes.
+  The use key acts on doors, towers and workbenches first; `creatures.gd` asks `building.wants_use()` before it
+  takes the key for a creature.
+- **Results** are told by signals (`harvested`, `part_placed`, `docked`, `bonded`...). `main.gd` passes them to effects
+  and the player's animation; `hud.gd` listens and asks for nothing per frame.
+- **Resources** all live in `building.inventory` (name -> amount). Paying means checking and lowering it there and
+  emitting `inventory_changed`.
+- **Pages:** `hud.gd` opens one page at a time, sets `building.busy` and releases the mouse. Esc pauses the tree.
+- **Saving:** `save_game.gd` asks each system for `save_data()` every 30 s, on pause, when an island arrives and on
+  closing. Loading order matters: belongings and clock -> world -> 2 physics frames -> buildings -> 2 frames ->
+  player -> creatures.
+- **Shader globals:** `night_amount`, `wind` and `sky_clock` from `atmosphere.gd`, `player_position` from `main.gd`.
+
+## Patterns
+
+- Data-driven content: JSON definition + generic code.
+- Signals between systems; shared code through `const X = preload(...)`.
+- Record and node are separate (`record.gd` / `creature.gd`), rules and nodes too (`building_grid.gd` / `building.gd`).
+- Pools for particles, attacks and creature models; static caches for meshes and materials.
+- Everything procedural comes from fixed seeds, so islands are the same in each game.
+- Collision is on layer 1. Harvestable things are in the group `harvestable` with metas `resource`, `amount`,
+  `display_name`.
+
+## Not applicable
+
+- **API, authentication, authorization, multi-tenancy:** none; this is an offline game for one player.
+- **Database:** none; see [database_schema.md](database_schema.md) for data and save files.
