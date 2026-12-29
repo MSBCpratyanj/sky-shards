@@ -1,0 +1,9 @@
+[
+  { "id": "balm", "name": "Calming balm", "about": "Hostile creatures trust you sooner when you offer it while they are dazed.",
+    "price": { "berry": 3, "fiber": 2 } },
+  { "id": "repair_kit", "name": "Repair kit", "about": "Mends a worn saddle.", "price": { "hide": 1, "wood": 2, "fiber": 1 } },
+  { "id": "armor_plates", "name": "Creature armor", "about": "A quarter less harm for the creature that wears it.", "price": { "chitin": 3, "stone": 6, "hide": 2 } },
+  { "id": "cargo_bags", "name": "Cargo bags", "about": "Lets a creature carry half as much again.", "price": { "hide": 3, "fiber": 4 } },
+  { "id": "ornaments", "name": "Ornaments", "about": "Banners and lanterns. The creature that wears them stays happy for longer.", "price": { "fiber": 3, "crystal": 2 } },
+  { "id": "blade", "name": "Crystal Blade", "about": "Hits twice as hard.", "most": 1, "price": { "wood": 4, "stone": 4, "crystal": 4 } }
+]

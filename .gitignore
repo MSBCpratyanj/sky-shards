@@ -1,0 +1,26 @@
+# Godot 4 editor cache and imported assets (rebuilt on open)
+# Note: *.import and *.uid files are meant to be committed.
+.godot/
+*.translation
+
+# Exported game builds (keep .gdignore so Godot skips the folder)
+build/*
+!build/.gdignore
+
+# Python
+__pycache__/
+*.pyc
+
+# Creature preview renders (generated)
+tools/creatures/preview/*
+!tools/creatures/preview/.gdignore
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Logs, temp files and OS clutter
+*.log
+*.tmp
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,36 @@
+shader_type spatial;
+// Trunks, branches and hanging roots. UV = around/along. Sways exactly like foliage.gdshader.
+
+#include "res://shaders/foliage_wind.gdshaderinc"
+
+uniform sampler2D bark_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bark_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bark_orm : filter_linear_mipmap, repeat_enable;
+uniform sampler2D moss_albedo : source_color, filter_linear_mipmap, repeat_enable;
+uniform float softness = 0.006;
+
+varying float height;
+varying vec3 world_normal;
+
+void vertex() {
+	vec3 root = MODEL_MATRIX[3].xyz;
+	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	height = world.y - root.y;
+	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * plant_sway(root, max(height, 0.0), softness);
+}
+
+void fragment() {
+	vec4 bark = texture(bark_albedo, UV);
+	vec3 orm = texture(bark_orm, UV).rgb;
+	vec4 moss = texture(moss_albedo, UV * 1.7);
+	// Moss creeps up from the roots and lies on top of branches.
+	float mossy = smoothstep(0.75, 0.05, height) * 0.7 + smoothstep(0.35, 0.95, world_normal.y) * 0.75;
+	mossy = smoothstep(0.45, 0.75, mossy + (moss.a - bark.a) * 0.6);
+	ALBEDO = mix(bark.rgb * 1.5, moss.rgb * vec3(0.45, 1.15, 0.95), mossy * 0.8) * mix(0.55, 1.0, smoothstep(-0.1, 0.35, height));
+	NORMAL_MAP = texture(bark_normal, UV).rgb;
+	NORMAL_MAP_DEPTH = 1.2;
+	AO = orm.r;
+	ROUGHNESS = orm.g;
+	SPECULAR = 0.25;
+}

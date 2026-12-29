@@ -1,0 +1,924 @@
+extends CanvasLayer
+## Heads-up display, pause menu and the game's function keys.
+##
+## Listens to building.gd's signals and never asks for anything per frame. During play no
+## element takes mouse input. Esc pauses the tree; this node keeps running.
+
+const Gfx = preload("res://scripts/gfx.gd")
+const Style = preload("res://scripts/hud_style.gd")
+const Widgets = preload("res://scripts/hud_widgets.gd")
+const Menu = preload("res://scripts/hud_menu.gd")
+const PartIcons = preload("res://scripts/hud_part_icons.gd")
+const BuildMenu = preload("res://scripts/hud_build.gd")
+const CraftMenu = preload("res://scripts/hud_craft.gd")
+const Controls = preload("res://scripts/controls.gd")
+const Keys = preload("res://scripts/keys.gd")
+const CreatureParts = preload("res://scripts/hud_creature.gd")
+const CreaturePage = preload("res://scripts/hud_creatures.gd")
+
+const EDGE := 18.0
+const MIN_UI_SCALE := 0.82 # small windows enlarge the interface so that text stays readable
+const HELP_SECONDS := 8.0
+const MAX_TOASTS := 3
+const ALWAYS_SHOWN := ["wood", "stone", "crystal", "berry"] # other things only when there are some
+
+var _player: Node
+var _building: Node
+var _atmosphere: Node
+var _anchor: Node
+var _saver: Node
+var _creatures: Node
+
+var _root: Control # hidden while the menu is open
+var _overlay: Control # toasts and FPS, above everything
+var _menu: Menu
+var _build: BuildMenu
+var _craft: CraftMenu
+var _health: Widgets.HealthBar
+var _hurt: ColorRect
+var _hurt_flash := 0.0
+var _crosshair: Widgets.Crosshair
+var _counters := {} # resource -> { box, icon, label, value, shown, tween }
+var _counter_row: HFlowContainer
+var _slots: Array[Widgets.BlockSlot] = []
+var _hotbar: HBoxContainer
+var _part_name: Label
+var _name_tween: Tween
+var _prompt: VBoxContainer
+var _prompt_text := ""
+var _prompt_tween: Tween
+var _anchor_rows: Array = [] # replaces the usual hints while an island is chosen
+var _creature_rows: Array = [] # comes before the other hints
+var _card: CreatureParts.Card
+var _mount: CreatureParts.MountPanel
+var _page: CreaturePage
+var _page_open := false
+var _riding := false
+var _aim := { "kind": "none" }
+var _toasts: VBoxContainer
+var _dial: Widgets.DayDial
+var _dial_box: Control
+var _clock: Label
+var _fps_box: PanelContainer
+var _fps: Label
+var _help: PanelContainer
+var _help_chip: PanelContainer
+var _help_open := false
+var choosing_island := Callable() ## whether the anchor is in use, see main.gd
+var _resume_ticket := 0
+var _build_open := false
+var _craft_open := false
+var _craft_closed := 0 # ticks; the key that closes the menu must not open it again
+
+
+func setup(player: Node, building: Node, atmosphere: Node, anchor: Node = null, saver: Node = null, creatures: Node = null) -> void:
+	_player = player
+	_building = building
+	_atmosphere = atmosphere
+	_anchor = anchor
+	_saver = saver
+	_creatures = creatures
+
+
+func _ready() -> void:
+	layer = 10
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var base := Control.new()
+	base.theme = Style.theme()
+	base.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(base)
+	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	_hurt = ColorRect.new()
+	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var edges := ShaderMaterial.new()
+	edges.shader = load("res://shaders/hud_hurt.gdshader")
+	_hurt.material = edges
+	_hurt.visible = false
+	base.add_child(_hurt)
+	_hurt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root = _layer(base)
+	_build_counters()
+	_build_dial()
+	_build_hotbar()
+	_build_aim()
+	_build_help()
+	_build = BuildMenu.new()
+	_build.setup(_building, _resource_icon)
+	base.add_child(_build)
+	_build.closed.connect(close_build_menu)
+	_build.chosen.connect(func(id: String, style: String) -> void:
+		_building.choose(id, style)
+		close_build_menu())
+	_craft = CraftMenu.new()
+	_craft.setup(_building, _creatures)
+	base.add_child(_craft)
+	_craft.closed.connect(close_craft_menu)
+	_building.bench_used.connect(open_craft_menu)
+	if _creatures:
+		_page = CreaturePage.new()
+		_page.setup(_creatures, _building)
+		base.add_child(_page)
+		_page.closed.connect(close_creature_page)
+		_page.ride_wanted.connect(func(creature: Node3D) -> void:
+			close_creature_page()
+			_creatures.ride(creature))
+	_menu = Menu.new()
+	_menu.controls = _controls()
+	_menu.saving = not _automated()
+	_menu.saver = _saver
+	base.add_child(_menu)
+	_menu.resumed.connect(close_menu)
+	_overlay = _layer(base)
+	_build_overlay()
+
+	_building.inventory_changed.connect(_on_inventory_changed)
+	_building.selection_changed.connect(_on_selection_changed)
+	_building.aim_changed.connect(_on_aim_changed)
+	_building.harvested.connect(_on_harvested)
+	_building.hotbar_changed.connect(_on_hotbar_changed)
+	_building.part_placed.connect(_on_part_placed)
+	_building.part_removed.connect(func(_at: Vector3, _kind: String) -> void: _crosshair.kick())
+	_building.message.connect(show_toast)
+	if _saver:
+		_saver.message.connect(show_toast)
+	if _anchor:
+		_anchor.message.connect(show_toast)
+		_anchor.prompt_changed.connect(func(rows: Array) -> void:
+			_anchor_rows = rows
+			_refresh_prompt())
+	if _creatures:
+		_creatures.message.connect(show_toast)
+		_creatures.prompt_changed.connect(func(rows: Array) -> void:
+			_creature_rows = rows
+			_refresh_prompt())
+		_creatures.card_changed.connect(func(card: Dictionary) -> void:
+			_card.show_card(card)
+			_place_prompt())
+		_creatures.mount_changed.connect(_on_mount)
+		_creatures.page_wanted.connect(open_creature_page)
+		_creatures.bonded.connect(func(creature: Node3D) -> void:
+			if not _automated(): # time to give it a name
+				open_creature_page(creature))
+	_player.health_changed.connect(_on_health_changed)
+	_on_health_changed(_player.health, 0.0)
+	if Gfx.instance:
+		Gfx.instance.changed.connect(_on_gfx_changed)
+	get_window().size_changed.connect(_update_scale)
+	_root.resized.connect(_layout)
+	_update_scale()
+	_layout()
+	_on_inventory_changed()
+	_on_gfx_changed()
+	_select_slot(_building.selected, false)
+	_crosshair.set_state("idle")
+
+	var ticker := Timer.new()
+	ticker.wait_time = 0.5
+	ticker.autostart = true
+	ticker.timeout.connect(_tick)
+	add_child(ticker)
+	_tick()
+	_set_help(true)
+	get_tree().create_timer(HELP_SECONDS, false).timeout.connect(_set_help.bind(false))
+	PartIcons.render(self, _building.parts, _on_icon)
+
+
+func _layer(parent: Control) -> Control:
+	var node := Control.new()
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node)
+	node.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return node
+
+
+# --- Keys, pause ------------------------------------------------------------
+
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	if _menu and _menu.waits_for_key():
+		return
+	var code := key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+	if code == Keys.code("build_menu") and not get_viewport().gui_get_focus_owner() is LineEdit:
+		if _build_open:
+			close_build_menu()
+		elif not _menu_open() and not _craft_open and not _page_open and not _riding:
+			open_build_menu()
+		get_viewport().set_input_as_handled()
+		return
+	if _craft_open and code == Keys.code("use"):
+		close_craft_menu()
+		get_viewport().set_input_as_handled()
+		return
+	if _page_open and code == Keys.code("creature_page") and not get_viewport().gui_get_focus_owner() is LineEdit:
+		close_creature_page()
+		get_viewport().set_input_as_handled()
+		return
+	match code:
+		KEY_ESCAPE:
+			if _build_open:
+				close_build_menu()
+			elif _craft_open:
+				close_craft_menu()
+			elif _page_open:
+				close_creature_page()
+			elif _menu_open():
+				_menu.back()
+			else:
+				open_menu()
+		KEY_F1:
+			if not _menu_open():
+				_set_help(not _help_open)
+		KEY_F2:
+			_flip("shadows", "Shadows")
+		KEY_F3:
+			_flip("show_fps", "")
+		KEY_F11:
+			_flip("fullscreen", "")
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+func _flip(key: String, title: String) -> void:
+	if Gfx.instance == null:
+		return
+	var on: bool = not Gfx.instance.value(key)
+	Gfx.instance.set_value(key, on)
+	_menu.queue_save()
+	if title != "":
+		show_toast("%s %s" % [title, "on" if on else "off"])
+
+
+func _menu_open() -> bool:
+	return _resume_ticket % 2 == 1
+
+
+func open_build_menu() -> void:
+	_build_open = true
+	_set_help(false)
+	Controls.release()
+	_build.refresh()
+	_build.open()
+
+
+func close_build_menu() -> void:
+	if not _build_open:
+		return
+	_build_open = false
+	_build.close()
+	if not _menu_open():
+		Controls.capture()
+
+
+func open_craft_menu() -> void:
+	if _craft_open or _menu_open() or Time.get_ticks_msec() - _craft_closed < 250:
+		return
+	_craft_open = true
+	_set_help(false)
+	_clear_toasts()
+	_building.busy = true
+	Controls.release()
+	_craft.open()
+
+
+func close_craft_menu() -> void:
+	if not _craft_open:
+		return
+	_craft_open = false
+	_craft_closed = Time.get_ticks_msec()
+	_building.busy = false
+	_craft.close()
+	if not _menu_open():
+		Controls.capture()
+
+
+func open_creature_page(creature: Node3D = null) -> void:
+	if _page_open or _menu_open() or _craft_open or _build_open or Time.get_ticks_msec() - _craft_closed < 250:
+		return
+	_page_open = true
+	_set_help(false)
+	_clear_toasts()
+	_building.busy = true
+	Controls.release()
+	_page.open(creature)
+
+
+## Messages would cover the top of a page.
+func _clear_toasts() -> void:
+	for toast in _toasts.get_children():
+		toast.queue_free()
+
+
+func close_creature_page() -> void:
+	if not _page_open:
+		return
+	_page_open = false
+	_craft_closed = Time.get_ticks_msec()
+	_building.busy = _player.mount != null or choosing_island.is_valid() and choosing_island.call()
+	_page.close()
+	if not _menu_open():
+		Controls.capture()
+
+
+## In the saddle the hotbar makes room for the panel of the mount.
+func _on_mount(info: Dictionary) -> void:
+	_mount.show_mount(info)
+	if _riding == info.is_empty():
+		_riding = not info.is_empty()
+		_hotbar.visible = not _riding
+		_part_name.visible = not _riding
+		_layout()
+	elif _riding:
+		_place_mount()
+
+
+func _place_mount() -> void:
+	_mount.size = Vector2.ZERO
+	var need := _mount.get_combined_minimum_size()
+	_mount.position = Vector2((_root.size.x - need.x) * 0.5, _root.size.y - EDGE - need.y).round()
+	_health.position.y = _mount.position.y - 34.0
+
+
+func open_menu() -> void:
+	if _menu_open():
+		return
+	close_build_menu()
+	close_craft_menu()
+	close_creature_page()
+	_resume_ticket += 1 # odd while open; also cancels a resume that is still waiting
+	get_tree().paused = true
+	Controls.release()
+	create_tween().tween_property(_root, "modulate:a", 0.0, 0.12)
+	for toast in _toasts.get_children():
+		toast.queue_free()
+	_menu.open()
+	_tick()
+
+
+func close_menu() -> void:
+	if not _menu_open():
+		return
+	_resume_ticket += 1
+	var ticket := _resume_ticket
+	_menu.close()
+	_tick()
+	create_tween().tween_property(_root, "modulate:a", 1.0, 0.16)
+	Controls.capture()
+	# Unpause only once the click that closed the menu is over, so it never breaks a block.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	while ticket == _resume_ticket and _acting():
+		await get_tree().physics_frame
+	if ticket == _resume_ticket:
+		get_tree().paused = false
+
+
+func _acting() -> bool:
+	for action in ["break_block", "place_block"]:
+		if InputMap.has_action(action) and Input.is_action_pressed(action):
+			return true
+	return false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _menu and is_inside_tree() and not _automated():
+		open_menu()
+
+
+## Tests, screenshots and benchmarks keep the game running and never touch the settings file.
+static func _automated() -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out") or arg.begins_with("--bench"):
+			return true
+	return "--script" in OS.get_cmdline_args() or "-s" in OS.get_cmdline_args()
+
+
+# --- Health -----------------------------------------------------------------
+
+func _on_health_changed(value: float, change: float) -> void:
+	_health.set_health(value, change)
+	if change < 0.0:
+		_hurt_flash = 1.0
+		close_build_menu() # to be able to defend oneself
+		close_craft_menu()
+		close_creature_page()
+
+
+func _process(delta: float) -> void:
+	_hurt_flash = move_toward(_hurt_flash, 0.0, delta * 1.6)
+	var low := 0.0
+	if _health.value < _health.most * 0.3:
+		low = 0.38 + 0.14 * sin(Time.get_ticks_msec() * 0.005)
+	var strength := maxf(_hurt_flash * 0.85, low)
+	_hurt.visible = strength > 0.0
+	if _hurt.visible:
+		(_hurt.material as ShaderMaterial).set_shader_parameter("strength", strength)
+
+
+# --- Layout -----------------------------------------------------------------
+
+func _update_scale() -> void:
+	var window := get_window()
+	var stretch := minf(window.size.x / 1280.0, window.size.y / 720.0)
+	var factor := clampf(MIN_UI_SCALE / maxf(stretch, 0.01), 1.0, 1.6)
+	if not is_equal_approx(window.content_scale_factor, factor):
+		window.content_scale_factor = factor
+
+
+func _layout() -> void:
+	var area := _root.size
+	# The hotbar shrinks when there are many block types.
+	var count := maxi(_slots.size(), 1)
+	var room := area.x - 2.0 * EDGE - 2.0 * 130.0
+	var gap := 8.0
+	var side := clampf((room - gap * (count - 1)) / count, 34.0, 68.0)
+	for slot in _slots:
+		slot.set_side(side)
+	var width := side * count + gap * (count - 1)
+	_hotbar.size = Vector2(width, side + Widgets.BlockSlot.LIFT)
+	_hotbar.position = Vector2((area.x - width) * 0.5, area.y - EDGE - side - Widgets.BlockSlot.LIFT).round()
+	_part_name.position = Vector2(area.x * 0.5 - 200.0, _hotbar.position.y - 50.0)
+	_health.position = Vector2((area.x - _health.size.x) * 0.5 - Widgets.HealthBar.HEART * 0.5, _hotbar.position.y - 20.0).round()
+	_counter_row.size.x = maxf(area.x * 0.4, 280.0)
+	if _riding:
+		_place_mount()
+	_crosshair.position = area * 0.5
+	_place_prompt()
+	# Lift the open help over a hotbar that reaches it.
+	var help_right := EDGE + _help.get_combined_minimum_size().x + 8.0
+	_help.offset_bottom = -EDGE if _hotbar.position.x > help_right else _hotbar.position.y - area.y - 12.0
+	_help.offset_top = _help.offset_bottom
+
+
+# --- Resources --------------------------------------------------------------
+
+func _build_counters() -> void:
+	_counter_row = HFlowContainer.new()
+	_counter_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_counter_row.add_theme_constant_override("h_separation", 8)
+	_counter_row.add_theme_constant_override("v_separation", 8)
+	_counter_row.position = Vector2(EDGE, EDGE)
+	_root.add_child(_counter_row)
+
+
+func _add_counter(resource: String, amount: int) -> void:
+	var box := PanelContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_stylebox_override("panel", Style.panel(Style.INK, 12, Style.EDGE, Vector2(8, 5)))
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", 7)
+	box.add_child(line)
+	var icon := Style.picture(_resource_icon(resource), 30.0)
+	icon.pivot_offset = Vector2(15, 15)
+	line.add_child(icon)
+	var texts := VBoxContainer.new()
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texts.add_theme_constant_override("separation", -4)
+	texts.custom_minimum_size.x = 44
+	line.add_child(texts)
+	var label := Style.label(str(amount), Style.LARGE, Style.TEXT, 700)
+	texts.add_child(label)
+	texts.add_child(Style.label(resource.capitalize(), 12, Style.MUTED))
+	_counter_row.add_child(box)
+	_counters[resource] = { "box": box, "icon": icon, "label": label, "value": amount, "shown": amount, "tween": null }
+
+
+func _resource_icon(resource: String) -> Texture2D:
+	return Style.resource_icon(resource)
+
+
+func _on_inventory_changed() -> void:
+	for resource: String in _building.inventory:
+		var amount := int(_building.inventory[resource])
+		if not _counters.has(resource):
+			_add_counter(resource, amount)
+			_counters[resource]["box"].visible = amount > 0 or resource in ALWAYS_SHOWN
+			continue
+		var counter: Dictionary = _counters[resource]
+		var change: int = amount - counter["value"]
+		if change == 0:
+			continue
+		counter["value"] = amount
+		counter["box"].visible = amount > 0 or resource in ALWAYS_SHOWN
+		_animate_count(counter, amount, change)
+		if change > 0:
+			_pop_gain(counter["box"], change)
+	_refresh_counts()
+	_refresh_prompt()
+
+
+func _animate_count(counter: Dictionary, amount: int, change: int) -> void:
+	if counter["tween"]:
+		counter["tween"].kill()
+	var label: Label = counter["label"]
+	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	counter["tween"] = tween
+	tween.tween_method(func(v: float) -> void:
+		counter["shown"] = v
+		label.text = str(roundi(v)), float(counter["shown"]), float(amount), clampf(absf(change) * 0.08, 0.1, 0.5))
+	var flash := Style.ACCENT if change > 0 else Style.DANGER
+	tween.tween_method(func(c: Color) -> void: label.add_theme_color_override("font_color", c), flash, Style.TEXT, 0.7)
+	if change > 0:
+		tween.tween_property(counter["icon"], "scale", Vector2.ONE, 0.45).from(Vector2.ONE * 1.3).set_trans(Tween.TRANS_BACK)
+
+
+## "+3" that drops out of the counter and fades.
+func _pop_gain(box: Control, amount: int) -> void:
+	await get_tree().process_frame # a new counter has no position yet
+	var pop := Style.outline(Style.label("+%d" % amount, 22, Style.ACCENT, 700))
+	_root.add_child(pop)
+	pop.position = box.position + _counter_row.position + Vector2(box.size.x * 0.5 - 6.0, box.size.y - 6.0)
+	pop.modulate.a = 0.0
+	var tween := pop.create_tween().set_parallel()
+	tween.tween_property(pop, "position:y", pop.position.y + 12.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(pop, "modulate:a", 1.0, 0.12)
+	tween.tween_property(pop, "modulate:a", 0.0, 0.4).set_delay(1.0)
+	tween.chain().tween_callback(pop.queue_free)
+
+
+## The same gain near the crosshair, where the player is looking.
+func _on_harvested(resource: String, amount: int, _at: Vector3) -> void:
+	_crosshair.kick()
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 6)
+	row.add_child(Style.picture(_resource_icon(resource), 28.0))
+	row.add_child(Style.outline(Style.label("+%d" % amount, 24, Style.TEXT, 700)))
+	_root.add_child(row)
+	var start := _root.size * 0.5 - Vector2(row.get_combined_minimum_size().x * 0.5, 58.0)
+	row.position = start
+	row.modulate.a = 0.0
+	var tween := row.create_tween().set_parallel()
+	tween.tween_property(row, "position:y", start.y - 34.0, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(row, "modulate:a", 1.0, 0.1)
+	tween.tween_property(row, "modulate:a", 0.0, 0.35).set_delay(0.8)
+	tween.chain().tween_callback(row.queue_free)
+
+
+# --- Hotbar -----------------------------------------------------------------
+
+func _build_hotbar() -> void:
+	_hotbar = HBoxContainer.new()
+	_hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hotbar.add_theme_constant_override("separation", 8)
+	_root.add_child(_hotbar)
+	for i in _building.hotbar.size():
+		var slot := Widgets.BlockSlot.new()
+		slot.key_text = str(i + 1) if InputMap.has_action("slot_%d" % (i + 1)) else ""
+		slot.count = _stock(i)
+		_hotbar.add_child(slot)
+		_slots.append(slot)
+	_health = Widgets.HealthBar.new()
+	_root.add_child(_health)
+	_part_name = Style.outline(Style.label("", 18, Style.TEXT, 600))
+	_part_name.size = Vector2(400, 26)
+	_part_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_part_name.modulate.a = 0.0
+	_root.add_child(_part_name)
+
+
+func _on_icon(key: String, icon: Texture2D) -> void:
+	_build.icons[key] = icon
+	_build.refresh()
+	_show_slot_icons()
+
+
+func _show_slot_icons() -> void:
+	for i in _slots.size():
+		var entry: Dictionary = _building.hotbar[i]
+		_slots[i].icon = _build.icons.get(entry["id"] + "/" + entry["style"])
+		_slots[i].queue_redraw()
+
+
+func _refresh_counts() -> void:
+	for i in _slots.size():
+		_slots[i].set_count(_stock(i))
+	if _build_open:
+		_build.refresh()
+	if _craft_open:
+		_craft.refresh()
+
+
+func _on_hotbar_changed() -> void:
+	_show_slot_icons()
+	_refresh_counts()
+
+
+## How often the part in a slot can be built.
+func _stock(index: int) -> int:
+	var entry: Dictionary = _building.hotbar[index]
+	return _building.affordable(entry["id"], entry["style"])
+
+
+func _held_name() -> String:
+	var held: Dictionary = _building.held()
+	return "" if held.is_empty() else _building.definition(held["id"])["name"]
+
+
+func _on_selection_changed(index: int) -> void:
+	_select_slot(index, true)
+	_refresh_prompt()
+
+
+func _select_slot(index: int, animate: bool) -> void:
+	for i in _slots.size():
+		if animate or i == index:
+			_slots[i].set_selected(i == index, animate)
+	if index < 0:
+		_part_name.modulate.a = 0.0
+		if _name_tween:
+			_name_tween.kill()
+		return
+	var held: Dictionary = _building.held()
+	var plural: bool = _building.definition(held["id"])["styles"].size() > 1
+	_part_name.text = _held_name() + (" (%s)" % held["style"].capitalize() if plural else "")
+	if _name_tween:
+		_name_tween.kill()
+	_name_tween = create_tween()
+	_name_tween.tween_property(_part_name, "modulate:a", 1.0, 0.12)
+	_name_tween.tween_interval(1.8)
+	_name_tween.tween_property(_part_name, "modulate:a", 0.0, 0.5)
+
+
+func _on_part_placed(_at: Vector3, _kind: String) -> void:
+	_crosshair.kick()
+	if _building.selected >= 0:
+		_slots[_building.selected].bump()
+
+
+# --- Aim --------------------------------------------------------------------
+
+func _build_aim() -> void:
+	_prompt = VBoxContainer.new()
+	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_prompt.add_theme_constant_override("separation", 5)
+	_prompt.modulate.a = 0.0
+	_root.add_child(_prompt)
+	_card = CreatureParts.Card.new()
+	_root.add_child(_card)
+	_mount = CreatureParts.MountPanel.new()
+	_root.add_child(_mount)
+	_crosshair = Widgets.Crosshair.new()
+	_root.add_child(_crosshair)
+
+
+func _on_aim_changed(info: Dictionary) -> void:
+	_aim = info
+	_refresh_prompt()
+
+
+## Rebuilds the prompt only when what it says is different.
+func _refresh_prompt() -> void:
+	var kind: String = _aim.get("kind", "none")
+	var can_place: bool = _aim.get("can_place", false)
+	var problem: String = _aim.get("problem", "")
+	var building: bool = not _building.held().is_empty()
+	var rows: Array = [] # [glyph, text, amount, resource, warning]
+	var state := "idle"
+	if not _creature_rows.is_empty():
+		rows.append_array(_creature_rows)
+		state = "gather"
+	if kind == "harvestable" and _aim.get("note", "") != "":
+		rows.append(["", _aim["note"], 0, "", true])
+	elif kind == "harvestable":
+		state = "gather"
+		rows.append(["mouse_left", "%s %s" % [_aim.get("verb", "Gather"), _aim.get("name", "")], int(_aim.get("amount", 0)), _aim.get("resource", ""), false])
+	elif kind == "part":
+		state = "block"
+		if _aim.get("door", "") != "":
+			rows.append([Keys.glyph("use"), "%s door" % _aim["door"], 0, "", false])
+		if _aim.get("tower", false):
+			rows.append([Keys.glyph("use"), "Pull an island", 0, "", false])
+		if _aim.get("bench", false):
+			rows.append([Keys.glyph("use"), "Craft", 0, "", false])
+	if building:
+		if can_place:
+			state = "place" if kind != "harvestable" else state
+			rows.append(["mouse_right", "Place %s" % _held_name(), 0, "", false])
+			rows.append([Keys.glyph("rotate_part"), "Rotate", 0, "", false])
+			if _aim.get("can_raise", false):
+				rows.append([Keys.glyph("raise_part"), "Raise", 0, "", false])
+		elif problem != "":
+			state = "invalid" if kind in ["ground", "none"] else state
+			rows.append(["mouse_right", problem, 0, problem.trim_prefix("Not enough ") if problem.begins_with("Not enough ") else "", true])
+		if kind == "part":
+			rows.append(["mouse_left", "Take down %s" % _aim.get("name", ""), 0, "", false])
+	if _riding:
+		rows = []
+	if not _anchor_rows.is_empty():
+		rows = _anchor_rows
+		state = "invalid" if rows[0][4] else "place"
+	_crosshair.set_state(state)
+
+	var text := str(rows)
+	if text == _prompt_text:
+		return
+	_prompt_text = text
+	if _prompt_tween:
+		_prompt_tween.kill()
+	_prompt_tween = create_tween()
+	if rows.is_empty():
+		_prompt_tween.tween_property(_prompt, "modulate:a", 0.0, 0.12)
+		return
+	for child in _prompt.get_children():
+		_prompt.remove_child(child)
+		child.queue_free()
+	for row: Array in rows:
+		_prompt.add_child(_prompt_row(row))
+	_place_prompt()
+	_prompt_tween.tween_property(_prompt, "modulate:a", 1.0, 0.12)
+	# A place that fits is the normal case while building, so its hint does not stay.
+	if can_place and _anchor_rows.is_empty() and kind != "harvestable" and not _keep_hint(kind):
+		_prompt_tween.tween_interval(2.0)
+		_prompt_tween.tween_property(_prompt, "modulate:a", 0.0, 0.5)
+
+
+func _keep_hint(kind: String) -> bool:
+	return not _creature_rows.is_empty() or kind == "part" and (_aim.get("door", "") != "" or _aim.get("tower", false) or _aim.get("bench", false))
+
+
+func _place_prompt() -> void:
+	_prompt.size = Vector2.ZERO
+	_prompt.position = _root.size * 0.5 + Vector2(30, -_prompt.get_combined_minimum_size().y * 0.5)
+	if _card.visible: # the card stands above the prompt, both beside the crosshair
+		_card.size = Vector2.ZERO
+		var card := _card.get_combined_minimum_size()
+		var top := (_root.size.y - card.y - _prompt.get_combined_minimum_size().y - 8.0) * 0.5
+		_card.position = Vector2(_root.size.x * 0.5 + 90.0, top).round()
+		_prompt.position = Vector2(_card.position.x, top + card.y + 8.0).round()
+
+
+func _prompt_row(row: Array) -> Control:
+	var box := PanelContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_theme_stylebox_override("panel", Style.panel(Style.INK, 10, Style.EDGE, Vector2(8, 4)))
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", 7)
+	line.custom_minimum_size.y = 24
+	box.add_child(line)
+	if row[4]:
+		line.add_child(Style.picture(_resource_icon(row[3]) if row[3] != "" else Style.blocked_icon(), 20.0))
+	else:
+		line.add_child(Style.glyph(row[0], 20.0))
+	line.add_child(Style.label(row[1], Style.BODY, Style.DANGER.lightened(0.2) if row[4] else Style.TEXT))
+	if row[2] > 0:
+		line.add_child(Style.label("+%d" % row[2], Style.BODY, Style.ACCENT, 700))
+		line.add_child(Style.picture(_resource_icon(row[3]), 20.0))
+	return box
+
+
+# --- Clock, FPS, messages ---------------------------------------------------
+
+func _build_dial() -> void:
+	if _atmosphere == null or not "time_of_day" in _atmosphere:
+		return
+	var box := PanelContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_stylebox_override("panel", Style.panel(Style.INK, 12, Style.EDGE, Vector2(10, 5)))
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", 10)
+	box.add_child(line)
+	_dial = Widgets.DayDial.new()
+	if _atmosphere.get_script():
+		var constants: Dictionary = _atmosphere.get_script().get_script_constant_map()
+		_dial.sunrise = constants.get("SUNRISE", _dial.sunrise)
+		_dial.sunset = constants.get("SUNSET", _dial.sunset)
+	line.add_child(_dial)
+	_clock = Style.label("", 17, Style.TEXT, 600)
+	_clock.custom_minimum_size.x = 48
+	_clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(_clock)
+	_root.add_child(box)
+	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_dial_box = box
+
+
+func _build_overlay() -> void:
+	_fps_box = PanelContainer.new()
+	_fps_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fps_box.add_theme_stylebox_override("panel", Style.panel(Style.INK, 8, Style.EDGE, Vector2(8, 2)))
+	_fps = Style.label("60 fps", Style.SMALL, Style.MUTED, 600)
+	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_fps_box.add_child(_fps)
+	_overlay.add_child(_fps_box)
+	_fps_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+	_fps_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	if _dial_box:
+		var top := EDGE + _dial_box.get_combined_minimum_size().y + 8.0
+		_fps_box.offset_top = top
+		_fps_box.offset_bottom = top
+
+	_toasts = VBoxContainer.new()
+	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toasts.add_theme_constant_override("separation", 6)
+	_overlay.add_child(_toasts)
+	_toasts.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_toasts.offset_top = 76.0
+
+
+func _tick() -> void:
+	var shown: bool = Gfx.instance == null or Gfx.instance.value("show_fps")
+	var rate := "%d fps" % roundi(Engine.get_frames_per_second()) if shown else ""
+	_fps.text = rate
+	_fps_box.visible = shown and not _menu_open()
+	_menu.show_fps(rate)
+	if _dial:
+		var hour := fposmod(float(_atmosphere.time_of_day), 24.0)
+		_dial.set_hour(hour)
+		var minutes := int(hour * 60.0) / 5 * 5
+		var text := "%02d:%02d" % [minutes / 60, minutes % 60]
+		if text != _clock.text:
+			_clock.text = text
+
+
+func _on_gfx_changed() -> void:
+	_tick()
+
+
+func show_toast(text: String) -> void:
+	if _menu_open():
+		return # it would cover the page, which shows the new state anyway
+	for child in _toasts.get_children():
+		if child.get_meta("text") == text or _toasts.get_child_count() >= MAX_TOASTS:
+			_toasts.remove_child(child)
+			child.queue_free()
+			break
+	var box := PanelContainer.new()
+	box.set_meta("text", text)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_theme_stylebox_override("panel", Style.panel(Style.INK, 12, Style.EDGE, Vector2(18, 8)))
+	box.add_child(Style.label(text, 16))
+	_toasts.add_child(box)
+	box.modulate.a = 0.0
+	box.scale = Vector2.ONE * 0.92
+	box.pivot_offset = box.get_combined_minimum_size() * 0.5
+	var tween := box.create_tween().set_parallel()
+	tween.tween_property(box, "modulate:a", 1.0, 0.15)
+	tween.tween_property(box, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(box, "modulate:a", 0.0, 0.4).set_delay(1.4 + text.length() * 0.04)
+	tween.chain().tween_callback(box.queue_free)
+
+
+# --- Controls help ----------------------------------------------------------
+
+func _controls() -> Array:
+	var g := Keys.glyph
+	return [
+		[[g.call("move_forward"), g.call("move_left"), g.call("move_back"), g.call("move_right")], "Move"], [[g.call("sprint")], "Sprint"], [[g.call("jump")], "Jump, fly up, glide"],
+		[["mouse_left"], "Gather, take a part down, strike"], [[g.call("build_menu")], "Build menu"],
+		[["1", "to", "8", "or", "mouse_wheel"], "Choose a part"], [["mouse_right"], "Place it"],
+		[[g.call("rotate_part")], "Rotate"], [[g.call("raise_part")], "Raise a foundation, feed a friend"], [[g.call("switch_material")], "Wood or stone, stay or come along"], [[g.call("empty_hands")], "Put it away"],
+		[[g.call("use")], "Use, feed, ride, get off"], [[g.call("eat")], "Eat a berry to heal"],
+		[[g.call("creature_page")], "Creatures and bestiary"], [[g.call("call_creatures")], "Call friends"], [[g.call("creature_attack")], "Friends attack"],
+		[["mouse_left", "mouse_right", g.call("creature_special")], "Attacks of the mount"], [[g.call("descend")], "Fly down"],
+		[["Ctrl", "+", "mouse_wheel"], "Zoom"],
+		[["F1"], "Show or hide this list"], [["F2"], "Shadows"], [["F3"], "FPS counter"],
+		[["F11"], "Fullscreen"], [["Esc"], "Pause and settings"],
+	]
+
+
+func _build_help() -> void:
+	_help_chip = PanelContainer.new()
+	_help = PanelContainer.new()
+	for box: PanelContainer in [_help_chip, _help]:
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_theme_stylebox_override("panel", Style.panel(Style.INK, 12, Style.EDGE, Vector2(8, 5) if box == _help_chip else Vector2(14, 11)))
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", 7)
+	line.add_child(Style.glyph("F1"))
+	line.add_child(Style.label("Controls", 14))
+	_help_chip.add_child(line)
+
+	var grid := GridContainer.new()
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 5)
+	for entry: Array in _controls():
+		grid.add_child(Menu.key_row(entry[0]))
+		grid.add_child(Style.label(entry[1], 14))
+	_help.add_child(grid)
+	for box: PanelContainer in [_help_chip, _help]:
+		_root.add_child(box)
+		box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+		box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		box.modulate.a = 0.0
+
+
+func _set_help(open: bool) -> void:
+	_help_open = open
+	var tween := create_tween().set_parallel()
+	tween.tween_property(_help, "modulate:a", 1.0 if open else 0.0, 0.2)
+	tween.tween_property(_help_chip, "modulate:a", 0.0 if open else 1.0, 0.2)

@@ -1,0 +1,630 @@
+extends Node3D
+## The explorer's body: skinned mesh, procedural animation, foot IK and contact shadows.
+## player.gd calls animate() once per rendered frame. The model faces -Z; angles are radians.
+
+signal foot_planted(at: Vector3)
+
+const Gfx := preload("res://scripts/gfx.gd")
+const Mats := preload("res://scripts/materials.gd")
+const PlayerMesh := preload("res://scripts/player_mesh.gd")
+const Bone := PlayerMesh.Bone
+
+const THIGH := 0.37
+const SHIN := 0.36
+const ANKLE := Vector3(0.095, 0.1, 0.0)
+const BALL_Z := -0.09 ## Toe joint, relative to the ankle.
+const HEEL_Z := 0.07
+const TURN_RATE := 13.0
+const IK_REACH := 0.45 ## Highest step or dip a foot follows.
+const MODEL_LAYER := 2 ## Render layer, so the contact shadow decals skip the character.
+const ACTION_TIME := { "gather": 0.42, "place": 0.36 }
+
+var _skeleton: Skeleton3D
+var _body: MeshInstance3D
+var _material: ShaderMaterial
+var _blobs: Array[Node3D] = []
+var _exclude: Array[RID] = []
+var _globals: Array[Transform3D] = [] ## Bone poses in model space.
+var _parents := PackedInt32Array()
+var _offsets := PackedVector3Array() ## Rest position relative to the parent.
+
+var _time := 0.0
+var _phase := 0.0
+var _move := 0.0
+var _run := 0.0
+var _air := 0.0
+var _rise := 0.0
+var _turn := 0.0
+var _turn_phase := 0.0
+var _lean := Vector2.ZERO ## x = sideways, y = forward.
+var _last_velocity := Vector3.ZERO
+var _look := Vector2.ZERO
+var _glance := Vector2.ZERO
+var _glance_timer := 3.0
+var _idle_time := 0.0
+var _pelvis_ground := 0.0
+var _foot_ground := [0.0, 0.0]
+var _foot_normal := [Vector3.UP, Vector3.UP]
+var _squash := 0.0
+var _squash_speed := 0.0
+var _action := ""
+var _last_action := "" ## Still blending out after _action ends.
+var _action_time := 0.0
+var _action_weight := 0.0
+var _face_aim := 0.0
+var _springs := {}
+var _riding := false
+var _seat := 0.0 ## 0 on foot, 1 in the saddle
+var _pose := {} ## of the rider: seat, hands, feet in the world, and how firmly it sits (on)
+var _hand: BoneAttachment3D
+var _tool: MeshInstance3D
+var _random := RandomNumberGenerator.new()
+
+
+func setup(exclude: Array[RID]) -> void:
+	_exclude = exclude
+
+
+func _ready() -> void:
+	_build_skeleton()
+	_build_shadows()
+
+
+## Dips and springs back; `speed` is the fall speed at impact.
+func land(speed: float) -> void:
+	_squash_speed -= clampf(speed * 0.21, 0.4, 3.2)
+	_phase = 0.0
+
+
+func jump() -> void:
+	_squash = -0.10
+	_squash_speed = 2.4
+
+
+func play_action(kind: String) -> void:
+	if ACTION_TIME.has(kind):
+		_action = kind
+		_last_action = kind
+		_action_time = 0.0
+		_face_aim = 0.7
+
+
+func ride(yes: bool) -> void:
+	_riding = yes
+	if not yes:
+		rotation = Vector3(0, rotation.y, 0)
+
+
+## Where the saddle, its grip and its stirrups are now, see riding.gd. Call before animate().
+func sit(pose: Dictionary) -> void:
+	_pose = pose
+
+
+## Shows a tool in the right hand; null for none. Its handle is at the origin, its tip along -z.
+func hold(tool: Mesh) -> void:
+	if _hand == null:
+		if tool == null:
+			return
+		_hand = BoneAttachment3D.new()
+		_skeleton.add_child(_hand)
+		_hand.bone_name = Bone.keys()[Bone.UPPER_ARM_R + 2]
+		_tool = MeshInstance3D.new()
+		_tool.position = Vector3(0, -0.075, -0.01)
+		_tool.rotation.x = 0.25
+		_hand.add_child(_tool)
+	_tool.mesh = tool
+
+
+## 1 is solid, 0 is invisible. The shadow always stays.
+func set_opacity(value: float) -> void:
+	_material.set_shader_parameter("opacity", value)
+	_body.cast_shadow = (GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if value < 0.02
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+
+
+## at: feet position, aim: camera yaw and pitch.
+func animate(delta: float, at: Vector3, velocity: Vector3, grounded: bool, wish: Vector3, aim: Vector2) -> void:
+	delta = minf(delta, 0.1)
+	if delta <= 0.0:
+		return
+	_time += delta
+	global_position = at
+	_seat = _pose["on"] if _riding and not _pose.is_empty() else _damp(_seat, 0.0, 12.0, delta)
+	if _riding and not _pose.is_empty():
+		var seat: Transform3D = _pose["seat"]
+		global_transform = Transform3D(seat.basis, seat.origin - seat.basis.y * 0.77)
+		_turn = 0.0
+		velocity = Vector3.ZERO
+	else:
+		_update_facing(delta, wish, aim.x)
+
+	var local := Basis(Vector3.UP, -rotation.y) * velocity
+	var flat := Vector3(local.x, 0, local.z)
+	var speed := flat.length()
+	_update_state(delta, velocity, speed, grounded)
+
+	var pelvis := _pelvis_pose(speed)
+	var chest := _chest_pose(aim.x)
+	var feet := _foot_targets(delta, flat, speed)
+	pelvis.origin.y += _pelvis_ground * (1.0 - _seat) + _squash
+	if _seat > 0.01 and _riding: # astride, with the feet in the stirrups
+		for i in 2:
+			var side := 1.0 - 2.0 * i
+			var place := to_local(_pose["feet"][i]) + Vector3(0, ANKLE.y, 0.02)
+			feet[i] = feet[i].interpolate_with(Transform3D(Basis(Vector3.UP, -side * 0.25) * Basis(Vector3.RIGHT, 0.10), place), _seat)
+
+	_set_bone(Bone.HIPS, pelvis)
+	_set_bone(Bone.SPINE, _child(Bone.SPINE, Basis.IDENTITY.slerp(chest, 0.45)))
+	_set_bone(Bone.CHEST, _child(Bone.CHEST, Basis.IDENTITY.slerp(chest, 0.55)))
+	_pose_head(delta, aim, speed)
+	for i in 2:
+		_pose_leg(i, feet[i])
+		_pose_arm(i, aim.y)
+		if _riding and _seat > 0.01:
+			_reach(i)
+	_pose_secondary(delta)
+	for i in _globals.size():
+		var parent := _parents[i]
+		_skeleton.set_bone_pose(i, _globals[i] if parent < 0 else _globals[parent].inverse() * _globals[i])
+	_update_shadows(feet)
+
+
+# --- State ----------------------------------------------------------------------------------
+
+func _update_facing(delta: float, wish: Vector3, aim_yaw: float) -> void:
+	_face_aim -= delta
+	var before := rotation.y
+	if wish.length_squared() > 0.01:
+		rotation.y = lerp_angle(rotation.y, atan2(-wish.x, -wish.z), 1.0 - exp(-TURN_RATE * delta))
+	elif _face_aim > 0.0: # Standing still: turn towards what is being worked on.
+		rotation.y = lerp_angle(rotation.y, aim_yaw, 1.0 - exp(-TURN_RATE * delta))
+	_turn = _damp(_turn, wrapf(rotation.y - before, -PI, PI) / delta, 10.0, delta)
+
+
+func _update_state(delta: float, velocity: Vector3, speed: float, grounded: bool) -> void:
+	_move = _damp(_move, smoothstep(0.3, 2.5, speed) if grounded else 0.0, 13.0, delta)
+	_run = _damp(_run, smoothstep(5.3, 7.8, speed), 8.0, delta)
+	_air = _damp(_air, 0.0 if grounded else 1.0, 24.0 if grounded else 15.0, delta)
+	_rise = _damp(_rise, smoothstep(-4.0, 4.5, velocity.y), 14.0, delta)
+	_idle_time = 0.0 if speed > 0.3 or not grounded else _idle_time + delta
+
+	# Lean into acceleration and turns.
+	var push := (velocity - _last_velocity) / delta
+	_last_velocity = velocity
+	push = Basis(Vector3.UP, -rotation.y) * Vector3(push.x, 0, push.z)
+	var target := Vector2(clampf(push.x * 0.006, -0.22, 0.22), clampf(-push.z * 0.007, -0.22, 0.26))
+	target.x -= clampf(_turn * speed * 0.004, -0.16, 0.16)
+	_lean = _lean.lerp(target, 1.0 - exp(-7.0 * delta))
+
+	# Landing and jumping squash the whole body through one spring.
+	var steps := _steps(delta)
+	for step in steps:
+		_squash_speed += (-190.0 * _squash - 19.0 * _squash_speed) * delta / steps
+		_squash += _squash_speed * delta / steps
+	_squash = clampf(_squash, -0.30, 0.07)
+
+	# Gait: advance by distance travelled, so a planted foot never slides.
+	if grounded and speed > 0.2:
+		var before := _phase
+		_phase = fposmod(_phase + speed / _stride(speed) * delta, 1.0)
+		for i in 2:
+			if fposmod(_phase + i * 0.5, 1.0) < fposmod(before + i * 0.5, 1.0) and speed > 1.0 and _air < 0.5:
+				foot_planted.emit(to_global(Vector3(0.09 * (1 - 2 * i), _foot_ground[i], -0.25)))
+	_turn_phase += clampf(absf(_turn), 0.0, 9.0) * delta * 0.32
+
+	if _action != "":
+		_action_time += delta / ACTION_TIME[_action]
+		if _action_time >= 1.0:
+			_action = ""
+	_action_weight = _damp(_action_weight, 1.0 if _action != "" and _action_time < 0.8 else 0.0, 24.0 if _action != "" else 11.0, delta)
+
+
+## Metres covered by one full cycle (two steps).
+static func _stride(speed: float) -> float:
+	return 0.9 + 0.23 * speed
+
+
+func _duty() -> float:
+	return lerpf(0.36, 0.27, _run)
+
+
+# --- Pose -----------------------------------------------------------------------------------
+
+func _pelvis_pose(speed: float) -> Transform3D:
+	var swing := cos(TAU * (_phase - 0.04))
+	var bounce := -cos(TAU * 2.0 * (_phase - _duty() * 0.5))
+	var idle := 1.0 - _move
+	var shift := sin(_time * 0.55) * idle * (1.0 - _air) # Slow weight shift.
+	var origin := Vector3(0, 0.86, 0)
+	origin.y += -0.014 - 0.022 * _move - 0.02 * _run + bounce * lerpf(0.020, 0.032, _run) * _move
+	origin.y += sin(_time * 1.9) * 0.0025 * idle
+	origin.x += shift * 0.022 + sin(TAU * _phase) * 0.012 * _move
+	origin.z += -_lean.y * 0.10 + 0.02 * _run
+	var yaw := swing * lerpf(0.13, 0.20, _run) * _move + shift * 0.03
+	var pitch := -_lean.y * 0.45 - lerpf(0.03, 0.12, _run) * _move + _squash * 0.6
+	var roll := sin(TAU * _phase) * 0.045 * _move + shift * 0.035 - _lean.x * 0.6
+	return Transform3D(Basis.from_euler(Vector3(pitch, yaw, roll)), origin)
+
+
+## Rotation of the upper body relative to the hips.
+func _chest_pose(aim_yaw: float) -> Basis:
+	var swing := cos(TAU * (_phase - 0.04))
+	var idle := 1.0 - _move
+	var yaw := -swing * lerpf(0.26, 0.42, _run) * _move
+	var pitch := -_lean.y * 0.7 - lerpf(0.05, 0.13, _run) * _move + _squash * 1.3
+	var roll := -sin(_time * 0.55) * 0.045 * idle - _lean.x * 0.4 - sin(TAU * _phase) * 0.04 * _move
+	pitch += sin(_time * 1.9) * 0.012 * idle # Breathing.
+	pitch += _air * lerpf(-0.16, 0.05, _rise)
+	yaw += clampf(_look.x, -0.8, 0.8) * 0.3
+	if _action_weight > 0.01:
+		if _last_action == "place":
+			yaw += _curve([0, 0, 0.45, 0.28, 0.75, 0.24, 1, 0]) * _action_weight
+			pitch -= _curve([0, 0, 0.45, 0.14, 0.75, 0.12, 1, 0]) * _action_weight
+		else:
+			yaw += _curve([0, 0, 0.32, -0.45, 0.58, 0.5, 0.75, 0.42, 1, 0]) * _action_weight
+			pitch -= _curve([0, 0, 0.32, -0.12, 0.58, 0.42, 0.75, 0.36, 1, 0]) * _action_weight
+	return Basis.from_euler(Vector3(pitch, yaw, roll))
+
+
+func _pose_head(delta: float, aim: Vector2, speed: float) -> void:
+	_glance_timer -= delta
+	if _glance_timer <= 0.0:
+		var relaxed := _idle_time > 4.0 and _glance == Vector2.ZERO
+		_glance = Vector2(_random.randf_range(-0.8, 0.8), _random.randf_range(-0.15, 0.25)) if relaxed else Vector2.ZERO
+		_glance_timer = _random.randf_range(1.2, 2.2) if relaxed else _random.randf_range(2.0, 4.5)
+	if _idle_time < 0.1:
+		_glance = Vector2.ZERO
+	var yaw := wrapf(aim.x - rotation.y, -PI, PI)
+	# Do not twist the neck when the camera looks at the face.
+	var weight := smoothstep(2.5, 1.5, absf(yaw))
+	var target := Vector2(clampf(yaw, -1.15, 1.15), clampf(aim.y * 0.75, -0.6, 0.5)) * weight + _glance
+	_look = _look.lerp(target, 1.0 - exp(-8.0 * delta))
+	var chest := _globals[Bone.CHEST].basis
+	var wanted := Basis.from_euler(Vector3(_look.y - 0.04 * _move, _look.x, -_lean.x * 0.3))
+	_set_bone(Bone.NECK, _child(Bone.NECK, Basis.IDENTITY.slerp(chest.inverse() * wanted, 0.3)))
+	var head := _child(Bone.HEAD, Basis.IDENTITY)
+	head.basis = wanted
+	head.origin.y -= clampf(-_squash, 0.0, 0.2) * 0.12
+	_set_bone(Bone.HEAD, head)
+
+
+## Ankle transforms in model space, with planted feet matched to the ground.
+func _foot_targets(delta: float, flat: Vector3, speed: float) -> Array[Transform3D]:
+	var result: Array[Transform3D] = []
+	var duty := _duty()
+	var reach := _stride(speed) * duty * 0.5
+	var heading := flat / speed if speed > 0.2 else Vector3.FORWARD
+	var lowest := INF
+	for i in 2:
+		var side := 1.0 - 2.0 * i
+		var p := fposmod(_phase + i * 0.5, 1.0)
+		var along := 0.0
+		var lift := 0.0
+		var pitch := 0.0 # Positive raises the toes.
+		var planted := 1.0
+		if p < duty:
+			var t := p / duty
+			along = lerpf(reach, -reach, t)
+			pitch = 0.26 * smoothstep(0.28, 0.0, t) - lerpf(0.62, 0.8, _run) * smoothstep(0.55, 1.0, t)
+		else:
+			var t := (p - duty) / (1.0 - duty)
+			var tangent := -2.0 * reach / duty * (1.0 - duty) * 0.32
+			along = _hermite(-reach, reach, tangent, tangent, t)
+			lift = lerpf(0.13, 0.27, _run) * pow(sin(PI * pow(t, 0.75)), 1.3)
+			pitch = lerpf(lerpf(-0.62, -0.8, _run) - 0.55 * sin(PI * minf(t * 1.6, 1.0)) * (0.6 + _run), 0.26, smoothstep(0.15, 0.95, t))
+			planted = 0.0
+		var walking := heading * along + Vector3(side * lerpf(0.088, 0.065, _run), 0, 0.02)
+		var standing := Vector3(side * 0.112, 0, -0.035 if i == 0 else 0.03)
+		var turning := maxf(sin(TAU * (_turn_phase + i * 0.5)), 0.0) * clampf(absf(_turn) * 0.14, 0.0, 1.0) * (1.0 - _move)
+		var ground_at := standing.lerp(walking, _move)
+		pitch = pitch * _move - turning * 0.35
+		lift = lift * _move + turning * 0.075
+
+		_probe_ground(i, ground_at, delta)
+		var height: float = _foot_ground[i]
+		lowest = minf(lowest, height)
+		var slope := Quaternion(Vector3.UP, (_foot_normal[i] as Vector3).lerp(Vector3.UP, 0.7 * _move * (1.0 - planted)).normalized())
+		var splay := Basis(Vector3.UP, -side * lerpf(0.17, 0.05, _move))
+		var foot := Basis(slope) * splay
+		# Roll over the ball of the foot or the heel, whichever carries the weight.
+		var pivot := Vector3(0, 0, BALL_Z if pitch < 0.0 else HEEL_Z)
+		var ankle := pivot + Basis(Vector3.RIGHT, pitch) * (Vector3(0, ANKLE.y, 0) - pivot)
+		var grounded := Transform3D(foot * Basis(Vector3.RIGHT, pitch),
+			ground_at + Vector3.UP * (height + lift) + foot * ankle)
+		result.append(grounded.interpolate_with(_air_foot(side), _air))
+	_pelvis_ground = _damp(_pelvis_ground, clampf(lowest, -IK_REACH, 0.12) * (1.0 - _air), 14.0, delta)
+	return result
+
+
+## One knee up while rising, legs reaching down for the landing.
+func _air_foot(side: float) -> Transform3D:
+	var kick := sin(_time * 7.0) * 0.03 * (1.0 - _rise)
+	var rise := Vector3(0.10, 0.40, -0.14) if side > 0.0 else Vector3(-0.09, 0.15, 0.20)
+	var fall := Vector3(0.14, 0.20 + kick, -0.08) if side > 0.0 else Vector3(-0.15, 0.24 - kick, 0.12)
+	var pitch := lerpf(-0.25 if side > 0.0 else -0.35, -0.35 if side > 0.0 else -1.05, _rise)
+	return Transform3D(Basis.from_euler(Vector3(pitch, -side * 0.12, 0)), fall.lerp(rise, _rise))
+
+
+func _probe_ground(i: int, at: Vector3, delta: float) -> void:
+	var height := 0.0
+	var normal := Vector3.UP
+	if _air < 0.6 and is_inside_tree():
+		var from := to_global(Vector3(at.x, IK_REACH + 0.05, at.z))
+		var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (IK_REACH * 2.0 + 0.05), 1, _exclude)
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty() and hit.normal.y > 0.5:
+			height = hit.position.y - global_position.y
+			normal = global_basis.inverse() * hit.normal
+	_foot_ground[i] = _damp(_foot_ground[i], height, 22.0, delta)
+	_foot_normal[i] = (_foot_normal[i] as Vector3).lerp(normal, 1.0 - exp(-14.0 * delta)).normalized()
+
+
+func _pose_leg(i: int, foot: Transform3D) -> void:
+	var first := Bone.THIGH_R + i * 4
+	var hip := _child(first, Basis.IDENTITY).origin
+	var to_ankle := foot.origin - hip
+	var distance := clampf(to_ankle.length(), 0.18, (THIGH + SHIN) * 0.992)
+	var down := to_ankle.normalized()
+	var ankle := hip + down * distance
+	# The knee bends towards the toes, slightly outwards.
+	var pole := foot.basis * Vector3(0.12 * (1 - 2 * i), 0, -1.0)
+	pole = (pole + _globals[Bone.HIPS].basis * Vector3.FORWARD * 1.5)
+	pole = (pole - down * pole.dot(down)).normalized()
+	var cosine := clampf((THIGH * THIGH + distance * distance - SHIN * SHIN) / (2.0 * THIGH * distance), -1.0, 1.0)
+	var knee := hip + (down * cosine + pole * sqrt(1.0 - cosine * cosine)) * THIGH
+	_set_bone(first, Transform3D(_limb_basis(knee - hip, pole), hip))
+	_set_bone(first + 1, Transform3D(_limb_basis(ankle - knee, pole), knee))
+	_set_bone(first + 2, Transform3D(foot.basis, ankle))
+	# Toes stay flat while the heel lifts.
+	var lift := clampf(-asin(clampf(-(foot.basis * Vector3.FORWARD).y, -1.0, 1.0)), -0.75, 0.0)
+	var flatten := -lift * 0.85 * (1.0 - _air)
+	_set_bone(first + 3, _child(first + 3, Basis(Vector3.RIGHT, flatten)))
+
+
+## Basis whose -Y axis runs along a limb and whose -Z axis faces the pole.
+static func _limb_basis(along: Vector3, pole: Vector3) -> Basis:
+	var y := -along.normalized()
+	var x := y.cross(-pole).normalized()
+	return Basis(x, y, x.cross(y))
+
+
+## The hand holds the grip of the saddle. An arm that is doing something else lets go.
+func _reach(i: int) -> void:
+	var side := 1.0 - 2.0 * i
+	var weight := _seat * (1.0 - _action_weight)
+	var first := Bone.UPPER_ARM_R + i * 3
+	var shoulder := _globals[first].origin
+	var wrist: Vector3 = shoulder.lerp(to_local(_pose["hands"][i]) + Vector3(0, 0.03, 0.05), 1.0)
+	var way := wrist - shoulder
+	const UPPER := 0.247
+	const FORE := 0.235
+	var distance := clampf(way.length(), 0.12, (UPPER + FORE) * 0.99)
+	way = way.normalized()
+	var out := Vector3(side * 0.55, -0.75, 0.30) # the elbow points down and out
+	out = (out - way * out.dot(way)).normalized()
+	var along := (UPPER * UPPER + distance * distance - FORE * FORE) / (2.0 * distance)
+	var elbow := shoulder + way * along + out * sqrt(maxf(UPPER * UPPER - along * along, 0.0))
+	var upper := _limb_basis(elbow - shoulder, -out).orthonormalized()
+	var fore := _limb_basis(shoulder + way * distance - elbow, -out).orthonormalized()
+	_set_bone(first, Transform3D(_globals[first].basis.orthonormalized().slerp(upper, weight), shoulder))
+	_set_bone(first + 1, Transform3D(_globals[first + 1].basis.orthonormalized().slerp(fore, weight), _child(first + 1, Basis.IDENTITY).origin))
+	_set_bone(first + 2, _child(first + 2, Basis.from_euler(Vector3(0.45, 0.1 * side, 0))))
+
+
+func _pose_arm(i: int, aim_pitch: float) -> void:
+	var side := 1.0 - 2.0 * i
+	var swing := -cos(TAU * (_phase - 0.04)) * side
+	var idle := sin(_time * 1.9 + 0.6) * 0.02 * (1.0 - _move)
+	var pitch := swing * lerpf(0.55, 0.85, _run) * _move + lerpf(0.06, -0.12, _run * _move) + idle
+	var spread := lerpf(0.15, 0.17, _run) + absf(_squash) * 1.6 - _lean.x * side * 0.25
+	var inward := (0.12 + maxf(swing, 0.0) * 0.4 * _run) * _move
+	var elbow := lerpf(0.26, lerpf(0.75 + 0.28 * swing, 1.5 + 0.22 * swing, _run), _move)
+	var wrist := 0.06
+
+	var flail := sin(_time * 10.0 + i * 1.3) * 0.12 * (1.0 - _rise)
+	pitch = lerpf(pitch, lerpf(0.35 + flail, 0.75 * side - 0.05, _rise), _air)
+	spread = lerpf(spread, lerpf(1.10 + flail, 0.55, _rise), _air)
+	elbow = lerpf(elbow, lerpf(0.55, 0.95, _rise), _air)
+
+	if _action_weight > 0.01:
+		var w := _action_weight
+		var placing := _last_action == "place"
+		if i == 0 and placing:
+			pitch = lerpf(pitch, _curve([0, 0.5, 0.45, 1.5, 0.75, 1.45, 1, 0.6]) + aim_pitch * 0.5, w)
+			elbow = lerpf(elbow, _curve([0, 1.5, 0.45, 0.18, 0.75, 0.2, 1, 0.6]), w)
+			spread = lerpf(spread, 0.02, w)
+			wrist = lerpf(wrist, _curve([0, 0.2, 0.4, 0.95, 0.75, 0.9, 1, 0.2]), w)
+			inward = lerpf(inward, 0.12, w)
+		elif i == 0:
+			pitch = lerpf(pitch, _curve([0, 1.0, 0.32, 2.65, 0.58, 0.85, 0.75, 0.75, 1, 0.3]) + aim_pitch * 0.4, w)
+			elbow = lerpf(elbow, _curve([0, 0.9, 0.32, 1.45, 0.58, 0.22, 0.75, 0.3, 1, 0.4]), w)
+			spread = lerpf(spread, _curve([0, 0.3, 0.32, 0.42, 0.58, 0.0, 1, 0.15]), w)
+			inward = lerpf(inward, _curve([0, 0, 0.32, -0.1, 0.58, 0.45, 1, 0.1]), w)
+		else: # The other arm counterbalances.
+			pitch = lerpf(pitch, 0.55 if placing else _curve([0, 0.2, 0.32, 0.85, 0.58, -0.45, 1, 0.0]), w)
+			elbow = lerpf(elbow, 1.15, w)
+
+	var upper := Basis(Vector3.BACK, spread * side) * Basis(Vector3.UP, inward * side) * Basis(Vector3.RIGHT, pitch)
+	var first := Bone.UPPER_ARM_R + i * 3
+	_set_bone(first, _child(first, upper))
+	_set_bone(first + 1, _child(first + 1, Basis(Vector3.UP, 0.25 * side) * Basis(Vector3.RIGHT, elbow)))
+	_set_bone(first + 2, _child(first + 2, Basis.from_euler(Vector3(wrist, 0.1 * side, -0.08 * side))))
+
+
+## Antenna, backpack and bedroll trail behind on springs.
+func _pose_secondary(delta: float) -> void:
+	var pack := _child(Bone.PACK, Basis.IDENTITY)
+	var drift := _spring("pack", pack.origin, 420.0, 17.0, 0.028, delta)
+	pack.origin += Vector3(drift.x * 0.3, drift.y, maxf(drift.z, 0.0) * 0.3)
+	pack.basis = pack.basis * Basis.from_euler(Vector3(-drift.y * 1.8, 0, -drift.x * 1.8))
+	_set_bone(Bone.PACK, pack)
+	var roll := _child(Bone.ROLL, Basis.IDENTITY)
+	drift = _spring("roll", roll.origin, 300.0, 13.0, 0.022, delta)
+	roll.origin += Vector3(0, maxf(drift.y, -0.008), 0)
+	roll.basis = roll.basis * Basis.from_euler(Vector3(drift.z * 3.0, 0, -drift.x * 4.0))
+	_set_bone(Bone.ROLL, roll)
+
+	var base := _child(Bone.ANTENNA, Basis.IDENTITY)
+	drift = _spring("antenna", base * Vector3(0, 0.17, 0), 260.0, 7.0, 0.085, delta)
+	var bend := base.basis.inverse() * drift * 5.0
+	var tilt := Basis.from_euler(Vector3(bend.z, 0, -bend.x) * 0.55)
+	_set_bone(Bone.ANTENNA, Transform3D(base.basis * tilt, base.origin))
+	_set_bone(Bone.ANTENNA_TIP, _child(Bone.ANTENNA_TIP, tilt))
+
+
+## Offset of a damped point mass that hangs on `anchor` (model space), at most `limit` away.
+func _spring(id: String, anchor: Vector3, stiffness: float, damping: float, limit: float, delta: float) -> Vector3:
+	var at := to_global(anchor)
+	if not _springs.has(id) or (_springs[id][2] as Vector3).distance_to(at) > 1.5:
+		_springs[id] = [at, Vector3.ZERO, at]
+	var state: Array = _springs[id]
+	var position_now: Vector3 = state[0]
+	var velocity: Vector3 = state[1]
+	var previous: Vector3 = state[2]
+	var steps := _steps(delta)
+	var h := delta / steps
+	var anchor_velocity := (at - previous) / delta
+	for step in steps:
+		var target := previous.lerp(at, (step + 1.0) / steps)
+		# A little of the drag is against the still air, so parts trail at speed.
+		velocity += (stiffness * (target - position_now) - damping * (velocity - anchor_velocity * 0.8)) * h
+		position_now += velocity * h
+	var offset := (position_now - at).limit_length(limit)
+	state[0] = at + offset
+	state[1] = velocity
+	state[2] = at
+	return global_basis.inverse() * offset
+
+
+# --- Helpers -------------------------------------------------------------------------------
+
+func _set_bone(bone: int, pose: Transform3D) -> void:
+	_globals[bone] = pose
+
+
+## Rest position carried by the parent, with a rotation relative to it.
+func _child(bone: int, turn: Basis) -> Transform3D:
+	return _globals[_parents[bone]] * Transform3D(turn, _offsets[bone])
+
+
+static func _damp(from: float, to: float, rate: float, delta: float) -> float:
+	return lerpf(from, to, 1.0 - exp(-rate * delta))
+
+
+static func _steps(delta: float) -> int:
+	return maxi(ceili(delta * 150.0), 1)
+
+
+static func _hermite(a: float, b: float, ta: float, tb: float, t: float) -> float:
+	var t2 := t * t
+	var t3 := t2 * t
+	return a * (2 * t3 - 3 * t2 + 1) + ta * (t3 - 2 * t2 + t) + b * (3 * t2 - 2 * t3) + tb * (t3 - t2)
+
+
+## Smooth value at the current action time from [time, value, time, value, ...].
+func _curve(keys: Array) -> float:
+	var t := _action_time if _action != "" else 1.0
+	for i in range(2, keys.size(), 2):
+		if t <= keys[i]:
+			return lerpf(keys[i - 1], keys[i + 1], smoothstep(keys[i - 2], keys[i], t))
+	return keys[-1]
+
+
+func _build_skeleton() -> void:
+	_skeleton = Skeleton3D.new()
+	var skin := Skin.new()
+	var names: Array = Bone.keys()
+	for i in PlayerMesh.BONES.size():
+		var parent: int = PlayerMesh.BONES[i][0]
+		var at: Vector3 = PlayerMesh.BONES[i][1]
+		_skeleton.add_bone(names[i])
+		_skeleton.set_bone_parent(i, parent)
+		_parents.append(parent)
+		_offsets.append(at - PlayerMesh.BONES[parent][1] if parent >= 0 else at)
+		_skeleton.set_bone_rest(i, Transform3D(Basis.IDENTITY, _offsets[i]))
+		skin.add_bind(i, Transform3D(Basis.IDENTITY, -at))
+		_globals.append(Transform3D(Basis.IDENTITY, at))
+	_skeleton.reset_bone_poses()
+	add_child(_skeleton)
+
+	_material = ShaderMaterial.new()
+	_material.shader = load("res://shaders/character.gdshader")
+	for map in ["albedo", "normal", "orm"]:
+		_material.set_shader_parameter("cloth_" + map, Mats.texture("fabric", map))
+	for map in ["albedo", "orm"]:
+		_material.set_shader_parameter("shell_" + map, Mats.texture("metal", map))
+	_body = MeshInstance3D.new()
+	_body.mesh = PlayerMesh.get_mesh()
+	_body.skin = skin
+	_body.material_override = _material
+	_body.layers = MODEL_LAYER
+	_body.extra_cull_margin = 0.5
+	_skeleton.add_child(_body)
+	_body.skeleton = NodePath("..")
+
+
+# --- Contact shadows -----------------------------------------------------------------------
+
+## One wide blob under the body and a tight one under each foot. Decals on Forward+,
+## flat quads elsewhere.
+func _build_shadows() -> void:
+	var sizes := [Vector2(0.95, 0.95), Vector2(0.24, 0.42), Vector2(0.24, 0.42)]
+	for size: Vector2 in sizes:
+		var blob: Node3D
+		if Gfx.is_forward():
+			var decal := Decal.new()
+			var fade := Gradient.new()
+			fade.set_color(0, Color(0.02, 0.015, 0.06, 1.0))
+			fade.set_color(1, Color(0.02, 0.015, 0.06, 0.0))
+			fade.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
+			var texture := GradientTexture2D.new()
+			texture.gradient = fade
+			texture.fill = GradientTexture2D.FILL_RADIAL
+			texture.fill_from = Vector2(0.5, 0.5)
+			texture.fill_to = Vector2(1.0, 0.5)
+			decal.texture_albedo = texture
+			decal.size = Vector3(size.x, 0.5, size.y)
+			decal.cull_mask = 0xFFFFF & ~MODEL_LAYER
+			decal.normal_fade = 0.3
+			blob = decal
+		else:
+			var quad := MeshInstance3D.new()
+			var plane := PlaneMesh.new()
+			plane.size = size
+			quad.mesh = plane
+			var material := ShaderMaterial.new()
+			material.shader = load("res://shaders/character_shadow.gdshader")
+			quad.material_override = material
+			quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			blob = quad
+		blob.top_level = true
+		add_child(blob)
+		_blobs.append(blob)
+
+
+func _update_shadows(feet: Array[Transform3D]) -> void:
+	# In the air only the wide blob stays, found with a longer ray, and shows where you land.
+	var from := global_position + Vector3.UP * 0.5
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 7.0, 1, _exclude)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	_blobs[0].visible = not hit.is_empty()
+	if not hit.is_empty():
+		var height := maxf(global_position.y - hit.position.y, 0.0)
+		_place_blob(0, hit.position, hit.normal, 0.5 * clampf(1.0 - height / 6.0, 0.0, 1.0))
+	for i in 2:
+		var ankle := feet[i].origin
+		var above: float = ankle.y - ANKLE.y - _foot_ground[i]
+		var strength := 0.6 * (1.0 - _air) * clampf(1.0 - above / 0.2, 0.0, 1.0)
+		_blobs[i + 1].visible = strength > 0.02
+		if strength > 0.02:
+			var ground := to_global(Vector3(ankle.x, _foot_ground[i], ankle.z) + feet[i].basis * Vector3(0, 0, -0.045))
+			_place_blob(i + 1, ground, (global_basis * _foot_normal[i]).normalized(), strength)
+
+
+func _place_blob(i: int, at: Vector3, normal: Vector3, strength: float) -> void:
+	var blob := _blobs[i]
+	blob.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, normal)) * Basis(Vector3.UP, rotation.y), at + normal * 0.012)
+	if blob is Decal:
+		(blob as Decal).modulate = Color(1, 1, 1, strength)
+	else:
+		((blob as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("strength", strength)

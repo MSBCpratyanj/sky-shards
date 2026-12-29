@@ -1,0 +1,338 @@
+extends Node3D
+## Sun, moon, sky, fog and every Environment setting. Runs the day and night cycle.
+##
+## `time_of_day` can be changed at any moment. The look of each hour is in KEYS.
+
+const Gfx := preload("res://scripts/gfx.gd")
+
+const SUNRISE := 5.4
+const SUNSET := 19.0
+const SUN_HEIGHT := 62.0 ## degrees above the horizon at noon
+const MOONRISE := 18.4
+const MOONSET := 6.0
+const MOON_HEIGHT := 40.0
+## The lights never shine flatter than this. Lower angles stretch shadows until they flicker.
+const MIN_LIGHT_ANGLE := 12.0
+## The sun, the sky and the fog move in steps of this many hours. Moving them every frame would
+## make the shadow edges crawl and would rebuild the ambient light all the time.
+const STEP_HOURS := 0.01
+
+const COLUMNS: Array[String] = ["hour", "zenith", "middle", "horizon_sun", "horizon_far", "sun_color",
+	"cloud_lit", "cloud_shade", "ambient", "sun_energy", "ambient_energy", "coverage"]
+const KEYS := [
+	[0.0, "070b22", "121b45", "2c3f78", "222c60", "ffb27a", "6277b4", "161d42", "7f92dc", 0.0, 1.90, 0.44],
+	[4.6, "0b1030", "20235a", "55508c", "2b3168", "ffb27a", "6a78b4", "1c2149", "8792d8", 0.0, 1.90, 0.46],
+	[5.4, "22306f", "655a9c", "f09a78", "7a6aa4", "ffa060", "e0a0a0", "4d487f", "a49ad6", 1.0, 1.60, 0.50],
+	[6.2, "3558a4", "8f92c8", "ffc98a", "dba4b4", "ffb870", "ffd9b0", "7d78ac", "b7aede", 2.1, 1.15, 0.50],
+	[8.5, "2b68c0", "6caee4", "f6dab4", "bcd4e4", "ffdfae", "fff4e2", "8093c4", "acc2ee", 2.0, 0.70, 0.46],
+	[12.0, "2060c4", "57aee6", "bfe6ea", "aedcea", "fff0d8", "ffffff", "7f9fcc", "a8c6f0", 1.9, 0.66, 0.45],
+	[15.0, "2a55b6", "6c9cdc", "f8d2ac", "d8c0d4", "ffdcaa", "ffeed8", "7f8cc2", "b0b8ec", 2.2, 0.74, 0.48],
+	[16.5, "2c40a2", "7f74c8", "ffae72", "ee9aa0", "ffbe78", "ffdcb4", "7468aa", "b0a4e2", 2.8, 0.92, 0.50],
+	[17.8, "2c3592", "8a62b4", "ffa468", "e28ca0", "ffac6c", "ffc49a", "76609f", "ac94da", 2.6, 1.05, 0.52],
+	[18.6, "272a7c", "844c9e", "ff8a5c", "c86c98", "ff8c54", "ff9e84", "63498c", "b4a0d8", 2.2, 1.35, 0.52],
+	[19.4, "171a50", "4c357e", "c85c7c", "5f4688", "ff7a50", "a8689c", "382f68", "a49cd4", 0.0, 1.95, 0.48],
+	[20.6, "0a0e2c", "1a2152", "3a4684", "283068", "ffb27a", "6478b4", "1a2048", "808fdc", 0.0, 1.90, 0.44],
+]
+
+static var _clock_registered := false
+
+var time_of_day := 16.5 ## hours, 0 to 24
+var day_minutes := 20.0 ## real minutes for a full day, 0 stops the clock
+
+var _sun := DirectionalLight3D.new()
+var _moon := DirectionalLight3D.new()
+var _env := Environment.new()
+var _camera_attributes := CameraAttributesPractical.new()
+var _sky_material := ShaderMaterial.new()
+var _applied_hour := -1.0
+var _clock := 0.0
+var _cloud_drift := Vector2.ZERO
+var _shadows := true
+
+
+func _init() -> void:
+	# The sky shaders need this global before they compile (see sky.gdshaderinc).
+	if not _clock_registered and not ProjectSettings.has_setting("shader_globals/sky_clock"):
+		_clock_registered = true
+		RenderingServer.global_shader_parameter_add("sky_clock", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
+
+
+func _ready() -> void:
+	for light: DirectionalLight3D in [_sun, _moon]:
+		light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		light.directional_shadow_fade_start = 0.75
+		add_child(light)
+	_moon.light_color = Color("9db8ff")
+	_moon.light_specular = 0.7
+
+	_build_environment()
+	Gfx.instance.changed.connect(_apply_quality)
+	_apply_quality()
+	_apply_time()
+	_process(0.0)
+
+
+func _process(delta: float) -> void:
+	if day_minutes > 0.0:
+		time_of_day = fposmod(time_of_day + delta * 24.0 / (day_minutes * 60.0), 24.0)
+	if absf(time_of_day - _applied_hour) >= STEP_HOURS:
+		_apply_time()
+	_clock += delta
+	_update_wind(delta)
+
+
+## 0 by day, 1 at night, with a smooth change at dusk and dawn.
+func night_amount() -> float:
+	if time_of_day > 12.0:
+		return smoothstep(18.2, 20.2, time_of_day)
+	return 1.0 - smoothstep(4.6, 6.3, time_of_day)
+
+
+# --- Setup ------------------------------------------------------------------
+
+func _build_environment() -> void:
+	_sky_material.set_shader_parameter("shape_noise", _noise_texture(FastNoiseLite.TYPE_CELLULAR, 0.012, 7))
+	_sky_material.set_shader_parameter("detail_noise", _noise_texture(FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 0.016, 21))
+	var sky := Sky.new()
+	sky.sky_material = _sky_material
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL # spreads each update over several frames
+
+	_env.background_mode = Environment.BG_SKY
+	_env.sky = sky
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	_env.ambient_light_sky_contribution = 0.55
+	_env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+
+	_env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	_env.tonemap_white = 6.0
+	_env.adjustment_enabled = true
+	_env.adjustment_contrast = 1.02
+	_env.adjustment_saturation = 0.94
+
+	# Only values above the threshold glow: crystals, lamps and the sun.
+	_env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	_env.glow_intensity = 0.35
+	_env.glow_bloom = 0.0
+	_env.glow_hdr_threshold = 1.15
+	_env.glow_hdr_scale = 1.5
+	_env.glow_hdr_luminance_cap = 8.0
+	# Every further level costs another blur pass, so stop at a halo of moderate width.
+	var levels: Array[float] = [0.0, 0.9, 0.7, 0.45, 0.0, 0.0, 0.0]
+	for i in levels.size():
+		_env.set_glow_level(i, levels[i])
+
+	_env.fog_enabled = true
+	_env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	_env.fog_aerial_perspective = 0.7
+	_env.fog_sky_affect = 0.0
+	_env.fog_height = -5.0
+	_env.fog_height_density = 0.035
+
+	_env.ssao_radius = 1.1
+	_env.ssao_intensity = 1.8
+	_env.ssao_power = 1.5
+	_env.ssr_max_steps = 32
+	_env.ssr_fade_in = 0.2
+	_env.ssr_fade_out = 1.5
+	_env.sdfgi_cascades = 4
+	_env.sdfgi_min_cell_size = 0.25
+	_env.sdfgi_use_occlusion = true
+	_env.volumetric_fog_length = 72.0
+	_env.volumetric_fog_detail_spread = 2.0
+	_env.volumetric_fog_anisotropy = 0.5
+	_env.volumetric_fog_ambient_inject = 0.25
+	_env.volumetric_fog_sky_affect = 0.15
+
+	_camera_attributes.dof_blur_far_distance = 70.0
+	_camera_attributes.dof_blur_far_transition = 90.0
+	_camera_attributes.dof_blur_amount = 0.015
+
+	if Gfx.is_forward():
+		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW, true, 0.5, 2, 30.0, 80.0)
+		RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_LOW, true, 0.5, 3, 30.0, 80.0)
+		RenderingServer.environment_set_ssr_half_size(true)
+		RenderingServer.gi_set_use_half_resolution(true)
+		RenderingServer.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_8)
+		RenderingServer.environment_set_volumetric_fog_volume_size(64, 64)
+		RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_LOW, false)
+
+	var world_environment := WorldEnvironment.new()
+	world_environment.environment = _env
+	if Gfx.is_forward():
+		world_environment.camera_attributes = _camera_attributes
+	add_child(world_environment)
+
+
+## Seamless noise, made on a background thread.
+func _noise_texture(type: FastNoiseLite.NoiseType, frequency: float, noise_seed: int) -> NoiseTexture2D:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = type
+	noise.frequency = frequency
+	noise.seed = noise_seed
+	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	noise.fractal_octaves = 5
+	noise.fractal_gain = 0.5
+	noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+	var texture := NoiseTexture2D.new()
+	texture.width = 512
+	texture.height = 512
+	texture.seamless = true
+	texture.seamless_blend_skirt = 0.25
+	texture.generate_mipmaps = true
+	texture.invert = type == FastNoiseLite.TYPE_CELLULAR # round puffs instead of cells
+	texture.noise = noise
+	return texture
+
+
+# --- Graphics settings ------------------------------------------------------
+
+func _apply_quality() -> void:
+	var gfx := Gfx.instance
+	_shadows = gfx.value("shadows")
+	for light: DirectionalLight3D in [_sun, _moon]:
+		light.directional_shadow_max_distance = gfx.value("shadow_distance")
+		match int(gfx.value("shadow_splits")):
+			1:
+				light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+			2:
+				light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+				light.directional_shadow_split_1 = 0.28
+			_:
+				light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+				light.directional_shadow_split_1 = 0.10
+				light.directional_shadow_split_2 = 0.25
+				light.directional_shadow_split_3 = 0.52
+		light.directional_shadow_blend_splits = int(gfx.value("shadow_splits")) > 1
+		# A light with a size gives shadows that soften with distance, but it costs many more
+		# samples and needs more bias. The lower presets use an even blur instead.
+		var sized := int(gfx.value("shadow_filter")) >= 3 and Gfx.is_forward()
+		light.light_angular_distance = 0.4 if sized else 0.0
+		light.shadow_blur = 1.0 if sized else 1.5
+
+	_env.ssao_enabled = gfx.value("ssao")
+	# Godot has no screen-space contact shadows. Letting a tighter, stronger SSAO also darken
+	# direct light gives the same grounding where objects meet the floor.
+	var contact: bool = gfx.value("contact_shadows")
+	_env.ssao_light_affect = 0.45 if contact else 0.15
+	_env.ssao_detail = 1.0 if contact else 0.5
+	_env.ssil_enabled = gfx.value("ssil")
+	_env.ssr_enabled = gfx.value("ssr")
+	# SDFGI renders white, unlit surfaces on the Intel UHD 770 (Godot 4.7.2, stock scene too),
+	# so Intel gets wider and stronger SSIL for its bounce light instead.
+	var wants_gi: bool = gfx.value("sdfgi")
+	var gi_broken := RenderingServer.get_video_adapter_vendor().containsn("intel")
+	_env.sdfgi_enabled = wants_gi and not gi_broken
+	_env.ssil_radius = 7.0 if wants_gi and gi_broken else 4.0
+	_env.ssil_intensity = 1.3 if wants_gi and gi_broken else 0.8
+	_env.volumetric_fog_enabled = gfx.value("volumetric_fog")
+	_env.glow_enabled = gfx.value("glow")
+	if Gfx.is_forward():
+		_camera_attributes.dof_blur_far_enabled = gfx.value("dof")
+
+	var clouds := int(gfx.value("clouds"))
+	var marched := clouds >= 2 and Gfx.is_forward()
+	var shader: Shader = load("res://shaders/sky_high.gdshader" if marched else "res://shaders/sky.gdshader")
+	if _sky_material.shader != shader:
+		_sky_material.shader = shader
+	_sky_material.set_shader_parameter("cloud_steps", [1, 6, 12][clampi(clouds, 1, 3) - 1] if marched else 1)
+	_apply_time() # fog density depends on the settings
+
+
+# --- Time of day ------------------------------------------------------------
+
+func _apply_time() -> void:
+	_applied_hour = time_of_day
+	var look := _look_at_hour(time_of_day)
+	var night := night_amount()
+
+	# The sun crosses the sky from behind the start view to the right of the planet.
+	var day_part := (time_of_day - SUNRISE) / (SUNSET - SUNRISE)
+	var night_length := 24.0 - (SUNSET - SUNRISE)
+	var night_part := fposmod(time_of_day - SUNSET, 24.0) / night_length
+	var is_day := day_part >= 0.0 and day_part <= 1.0
+	var sun_angle := SUN_HEIGHT * pow(sin(PI * day_part), 1.3) if is_day else -50.0 * sin(PI * night_part)
+	var sun_turn := 127.0 - 180.0 * day_part if is_day else -53.0 - 180.0 * night_part
+	var sun_dir := _direction(sun_turn, sun_angle)
+
+	var moon_part := fposmod(time_of_day - MOONRISE, 24.0) / fposmod(MOONSET - MOONRISE, 24.0)
+	var moon_angle := MOON_HEIGHT * pow(sin(PI * moon_part), 0.6) if moon_part < 1.0 else -30.0
+	var moon_dir := _direction(lerpf(20.0, -85.0, moon_part), moon_angle)
+
+	# One light fades out completely before the other starts, so only one casts shadows.
+	var sun_energy: float = look["sun_energy"] * smoothstep(-0.4, 3.0, sun_angle)
+	var moon_energy := 0.6 * smoothstep(3.0, 14.0, moon_angle) * smoothstep(0.55, 1.0, night)
+	_set_light(_sun, _direction(sun_turn, maxf(sun_angle, MIN_LIGHT_ANGLE)), sun_energy)
+	_set_light(_moon, _direction(lerpf(20.0, -85.0, moon_part), maxf(moon_angle, MIN_LIGHT_ANGLE)), moon_energy)
+	_sun.light_color = look["sun_color"]
+	_sun.light_volumetric_fog_energy = 1.0
+
+	for key: String in ["zenith", "middle", "horizon_sun", "horizon_far", "sun_color", "cloud_lit", "cloud_shade", "coverage"]:
+		_sky_material.set_shader_parameter(key, look[key])
+	_sky_material.set_shader_parameter("sun_dir", sun_dir)
+	_sky_material.set_shader_parameter("moon_dir", moon_dir)
+	_sky_material.set_shader_parameter("cloud_light_dir",
+			(sun_dir.lerp(moon_dir, smoothstep(0.3, 0.8, night)) + Vector3.UP * 0.15).normalized())
+	_sky_material.set_shader_parameter("sun_visible", smoothstep(-7.0, 2.0, sun_angle))
+	_sky_material.set_shader_parameter("night", night)
+
+	_env.ambient_light_color = look["ambient"]
+	_env.ambient_light_energy = look["ambient_energy"]
+	var fog: Color = (look["horizon_far"] as Color).lerp(look["horizon_sun"], 0.35).lerp(look["middle"], 0.3)
+	_env.fog_light_color = fog
+	_env.fog_light_energy = 1.0
+	_env.fog_sun_scatter = 0.12 * (1.0 - night)
+	_env.fog_density = 0.0035 if _env.volumetric_fog_enabled else 0.0045
+	_env.volumetric_fog_albedo = fog.lerp(Color.WHITE, 0.5)
+	var low_sun := 1.0 - smoothstep(10.0, 45.0, sun_angle)
+	_env.volumetric_fog_density = lerpf(0.004, 0.008, low_sun)
+
+	RenderingServer.global_shader_parameter_set("night_amount", night)
+
+
+func _set_light(light: DirectionalLight3D, towards: Vector3, energy: float) -> void:
+	light.visible = energy > 0.002
+	# Compatibility adds shadowed light after the sRGB conversion, which makes it brighter.
+	light.light_energy = energy if Gfx.is_forward() else energy * 0.5
+	light.shadow_enabled = _shadows and light.visible
+	# Flat light needs more bias against stripes, steep light needs less to keep contact.
+	var slope := inverse_lerp(0.85, sin(deg_to_rad(MIN_LIGHT_ANGLE)), clampf(towards.y, 0.0, 0.85))
+	light.shadow_bias = lerpf(0.05, 0.10, slope) * (1.0 if Gfx.is_forward() else 1.6)
+	light.shadow_normal_bias = lerpf(2.0, 3.6, slope)
+	light.basis = Basis.looking_at(-towards, Vector3.UP)
+
+
+## Unit vector towards a place in the sky. `turn` 0 is +X and -90 is -Z, the start view.
+static func _direction(turn: float, angle: float) -> Vector3:
+	var flat := cos(deg_to_rad(angle))
+	return Vector3(cos(deg_to_rad(turn)) * flat, sin(deg_to_rad(angle)), sin(deg_to_rad(turn)) * flat)
+
+
+static func _look_at_hour(hour: float) -> Dictionary:
+	var next := 0
+	while next < KEYS.size() and KEYS[next][0] <= hour:
+		next += 1
+	var a: Array = KEYS[next - 1]
+	var b: Array = KEYS[next % KEYS.size()]
+	var end: float = b[0] if next < KEYS.size() else 24.0
+	var weight: float = (hour - a[0]) / (end - a[0])
+	var look := {}
+	for i in range(1, COLUMNS.size()):
+		if a[i] is String:
+			look[COLUMNS[i]] = Color(a[i] as String).lerp(Color(b[i] as String), weight)
+		else:
+			look[COLUMNS[i]] = lerpf(a[i], b[i], weight)
+	return look
+
+
+# --- Wind -------------------------------------------------------------------
+
+func _update_wind(delta: float) -> void:
+	# Slow sines of unrelated length: calm air with a gust now and then.
+	var gust := sin(_clock * 0.21) * 0.5 + sin(_clock * 0.53 + 1.7) * 0.3 + sin(_clock * 1.07 + 4.0) * 0.2
+	var strength := 0.75 + 0.2 * gust + 0.55 * smoothstep(0.35, 0.95, gust)
+	var turn := 0.56 + 0.25 * sin(_clock * 0.037)
+	RenderingServer.global_shader_parameter_set("wind", Vector3(cos(turn), sin(turn), strength))
+
+	_cloud_drift = (_cloud_drift + Vector2(0.85, 0.53) * delta * 0.0011).posmod(1000.0)
+	RenderingServer.global_shader_parameter_set("sky_clock", Vector3(_cloud_drift.x, _cloud_drift.y, fmod(_clock, 3600.0)))

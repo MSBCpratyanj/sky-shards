@@ -1,0 +1,297 @@
+extends RefCounted
+## Look of the HUD and menus: palette, type scale, theme, vector icons and key glyphs.
+## Everything is built in code. Icons are small original SVGs rasterised once at start.
+
+const INK := Color(0.051, 0.063, 0.114, 0.74)
+const INK_SOLID := Color(0.051, 0.063, 0.114, 0.93)
+const EDGE := Color(1.0, 1.0, 1.0, 0.13)
+const TEXT := Color(0.965, 0.953, 0.925)
+const MUTED := Color(0.72, 0.75, 0.84)
+const ACCENT := Color(1.0, 0.62, 0.26)
+const SECOND := Color(0.38, 0.89, 0.91)
+const DANGER := Color(1.0, 0.45, 0.39)
+
+const SMALL := 13
+const BODY := 15
+const LARGE := 19
+const TITLE := 26
+const DISPLAY := 44
+
+const ICON_PIXELS := 160.0
+
+static var _fonts := {}
+static var _icons := {}
+static var _theme: Theme
+
+
+static func font(weight := 500) -> Font:
+	if not _fonts.has(weight):
+		var system := SystemFont.new()
+		system.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Roboto", "Noto Sans", "Helvetica Neue", "sans-serif"])
+		system.font_weight = weight
+		system.hinting = TextServer.HINTING_LIGHT
+		_fonts[weight] = system
+	return _fonts[weight]
+
+
+static func panel(color := INK, radius := 12, edge := EDGE, pad := Vector2(12, 8)) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(radius)
+	box.corner_detail = 8
+	box.set_border_width_all(1)
+	box.border_color = edge
+	box.content_margin_left = pad.x
+	box.content_margin_right = pad.x
+	box.content_margin_top = pad.y
+	box.content_margin_bottom = pad.y
+	box.shadow_color = Color(0.0, 0.0, 0.05, 0.16)
+	box.shadow_size = 6
+	return box
+
+
+static func label(text := "", size := BODY, color := TEXT, weight := 500) -> Label:
+	var node := Label.new()
+	node.text = text
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.add_theme_font_override("font", font(weight))
+	node.add_theme_font_size_override("font_size", size)
+	node.add_theme_color_override("font_color", color)
+	return node
+
+
+## For text that sits directly on the game picture.
+static func outline(node: Label, width := 6) -> Label:
+	node.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.1, 0.7))
+	node.add_theme_constant_override("outline_size", width)
+	return node
+
+
+static func theme() -> Theme:
+	if _theme:
+		return _theme
+	var t := Theme.new()
+	t.default_font = font()
+	t.default_font_size = BODY
+	t.set_stylebox("panel", "PanelContainer", panel())
+
+	var clear := StyleBoxEmpty.new()
+	var button := panel(Color(1, 1, 1, 0.07), 9, Color(1, 1, 1, 0.12), Vector2(16, 8))
+	button.shadow_size = 0
+	var hover: StyleBoxFlat = button.duplicate()
+	hover.bg_color = Color(1, 1, 1, 0.15)
+	var pressed: StyleBoxFlat = button.duplicate()
+	pressed.bg_color = ACCENT
+	pressed.border_color = ACCENT
+	var focus: StyleBoxFlat = button.duplicate()
+	focus.draw_center = false
+	focus.border_color = ACCENT
+	focus.set_border_width_all(2)
+	for entry in [["normal", button], ["hover", hover], ["pressed", pressed], ["hover_pressed", pressed],
+			["focus", focus], ["disabled", button]]:
+		t.set_stylebox(entry[0], "Button", entry[1])
+	for state in ["font_color", "font_hover_color", "font_focus_color"]:
+		t.set_color(state, "Button", TEXT)
+	for state in ["font_pressed_color", "font_hover_pressed_color"]:
+		t.set_color(state, "Button", Color(0.1, 0.07, 0.05))
+	t.set_font("font", "Button", font(600))
+
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(1, 1, 1, 0.16)
+	track.set_corner_radius_all(3)
+	track.content_margin_top = 3
+	track.content_margin_bottom = 3
+	var filled: StyleBoxFlat = track.duplicate()
+	filled.bg_color = ACCENT
+	t.set_stylebox("slider", "HSlider", track)
+	t.set_stylebox("grabber_area", "HSlider", filled)
+	t.set_stylebox("grabber_area_highlight", "HSlider", filled)
+	t.set_stylebox("focus", "HSlider", clear)
+	var knob := '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="%s" fill="%s"/><circle cx="10" cy="10" r="%s" fill="#fffaf2"/></svg>'
+	t.set_icon("grabber", "HSlider", _svg(knob % [7.5, "#fffaf2", 7.5], 1.0))
+	t.set_icon("grabber_highlight", "HSlider", _svg(knob % [10, "#ff9e42", 6.5], 1.0))
+	t.set_icon("grabber_disabled", "HSlider", _svg(knob % [7, "#8a90a4", 7], 1.0))
+
+	var bar := StyleBoxFlat.new()
+	bar.bg_color = Color(1, 1, 1, 0.05)
+	bar.set_corner_radius_all(3)
+	bar.content_margin_left = 3
+	bar.content_margin_right = 3
+	t.set_stylebox("scroll", "VScrollBar", bar)
+	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		var grab: StyleBoxFlat = bar.duplicate()
+		grab.bg_color = Color(1, 1, 1, 0.25 if state == "grabber" else 0.45)
+		t.set_stylebox(state, "VScrollBar", grab)
+	t.set_stylebox("panel", "ScrollContainer", clear)
+	t.set_stylebox("focus", "ScrollContainer", clear)
+	_theme = t
+	return t
+
+
+# --- Icons ------------------------------------------------------------------
+
+## Icon of a resource. Unknown ones get a faceted orb in the given (or a derived) colour.
+static func resource_icon(resource: String, tint := Color.TRANSPARENT) -> Texture2D:
+	if RESOURCE_ART.has(resource):
+		return _icon(resource, RESOURCE_ART[resource])
+	if tint.a == 0.0:
+		tint = Color.from_hsv(float(resource.hash() % 360) / 360.0, 0.5, 0.9)
+	return _icon("orb_" + tint.to_html(false), ORB_ART
+			.replace("LIGHT", "#" + tint.lightened(0.45).to_html(false))
+			.replace("MID", "#" + tint.to_html(false))
+			.replace("DARK", "#" + tint.darkened(0.35).to_html(false))
+			.replace("DEEP", "#" + tint.darkened(0.6).to_html(false)))
+
+
+## part: "left", "right" or "wheel" is the highlighted part of the mouse.
+static func mouse_icon(part: String) -> Texture2D:
+	var art := '<rect x="13" y="5" width="38" height="54" rx="19" fill="#1a2036" stroke="#f6f3ec" stroke-width="3.6"/>'
+	match part:
+		"left":
+			art += '<path d="M30 8.5 V29 H15 V24 A17 17 0 0 1 30 8.5Z" fill="#ff9e42"/>'
+		"right":
+			art += '<path d="M34 8.5 V29 H49 V24 A17 17 0 0 0 34 8.5Z" fill="#ff9e42"/>'
+	art += '<path d="M32 7 V29 M15 30.5 H49" stroke="#f6f3ec" stroke-width="2.6" fill="none"/>'
+	if part == "wheel":
+		art += '<rect x="26.5" y="13" width="11" height="19" rx="5.5" fill="#ff9e42" stroke="#1a2036" stroke-width="2"/>'
+	return _icon("mouse_" + part, art)
+
+
+static func blocked_icon() -> Texture2D:
+	return _icon("blocked", '<circle cx="32" cy="32" r="22" fill="none" stroke="#ff8b7c" stroke-width="6"/><path d="M17 17 L47 47" stroke="#ff8b7c" stroke-width="6"/>')
+
+
+## A key cap ("W", "Esc") or, for "mouse_left" and similar, a drawn mouse.
+static func glyph(key: String, size := 22.0) -> Control:
+	if key.begins_with("mouse_"):
+		var icon := picture(mouse_icon(key.trim_prefix("mouse_")), size)
+		return icon
+	var cap := PanelContainer.new()
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var box := panel(Color(0.965, 0.953, 0.925, 0.94), 5, Color(0.6, 0.6, 0.68), Vector2(6, 0))
+	box.set_border_width_all(0)
+	box.border_width_bottom = 2
+	box.shadow_size = 0
+	cap.add_theme_stylebox_override("panel", box)
+	cap.custom_minimum_size = Vector2(size, size)
+	var text := label(key, SMALL, Color(0.1, 0.11, 0.19), 700)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cap.add_child(text)
+	return cap
+
+
+static func picture(texture: Texture2D, size: float) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.texture = texture
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.custom_minimum_size = Vector2(size, size)
+	rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+
+static func _icon(key: String, art: String) -> Texture2D:
+	if not _icons.has(key):
+		_icons[key] = _svg('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">%s</svg>' % art, ICON_PIXELS / 64.0)
+	return _icons[key]
+
+
+static func _svg(source: String, scale: float) -> Texture2D:
+	var image := Image.new()
+	if image.load_svg_from_string(source, scale) != OK:
+		push_error("HUD: bad icon")
+		return PlaceholderTexture2D.new()
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+const RESOURCE_ART := {
+	"health": '''
+<defs><radialGradient id="h" cx="0.34" cy="0.30" r="0.85"><stop offset="0" stop-color="#ffb3a8"/><stop offset="0.4" stop-color="#ff5563"/><stop offset="1" stop-color="#b81c4a"/></radialGradient></defs>
+<path d="M32 57 C10 41 5 31 5 21 A13.500 13.500 0 0 1 32 17 A13.500 13.500 0 0 1 59 21 C59 31 54 41 32 57Z" fill="url(#h)" stroke="#2a0a1c" stroke-width="3" stroke-linejoin="round"/>
+<ellipse cx="18" cy="19" rx="6" ry="4" transform="rotate(-35 18 19)" fill="#fff3ee" opacity="0.850"/>''',
+	"hide": '''
+<path d="M14 8 Q22 14 32 13 Q42 14 50 8 L59 16 Q52 24 53 33 Q54 44 60 50 L49 58 Q41 50 32 51 Q23 50 15 58 L4 50 Q10 44 11 33 Q12 24 5 16Z" fill="#5b4596" stroke="#2c1d55" stroke-width="2.500" stroke-linejoin="round"/>
+<path d="M20 19 Q32 23 44 19 Q42 32 45 43 Q32 39 19 43 Q22 32 20 19Z" fill="#8a70c8"/>
+<path d="M27 26 L30 34 M37 26 L34 34 M32 29 L32 37" stroke="#ff6d9d" stroke-width="2.400" stroke-linecap="round"/>''',
+	"paw": '''
+<ellipse cx="32" cy="43" rx="15" ry="12" fill="#aeb6cc"/><ellipse cx="13" cy="29" rx="6" ry="8" fill="#aeb6cc"/><ellipse cx="25" cy="17" rx="6" ry="8" fill="#aeb6cc"/><ellipse cx="40" cy="17" rx="6" ry="8" fill="#aeb6cc"/><ellipse cx="52" cy="29" rx="6" ry="8" fill="#aeb6cc"/>''',
+	"fiber": '''
+<g stroke-linecap="round" fill="none"><path d="M18 58 Q12 32 22 7 M27 58 Q24 30 31 5 M37 58 Q38 30 39 6 M46 58 Q52 34 48 9" stroke="#4c8f56" stroke-width="7"/><path d="M18 58 Q12 32 22 7 M27 58 Q24 30 31 5 M37 58 Q38 30 39 6 M46 58 Q52 34 48 9" stroke="#a5dc8c" stroke-width="3"/></g>
+<path d="M12 36 Q32 44 53 36 V45 Q32 53 12 45Z" fill="#d79a55" stroke="#7a4a22" stroke-width="2"/><path d="M14 40 Q32 48 51 40" stroke="#f3c88a" stroke-width="1.800" fill="none"/>''',
+	"honey": '''
+<path d="M14 22 H50 Q58 38 50 54 Q32 62 14 54 Q6 38 14 22Z" fill="#ffb32e" stroke="#7d4310" stroke-width="2.500"/><path d="M12 30 Q22 37 32 31 Q42 25 52 31 Q56 42 49 52 Q32 59 15 52 Q8 41 12 30Z" fill="#ff930f"/>
+<path d="M16 34 Q14 44 19 50" stroke="#fff0b8" stroke-width="4" stroke-linecap="round" fill="none"/><rect x="11" y="10" width="42" height="13" rx="5" fill="#b9794a" stroke="#5a3115" stroke-width="2.500"/><path d="M16 15 H48" stroke="#e8b27c" stroke-width="2.500" stroke-linecap="round"/>''',
+	"meat": '''
+<path d="M44 40 L55 51 M52 46 a5 5 0 1 1 6 7 a5 5 0 1 1 -8 3 L42 46Z" fill="#fff4e2" stroke="#8a6a55" stroke-width="2.500"/>
+<path d="M10 14 Q26 -2 44 12 Q58 28 44 43 Q30 54 15 42 Q0 28 10 14Z" fill="#c8434e" stroke="#5e1524" stroke-width="2.500"/><path d="M15 18 Q27 7 40 16 Q50 28 40 38 Q29 45 19 36 Q9 28 15 18Z" fill="#ee7d7a"/>
+<ellipse cx="28" cy="26" rx="6" ry="5" fill="#fff0dc" stroke="#b5475a" stroke-width="2"/>''',
+	"chitin": '''
+<path d="M32 4 Q54 12 57 34 Q52 54 32 61 Q12 54 7 34 Q10 12 32 4Z" fill="#3c3568" stroke="#1a1538" stroke-width="2.500"/><path d="M32 4 Q42 28 32 61 Q22 28 32 4Z" fill="#7568b4"/>
+<path d="M12 26 Q32 34 52 26 M10 40 Q32 48 54 40" stroke="#1a1538" stroke-width="2.500" fill="none"/><path d="M17 17 Q24 11 28 11" stroke="#bfb4f2" stroke-width="3.500" stroke-linecap="round" fill="none"/>''',
+	"balm": '''
+<path d="M24 8 H40 V20 Q56 30 54 46 Q50 60 32 60 Q14 60 10 46 Q8 30 24 20Z" fill="#d9f5ff" opacity="0.450" stroke="#bfe8f5" stroke-width="2.500"/><path d="M13 38 Q32 32 51 38 Q56 56 32 57 Q8 56 13 38Z" fill="#6fe8a0"/>
+<circle cx="25" cy="47" r="3" fill="#e4ffe9"/><circle cx="38" cy="50" r="2.200" fill="#e4ffe9"/><rect x="22" y="3" width="20" height="9" rx="3" fill="#b9794a" stroke="#5a3115" stroke-width="2"/>''',
+	"repair_kit": '''
+<rect x="7" y="22" width="50" height="33" rx="6" fill="#a65a30" stroke="#54270f" stroke-width="2.500"/><path d="M22 22 V14 Q22 9 27 9 H37 Q42 9 42 14 V22" stroke="#54270f" stroke-width="4.500" fill="none"/>
+<path d="M8 34 H56" stroke="#e09a5c" stroke-width="2.500"/><path d="M18 48 L42 28" stroke="#e8e2d4" stroke-width="4" stroke-linecap="round"/><path d="M42 28 q8 6 0 13 q-7 7 -14 8" stroke="#6fe6ea" stroke-width="2.500" fill="none"/>''',
+	"armor_plates": '''
+<path d="M32 5 L56 14 Q57 42 32 60 Q7 42 8 14Z" fill="#8d98ad" stroke="#333b52" stroke-width="2.500" stroke-linejoin="round"/><path d="M32 5 L56 14 Q57 42 32 60Z" fill="#626d86"/><path d="M32 16 L46 21 Q46 37 32 48 Q18 37 18 21Z" fill="#3fb7bd" stroke="#1d5b69" stroke-width="2"/><path d="M32 16 L18 21 Q18 37 32 48Z" fill="#8cecec"/>''',
+	"cargo_bags": '''
+<path d="M10 16 Q32 4 54 16" stroke="#7a4a22" stroke-width="5" fill="none"/><rect x="5" y="17" width="25" height="36" rx="7" fill="#c08a52" stroke="#5a3115" stroke-width="2.500"/><rect x="34" y="17" width="25" height="36" rx="7" fill="#a87342" stroke="#5a3115" stroke-width="2.500"/>
+<path d="M5 28 Q17 37 30 28 M34 28 Q46 37 59 28" stroke="#5a3115" stroke-width="2.500" fill="none"/><circle cx="17.500" cy="33" r="3" fill="#ffd479"/><circle cx="46.500" cy="33" r="3" fill="#ffd479"/>''',
+	"ornaments": '''
+<path d="M8 12 Q32 26 56 12" stroke="#7a4a22" stroke-width="3" fill="none"/><path d="M10 14 L22 19 L14 36Z" fill="#ff7a70"/><path d="M42 19 L54 14 L51 36Z" fill="#5fe3e6"/>
+<rect x="24" y="27" width="16" height="22" rx="5" fill="#ffd479" stroke="#7d4310" stroke-width="2.500"/><path d="M32 20 V27 M32 49 V58" stroke="#7d4310" stroke-width="3"/><ellipse cx="32" cy="38" rx="4" ry="6" fill="#fffbe0"/>''',
+	"saddle": '''
+<path d="M10 24 Q8 48 20 54 H44 Q56 48 54 24Z" fill="#3fb7bd"/><path d="M12 42 Q16 50 21 51 H43 Q48 50 52 42" stroke="#ffd479" stroke-width="3" fill="none"/>
+<path d="M7 17 Q9 9 16 12 Q22 24 34 23 Q46 22 51 9 Q59 8 58 18 Q55 34 44 39 H22 Q10 33 7 17Z" fill="#a65a30" stroke="#54270f" stroke-width="2.500" stroke-linejoin="round"/>
+<path d="M13 17 Q21 29 35 28 Q48 27 54 15" stroke="#e09a5c" stroke-width="2.600" fill="none" stroke-linecap="round"/>
+<path d="M32 39 V49" stroke="#54270f" stroke-width="4"/><path d="M26 59 Q24 49 32 48 Q40 49 38 59Z" fill="none" stroke="#e8e2d4" stroke-width="3.400" stroke-linejoin="round"/>''',
+	"blade": '''
+<g transform="rotate(45 32 32)"><path d="M32 -8 L41 6 L38 42 H26 L23 6Z" fill="#35c3d3"/><path d="M32 -8 L23 6 L30 10Z" fill="#d9fffb"/><path d="M23 6 L30 10 L31 42 H26Z" fill="#9df8f3"/><path d="M32 -8 L41 6 L30 10Z" fill="#7deff0"/>
+<path d="M17 42 Q32 37 47 42 L45 48 Q32 44 19 48Z" fill="#e3b45e" stroke="#7a4f1d" stroke-width="1.600"/><rect x="28.500" y="46" width="7" height="17" rx="3" fill="#8a4a2a" stroke="#4a2413" stroke-width="1.600"/><circle cx="32" cy="65" r="4" fill="#e3b45e"/></g>''',
+	"berry": '''
+<defs><radialGradient id="r" cx="0.36" cy="0.32" r="0.8"><stop offset="0" stop-color="#ffd6a0"/><stop offset="0.35" stop-color="#ff7a70"/><stop offset="1" stop-color="#b8264e"/></radialGradient></defs>
+<path d="M22 32 Q26 14 40 9 M44 36 Q46 20 40 9" stroke="#3d7a5a" stroke-width="3.600" fill="none" stroke-linecap="round"/>
+<path d="M40 10 Q52 2 61 11 Q51 20 40 10Z" fill="#5fc58a"/><path d="M40 10 Q51 9 61 11" stroke="#2f7a58" stroke-width="1.600" fill="none"/>
+<circle cx="21" cy="42" r="15" fill="url(#r)"/><circle cx="45" cy="46" r="13" fill="url(#r)"/>
+<ellipse cx="15.500" cy="36" rx="4.400" ry="3" transform="rotate(-35 15.500 36)" fill="#fff6e6" opacity="0.850"/>
+<ellipse cx="40.500" cy="41" rx="3.600" ry="2.500" transform="rotate(-35 40.500 41)" fill="#fff6e6" opacity="0.850"/>''',
+	"wood": '''
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9774a"/><stop offset="0.45" stop-color="#8a4f33"/><stop offset="1" stop-color="#4f2a26"/></linearGradient></defs>
+<g transform="rotate(-27 32 32)">
+<path d="M22 19 L17 9 Q21 5 26 7.500 L32 19Z" fill="#8a4f33"/><ellipse cx="21.300" cy="7.900" rx="4.800" ry="2.700" transform="rotate(-20 21.300 7.900)" fill="#f0c088"/>
+<path d="M10 18 H49 V46 H10 C3 46 3 18 10 18Z" fill="url(#b)"/>
+<path d="M9 25 H25 M31 23.500 H41 M7.500 32 H18 M23 33 H38 M10 39.500 H29 M34 40.500 H42" stroke="#3c1f20" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.55"/>
+<path d="M10 20.500 H46" stroke="#e3a672" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+<ellipse cx="49" cy="32" rx="9.500" ry="14" fill="#6b3a2a"/><ellipse cx="49.300" cy="32" rx="7.800" ry="12" fill="#f3c58d"/>
+<ellipse cx="49.300" cy="32" rx="5.100" ry="8" fill="none" stroke="#c98a55" stroke-width="1.700"/><ellipse cx="49.300" cy="32" rx="2.200" ry="3.600" fill="#c98a55"/>
+</g>''',
+	"stone": '''
+<path d="M5 44 L12 23 L28 10 L46 14 L58 33 L55 50 L40 57 L14 54Z" fill="#8f88ab"/>
+<path d="M12 23 L28 10 L46 14 L36 25 L19 29Z" fill="#d5d0e6"/>
+<path d="M46 14 L58 33 L44 40 L36 25Z" fill="#a9a2c4"/>
+<path d="M19 29 L36 25 L44 40 L30 48 L15 43Z" fill="#b8b1d0"/>
+<path d="M5 44 L12 23 L19 29 L15 43Z" fill="#a097bd"/>
+<path d="M44 40 L58 33 L55 50 L40 57Z" fill="#6d6689"/>
+<path d="M5 44 L15 43 L30 48 L44 40 L40 57 L14 54Z" fill="#7b7499"/>
+<path d="M19 29 L36 25 L44 40" stroke="#efecf8" stroke-width="1.500" fill="none" opacity="0.6" stroke-linejoin="round"/>''',
+	"crystal": '''
+<path d="M8 38 L15 27 L24 36 L27 55 L17 57Z" fill="#23a7bd"/><path d="M8 38 L15 27 L18 41 L17 57Z" fill="#7deff0"/>
+<path d="M56 34 L50 24 L40 34 L37 55 L47 57Z" fill="#1c8fae"/><path d="M50 24 L40 34 L37 55 L46 40Z" fill="#54d6e2"/>
+<path d="M32 4 L44 19 L41 57 L23 57 L20 19Z" fill="#35c3d3"/>
+<path d="M32 4 L20 19 L28 23Z" fill="#d9fffb"/><path d="M32 4 L44 19 L28 23Z" fill="#8df5f0"/>
+<path d="M20 19 L28 23 L30 57 L23 57Z" fill="#9df8f3"/><path d="M28 23 L44 19 L41 57 L30 57Z" fill="#3fcddb"/>
+<path d="M37 22 L44 19 L41 57 L36 57Z" fill="#2199b8"/>
+<path d="M28 23 L30 57" stroke="#f0fffd" stroke-width="1.600" opacity="0.8"/>''',
+}
+const ORB_ART := '''
+<path d="M32 5 L55 18 V46 L32 59 L9 46 V18Z" fill="DARK"/>
+<path d="M32 5 L55 18 L32 31 L9 18Z" fill="LIGHT"/><path d="M9 18 L32 31 V59 L9 46Z" fill="MID"/>
+<path d="M32 31 L55 18 V46 L32 59Z" fill="DARK"/>
+<path d="M20 35 L26 38.500 V46 L20 42.500Z" fill="DEEP" opacity="0.600"/><path d="M38 38.500 L44 35 V42.500 L38 46Z" fill="LIGHT" opacity="0.600"/>
+<path d="M9 18 L32 31 L55 18" stroke="#ffffff" stroke-width="1.500" fill="none" opacity="0.500"/>'''
