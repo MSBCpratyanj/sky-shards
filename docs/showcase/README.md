@@ -28,6 +28,18 @@
 
 ![A Gloomfang by night](beasts_night.png)
 
+## 7. The 24 creatures
+![The 24 creatures](7_creatures.png)
+
+Each one without a saddle, with it, and ridden:
+
+![Friendly 1](7_friendly_1.jpg)
+![Friendly 2](7_friendly_2.jpg)
+![Hostile 1](7_hostile_1.jpg)
+![Hostile 2](7_hostile_2.jpg)
+
+The large pictures are in [creatures](creatures).
+
 The single pictures without labels are in this folder too (`*_before.png`, `*_after.png`).
 
 ## Adding the next step
@@ -35,7 +47,9 @@ The single pictures without labels are in this folder too (`*_before.png`, `*_af
 Take the "before" picture **before** changing anything, then the same view afterwards, and join them:
 
 ```
-python tools/before_after.py before.png after.png docs/showcase/7_name.png "7. Title"
+python tools/before_after.py before.png after.png docs/showcase/8_name.png "8. Title"
 ```
 
 `tests/shot_showcase.gd` takes the house and island pictures again (run it with `tools/run_hidden.ps1`).
+
+`tests/shot_creatures.gd` and `tests/shot_group.gd` take the creature pictures, `tools/creature_sheets.py` joins them.

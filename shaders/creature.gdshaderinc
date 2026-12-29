@@ -20,10 +20,14 @@ void fragment() {
 	}
 	vec4 skin = texture(albedo_map, UV);
 	vec3 orm = texture(orm_map, UV).rgb;
-	vec3 color = max(tint * skin.rgb, vec3(0.0));
+	// The maps have deep shade painted where parts touch. Parts move here, so most of it is taken out again.
+	float open = clamp((orm.r - 0.15) / 0.8, 0.0, 1.0);
+	vec3 bare = skin.rgb * mix(vec3(0.84, 0.78, 0.84), vec3(1.0), open) / mix(vec3(0.50, 0.42, 0.55), vec3(1.0), open);
+	vec3 color = max(tint * bare, vec3(0.0));
+	color = max(mix(vec3(dot(color, vec3(0.30, 0.59, 0.11))), color, 1.17), vec3(0.0)) * 0.88; // the sun is bright
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5);
 	ALBEDO = mix(color, flash.rgb, flash.a * 0.7);
-	AO = mix(0.45, 1.0, orm.r); // corners are painted darker already
+	AO = mix(0.55, 1.0, orm.r);
 	AO_LIGHT_AFFECT = 0.25;
 	ROUGHNESS = orm.g;
 	METALLIC = orm.b;

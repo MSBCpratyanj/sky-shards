@@ -84,8 +84,9 @@ def build(k):
         head(shard((sx * .245, .95, .92), (sx * .36, -1, .06), (sx * 1, .30, .30), .52, .34, .085, 5, .009))              # cheek
         head(shard((sx * .215, .99, .67), (sx * .30, -1, -.02), (sx * 1, .2, -.35), .46, .20, .05, 6, .007), lit(DEEP, MID, -.8, .7))
     # eyes: four on each side
-    eyes = [((-.47, 1, .22), .036, .050), ((-1.0, 1, .34), .040, .056), ((-.47, 1, -.17), .034, .040), ((-.92, 1, -.10), .038, .044)]
-    c0 = V(0, .92, .82)
+    eyes = [((-.42, 1, .25), .029, .040), ((-1.12, 1, .42), .041, .058), ((-.46, 1, -.19), .027, .033), ((-1.0, 1, -.10), .036, .043)]
+    c0 = V(0, .92, .82); mid = np.mean([skin(k, c0, d)[0] for d, w, h in eyes], axis=0)
+    k.bones['eye_l']['at'] = mid; k.bones['eye_r']['at'] = mid * V(-1, 1, 1)
     for d, w, h in eyes:
         p, n = skin(k, c0, d); fr = frame(p, n + V(-.1, .1, 0), (-.25, 0, 1))
         k.add(ball((0, 0, -.004), (w * 1.32, h * 1.32, .016), 2).at(fr), '#24142c', 'skin', 'eye_l', mirror=True)
@@ -168,7 +169,7 @@ def build(k):
     for sx in (-1, 1): k.stirrup((sx * .48, -.10, 1.40), .17, 'body', size=.075, width=.05, side=sx)
 
     k.layer = 'reinforced'
-    k.add(tube(rim + [rim[0]], .017, 6, 110), GOLD, 'metal', 'seat', smooth=True)
+    k.add(tube(rim + [rim[0]], .017, 6, 84), GOLD, 'metal', 'seat', smooth=True)
     arch = [(-.202, 0), (-.206, .26), (-.176, .40), (0, .452), (.176, .40), (.206, .26), (.202, 0)]
     k.add(tube([B @ V(x * 1.05, -.004, z * 1.02) + top + V(0, -.294, .029) for x, z in arch], .036, 6, 30, 1.2), GOLD, 'metal', 'seat', smooth=35)
     for sx in (-1, 1):

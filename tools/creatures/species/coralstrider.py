@@ -1,7 +1,7 @@
 from kit import *
 from petalfin import trunk, drape, trim, around, inflate, lock, plates, orb, hug
 
-WHITE, WHITE2, TEAL, TEAL2, SAND, ORANGE, ORANGE2, CORAL, CORAL2, CLAW = '#d3bfb0', '#efdfd2', '#3f9486', '#84c3a4', '#e5cfa8', '#c9793c', '#e39a55', '#cf4f68', '#f0838e', '#54424f'
+WHITE, WHITE2, TEAL, TEAL2, SAND, ORANGE, ORANGE2, CORAL, CORAL2, CLAW = '#c9ab94', '#e2c6b0', '#2b7f72', '#58ab8e', '#e5cfa8', '#c9793c', '#e39a55', '#cf4f68', '#f0838e', '#54424f'
 LEATHER, EDGE = '#63403a', '#a9683f'
 QUILL = (.40, .80, 1.0, .96, .72, .36, .03)
 
@@ -10,7 +10,7 @@ def feather(k, at, way, up, L, W, bone, c=(TEAL, TEAL2, SAND), droop=.12, fold=.
     m = leaf(at, way, up, L, W, droop, -fold, thick, rows, QUILL); t = m.t + jitter
     col = mix(mix(c[0], c[1], smooth(.05, a + .1, t)), c[2], smooth(a, b + .2, t))
     mid = np.tile([0, 1, 0, 0, 1, 0], len(m.v) // 6) * 1.0
-    k.add(m, mix(col, '#f4ead4', mid * .40), 'feather', bone, mirror=mirror, smooth=50)
+    k.add(m, mix(col, '#f4ead4', mid * .22), 'feather', bone, mirror=mirror, smooth=50)
 
 def build(k):
     k.zoom = .93

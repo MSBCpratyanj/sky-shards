@@ -34,7 +34,7 @@ func _tame(id: String) -> void:
 	var way: String = info["tame"]["way"]
 	main.atmosphere.time_of_day = 23.0 if info["active"] == "night" else 12.0
 	player.health = 100.0
-	var spot := at
+	var spot := at if way != "chase" else open_place(6.0) # room to run
 	if way == "grove" or way == "bush":
 		for body: Node3D in get_nodes_in_group("harvestable"):
 			if body.has_method("ripe") == (way == "bush") and (way == "bush" or body.get_meta("resource") == "wood") and body.get_parent() == main.world and (way == "grove" or body.ripe()):
@@ -98,7 +98,7 @@ func _friendly(c: Creature, way: String) -> void:
 				Input.action_press("move_forward")
 				Input.action_press("sprint")
 				await wait(1)
-				if player.global_position.distance_to(c.global_position) > 9.0:
+				if player.global_position.distance_to(c.global_position) > 9.0 or i % 60 == 59 and player.velocity.length() < 1.0:
 					_stand(c, 4.0)
 			Input.action_release("move_forward")
 			Input.action_release("sprint")

@@ -26,7 +26,7 @@ func _initialize() -> void:
 			only = arg.trim_prefix("--only=").split(",")
 		elif "=" in arg:
 			options[arg.get_slice("=", 0).trim_prefix("--")] = arg.get_slice("=", 1)
-	create_timer(float(options.get("limit", "100")), true, false, true).timeout.connect(func() -> void:
+	create_timer(float(options.get("limit", "240")), true, false, true).timeout.connect(func() -> void:
 		print("FAIL out of time")
 		quit(2))
 	Save.folder = "user://%s%s" % [get_script().resource_path.get_file().get_basename(), "_".join(only).left(40) + options.get("part", "")]

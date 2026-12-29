@@ -35,6 +35,7 @@ var gift_given := false
 var _c: Node3D
 var _m: Node3D
 var _player: CharacterBody3D
+var _round := 1.0 # which way around its nest it races
 var _way := ""
 var _rest := 0.0 # until the weak moment can come again
 var _quiet := 0.0
@@ -275,7 +276,10 @@ func leads() -> bool:
 			if near < 9.0 and charm < 1.0 and Vector2(_player.velocity.x, _player.velocity.z).length() > 1.5:
 				# Circles around its nest, just fast enough to be caught up with.
 				var out: Vector3 = (_c.global_position - _c.nest()) * Vector3(1, 0, 1)
-				var along := out.normalized().cross(Vector3.UP) if out.length() > 1.0 else Vector3.FORWARD
+				if _c._blocked > 0.5: # the shore or a rock: the other way around
+					_c._blocked = 0.0
+					_round = -_round
+				var along := out.normalized().cross(Vector3.UP) * _round if out.length() > 1.0 else Vector3.FORWARD * _round
 				_c.state = _c.Do.GO
 				_c.go(_c.nest() + (out.normalized() * 6.0 + along * 5.0), 7.0, 0.5)
 				return true

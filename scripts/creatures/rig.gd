@@ -11,6 +11,7 @@ const WALK := { "four": [0.0, 0.5, 0.75, 0.25], "six": [0.0, 0.5, 0.5, 0.0, 0.0,
 const RUN := { "four": [0.0, 0.14, 0.52, 0.64], "six": [0.0, 0.5, 0.42, 0.92, 0.84, 0.34] }
 
 # What it does -----------------------------------------------------------------
+
 var speed := Vector3.ZERO ## m/s, in the axes of the model
 var turning := 0.0 ## rad/s, + = to the left
 var flight := 0.0 ## 0 on the ground, 1 in the air
@@ -151,6 +152,8 @@ func dress(saddle: Dictionary, worn: Dictionary) -> void:
 				skeleton.add_child(mesh)
 				mesh.skeleton = NodePath("..")
 				mesh.material_override = _saddle_materials[id]
+				if mesh.name.to_lower() != "saddle": # the rest is too small to cast a shadow of its own
+					mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				_parts[mesh.name.to_lower()] = mesh
 			gear.free()
 	var tier := int(saddle.get("tier", -1))

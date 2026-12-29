@@ -353,7 +353,7 @@ godot --headless --fixed-fps 60 --path . --script res://tests/test_home_life.gd 
 | `test_riding.gd` | Every saddle, seat, way to move and move; and who cannot be ridden |
 | `test_home_life.gd` | `--part=1`: growing up, young ones, equipment, tasks. `--part=2`: fights, night visitors. `--part=3`: saving, old saves |
 
-Options after `--`: `--only=mossback,riftclaw` for some species (taming, riding, pictures), `--limit=200` for more time than 100 seconds.
+Options after `--`: `--only=mossback,riftclaw` for some species (taming, riding, pictures), `--limit=400` for more time than 240 seconds.
 
 Pictures need a window. `run_hidden.ps1` opens it on a hidden Windows desktop, so nothing appears on the screen or takes the keyboard:
 
@@ -369,4 +369,36 @@ All of them use their own save folder and never touch the player's save.
 
 ## Test results and limits
 
-To be filled in after the final test run.
+Last full run: 29 December 2026.
+
+| Test | Result |
+|---|---|
+| Taming, all 24 species | 24 of 24 won over |
+| Riding, all 24 species | 178 checks passed, 0 failed |
+| Home life, parts 1, 2, 3 | 28, 17 and 10 passed, 0 failed |
+| Saving, also of old saves | 26 passed, 0 failed |
+| Islands, building, grid, seams, game, settings | 0 failed |
+
+Speed, average frames per second. "12 creatures" is twelve grown up creatures with advanced saddles, all close in front of the camera.
+
+| Graphics card | Setting | Normal | 12 creatures |
+|---|---|---|---|
+| Intel UHD 770 (Vulkan) | low | about 100 | 64 |
+| Intel UHD 770 (Vulkan) | medium | 72 | 50 |
+| Intel UHD 770 (Vulkan) | high | 22 | not measured |
+| GeForce GT 730 (OpenGL) | low | 56 | 34 |
+| GeForce GT 730 (OpenGL) | medium | 32 | 22 |
+
+Pictures of every species without saddle, with saddle and ridden: `docs/showcase/creatures`, joined in `docs/showcase/7_*.jpg`.
+
+What is still limited:
+
+- All movement is made by code (`rig.gd`) from the bones, not by animation clips made by an animator. Steps, bites and wing beats fit
+  each body, but they are simpler than hand made ones.
+- The models follow the drawings but are not copies. The largest differences: stirrups hang higher, because the rider's legs must reach them;
+  saddles have plain panels instead of fine quilting; Riftclaw's scythes are thicker; Sporefang's cap looks more like stacked discs;
+  Stormshell's front shell stays visible under the saddle; Wyrmcoil lies flatter than the drawn S.
+- Armor, bags and ornaments were designed for this game where the drawings show none.
+- The first saddles need hide and chitin, which come from hostile creatures.
+- Triangles: the grown Rootling has 27 000, Mossback 25 000, the others 13 000 to 24 500.
+- The tests drive the game by program. Nobody has played it for hours yet, so prices, damage and taming times may need tuning.

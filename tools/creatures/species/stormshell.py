@@ -103,7 +103,7 @@ def build(k):
     for sx in (-1, 1):
         s = 'l' if sx < 0 else 'r'; q = [p * V(-sx, 1, 1) for p in [ant[0] + V(.02, -.04, -.10)] + ant]
         k.add(limb(q, [.115, .088, .066, .056, .050], 7, 11, .005, 5 + sx), grad('z', (1.25, SKIN0), (1.5, SKIN1), (1.7, SKIN2)), 'stone', ['head'] + [f'ant_{s}_{i}' for i in (1, 2, 3)], smooth=False)
-        k.add(chip(ball(q[-1] + V(sx * .03, .02, .06), .115, 2), .008, 9), lit('#a98fb0', '#f3d9d6', -.7, .6), 'stone', f'ant_{s}_3', smooth=False, glow=.10)
+        k.add(chip(ball(q[-1] + V(sx * .03, .02, .06), .115, 2), .008, 9), lit('#a98fb0', '#eac8cf', -.7, .6), 'stone', f'ant_{s}_3', smooth=False, glow=.10)
     a = ant[3] + V(-.03, .02, .17); b = a * V(-1, 1, 1)
     def spark(pts, w, bones):
         k.add(tube(pts, [w * .5] + [w] * (len(pts) - 2) + [w * .3], 4, len(pts)), VOLT, 'glow', bones, smooth=True, glow=1.0)
@@ -125,12 +125,13 @@ def build(k):
     for n, (h, b, c, t) in legs.items():
         A, B, Cc = n + '_l_a', n + '_l_b', n + '_l_c'; s = 1 if n == 'leg1' else .95
         def ls(m, col, bone, kind='stone', **kw): k.add(m, col, kind, bone, smooth=False, mirror=True, vary=.09, **kw)
-        for i, (z, a, w, L, q) in enumerate(((.92, 20, .40, .34, A), (.90, -62, .34, .32, A), (.68, -20, .40, .32, B), (.64, 62, .34, .30, B), (.42, 10, .36, .28, B), (.40, -72, .30, .26, B), (.42, 84, .28, .24, B))):
-            p0 = curve([h, b, c], 30)[np.argmin(np.abs(curve([h, b, c], 30)[:, 2] - z))]; d = rot('z', -a + (52 if n == 'leg1' else 62)) @ V(0, 1, 0) * V(-1, 1, 1)
-            p, nn = skin(k, p0, d); ls(plate(p - d * .012, unit(d + V(0, 0, .22)), (0, 0, -1), (w * .60, L * .62), .11, 90 + i, 7, .012, .35), lit(SKIN0, SKIN2, -.6, .8), q)
+        path = curve([h, b, c], 40); mid = lambda z: path[np.argmin(np.abs(path[:, 2] - z))] * V(1, 1, 0) + V(0, 0, z)
+        for i, (z0, r0, z1, r1, q, m_) in enumerate(((.90, .28, .56, .425, A, 6), (.60, .33, .30, .385, B, 7))):   # overlapping bands of plates
+            up, low = ([mid(z) + s * R_ * V(math.sin(t_), math.cos(t_) * 1.02, 0) + V(0, 0, o_ * math.sin(t_)) for t_ in np.linspace(0, 2 * math.pi, 13)] for z, R_, o_ in ((z0, r0, 0), (z1, r1, .04)))
+            for m in skirt(up, low, m_, .085, 70 + i + len(n) * 3 + int(n[3]), .06, mid((z0 + z1) / 2), 0, .02): ls(m, lit(SKIN0, SKIN2, -.6, .9), q)
         f = V(c[0], c[1] + .05, 0)
-        for i, (a, w) in enumerate(((58, .13), (16, .16), (-28, .16), (-72, .13))):
-            d = rot('z', a) @ V(0, 1, 0); e2 = V(-d[1], d[0], 0); g = f + d * .235 * s
+        for i, (a, w) in enumerate(((88, .15), (46, .175), (4, .175), (-38, .15))):
+            d = rot('z', a) @ V(0, 1, 0); e2 = V(-d[1], d[0], 0); g = f + d * .25 * s
             ls(hull([g + e2 * w * .72 + V(0, 0, .0), g - e2 * w * .72, g + d * .13 + e2 * w * .40, g + d * .13 - e2 * w * .40, g + d * .09 + e2 * w * .55 + V(0, 0, .09), g + d * .09 - e2 * w * .55 + V(0, 0, .09),
                      g + d * .035 + V(0, 0, .25), g - d * .06 + V(0, 0, .22), g + d * .115 + V(0, 0, .11)], .008), grad('z', (0, SAND0), (.1, SAND1), (.26, '#f0dcbc')), Cc, 'bone')
 
@@ -151,7 +152,7 @@ def build(k):
             m = hull(pts, .016)
             k.add(m, stone_, 'storm', 'body', smooth=False, fit=True, vary=.12, mirror=lo > 0)
     # peaks along the ridge, leaning back
-    for i, (phi, h, w, l, lean) in enumerate(((74, .33, .36, .38, 8), (100, .20, .24, .24, 18), (120, .40, .31, .33, 30), (147, .38, .28, .29, 26), (174, .36, .26, .28, 24), (200, .28, .22, .22, 22))):
+    for i, (phi, h, w, l, lean) in enumerate(((74, .39, .36, .38, 8), (100, .20, .24, .24, 18), (120, .40, .31, .33, 30), (147, .38, .28, .29, 26), (174, .36, .26, .28, 24), (200, .28, .22, .22, 22))):
         dp = math.degrees(l); tip = on_shell(phi + lean * .6, 0, h)
         pts = [on_shell(phi + s * dp * .62, b, q) for s in (-1, 1) for b, q in ((-math.degrees(w) * .9, -.06), (math.degrees(w) * .9, -.06))]
         pts += [on_shell(phi - dp * .30, -8, h * .50), on_shell(phi + dp * .60, 7, h * .45), on_shell(phi, 15, h * .46), on_shell(phi + 6, -16, h * .42), tip, tip + V(.03, -.05, -.05)]
@@ -163,18 +164,18 @@ def build(k):
     def whorl(phi, out=0.0, part=.73):
         """Point on the coil (left side): part = place between the middle (0) and the outer edge (1)."""
         R = coil(phi); a = math.radians(phi); return V(-(.60 + .20 * (1 - R / 1.08) + out), C[1] + R * part * math.cos(a), C[2] - .03 + R * part * math.sin(a))
-    v, f, col = [], [], []; sides = 8; phi = -58.0; seg = []
+    v, f, col = [], [], []; sides = 8; phi = -32.0; seg = []
     while phi < 900:
         step = 27 if phi < 300 else (34 if phi < 600 else 45); seg.append((phi, phi + step)); phi += step
     r = np.random.default_rng(8); count = 0
     for a0, a1 in seg:
-        big = r.uniform(.99, 1.05)
+        big = r.uniform(.99, 1.05) * (.88 if a0 < -30 else 1)
         for j, (q, s) in enumerate(((a0, 1.05 * big), (a0 * .35 + a1 * .65, 1.03 * big), (a1 - .6, .955 * big))):
             R = coil(q); a = math.radians(q); mid = whorl(q); rad = V(0, math.cos(a), math.sin(a))
             for i in range(sides):
                 b = 2 * math.pi * (i + .5) / sides; w = V(-1, 0, 0) * math.sin(b) * R * .30 * s + rad * math.cos(b) * R * .285 * s
-                v.append(mid + w + r.uniform(-.012, .012, 3) * min(1, R * 2)); edge = max(0, math.cos(b)) * .75 + .35 * smooth(150, 620, q) + (.18 if j == 0 else 0)
-                col.append(mix(mix(TEAL1, TEAL2, max(0, math.sin(b)) * .5 + .25 * (count % 2)), ROSE, min(1, edge) * .80))
+                v.append(mid + w + r.uniform(-.012, .012, 3) * min(1, R * 2)); edge = max(0, math.cos(b)) ** 2 * 1.1 + .45 * smooth(200, 560, q)
+                col.append(mix(mix(TEAL1, TEAL2, max(0, math.sin(b)) * .35 + .35 * (count % 2)), ROSE, min(1, edge) * .80))
         count += 1
     n = len(v) // sides
     for i in range(n - 1):
@@ -213,10 +214,6 @@ def build(k):
         gemrock(at, way, L, rad, i)
 
     saddle(k)
-    for l in [None] + LAYERS:
-        ps = [p for p in k.parts if p['layer'] == l]; big = {}
-        for p in ps: key = (p['kind'], len(p['mesh'].v)); big[key] = big.get(key, 0) + sum(len(f) - 2 for f in p['mesh'].f)
-        print('REPORT', l, sorted(((v, *q) for q, v in big.items()), reverse=True)[:9])
 
 
 def _polyline(pts, w):
@@ -250,8 +247,7 @@ def cloth(k, stations, start, end, count, lift, color):
 def saddle(k):
     top = V(0, .52, 2.18); RED, BRASS = '#7a3a40', '#c39546'
     T = lambda x, y, z: top + V(x, y, z)
-    k.sockets(top, T(-.25, .42, .23), T(-.47, .30, -.36), 'body', (0, 2.25, .92), 'head', (0, 1.62, 2.12))
-    for x, y in ((0, .5), (-.3, .3), (-.3, .7), (-.47, .76), (-.5, .9), (0, .9)): print('REPORT height', x, y, round(k.on_body((x, y, 3), (0, 0, -1))[0][2], 2))
+    k.sockets(top, T(-.225, .355, .205), T(-.47, .30, -.36), 'body', (0, 2.25, .92), 'head', (0, 1.62, 2.12))
 
     k.buckle = lambda at, out, up, size=.06, color=GOLD, bone='skin', emblem=False: small_buckle(k, at, out, up, size, color, bone)
     k.layer = 'saddle'
@@ -260,22 +256,25 @@ def saddle(k):
     def deck(z0, z1, g): return hull([T(x * g, y, z) for x, y in ((-.36, -.36), (.36, -.36), (-.40, .10), (.40, .10), (-.33, .48), (.33, .48), (-.15, .56), (.15, .56)) for z in (z0, z1)], .012)
     k.add(deck(-.15, -.07, 1), LEA2, 'leather', 'seat'); k.add(deck(-.24, -.15, .9), WOOD, 'wood', 'seat')
     k.seat(top, .62, .54, .54, color=RED, shell=LEA2, rim='#6b4338', rim_kind='leather', panel=RED, emblem=None, caps=None, lean=15)
+    for q in ([(-.22, .20), (.22, .20)], [(-.21, .36), (.21, .36)], [(-.08, .03), (-.08, .48)], [(.08, .03), (.08, .48)]):              # quilting
+        k.add(tube([rot('x', 15) @ V(x, .027, z) + T(0, -.304, .029) for x, z in q], .008, 4, 2), '#4f2429', 'leather', 'seat')
+    k.add(hull([rot('x', 15) @ V(x, y, z) + T(0, -.304, .029) for x, z in ((-.25, -.10), (.25, -.10), (-.26, .25), (.26, .25), (-.15, .50), (.15, .50)) for y in (-.03, -.10)], .012), LEA2, 'leather', 'seat')
     # fleece around the back and the front of the cushion
     B = rot('x', 15); foot = T(0, -.304, .029); r = np.random.default_rng(2)
     arch = curve([B @ V(x, .015, z) + foot for x, z in ((-.27, -.02), (-.275, .27), (-.21, .48), (0, .585), (.21, .48), (.275, .27), (.27, -.02))], 27)
     k.add(join([chip(ball(p, V(.075, .075, .068) * r.uniform(.9, 1.15), 1), .008, i) for i, p in enumerate(arch)]), '#e8d8b8', 'fur', 'seat', smooth=True)
-    front = curve([T(-.27, -.12, -.04), T(-.275, .16, -.03), T(-.20, .315, -.02), T(0, .335, -.02), T(.20, .315, -.02), T(.275, .16, -.03), T(.27, -.12, -.04)], 21)
-    k.add(join([chip(ball(p, V(.056, .056, .042) * r.uniform(.9, 1.15), 1), .006, i) for i, p in enumerate(front)]), '#e8d8b8', 'fur', 'seat', smooth=True)
+    front = curve([T(-.27, -.12, -.04), T(-.275, .16, -.03), T(-.20, .315, -.02), T(0, .335, -.02), T(.20, .315, -.02), T(.275, .16, -.03), T(.27, -.12, -.04)], 16)
+    k.add(join([chip(ball(p, V(.066, .066, .046) * r.uniform(.9, 1.15), 1), .006, i) for i, p in enumerate(front)]), '#e8d8b8', 'fur', 'seat', smooth=True)
     for sx in (-1, 1):                                                          # bent grips, wrapped in leather
-        q = [T(sx * .30, .50, -.10), T(sx * .33, .57, .02), T(sx * .32, .59, .15), T(sx * .28, .52, .235), T(sx * .25, .41, .245), T(sx * .245, .36, .235)]
+        q = [T(sx * .30, .50, -.10), T(sx * .33, .57, .02), T(sx * .32, .59, .15), T(sx * .28, .51, .215), T(sx * .235, .39, .215), T(sx * .22, .32, .20)]
         k.add(tube(q, .024, 7, 18), BRASS, 'metal', 'seat', smooth=True); w = curve(q, 41)[14:39]
         k.add(tube(w[::3], .036, 8, 10), LEA, 'leather', 'seat', smooth=True)
         for i in range(4, 24, 5): k.add(ring(w[i], w[min(i + 1, 24)] - w[i - 1], .036, .007, 8, 3), DARK, 'leather', 'seat', smooth=True)
         for i in (0, 24): k.add(ring(w[i], w[min(i + 1, 24)] - w[max(i - 1, 0)], .035, .012, 9, 4), GOLD, 'metal', 'seat', smooth=True)
     # belts: two around the belly, one around the chest
-    k.girth((0, .28, .95), (0, 1, 0), 146, 394, .11, .012, 30, buckles=(196, 344), color=LEA)
-    k.girth((0, -.10, .92), (0, 1, 0), 172, 368, .10, .012, 26, buckles=(), color=LEA2)
-    P2, O2 = k.loop((0, 1.0, .98), (0, 1, .62), 150, 390, 32, .015); k.strap(P2, O2, .15, .024, LEA, bone='skin')
+    k.girth((0, .28, .95), (0, 1, 0), 146, 394, .11, .012, 24, buckles=(196, 344), color=LEA)
+    k.girth((0, -.10, .92), (0, 1, 0), 172, 368, .10, .012, 20, buckles=(), color=LEA2)
+    P2, O2 = k.loop((0, .90, .98), (0, 1, .55), 150, 390, 26, .015); k.strap(P2, O2, .15, .024, LEA, bone='skin')
     for sx in (-1, 1):
         at = T(sx * .47, .30, -.135); k.strap([T(sx * .36, .20, -.12), at], V(0, 0, 1), .07, .014, LEA, bone='body')
         k.stirrup(at + V(0, 0, .0), .07, 'body', size=.095, width=.055, side=sx)
@@ -288,8 +287,8 @@ def saddle(k):
         q = [T(sx * .345, .12, -.10), T(sx * .35, .15, .10), T(sx * .345, .10, .205), T(sx * .335, -.10, .215), T(sx * .30, -.34, .22)]
         for a, b in zip(q[:-1], q[1:]): k.add(hull([p + V(x, y, z) for p in (a, b) for x in (-.034, .034) for y in (-.026, .026) for z in (-.026, .026)], .008), BRASS, 'metal', 'seat')
         k.buckle(T(sx * .415, .05, -.11), (sx, 0, 0), (0, 0, 1), .050, GOLD, 'seat')
-    for u in (170, 370): Q, W = k.loop((0, 1.0, .98), (0, 1, .62), u, u + 1, 3, .035); k.buckle(Q[1], W[1], np.cross(W[1], unit(V(0, 1, .62))), .080, GOLD, 'skin')
-    Q, W = k.loop((0, 1.0, .98), (0, 1, .62), 200, 340, 22, .030)
+    for u in (222, 317): Q, W = k.loop((0, .90, .98), (0, 1, .55), u, u + 1, 3, .035); k.buckle(Q[1], W[1], np.cross(W[1], unit(V(0, 1, .55))), .095, GOLD, 'skin')
+    Q, W = k.loop((0, .90, .98), (0, 1, .55), 200, 340, 22, .030)
     for s in (-1, 1): k.add(tube(Q + np.cross(np.gradient(Q, axis=0) / np.linalg.norm(np.gradient(Q, axis=0), axis=1)[:, None], W) * s * .075, .012, 4, 18), GOLD, 'metal', 'skin', smooth=True)
 
     k.layer = 'advanced'
@@ -301,9 +300,9 @@ def saddle(k):
         k.add(ball(at + V(0, 0, .27), .045, 2), VOLT, 'glow', 'seat', glow=1.0)
         for j in range(3):
             q = [V(sx * x, y, z) for x, y, z in ((1.0, .36, 1.28 - j * .05), (1.07 + j * .01, .22, 1.11 - j * .035), (1.12 + j * .008, .02, 1.00 - j * .045), (1.16, -.26, .94 - j * .045))]
-            k.add(tube(q, .026, 6, 8), COPPER, 'metal', 'body', smooth=True)
+            k.add(tube(q, .026, 5, 8), COPPER, 'metal', 'body', smooth=True)
         k.add(tube([V(sx * 1.16, -.24, .895), V(sx * 1.14, -.55, .855), V(sx * 1.05, -.88, .81)], .078, 9, 7), LEA, 'leather', 'body', smooth=50)
-        for p, d in ((V(sx * 1.16, -.26, .893), V(0, -1, -.1)), (V(sx * 1.14, -.55, .855), V(0, -1, -.1)), (V(sx * 1.05, -.88, .81), V(-sx * .2, -1, -.1))): k.add(ring(p, d, .078, .019, 9, 4), GOLD, 'metal', 'body', smooth=True)
+        for p, d in ((V(sx * 1.16, -.26, .893), V(0, -1, -.1)), (V(sx * 1.14, -.55, .855), V(0, -1, -.1)), (V(sx * 1.05, -.88, .81), V(-sx * .2, -1, -.1))): k.add(ring(p, d, .078, .019, 8, 3), GOLD, 'metal', 'body', smooth=True)
         k.add(ball((sx * 1.045, -.90, .808), .055, 2), VOLT, 'glow', 'body', glow=.9)
 
     k.layer = 'armor'
@@ -340,6 +339,6 @@ def armor(k):
         k.add(slab([(x * q, y * q) for x, y in o], .022, .005).at(fr), GOLD, 'metal', bone)
         k.add(hull([(x * q * .82, y * q * .82, .02) for x, y in o] + [(x * q * .4, y * q * .4, .065) for x, y in o], .004).at(fr), '#776a93', 'metal', bone, smooth=False)
     for sx in (-1, 1):
-        for b, y, z in (('leg1', .66, .54), ('leg2', -.66, .50)): d = unit(V(sx, .55, .12)); shield(V(sx * .81, y, z) + d * .415, d, (0, 0, 1), 1.0, b + ('_l_b' if sx < 0 else '_r_b'))
+        for b, y, z in (('leg1', .68, .47), ('leg2', -.63, .45)): d = unit(V(sx, .55, .12)); shield(V(sx * .81, y, z) + d * .43, d, (0, 0, 1), 1.0, b + ('_l_b' if sx < 0 else '_r_b'))
     for x, y, q in ((-.34, 1.16, 1.15), (.34, 1.16, 1.15), (0, 1.26, 1.45)):
-        p, n = k.on_body((x, y, 3), (0, 0, -1), .035); shield(p, unit(n + V(x, .3, 1)), (0, -1, .3), q, ['neck1', 'neck2', 'body'])
+        p, n = k.on_body((x, y, 3), (0, 0, -1), .022); shield(p, unit(n + V(0, .1, .4)), (0, -1, .3), q, ['neck1', 'neck2', 'body'])

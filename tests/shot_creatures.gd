@@ -19,7 +19,7 @@ func _run() -> void:
 	for id: String in kinds():
 		clear()
 		var size: Array = Species.get_info(id)["size"]
-		var big := maxf(float(size[1]), float(size[0]) * 2.6)
+		var big := maxf(float(size[1]), float(size[0]) * 2.6) * float({ "gloomskitter": 1.35, "tempest_kite": 1.1, "skyrill": 1.2 }.get(id, 1.0))
 		place(at + Vector3(0, 0.1, 9.0))
 		var c := friend(id, at)
 		c.r.mutation = ""

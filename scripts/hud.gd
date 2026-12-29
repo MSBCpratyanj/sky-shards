@@ -848,6 +848,7 @@ func _on_gfx_changed() -> void:
 func show_toast(text: String) -> void:
 	if _menu_open():
 		return # it would cover the page, which shows the new state anyway
+	_toasts.offset_top = _overlay.size.y - 112.0 if _page_open or _craft_open else 76.0
 	for child in _toasts.get_children():
 		if child.get_meta("text") == text or _toasts.get_child_count() >= MAX_TOASTS:
 			_toasts.remove_child(child)

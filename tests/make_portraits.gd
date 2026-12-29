@@ -58,6 +58,7 @@ func _initialize() -> void:
 				rig.dress({ "tier": 0 }, { "armor": false, "bags": false, "decor": false })
 				for mesh in rig._body_meshes: # only the saddle
 					mesh.visible = false
+					mesh.name = "Body" # the rig shows a part named Grown again
 			var size: Array = info["size"]
 			var tall := float(size[1])
 			var middle := Vector3(0, tall * 0.52, 0)
