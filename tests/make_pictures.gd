@@ -2,6 +2,7 @@ extends "res://tests/expansion_test.gd"
 ## Takes the wide pictures of islands, ruins and life in the sky for the pages of the journal and saves them in
 ## assets/pictures. Run it again when the world has changed, then import.
 ## tools\run_hidden.ps1 -Limit 200 -GodotArgs "--script res://tests/make_pictures.gd -- [--only=grove,ruin_grove] [--out=C:/folder]"
+## An isle of the outer sky: -- --isles=1,dunes --only=dunes (one at a time)
 
 const Houses = preload("res://tests/houses.gd")
 const Grid = preload("res://scripts/building_grid.gd")
@@ -14,7 +15,17 @@ const LAND := { # from and to on the island in metres, and the angle
 	"hollow": [Vector3(92, 17, 84), Vector3(40, 0, 6), 38.0], "storm": [Vector3(52, 30, 30), Vector3(0, 22, -100), 38.0],
 }
 
-const FAR := {}
+const FAR := { # isles of the outer sky, the same; the picture "far" is blossom_gate0 of --try
+	"dunes": [Vector3(-16.6, 17.0, -96.5), Vector3(8.0, 12.0, -120.0), 40.0],
+	"frost": [Vector3(8.5, 11.0, 63.6), Vector3(-4.0, 6.0, 32.0), 40.0],
+	"ember": [Vector3(-22.4, 30.0, -27.4), Vector3(1.0, 25.0, -52.0), 40.0],
+	"bones": [Vector3(-12.7, 14.2, -68.7), Vector3(2.0, 9.0, -38.0), 40.0],
+	"salt": [Vector3(67.5, 15.4, 138.5), Vector3(42.0, 10.4, 116.0), 40.0],
+	"jungle": [Vector3(-23.0, -3.6, -55.9), Vector3(0.0, -8.6, -81.0), 40.0],
+	"mushroom": [Vector3(139.6, 26.0, -33.9), Vector3(112.0, 21.0, -14.0), 40.0],
+	"coral": [Vector3(93.3, 13.2, 25.7), Vector3(104.0, 8.2, 58.0), 40.0],
+	"blossom": [Vector3(-107.9, 9.6, -31.6), Vector3(-74.0, -0.2, -34.0), 40.0],
+}
 
 var _wanted := PackedStringArray()
 

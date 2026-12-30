@@ -10,7 +10,7 @@ const Keys = preload("res://scripts/keys.gd")
 const Tips = preload("res://scripts/tips.gd")
 const Controls = preload("res://scripts/controls.gd")
 
-const VIEWS: Array[String] = ["home", "sky", "friends", "house", "far"]
+const VIEWS: Array[String] = ["home", "sky", "friends", "house", "far", "dunes", "frost", "bones", "mushroom", "coral", "blossom"]
 const SETTLE := 3 ## frames of the world that are drawn under it first
 
 static var forced := false ## tests turn it on

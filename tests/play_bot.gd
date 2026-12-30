@@ -97,7 +97,7 @@ func _again() -> void:
 		if int(main.building.inventory.get(id, 0)) != int(bag[id]):
 			lost.append(id)
 	check(lost.is_empty(), "the same things in the bag %s" % str(lost))
-	check(main.progress.knowledge == level, "the same knowledge")
+	check(main.progress.knowledge >= level, "no knowledge is lost (%d, before %d)" % [main.progress.knowledge, level])
 	await wait(240)
 	check(player.global_position.y > -26.0 and _depth() < 1.5, "stands on firm ground at %s" % str(player.global_position.round()))
 

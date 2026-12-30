@@ -94,3 +94,29 @@ At the lake of the home island (`shot_water.gd --show=speed`), two measurements:
 
 The packed game: with Vulkan on the UHD 770 one hitch of about 0.15 s at the very first dive, then 54 fps under water. With OpenGL on the
 GT 730 1.9 s once, then 36 fps (45 above the lake).
+
+## The outer sky, dungeons and bosses (31 December 2026)
+
+UHD 770, medium, Vulkan, without vsync, in a hidden window. Each isle in 6 to 9 places, four rounds each (`bench_isles.gd`). Fastest and slowest place
+and the lowest 1 % are from the best round of a place, the last column is the slowest round of all. Headless tests ran at the same time during frost,
+ember and bones, so these three may be faster on a quiet computer:
+
+| Isle | Fastest place, fps | Slowest place, fps | Lowest 1 % of all places, fps | Slowest round, fps |
+|---|---|---|---|---|
+| dunes | 115 (camp) | 80.8 (oasis) | 69 | 66.6 |
+| frost | 115 (camp) | 80.6 (blue_hall) | 69 | 78.3 |
+| ember | 95 (landing) | 79.7 (dungeon) | 61 | 71.1 |
+| bones | 85 (pool) | 72.6 (cage) | 62 | 65.1 |
+| salt | 106 (prisms) | 87.8 (terraces) | 74 | 75.9 |
+| jungle | 76 (dungeon) | 65.3 (overlook) | 53 | 64.2 |
+| mushroom | 84 (mere) | 69.0 (halfway) | 60 | 67.4 |
+| coral | 102 (lagoon) | 76.4 (arches) | 66 | 65.6 |
+| blossom | 74 (dungeon) | 61.5 (grove) | 46 | 60.5 |
+
+Dungeons (`shot_dungeons.gd --bench`, frost and jungle halls): middle frame 7.7 to 10.4 ms in the halls and the court, 10.7 ms at the entrance of
+the frozen isle, 14.5 ms at that of the jungle isle.
+
+Bosses (`shot_boss_b.gd --bench`, Facet, Mycel Matron and Tidecrown in all three phases): 72 to 89 fps on average, the slowest 1 % of the frames 15 to 27 ms.
+The other three bosses were not measured with this method. The hall and boss numbers come from one launch each.
+
+Nothing was measured on an RTX card.
