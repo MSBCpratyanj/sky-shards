@@ -3,8 +3,10 @@ extends "res://tests/expansion_test.gd"
 ## also at the wrong moment. It looks for script errors (read the log), falling through the ground, places without a
 ## way out, values that are no numbers, and things that pile up. Options: --seed=1 --minutes=6 (of game time)
 ## --rich=1 (with resources, tools, weapons and all knowledge) --at=<isle or island>
+## --mount=<species> sits on one at first, --dungeon=1 begins in the dungeon of the isle of --at, with all doors open
 ## godot --headless --fixed-fps 60 --path . --script res://tests/play_bot.gd -- --seed=3 --minutes=8 --rich=1
 
+const Record := preload("res://scripts/creatures/record.gd")
 const Keys := preload("res://scripts/keys.gd")
 const PAGES := ["build_menu", "inventory", "map", "journal", "creature_page"]
 const NOW_AND_THEN := ["jump", "jump", "jump", "use", "use", "use", "eat", "rotate_part", "raise_part", "switch_material", "empty_hands", "creature_special", "creature_attack", "call_creatures", "hook", "hook", "build_view", "photo", "descend",
@@ -32,6 +34,10 @@ func _run() -> void:
 		_enrich()
 	if options.has("at"):
 		await _go_to(String(options["at"]))
+	if options.has("mount"):
+		await _get_on(String(options["mount"]))
+	if options.has("dungeon"): # of the isle of --at
+		await _go_in(String(options["at"]))
 	var minutes := float(options.get("minutes", "5"))
 	var nodes := 0
 	var second := 0
@@ -128,12 +134,54 @@ func _choose_goal() -> void:
 		if island.solid and island.land != null and island.global_position.distance_to(at) < 260.0:
 			for place: String in island.land.meta["places"]:
 				choices.append([island.to_global(island.place(place)), String(island.info["id"]) + " " + place])
+	if main.dungeons and main.dungeons.inside():
+		for room: Node3D in main.dungeons.run.rooms.values():
+			var there: Vector3 = room.to_global(room.start())
+			if there.distance_to(at) < 45.0:
+				choices.append([there, "a hall"])
+			for body: Node in room.find_children("*", "StaticBody3D", true, false):
+				if body.has_meta("use_text") or body.has_meta("use"):
+					choices.append([body.global_position, "something to use"])
 	for i in 4:
 		var way := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(8.0, 60.0)
 		choices.append([at + Vector3(way.x, 0, way.y), "a walk"])
 	var chosen: Array = choices[rng.randi() % choices.size()]
 	goal = chosen[0]
 	goal_name = chosen[1]
+
+
+func _get_on(species: String) -> void:
+	var record := Record.make(species, main.creatures.new_uid(), main.creatures._rng, 8)
+	record.tamed = true
+	record.happiness = 90.0
+	record.growth = 1.0
+	record.health = record.most("health")
+	record.task = "follow"
+	main.creatures.rider = { "level": 20, "xp": 0.0 }
+	var c: Node3D = main.creatures._add(record, player.global_position + Vector3(2, 1, 0))
+	main.creatures.gear.append({ "uid": main.creatures.new_uid(), "species": species, "tier": 1, "wear": 100.0 })
+	main.creatures.equip(c, main.creatures.gear.back()["uid"])
+	await wait(20)
+	check(main.creatures.ride(c), "sits on a %s" % species)
+	await wait(40)
+
+
+## Into the dungeon, with every room open, so that the bot sees all of it.
+func _go_in(id: String) -> void:
+	main.dungeons.make_entrance(id)
+	await wait(120)
+	main.dungeons.enter(id)
+	for i in 3000:
+		await process_frame
+		if main.dungeons.inside() and not main.dungeons.busy:
+			break
+	check(main.dungeons.inside(), "in the dungeon of " + id)
+	for cell: Dictionary in main.dungeons.run.plan["cells"]:
+		while not main.dungeons.run.is_made(cell["index"]):
+			await process_frame
+		var room: Node3D = main.dungeons.run.rooms[cell["index"]]
+		if "gate" in room and room.gate and cell["kind"] != "court":
+			room.gate.open(true)
 
 
 func _go_to(id: String) -> void:

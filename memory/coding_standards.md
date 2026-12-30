@@ -73,6 +73,7 @@ they never touch the player's save or mouse. Creature tests share `tests/creatur
 | `test_outer.gd`, `test_biomes.gd` | the outer sky (`--only=`), what is special about three isles (`--isles=1,mushroom,coral,blossom`) | `--headless --fixed-fps 60` |
 | `test_dungeons.gd` | `--only=plan,light,weights,water,leaps,song,guards,play,boss,rules,save` (one of them), `--isles=1,<isle>`, `--dice=N` | `--headless --fixed-fps 60` |
 | `test_bosses.gd` | `--only=base` or a boss: the whole fight is played by a simple bot | `--headless --fixed-fps 60` |
+| `test_isle_goods.gd` | charms, dishes and parts of isle materials (`--isles=1`) | `--headless --fixed-fps 60` |
 | `test_journey.gd` | one long day: gate in the saddle, knock-outs, friends in a dungeon, saving inside | `--headless --fixed-fps 60` |
 | `play_bot.gd` | plays by itself and looks for errors, holes, places without a way out | `--headless --fixed-fps 60` |
 | `land_cost.gd` | what each part of an island costs the graphics card | `run_hidden.ps1` |
@@ -84,6 +85,7 @@ they never touch the player's save or mouse. Creature tests share `tests/creatur
 - **All of them:** `python tools/test_all.py` (30 to 60 minutes), or only some: `python tools/test_all.py boss_ du_`.
 - `run_hidden.ps1` keeps test settings in `.godot/test_user` and returns 5 if `-Limit` (60 s) is exceeded.
 - After adding or changing assets run `godot --headless --path . --import` first.
+- A test or picture script must not have an option `--parts=`, `--time=` or `--isles=` of its own: `main.gd` reads them.
 - New behaviour gets a test in the same style; a new save field also a check in a save test.
 
 ## Documents

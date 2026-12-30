@@ -45,6 +45,7 @@ for p in 'sandmaw rimehorn cinderjaw'.split(): t('boss_'+p,'test_bosses.gd',f'--
 for p in 'dunes frost coral mushroom salt ember'.split(): t('du_boss_'+p,'test_dungeons.gd',f'--only=boss --isles=1,{p} --limit=1500')
 t('biomes','test_biomes.gd','--isles=1,mushroom,coral,blossom')
 t('journey','test_journey.gd')
+t('goods','test_isle_goods.gd','--isles=1')
 for p in 'dunes frost ember bones salt jungle mushroom coral blossom'.split(): t(f'near_{p}','test_islands.gd',f'--isles={p} --only={p} --near --limit=900')
 for d,i in zip([1,2,3,5,6,9,7,8,4],'dunes frost ember bones salt jungle mushroom coral blossom'.split()): t(f'du_play{d}','test_dungeons.gd',f'--only=play --dice={d} --isles=1,{i} --limit=1500')
 for p in sorted(os.path.basename(f)[:-5] for f in glob.glob(os.path.join(ROOT,'data/isles/*.json'))): t('isle_'+p,'test_islands.gd',f'--isles={p} --only={p} --limit=900')

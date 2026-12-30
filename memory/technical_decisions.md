@@ -80,3 +80,4 @@ From notes of the session that builds it, not in the documents yet. **Needs veri
 - **22 % more health per tier:** with 35 % the fights became too long.
 - **A double of a boss can always be told by its light.** Only the last blow of the crusher roots, because more could not be avoided.
 - **`--limit` is game time in tests, `run.py` limits real time.**
+- **The prism lamp has shadows on with `shadow_caster_mask = 0`:** Godot shows a `light_projector` only on lights with shadows.

@@ -72,6 +72,7 @@ Options after `--`: `--parts=a,b` (create only these; then there is no saving), 
 | `outer.gd`, `outer/*`, `biomes.gd`, `biomes/*` | isles of the outer sky, gates, climate, finds, `docs/OUTER_SKY.md`, `docs/OUTER_ADVENTURE.md` |
 | `dungeons.gd`, `dungeons/*` | halls below the isles: plan (pure function of dice), rooms, entrance, light baked into meshes, `docs/DUNGEONS.md` |
 | `bosses.gd`, `bosses/*`, `hud_boss.gd` | the six fights; a boss is a creature with `apart = true`: not saved, counted or tamed, `docs/BOSSES.md` |
+| `outer/goods.gd` | parts made of isle materials; `eases` in `parts.json` makes a part count as fire or water, `docs/ISLE_GOODS.md` |
 | `land_lava.gd` | lava: harm, creatures keep away; `world.lava_level()` |
 | `creatures/jobs.gd`, `nests.gd`, `egg.gd`, `boosts.gd` | places of work (`work.gd` walks there), eggs, boosts (`riding.gd` moves) |
 | `supply.gd`, `tips.gd`, `hud_tip.gd`, `loading.gd`, `renderer_choice.gd` | supply pods, hints, picture while loading, renderer kept in `user://renderer.cfg` |

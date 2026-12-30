@@ -15,6 +15,7 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 | "Too many instances" messages in the log with OpenGL on some islands, without visible effect | `berries.gdshader` | log |
 | About 50 fps with 12 creatures close to the camera (medium, UHD 770), below the target of 60 | creatures | `docs/PERFORMANCE_BASELINE.md` |
 | High (16.5 fps) and Ultra (about 10 fps before the last change) are not playable on the UHD 770; they are for dedicated cards | presets | `docs/PERFORMANCE_BASELINE.md` |
+| Many lit parts of the far isles in one view cost about 4 ms by night on the UHD 770 (seven lights) | `outer/goods.gd` | `docs/ISLE_GOODS.md` |
 
 ## Risks
 

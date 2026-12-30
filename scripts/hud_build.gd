@@ -172,7 +172,7 @@ class Card extends Button:
 			draw_texture_rect(icon, Rect2(Vector2((size.x - side) * 0.5, 31.0 - side * 0.5), Vector2.ONE * side), false,
 					Color.WHITE if usable else Color(0.62, 0.62, 0.7, 0.6))
 		var bold := Style.font(600)
-		draw_string(bold, Vector2(2, 71), def["name"], HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, 12, Style.TEXT if usable else Style.MUTED)
+		draw_string(bold, Vector2(2, 71), String(def["name"]).trim_prefix("Trophy: ").trim_prefix("The "), HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, 12, Style.TEXT if usable else Style.MUTED)
 		if locked != "":
 			draw_string(bold, Vector2(2, 89), locked, HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, 11, Color(Style.ACCENT, 0.8))
 			return

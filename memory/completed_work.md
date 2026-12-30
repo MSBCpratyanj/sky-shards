@@ -124,6 +124,8 @@ The hints "F1 Controls" and "I Inventory" in the lower left corner are gone (wis
 | Climate, finds, story | nine climates, four with a rule and cures; chests, camps, shrines, lookouts; chapter 8 | same |
 | Lava, ice, sand | lava is no water: it burns and throws one ashore | `docs/ISLES_SAND_ICE_FIRE.md` |
 
+- **Uses of the nine isle materials**: four charms against climates, three dishes, six building parts. `docs/ISLE_GOODS.md`, `test_isle_goods`.
+
 ## Test results
 
 30 December 2026, weapon models, diving and round 3 together, all with 0 failed: 2728 checks in 80 groups without a window, and in a hidden window

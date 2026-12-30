@@ -84,7 +84,7 @@ Start with [CLAUDE.md](CLAUDE.md) (rules and commands) and [memory/architecture.
 godot --headless --path . --script res://tests/check_scripts.gd
 ```
 
-How each part works: [building](docs/BUILDING.md), [creatures](docs/CREATURES.md), [islands](docs/ISLANDS.md), [world and water](docs/WORLD.md), [outer sky](docs/OUTER_SKY.md), [dungeons](docs/DUNGEONS.md), [bosses](docs/BOSSES.md),
+How each part works: [building](docs/BUILDING.md), [creatures](docs/CREATURES.md), [islands](docs/ISLANDS.md), [world and water](docs/WORLD.md), [outer sky](docs/OUTER_SKY.md), [dungeons](docs/DUNGEONS.md), [bosses](docs/BOSSES.md), [isle materials](docs/ISLE_GOODS.md),
 [survival](docs/SURVIVAL.md), [weapons](docs/WEAPONS.md), [sky gear](docs/SKY_GEAR.md), [story and levels](docs/STORY_AND_PROGRESSION.md),
 [menus](docs/MENUS.md), [sound](docs/SOUND.md), [homes and modes](docs/HOMES_AND_MODES.md), [photo mode](docs/PHOTO_MODE.md),
 [saving](docs/SAVING.md), [speed](docs/PERFORMANCE_BASELINE.md).
