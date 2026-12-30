@@ -121,7 +121,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _choose() -> void:
-	if main.sky.calm or not main.progress.has("journal"):
+	if main.sky.calm or main.sky.out_of_sight() or not main.progress.has("journal"):
 		return
 	var day: float = main.sky.day
 	var pause: Array = rules["pause"]

@@ -123,7 +123,13 @@ func look() -> void:
 
 
 func tell(text: String) -> void:
-	main.progress.message.emit(text)
+	if not out_of_sight():
+		main.progress.message.emit(text)
+
+
+## In a dungeon nobody sees the sky, and news of it would cover what matters there.
+func out_of_sight() -> bool:
+	return main.dungeons != null and main.dungeons.inside()
 
 
 ## The bar in the upper middle belongs to one thing at a time; title "" gives it back.

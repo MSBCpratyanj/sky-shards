@@ -251,5 +251,6 @@ func _dark() -> void:
 	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
 	skin.disable_fog = true
 	node.material_override = skin
+	node.visibility_range_end = 120.0 # further away it would be a black hole in the haze
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)

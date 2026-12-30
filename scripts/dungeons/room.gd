@@ -28,6 +28,7 @@ var h := 8.0
 var data: Dictionary = {}
 var solved := false
 var made := false ## everything is there
+var shaft_nodes: Array[MeshInstance3D] = []
 var gate: Gate
 var look: ShaderMaterial
 var lamps: Array[Dictionary] = []
@@ -304,6 +305,8 @@ func shaft(at: Vector3, wide: float, tall: float, color: Color, strength := 0.4)
 	node.position = at + Vector3.DOWN * tall * 0.5
 	node.material_override = material("deep_shaft", { "color": color, "strength": strength })
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.set_meta("strength", strength)
+	shaft_nodes.append(node)
 	add_child(node)
 	return node
 

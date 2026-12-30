@@ -195,6 +195,8 @@ func _name() -> String:
 
 
 func _say(text: String) -> void:
+	if main.sky and main.sky.out_of_sight():
+		return
 	main.progress.message.emit(text)
 
 

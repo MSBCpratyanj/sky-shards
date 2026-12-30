@@ -5,7 +5,10 @@ extends "res://scripts/dungeons/room.gd"
 const FREE := 20.0
 const WALL := 26.4
 
+
 var middle := Vector3(0, 0, 27)
+var _lamp: SpotLight3D ## shines onto the boss from the side where one comes in
+var _lit := 0.0
 
 
 func build(m: Mason) -> void:
@@ -137,7 +140,40 @@ func build(m: Mason) -> void:
 
 
 func furnish() -> void:
-	pass
+	_lamp = SpotLight3D.new()
+	_lamp.position = middle + Vector3(0, 17.5, -9.0)
+	_lamp.rotation = Vector3(-1.12, PI, 0)
+	_lamp.spot_range = 46.0
+	_lamp.spot_angle = 58.0
+	_lamp.spot_attenuation = 0.5
+	_lamp.light_color = m_light()
+	_lamp.light_energy = 0.0
+	_lamp.visible = false
+	add_child(_lamp)
+
+
+func m_light() -> Color:
+	return Color(theme["fire"]).lerp(Color("fff2dc"), 0.72)
+
+
+## For a fight: the pillar of light in the middle goes, for it would hide the boss, and it gets brighter all around.
+func fight_light(on: bool) -> void:
+	var lit := 1.0 if on else 0.0
+	_lamp.visible = true
+	var tween := create_tween()
+	tween.tween_method(_light, _lit, lit, 1.6)
+	if not on:
+		tween.tween_callback(func() -> void: _lamp.visible = false)
+
+
+func _light(value: float) -> void:
+	_lit = value
+	_lamp.light_energy = value * (5.0 if Gfx.is_forward() else 2.6)
+	for node: MeshInstance3D in shaft_nodes:
+		node.material_override.set_shader_parameter("strength", node.get_meta("strength") * (1.0 - 0.88 * value))
+	if not main.atmosphere.indoors.is_empty():
+		main.atmosphere.indoors["strength"] = 0.9 + 0.75 * value
+		main.atmosphere._apply_time()
 
 
 ## The free floor for the boss: its middle, looking to the way in.

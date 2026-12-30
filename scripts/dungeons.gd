@@ -221,7 +221,9 @@ func _physics_process(delta: float) -> void:
 		_fighting = true
 		var one := island(isle)
 		_bosses().awaken(String(one.info.get("boss", "")), court.court(), court.FREE, run.level, tier(isle))
-		if not _bosses().busy(): # there is none: nobody shall be locked in because of that
+		if _bosses().busy():
+			court.fight_light(true)
+		else: # there is none: nobody shall be locked in because of that
 			_won()
 
 
@@ -235,7 +237,9 @@ func _bosses() -> Node:
 		bosses.beaten.connect(func(_boss: String, _tier: int) -> void: _won())
 		bosses.withdrew.connect(func(_boss: String) -> void:
 			_fighting = false
-			_rest = 5.0)
+			_rest = 5.0
+			if run and run.court():
+				run.court().fight_light(false))
 	return bosses
 
 
@@ -246,6 +250,8 @@ func _won() -> void:
 	run.state["beaten"] = true
 	main.progress.note("dungeons cleared")
 	var court: Node3D = run.court()
+	if court:
+		court.fight_light(false)
 	if court and court.gate:
 		court.gate.open()
 		court.solved = true

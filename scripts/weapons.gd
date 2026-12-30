@@ -81,7 +81,26 @@ func join(hud: Node) -> void:
 	hud.add_display(_count)
 
 
+## Draws every weapon once, out of sight, or the picture would stop when the first one is drawn.
+func _prewarm() -> void:
+	var samples: Array[MeshInstance3D] = []
+	for id: String in Shapes.models():
+		var sample := MeshInstance3D.new()
+		sample.mesh = Shapes.mesh(id)
+		sample.layers = 2 # like the player
+		sample.extra_cull_margin = 500.0
+		sample.position = Vector3(0, -60, 0)
+		sample.scale = Vector3.ONE * 0.01
+		add_child(sample)
+		samples.append(sample)
+	for i in 4:
+		await get_tree().process_frame
+	for sample in samples:
+		sample.queue_free()
+
+
 func _ready() -> void:
+	_prewarm()
 	_trail = _light(ImmediateMesh.new(), 1.0)
 	add_child(_trail)
 	var tail := QuadMesh.new()

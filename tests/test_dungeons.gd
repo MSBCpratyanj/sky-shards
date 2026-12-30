@@ -428,9 +428,11 @@ func play_light(room: Node3D) -> bool:
 				return false
 			await wait(50)
 		for k in turns:
+			if room.solved: # by another way than the one looked up
+				return true
 			if not await act(room, "Turn the mirror", room._feet[i].position):
 				return false
-			await wait(30)
+			await wait(60)
 	await wait(150)
 	return room.solved
 

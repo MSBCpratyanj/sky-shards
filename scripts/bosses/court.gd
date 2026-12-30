@@ -336,7 +336,7 @@ func covered(from: Vector2, to: Vector2) -> bool:
 func target_at(at: Vector3, wide: float, health: float, node: Node3D = null) -> Target:
 	var target := Target.new()
 	target.court = self
-	target.make(main.creatures, _player, "target", { "name": "Target", "size": [wide, wide * 2.0, 0.0] }, health, 1)
+	target.make(main.creatures, _player, "target", { "name": "Target", "prompt": "Break it", "size": [wide, wide * 2.0, 0.0] }, health, 1)
 	if node:
 		target.add_child(node)
 	add_child(target)

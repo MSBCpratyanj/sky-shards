@@ -106,7 +106,7 @@ func _physics_process(delta: float) -> void:
 func _choose() -> void:
 	if _next < 0.0 or _next > _sky.day + 3.0:
 		_next = _sky.day + _rng.randf_range(_rule["pause"][0], _rule["pause"][1]) * 0.6
-	if _sky.day < maxf(_next, float(_rule["first_day"])) or not _main.player.is_on_floor() or _main.guardians and _main.guardians.get("fight") != null:
+	if _sky.day < maxf(_next, float(_rule["first_day"])) or _sky.out_of_sight() or not _main.player.is_on_floor() or _main.guardians and _main.guardians.get("fight") != null:
 		return
 	var kinds := (_rule["kinds"] as Dictionary).keys().filter(func(kind: String) -> bool: return kind != _last and problem(kind) == "")
 	if kinds.is_empty():

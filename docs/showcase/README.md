@@ -193,6 +193,8 @@ These are new, so there is nothing before them; more in the folder [homes](homes
 
 ## Bosses
 
+![All six in the courts of their dungeons](bosses/in_the_courts.jpg)
+
 ![Sandmaw](bosses/sandmaw.jpg)
 ![Rimehorn](bosses/rimehorn.jpg)
 ![Cinderjaw](bosses/cinderjaw.jpg)

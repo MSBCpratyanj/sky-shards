@@ -744,7 +744,7 @@ func _aim() -> void:
 	if weapons and Controls.active() and not _building.busy:
 		var victim := strike_at if strike_at else (target if weapon != "" and target and not target.tamed() and target.alive() and weapons.reaches(weapon, target) else null)
 		if victim and not weapons.ranged(weapon) and (victim.hostile() or weapon != ""):
-			rows.append([Keys.glyph("break_block"), "Strike the %s" % victim.info["name"].trim_prefix("The "), 0, "", false])
+			rows.append([Keys.glyph("break_block"), _strike_text(victim.info), 0, "", false])
 		weapons.step(strike_at, target)
 	if Controls.active() and not _building.busy:
 		if Input.is_action_just_pressed("call_creatures"):
@@ -1817,3 +1817,10 @@ func load_data(data: Dictionary) -> void:
 	nests.load_data(data.get("eggs"), taken)
 	populate()
 	changed.emit()
+
+
+## "Strike the Shardback", but "Strike Sandmaw": who has a title has a name of its own.
+static func _strike_text(info: Dictionary) -> String:
+	var name_: String = info["name"]
+	var article := "" if info.has("title") and not name_.begins_with("The ") else "the "
+	return info.get("prompt", "Strike " + article + name_.trim_prefix("The "))
