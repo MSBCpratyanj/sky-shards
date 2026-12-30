@@ -87,6 +87,8 @@ func _run() -> void:
 	check(after > before, "gathering adds resources")
 
 	var wood: int = building.inventory["wood"]
+	player.position = Vector3(6, 3, 6) # what is lost lies in a bag at the last safe place, so not where one wakes up
+	await wait(60)
 	player.position = Vector3(190, 0, 0)
 	await wait(150)
 	check(player.position.distance_to(player.spawn_point) < 2.0, "falling returns you to the start")
