@@ -804,6 +804,8 @@ func ground(at: Vector3, up := CLIMB, down := DROP) -> Vector3:
 			return Vector3(at.x, swims, at.z)
 	if hit.is_empty() or hit["normal"].y < 0.68 or hit["collider"].is_in_group("harvestable"):
 		return Vector3.INF
+	if hit["position"].y < _m.lava_level(at):
+		return Vector3.INF
 	_slope = hit["normal"]
 	return hit["position"]
 

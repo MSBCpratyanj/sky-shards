@@ -88,6 +88,10 @@ func water_level(at: Vector3) -> float:
 	return _world.water_level(at)
 
 
+func lava_level(at: Vector3) -> float:
+	return _world.lava_level(at)
+
+
 func setup(player: CharacterBody3D, world: Node3D, building: Node3D, atmosphere: Node) -> void:
 	_player = player
 	_world = world

@@ -61,6 +61,7 @@
 	"machine_hum": {"files": ["effects/machine_hum"], "volume": -9, "pitch": [1, 1], "distance": 14, "bus": "Effects", "gap": 0.05, "most": 1, "rank": 1, "loop": true},
 	"machine_work": {"files": ["effects/machine_work"], "volume": -7, "pitch": [1, 1], "distance": 20, "bus": "Effects", "gap": 0.05, "most": 1, "rank": 1, "loop": true},
 	"fire": {"files": ["effects/fire"], "volume": -4, "pitch": [1, 1], "distance": 16, "bus": "Ambience", "gap": 0.05, "most": 1, "rank": 1, "loop": true},
+	"lava": {"files": ["effects/fire"], "volume": -5, "pitch": [1, 1], "distance": 34, "bus": "Ambience", "gap": 0.05, "most": 1, "rank": 1, "loop": true},
 	"stream": {"files": ["effects/stream"], "volume": -6, "pitch": [1, 1], "distance": 26, "bus": "Ambience", "gap": 0.05, "most": 1, "rank": 1, "loop": true},
 	"deep": {"files": ["effects/deep"], "volume": -6, "pitch": [1, 1], "distance": 0, "bus": "Ambience", "gap": 0.05, "most": 1, "rank": 1, "loop": true},
 	"waterfall": {"files": ["effects/waterfall"], "volume": -4, "pitch": [1, 1], "distance": 75, "bus": "Ambience", "gap": 0.05, "most": 1, "rank": 1, "loop": true},
