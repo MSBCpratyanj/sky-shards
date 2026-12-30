@@ -156,6 +156,11 @@ func reach(key: String, value: float) -> void:
 		note(key, value - fact(key))
 
 
+## Whether a save is being read, so that nothing of what is noted happens now.
+func quiet() -> bool:
+	return _quiet
+
+
 func fact(key: String) -> float:
 	return float(facts.get(key, 0.0))
 
@@ -348,6 +353,22 @@ func tech_problem(id: String) -> String:
 	if short != "":
 		return "Not enough " + short
 	return ""
+
+
+## What can be unlocked at this moment, the cheapest first.
+func within_reach() -> Array[Dictionary]:
+	var list: Array[Dictionary] = research.filter(func(tech: Dictionary) -> bool: return tech_problem(tech["id"]) == "")
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["cost"]) < int(b["cost"]))
+	return list
+
+
+## The cheapest technology for which only knowledge is missing, or {}.
+func nearly_within_reach() -> Dictionary:
+	var best := {}
+	for tech in research:
+		if tech_problem(tech["id"]).begins_with("Needs %d knowledge" % int(tech["cost"])) and (best.is_empty() or int(tech["cost"]) < int(best["cost"])):
+			best = tech
+	return best
 
 
 func buy(id: String) -> bool:
