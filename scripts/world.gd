@@ -15,6 +15,7 @@ const Grass = preload("res://scripts/land_grass.gd")
 const MeshBuilder = preload("res://scripts/world_mesh.gd")
 const SkyIsland = preload("res://scripts/world_sky_island.gd")
 const BerryBush = preload("res://scripts/berry_bush.gd")
+const Crop = preload("res://scripts/fruit_crop.gd")
 
 const Save = preload("res://scripts/save_game.gd")
 
@@ -101,6 +102,8 @@ func _ready() -> void:
 	_build_home_island()
 	_build_sky_islands()
 	_build_distant_islands()
+	for body: Node3D in get_tree().get_nodes_in_group("harvestable"): # those in the fields get theirs when they become real
+		Crop.hang(body, prop_key(body))
 	Gfx.instance.changed.connect(_apply_quality)
 	_apply_quality()
 	if not _lights.is_empty():
@@ -419,6 +422,7 @@ func grow_back(key: String) -> bool:
 	prop.position = stump["at"]
 	prop.rotation.y = stump["turn"]
 	stump["parent"].add_child(prop)
+	Crop.hang(prop, key)
 	for visual: MeshInstance3D in prop.find_children("*", "MeshInstance3D", true, false):
 		var size := visual.scale
 		visual.scale = size * 0.05
@@ -446,10 +450,10 @@ func save_data(anchor: Node) -> Dictionary:
 			docked[island.info["id"]] = Save.from_place(island.global_transform)
 		elif anchor and anchor.is_pulling(island):
 			docked[island.info["id"]] = Save.from_place(anchor.goal)
-	var growing := {} # seconds until picked bushes have berries again
+	var growing := {} # seconds until picked bushes and trees have berries or fruit again
 	for body: Node3D in get_tree().get_nodes_in_group("harvestable"):
-		if body is BerryBush and not body.ripe():
-			growing[prop_key(body)] = body.left
+		if Crop.of(body) and not Crop.of(body).ripe():
+			growing[prop_key(body)] = Crop.of(body).left
 	for one in lands():
 		growing.merge(one.field.growing())
 	return { "gathered": _gathered, "docked": docked, "growing": growing }
@@ -468,8 +472,8 @@ func load_data(data: Dictionary) -> void:
 			_plant_again(body, _gathered[prop_key(body)])
 			body.remove_from_group("harvestable")
 			body.queue_free()
-		elif body is BerryBush and data.get("growing") is Dictionary and data["growing"].has(prop_key(body)):
-			body.pick(Save.number(data["growing"][prop_key(body)], 0.0))
+		elif Crop.of(body) and data.get("growing") is Dictionary and data["growing"].has(prop_key(body)):
+			Crop.of(body).pick(Save.number(data["growing"][prop_key(body)], 0.0))
 	var bushes: Dictionary = data["growing"] if data.get("growing") is Dictionary else {}
 	for one in lands():
 		one.field.load_data(_gathered, bushes, _stumps)
@@ -573,7 +577,7 @@ func _build_beacon() -> void:
 
 # --- Harvestable props ------------------------------------------------------
 
-## Each variant: { near, far (meshes), shapes ([shape, offset] pairs), contact (radius) }
+## Each variant: { near, far (meshes), shapes ([shape, offset] pairs), contact (radius), crown (where fruit can hang) }
 func _tree_variants() -> Array[Dictionary]:
 	var looks: Array[Dictionary] = [
 		{ "height": 2.7, "lean": 0.42, "spread": 1.0, "canopy": PINK, "light": Color(1.0, 0.76, 0.80), "fruit": Color(1.0, 0.86, 0.35) },
@@ -599,7 +603,7 @@ func _models(looks: Array[Dictionary], first_seed: int) -> Array[Dictionary]:
 		var crown := []
 		variants.append({
 			"near": Props.tree(look, 1.0, 1.0, crown), "far": Props.tree(look, 0.3), "shadow": Props.tree(look, 0.22, 0.86), "distant": Props.tree(look, 0.12), "contact": 0.62,
-			"mass": Props.mass(crown[0][0] - Vector3.UP * 0.3, crown, look["canopy"], look["light"]),
+			"mass": Props.mass(crown[0][0] - Vector3.UP * 0.3, crown, look["canopy"], look["light"]), "crown": crown,
 			"shapes": [[trunk, Vector3(look["lean"] * 0.6, height * 0.5, 0.0)], [canopy, Vector3(look["lean"] * 0.4, height + 0.45, 0.0)]],
 		})
 	return variants

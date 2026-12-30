@@ -101,7 +101,7 @@ func fixed_props() -> int:
 func _run() -> void:
 	await start()
 	var building: Node3D = main.building
-	check(building.inventory == { "wood": 60, "stone": 40, "crystal": 12, "berry": 0 } and notes.is_empty(), "without a save the game starts fresh")
+	check(building.inventory == { "wood": 60, "stone": 40, "crystal": 12, "berry": 0, "harvester_1": 1 } and notes.is_empty(), "without a save the game starts fresh")
 
 	# A home with everything in it.
 	building.inventory = { "wood": 900, "stone": 900, "crystal": 90 }

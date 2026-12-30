@@ -6,6 +6,7 @@ extends Node3D
 
 const Gfx = preload("res://scripts/gfx.gd")
 const Mats = preload("res://scripts/materials.gd")
+const Fruit = preload("res://scripts/fruit_crop.gd")
 
 const DUST_COLORS := { "wood": Color(0.80, 0.66, 0.50), "stone": Color(0.74, 0.70, 0.82), "crystal": Color(0.60, 0.92, 0.92), "shadow": Color(0.20, 0.12, 0.34) }
 const WATER := Color(0.86, 0.96, 0.98)
@@ -37,7 +38,7 @@ func _ready() -> void:
 # --- Effects ----------------------------------------------------------------
 
 func gather(at: Vector3, resource: String) -> void:
-	match resource:
+	match "berry" if Fruit.is_fruit(resource) else resource:
 		"wood":
 			_emit("chips", at)
 			_emit("leaves", at + Vector3.UP * 1.3)

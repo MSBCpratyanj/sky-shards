@@ -6,6 +6,7 @@ extends Node3D
 
 const Gfx = preload("res://scripts/gfx.gd")
 const Props = preload("res://scripts/world_props.gd")
+const Crop = preload("res://scripts/fruit_crop.gd")
 
 const CELL := 64.0 ## metres along one side of a group
 const NEAR := 44.0 ## closer than this an item becomes a body
@@ -32,7 +33,7 @@ var _afar: Array[MultiMeshInstance3D] = [] ## the whole island at once, for when
 var _is_afar := false
 var _wait := 0.0
 var _awake := {} ## Vector3 -> seconds left
-var _resting: Array[Dictionary] = [] ## picked bushes that are not real now
+var _resting: Array[Dictionary] = [] ## picked bushes and fruit trees that are not real now
 var _keys := {} ## prop_key -> item number
 
 
@@ -280,23 +281,24 @@ func _make_real(number: int) -> void:
 		for visual: Node in body.find_children("*", "MeshInstance3D", true, false):
 			visual.set_instance_shader_parameter("own_seed", -1.0)
 	add_child(body)
+	Crop.hang(body, key_of(number))
 	_bodies[number] = body
 	_show(number, false)
 	item["state"] = REAL
-	if item.has("left"): # a picked bush
+	if item.has("left"): # a picked bush or fruit tree
 		_resting.erase(item)
-		if item["left"] > 0.0:
-			body.pick(item["left"])
+		if item["left"] > 0.0 and Crop.of(body):
+			Crop.of(body).pick(item["left"])
 		item.erase("left")
 
 
 func _sleep(number: int) -> void:
 	var body: Node3D = _bodies[number]
 	_bodies.erase(number)
-	if body.has_method("ripe"):
+	if Crop.of(body):
 		items[number].erase("left")
-		if not body.ripe():
-			items[number]["left"] = body.left
+		if not Crop.of(body).ripe():
+			items[number]["left"] = Crop.of(body).left
 			_resting.append(items[number])
 	body.queue_free()
 	items[number]["state"] = STANDING
@@ -340,12 +342,12 @@ func load_data(gathered: Dictionary, bushes: Dictionary, stumps: Dictionary) -> 
 			_resting.append(items[number])
 
 
-## Bushes that were picked: key -> seconds left.
+## Bushes and fruit trees that were picked: key -> seconds left.
 func growing() -> Dictionary:
 	var list := {}
 	for i in items.size():
-		if items[i]["state"] == REAL and is_instance_valid(_bodies.get(i)) and _bodies[i].has_method("ripe") and not _bodies[i].ripe():
-			list[key_of(i)] = _bodies[i].left
+		if items[i]["state"] == REAL and is_instance_valid(_bodies.get(i)) and Crop.of(_bodies[i]) and not Crop.of(_bodies[i]).ripe():
+			list[key_of(i)] = Crop.of(_bodies[i]).left
 		elif items[i]["state"] == STANDING and items[i].has("left"):
 			list[key_of(i)] = items[i]["left"]
 	return list

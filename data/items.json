@@ -7,6 +7,10 @@
   {"id": "chitin", "name": "Chitin", "group": "material", "about": "Hard shell of some creatures. For armor."},
   {"id": "meat", "name": "Meat", "group": "material", "about": "Bait and food for creatures that hunt. Nothing to eat raw."},
   {"id": "berry", "name": "Glowberry", "group": "food", "verb": "Eat", "heals": 25, "stamina": 15, "about": "Sweet and a little bright. Many creatures like it too."},
+  {"id": "sunplum", "name": "Sunplum", "group": "food", "verb": "Eat", "heals": 8, "stamina": 80, "feeds": 14, "about": "Warm from the sun, even at night. You could run for hours."},
+  {"id": "emberfig", "name": "Emberfig", "group": "food", "verb": "Eat", "heals": 45, "stamina": 10, "feeds": 18, "about": "Spicy and red all through. Closes wounds."},
+  {"id": "mistpear", "name": "Mistpear", "group": "food", "verb": "Eat", "heals": 15, "stamina": 20, "feeds": 12, "cures": true, "about": "Cool as morning fog. Ends poison and burns."},
+  {"id": "duskmelon", "name": "Duskmelon", "group": "food", "verb": "Eat", "heals": 25, "stamina": 30, "feeds": 25, "about": "Heavy, sweet and filling. Tastes of evening."},
   {"id": "honey", "name": "Honey", "group": "food", "verb": "Eat", "heals": 10, "stamina": 60, "about": "Gives new breath. A treat for friends as well."},
   {"id": "ration", "group": "food", "verb": "Eat", "heals": 60, "stamina": 40},
   {"id": "tonic", "group": "food", "verb": "Drink", "heals": 1000, "stamina": 100, "cures": true},
@@ -16,5 +20,8 @@
   {"id": "armor_plates", "group": "gear"},
   {"id": "cargo_bags", "group": "gear"},
   {"id": "ornaments", "group": "gear"},
+  {"id": "harvester_1", "name": "Twig Harvester", "group": "gear", "hand": true, "about": "Loosens wood, stone and crystal with a gentle beam. Hold the button on what you want.", "note": "Comes into the hand by itself when you look at something to gather."},
+  {"id": "harvester_2", "group": "gear", "hand": true, "note": "Comes into the hand by itself when you look at something to gather."},
+  {"id": "harvester_3", "group": "gear", "hand": true, "note": "Comes into the hand by itself when you look at something to gather."},
   {"id": "seedling", "group": "gear"}
 ]

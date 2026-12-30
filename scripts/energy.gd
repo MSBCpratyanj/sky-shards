@@ -493,6 +493,8 @@ func _harvest(device: Node3D, reach: float) -> void:
 	store[got["resource"]] = int(store.get(got["resource"], 0)) + int(got["amount"])
 	if int(got["fiber"]) > 0:
 		store["fiber"] = int(store.get("fiber", 0)) + int(got["fiber"])
+	for fruit: String in got.get("fruit", {}):
+		store[fruit] = int(store.get(fruit, 0)) + int(got["fruit"][fruit])
 
 
 func _text(device: Node3D) -> String:

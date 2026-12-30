@@ -210,15 +210,18 @@ func _add_row(parent: Node, recipe: Dictionary) -> void:
 	var about := Style.label(recipe.get("about", ""), Style.BODY, Style.MUTED)
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texts.add_child(about)
-	var price := HBoxContainer.new()
+	var price := HFlowContainer.new()
 	price.add_theme_constant_override("separation", 6)
 	texts.add_child(price)
 	var amounts := {}
 	for resource: String in recipe["price"]:
-		price.add_child(Style.picture(Style.resource_icon(resource), 22.0))
+		var pair := HBoxContainer.new() # stays together when the line is full
+		pair.add_theme_constant_override("separation", 6)
+		price.add_child(pair)
+		pair.add_child(Style.picture(Style.resource_icon(resource), 22.0))
 		var amount := Style.label("", Style.BODY, Style.TEXT, 600)
 		amount.custom_minimum_size.x = 100
-		price.add_child(amount)
+		pair.add_child(amount)
 		amounts[resource] = amount
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(120, 44)
@@ -240,7 +243,7 @@ func refresh() -> void:
 			var have := int(_building.inventory.get(resource, 0))
 			var need: int = _building.craft_price(recipe, resource)
 			var label: Label = row["amounts"][resource]
-			label.text = "%d / %d %s" % [have, need, resource]
+			label.text = "%d / %d %s" % [have, need, _building.item(resource)["name"].to_lower()]
 			label.add_theme_color_override("font_color", Style.TEXT if have >= need else Style.DANGER)
 		var problem: String = _building.craft_problem(recipe)
 		row["button"].disabled = problem != ""
