@@ -10,9 +10,9 @@ save. "Foreign keys" are ids that must exist in another file.
 | `assets/world/<id>.land` | the land of an island, made by `tools/world/<id>.py` | `docs/WORLD.md` | `land.gd` |
 | `species.json` | a species (24) | `docs/CREATURES.md`, part 2 | `creatures/species.gd` |
 | `islands.json` | an island that can be pulled (5) | `docs/ISLANDS.md` | `world.gd` |
-| `parts.json` | a building part (35) | `docs/BUILDING.md` | `building.gd` |
+| `parts.json` | a building part (36) | `docs/BUILDING.md` | `building.gd` |
 | `recipes.json` | something a workbench makes (20): `id`, `name`, `about`, `price`, optional `most`, `gives` (how many at once) | here | `building.gd` |
-| `items.json` | a thing of the inventory (53): group, text, what food gives | `docs/BUILDING.md` | `building.gd` |
+| `items.json` | a thing of the inventory (59): group, text, what food gives | `docs/BUILDING.md` | `building.gd` |
 | `harvesters.json` | `tools` (3 harvesters) and what each kind of thing takes | `docs/SURVIVAL.md` | `gathering.gd` |
 | `fruits.json` | a fruit, and on which trees and islands it grows | same | `gathering.gd` |
 | `weapons.json` | a weapon, and `fist`; `model` = file, grip and moving parts | same, `docs/WEAPONS.md` | `weapons.gd`, `weapon_shapes.gd` |
@@ -20,9 +20,13 @@ save. "Foreign keys" are ids that must exist in another file.
 | `cooking.json` | a dish (7) | same | `survival/cooking.gd` |
 | `sky_gear.json` | gliders, hook, charged crystals, charms | `docs/SKY_GEAR.md` | `hook.gd`, `sky/*` |
 | `levels.json` | highest level, points for each, knowledge, rules for experience | `docs/STORY_AND_PROGRESSION.md` | `levels.gd` |
-| `quests.json` | a quest (58) - expansion | below | `progress.gd` |
-| `research.json` | `categories` (9) and `techs` (36) - expansion | below | `progress.gd` |
-| `records.json` | a story text (38): `id`, `kind`, `place`, `title`, `text`, `knowledge` - expansion | here | `progress.gd` |
+| `outer.json` | rules of the outer sky: rings, climates, finds, gates | `docs/OUTER_SKY.md`, `docs/OUTER_ADVENTURE.md` | `outer.gd`, `outer/*` |
+| `isles/<id>.json` | an isle of the outer sky: biome, levels, climate, creatures, level of the ground | `docs/OUTER_SKY.md` | `outer.gd` |
+| `supply.json`, `tips.json` | a kind of supply pod; a hint and when it comes | `docs/SUPPLY.md`, `docs/TIPS.md` | `supply.gd`, `tips.gd` |
+| `modes.json` | numbers of a game mode, `climate` too | `docs/HOMES_AND_MODES.md` | `modes.gd` |
+| `quests.json` | a quest (70) - expansion | below | `progress.gd` |
+| `research.json` | `categories` (9) and `techs` (40) - expansion | below | `progress.gd` |
+| `records.json` | a story text (56): `id`, `kind`, `place`, `title`, `text`, `knowledge` - expansion | here | `progress.gd` |
 
 `quests.json` and `records.json` are written by `tools/data/make_story.py`, `research.json` by
 `tools/data/make_research.py`. Running these overwrites changes made by hand.
@@ -62,13 +66,15 @@ islands, so `restore()` lets `scripts/save_moves.gd` do it before anything is pu
 | `player` | `at` [x, y, z, turn], `look`, `health`, `stamina` (missing = full) | `player.gd` |
 | `building` | `inventory`, `hotbar` (`{id, style}`; style `item` = food or tool; `{}` = empty), `style`, `buildings`, `things` | `building.gd` |
 | `world` | `docked` (island -> place), `gathered` (thing -> seconds left), `growing` (bushes and fruit trees) | `world.gd` |
-| `creatures` | `all`, `gear`, `seen`, `rider`, `last_mount`, `numbers`, `loot` (things on the ground) | `creatures.gd` |
+| `creatures` | `all`, `gear`, `seen`, `rider`, `last_mount`, `numbers`, `loot` (things on the ground), `eggs` | `creatures.gd` |
 | `progress` (3) | `facts`, `done`, `techs`, `claimed`, `knowledge`, `tracked` | `progress.gd` |
 | `atlas` | `pins`, `followed`, `hidden`, `known` (island -> bits of what was seen) | `atlas.gd` |
 | `survival` | `hunger`, `effects`, `bed`, `bags`, `cooking` | `survival.gd` |
 | `storage` | `crates`: `[{at: [x, y, z], things: {id: amount}}]`; what belongs to no crate any more goes to the player | `storage.gd` |
 | `hook` | `charms` {`worn`, `caught`}, `charged` {`lying`, `storm`} | `hook.gd` |
 | `levels` | `level`, `xp`, `counts` (what was already done how often) | `levels.gd` |
+| `outer` | `seed`, `isles` (id, place, turn, dice; made once for each home), `finds` (rest times of shrines) | `outer.gd` |
+| `supply`, `tips` | the pod that lies there and when the next comes; hints already seen | `supply.gd`, `tips.gd` |
 | `discovery`, `spire`, ... (3) | one key for each system named in `SYSTEMS` | the system |
 
 From version 3 a new system adds its name to `SYSTEMS` in `save_game.gd`; its `load_data()` must cope with `{}`, which is

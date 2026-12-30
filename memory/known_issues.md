@@ -9,7 +9,6 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 | A very fast camera swing past a corner can jump up to 1 m | `player_camera.gd` | `docs/VISUAL_OVERHAUL.md` 5 |
 | A pin can cover the name of an island on the map of the whole sky | `hud_map.gd` | pictures |
 | The light over a followed place is pale against a bright sky | `map_beam.gd` | pictures |
-| A renderer chosen in the menu lasts only until the game is closed | `hud_menu.gd` | `docs/VISUAL_OVERHAUL.md` 8 |
 | The GT 730 with OpenGL lost a quarter of its speed with the large islands (low: 37 fps) | land, trees | `docs/PERFORMANCE_BASELINE.md` |
 | Lakes are opaque from above; the depth is only seen by diving. Of the mounts and friends only Reedhopper, Thornmaw, Stormshell, Wyrmcoil and Dewbell dive, the others stay at the surface. The pool in the cave of the Hollow is waded through | `player.gd`, `underwater.gd` | `docs/WORLD.md` |
 | The very first dive has one long frame: 57 ms (UHD 770, Vulkan) or 105 ms (GT 730, OpenGL), measured on a busy PC; it was 0.15 s and 1.9 s | `underwater.gd` | `shot_water.gd --show=first`, 30 December 2026 |

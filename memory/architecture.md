@@ -69,6 +69,10 @@ Options after `--`: `--parts=a,b` (create only these; then there is no saving), 
 | `effects.gd` | particles from pools |
 | `underwater.gd` | everything one sees below the surface of a lake, `docs/WORLD.md` |
 | `sound.gd`, `sound/*` | sounds, music, what is heard where, `docs/SOUND.md` |
+| `outer.gd`, `outer/*`, `biomes.gd`, `biomes/*` | isles of the outer sky, gates, climate, finds, `docs/OUTER_SKY.md`, `docs/OUTER_ADVENTURE.md` |
+| `land_lava.gd` | lava: harm, creatures keep away; `world.lava_level()` |
+| `creatures/jobs.gd`, `nests.gd`, `egg.gd`, `boosts.gd` | places of work (`work.gd` walks there), eggs, boosts (`riding.gd` moves) |
+| `supply.gd`, `tips.gd`, `hud_tip.gd`, `loading.gd`, `renderer_choice.gd` | supply pods, hints, picture while loading, renderer kept in `user://renderer.cfg` |
 | `homes.gd`, `modes.gd`, `home_picture.gd`, `hud_homes.gd` | the files of several homes, game modes, `docs/HOMES_AND_MODES.md` |
 | `photo_mode.gd`, `hud_photo.gd` | photo mode, `docs/PHOTO_MODE.md` |
 | `hud.gd` | all interface and the pause; pages in `hud_build.gd`, `hud_craft.gd`, `hud_inventory.gd`, `hud_creatures.gd`, `hud_menu.gd` |
@@ -92,6 +96,8 @@ Large files, so search before reading: `creatures.gd` (1500 lines), `creature.gd
 - **Saving:** `save_game.gd` asks each system for `save_data()` every 30 s, on pause, when an island arrives and on
   closing. Loading order matters: belongings and clock -> world -> 2 physics frames -> buildings -> 2 frames ->
   player -> creatures.
+- **Isles of the outer sky:** never dock. Ask `island.rests()` (docked or outer) for ground that never moves; `docked` means only the islands
+  of home. `outer.prepare(data)` must run before anything of a save is put back.
 - **Shader globals:** `night_amount`, `wind` and `sky_clock` from `atmosphere.gd`, `player_position` from `main.gd`.
 
 ## Systems around the player

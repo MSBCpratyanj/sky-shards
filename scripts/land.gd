@@ -378,7 +378,7 @@ func _dress() -> void:
 		for layer: String in LAYERS:
 			if look.has(layer):
 				for map: String in ["albedo", "normal"]:
-					cliff.set_shader_parameter(layer + "_" + map, Mats.texture(look[layer if layer != "dirt" else "rock"], map)) # no belt of earth under the rim
+					cliff.set_shader_parameter(layer + "_" + map, Mats.texture(look[layer] if layer != "dirt" else look.get("rock", "rock"), map)) # no belt of earth under the rim
 	if look.has("grass_hue"):
 		for layer: String in ["near", "far"]:
 			var hue: Array = look.get("blade_hue", look["grass_hue"]) # blades may be green where the ground is sand
