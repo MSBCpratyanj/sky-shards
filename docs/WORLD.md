@@ -58,8 +58,18 @@ creatures appear. Nobody can stand on it earlier.
 | Five fixed headlands instead of any angle | islands of 400 m need room beside each other |
 | Islands drift between the headlands, 690 m out | an island docked next to them must not touch them |
 
+## Water
+
+- `pond()` keeps two masks: where nothing may grow, and where water is drawn. The second ends at the shore, so that no sheet hangs
+  over lower ground. Changing the first would move plants and stones.
+- `_stream()` makes running water as a closed body with 12 points around: flat where it runs, thick where it falls. UV.y is the
+  time the water has been under way, so the pattern speeds up by itself. Blobs of stream 0: `r0v` points, `r0u` UV, `r0w` steepness
+  and half width, `r0c` foam and fading, `r0m` mist (x, y, z, size), `r0i` triangles.
+- `outlet_bridges()` sets a footbridge near every place where a stream leaves the island. It runs after all random calls.
+- `world.water_level(at)` gives the height of the lake at a place, or -1000. Player, mounts and creatures ask it.
+
 ## Limits
 
 - Shores and cliffs come from a 1 m grid with stone meshes in front of them; there are no overhangs outside the Hollow.
 - The far version of an island has no trees nearer than its own detail; they appear when it is completed.
-- Water is a painted surface: one cannot swim in it or see through it.
+- Water is opaque: one swims on it, but cannot dive or see through it. The pool inside the Hollow is not deep enough to swim.

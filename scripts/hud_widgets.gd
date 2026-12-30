@@ -17,6 +17,7 @@ class Crosshair extends Control:
 	var _shown: Array = STATES["idle"].duplicate()
 	var _from: Array
 	var _kick := 0.0
+	var _share := 0.0 # of the ring, while something is being taken down
 	var _tween: Tween
 	var _kick_tween: Tween
 
@@ -42,6 +43,24 @@ class Crosshair extends Control:
 			_kick = v
 			queue_redraw(), 7.0, 0.0, 0.28)
 
+	## A ring that fills, with a hammer in it. 0 hides it.
+	func set_share(share: float) -> void:
+		if share != _share:
+			_share = share
+			queue_redraw()
+
+	func _draw_ring() -> void:
+		const RING := 27.0
+		var shade := Color(0.03, 0.04, 0.09, 0.62)
+		draw_circle(Vector2.ZERO, RING + 5.0, shade, true, -1.0, true)
+		draw_arc(Vector2.ZERO, RING, 0.0, TAU, 48, Color(1, 1, 1, 0.20), 5.0, true)
+		draw_arc(Vector2.ZERO, RING, -PI * 0.5, -PI * 0.5 + TAU * _share, maxi(int(48 * _share), 3), Style.ACCENT, 5.0, true)
+		var swing := -0.45 + 0.5 * absf(sin(_share * 16.0)) + _kick * 0.03
+		draw_set_transform(Vector2(1, 1), swing)
+		draw_line(Vector2(-7, 11), Vector2(4, -4), Color(0.86, 0.68, 0.48), 3.5, true)
+		draw_line(Vector2(-3, -11), Vector2(10, -1), Color.WHITE, 7.0, true)
+		draw_set_transform(Vector2.ZERO)
+
 	func _blend(t: float) -> void:
 		var goal: Array = STATES[state]
 		for i in goal.size():
@@ -49,6 +68,9 @@ class Crosshair extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
+		if _share > 0.0:
+			_draw_ring()
+			return
 		var color: Color = _shown[4]
 		var shade := Color(0.03, 0.04, 0.09, 0.45)
 		var alpha: float = _shown[1]

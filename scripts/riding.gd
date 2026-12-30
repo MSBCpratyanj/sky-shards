@@ -68,7 +68,7 @@ func boarding() -> bool:
 
 
 func airborne() -> bool:
-	return _mount != null and (_p.flying or not _p.is_on_floor() and not climbing and _p._air_time > 0.25)
+	return _mount != null and (_p.flying or not _p.is_on_floor() and not _p.swimming and not climbing and _p._air_time > 0.25)
 
 
 func gliding() -> float:
@@ -94,7 +94,7 @@ func step(delta: float, input: Vector2, direction: Vector3) -> void:
 			_rush = {}
 	if _board > 0.0:
 		_board -= delta
-		_p.velocity = Vector3(0, _p.velocity.y - GRAVITY * delta if not _p.is_on_floor() else 0.0, 0)
+		_p.velocity = Vector3(0, _p.buoyancy(delta) if _p.swimming else (_p.velocity.y - GRAVITY * delta if not _p.is_on_floor() else 0.0), 0)
 		return
 	if _mount.has("stun"):
 		input = Vector2.ZERO
@@ -117,7 +117,7 @@ func step(delta: float, input: Vector2, direction: Vector3) -> void:
 		return
 	if _diving:
 		_p.velocity = _p.velocity.move_toward(Vector3(0, -34.0, 0) - _mount.global_basis.z * 14.0, 90.0 * delta)
-		if _p.is_on_floor() or _p.global_position.y < _p.FALL_LIMIT + 8.0:
+		if _p.is_on_floor() or _p.immersed > 0.8 or _p.global_position.y < _p.FALL_LIMIT + 8.0:
 			_land_dive()
 		return
 	if _p.flying:
@@ -162,7 +162,11 @@ func _run(delta: float, direction: Vector3, fast: bool) -> float:
 			wanted = Vector2.ZERO
 			rate = BRAKES
 	_gliding = move_toward(_gliding, 0.0, delta * 3.0)
-	if not floor:
+	if _p.swimming:
+		wanted *= 0.62
+		if _leaping > 0.0:
+			_p.velocity.y -= GRAVITY * delta
+	elif not floor:
 		_p.velocity.y -= GRAVITY * delta
 		var air := _air()
 		if mode() == "glide" and _held("jump") and (_p.velocity.y < 1.0 or air.y > 0.5):
@@ -177,10 +181,15 @@ func _run(delta: float, direction: Vector3, fast: bool) -> float:
 	var flat := Vector2(_p.velocity.x, _p.velocity.z).move_toward(wanted, rate * delta)
 	_p.velocity.x = flat.x
 	_p.velocity.z = flat.y
+	if _p.swimming: # it paddles, and jumps out of the water where the bank is steep
+		if _leaping <= 0.0:
+			_p.velocity.y = _p.buoyancy(delta)
 	if mode() == "fly":
 		if _tapped("jump") and not _mount.buried:
 			take_off()
-	elif _p._buffer > 0.0 and _p._coyote > 0.0 and not _mount.buried:
+	elif _p._buffer > 0.0 and (_p._coyote > 0.0 or _p.swimming) and not _mount.buried:
+		if _p.swimming:
+			_leaping = 0.6
 		_p.velocity.y = sqrt(2.0 * GRAVITY * float(_ride["jump"]))
 		_p._buffer = 0.0
 		_p._coyote = 0.0
@@ -188,7 +197,7 @@ func _run(delta: float, direction: Vector3, fast: bool) -> float:
 		_mount.r.stamina = maxf(_mount.r.stamina - 4.0, 0.0)
 	if _mount.buried:
 		return 4.0
-	return HURRY_COST if fast and floor else 0.0
+	return HURRY_COST if fast and (floor or _p.swimming) else 0.0
 
 
 func take_off() -> void:
@@ -218,7 +227,7 @@ func _fly(delta: float, input: Vector2, fast: bool) -> float:
 	elif _p.global_position.y < _p.FALL_LIMIT + 6.0:
 		wish.y = maxf(wish.y, 6.0)
 	_p.velocity = _p.velocity.move_toward(wish, _speed(0, "air") * 1.7 * delta)
-	if _p.is_on_floor() and _flight_time > 0.6 and not _held("jump"):
+	if (_p.is_on_floor() or _p.immersed > 0.3) and _flight_time > 0.6 and not _held("jump"):
 		_p.flying = false
 	if _p.global_position.y < _p.FALL_LIMIT + 10.0: # nothing to land on down there
 		return 0.0

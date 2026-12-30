@@ -8,6 +8,7 @@ const Gfx = preload("res://scripts/gfx.gd")
 const Mats = preload("res://scripts/materials.gd")
 
 const DUST_COLORS := { "wood": Color(0.80, 0.66, 0.50), "stone": Color(0.74, 0.70, 0.82), "crystal": Color(0.60, 0.92, 0.92), "shadow": Color(0.20, 0.12, 0.34) }
+const WATER := Color(0.86, 0.96, 0.98)
 const GROUND_DUST := Color(0.70, 0.74, 0.76)
 const LEAF_COLORS: Array[Color] = [Color(1.0, 0.42, 0.66), Color(1.0, 0.62, 0.30), Color(0.72, 0.50, 0.98)]
 const LANDING_SPEED := 3.0 # slower landings raise no dust
@@ -60,6 +61,11 @@ func part_placed(at: Vector3, kind: String) -> void:
 	_emit("dust_" + kind, at)
 	if kind == "crystal":
 		_emit("glints", at)
+
+
+func part_loosened(at: Vector3, kind: String) -> void:
+	_emit("dust_" + kind, at)
+	_emit("chips" if kind == "wood" else ("sparks" if kind == "crystal" else "shards"), at, 0.4)
 
 
 func part_removed(at: Vector3, kind: String) -> void:
@@ -123,6 +129,14 @@ func creature_dust(at: Vector3, much: bool) -> void:
 
 func footstep(at: Vector3) -> void:
 	_emit("step", at + Vector3.UP * 0.04)
+
+
+## Somebody falls into water or moves through it; 1 is a fall from high up.
+func splash(at: Vector3, strength: float) -> void:
+	_emit("ripple", at + Vector3.UP * 0.05)
+	_emit("drops", at + Vector3.UP * 0.05, clampf(strength, 0.1, 1.0))
+	if strength > 0.3:
+		_emit("spray", at + Vector3.UP * 0.1, strength)
 
 
 func landed(at: Vector3, speed: float) -> void:
@@ -238,6 +252,23 @@ func _build_pools() -> void:
 	_make_puff(land, GROUND_DUST, 0.32)
 	_vary_scale(land, 0.6, 1.2, _grow())
 	_add_pool("land", 3, 48, 0.9, land, _quad(0.70), _sprite("fx_puff"))
+
+	var ripple := _burst(1.5, 0.0, Vector2.ZERO, 0.0, 0.0)
+	_vary_scale(ripple, 0.9, 1.1, _curve([Vector2(0, 0.15), Vector2(0.4, 0.65), Vector2(1, 1)]))
+	ripple.color_initial_ramp = _colors([WATER])
+	ripple.color_ramp = _fade([Vector2(0, 0.75), Vector2(0.4, 0.4), Vector2(1, 0)])
+	var flat := PlaneMesh.new()
+	flat.size = Vector2(2.9, 2.9)
+	_add_pool("ripple", 8, 1, 1.5, ripple, flat, _sprite("fx_ripple"))
+	var drops := _burst(0.7, 0.30, Vector2(1.6, 4.4), 38.0, -12.0)
+	_vary_scale(drops, 0.4, 1.1, _shrink_late())
+	drops.color_initial_ramp = _colors([WATER, Color.WHITE, WATER.darkened(0.1)])
+	drops.color_ramp = _fade([Vector2(0, 1), Vector2(0.6, 0.9), Vector2(1, 0)])
+	_add_pool("drops", 5, 44, 0.7, drops, _quad(0.13), _sprite("fx_puff"))
+	var spray := _burst(0.9, 0.45, Vector2(0.8, 2.6), 40.0, -3.0)
+	_make_puff(spray, WATER, 0.5)
+	_vary_scale(spray, 0.6, 1.2, _grow())
+	_add_pool("spray", 2, 22, 0.9, spray, _quad(0.85), _sprite("fx_puff"))
 
 
 func _add_pool(effect: String, count: int, amount: int, lifetime: float,

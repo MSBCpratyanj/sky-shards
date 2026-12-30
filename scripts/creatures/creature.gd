@@ -27,6 +27,8 @@ var state := Do.IDLE
 var foe: Node3D ## who it fights: the player or another creature
 var ridden := false
 var aloft := 0.0 ## metres above the ground
+var afloat := false ## whether the last place that ground() gave is on deep water
+var _in_water := false
 var flying := false
 var buried := false
 var status := {} ## poison, stun, root... -> seconds left
@@ -775,10 +777,23 @@ func _flat(to: Vector3) -> float:
 func ground(at: Vector3, up := CLIMB, down := DROP) -> Vector3:
 	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * up, at + Vector3.DOWN * down, 1, [_player.get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	var surface: float = _m.water_level(at)
+	afloat = false
+	if surface > at.y - down and surface < at.y + up + 1.0: # it swims where the water is too deep to stand
+		var swims := surface - draft()
+		if hit.is_empty() or hit["position"].y < swims:
+			afloat = true
+			_slope = Vector3.UP
+			return Vector3(at.x, swims, at.z)
 	if hit.is_empty() or hit["normal"].y < 0.68 or hit["collider"].is_in_group("harvestable"):
 		return Vector3.INF
 	_slope = hit["normal"]
 	return hit["position"]
+
+
+## How deep it lies in the water. Those that hover stay above it.
+func draft() -> float:
+	return 0.0 if hovers() or flying else 0.52 * float(info["size"][1]) * _scale
 
 
 func floor_point() -> Vector3:
@@ -789,6 +804,8 @@ func floor_point() -> Vector3:
 func _free(way: Vector3, length: float) -> bool:
 	var feet := floor_point()
 	var far := ground(feet + way * (length + radius() * 0.5), CLIMB + length * 0.3, DROP + length * 0.35)
+	if afloat and not r.tamed and not _in_water: # wild ones do not go for a swim by themselves
+		return false
 	if not far.is_finite() or hostile() and not taming.drawn_to_light() and _m.lit(far) and not _m.lit(feet):
 		return false
 	var lift := Vector3.UP * minf(0.55 * _scale + 0.2, 0.7)
@@ -931,6 +948,7 @@ func _step(delta: float) -> void:
 			_lost()
 			return
 	_floor = next.y
+	_in_water = afloat
 	global_position = Vector3(next.x, lerpf(feet.y, next.y, 1.0 - exp(-14.0 * delta)) + aloft, next.z)
 
 

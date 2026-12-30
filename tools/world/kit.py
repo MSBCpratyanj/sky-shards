@@ -188,7 +188,33 @@ class Design(Island):
     def patch(self, size, seed, low=0.0, high=0.3):
         return step(low, high, fbm(self.x, self.z, size, self.seed + seed, 3))
 
+    def outlet_bridges(self):
+        """A footbridge near every place where a stream goes over the edge, so that one can walk on there."""
+        standing = np.vstack([np.asarray(rows, float)[:, [0, 2]] for rows in self.things.values() if len(rows)])
+        for line, _ in self.falls:
+            if line[-1, 2] > -20:
+                continue
+            share = np.hypot(line[:, 0], line[:, 1]) / self.rim(np.arctan2(line[:, 1], line[:, 0]))
+            if any(np.hypot(b[0] - line[-1, 0], b[2] - line[-1, 1]) < 45 for b in self.bridges):
+                continue
+            best = None
+            for i in np.nonzero((share > 0.80) & (share < 0.955))[0]:
+                d = line[min(i + 2, len(line) - 1), :2] - line[max(i - 2, 0), :2]
+                d = np.array([-d[1], d[0]]) / np.linalg.norm(d)
+                ends = [line[i, :2] + d * e for e in (-5.0, 5.0)]
+                high = [float(self.at(self.h, *e)) for e in ends]
+                deck = max(*high, float(line[i, 2]) + 0.8)
+                way = np.linspace(-6.5, 6.5, 14)[:, None] * d + line[i, :2]
+                close = np.hypot(standing[:, 0, None] - way[:, 0], standing[:, 1, None] - way[:, 1]).min()
+                cost = sum(deck - h for h in high) + max(0.0, 2.2 - close) * 2
+                if best is None or cost < best[0]:
+                    best = cost, [line[i, 0], deck, line[i, 1], float(np.arctan2(d[0], d[1])), 1.0]
+            if best:
+                print("    bridge at an outlet, %.2f" % best[0], [round(v, 1) for v in best[1]])
+                self.bridges.append(best[1])
+
     def finish(self, wall, depth, spikes):
+        self.outlet_bridges()
         apart = []
         for b in self.bridges:
             if all(np.hypot(b[0] - a[0], b[2] - a[2]) > 5 for a in apart):

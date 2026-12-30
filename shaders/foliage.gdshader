@@ -4,6 +4,7 @@ render_mode cull_disabled, diffuse_lambert_wrap;
 // COLOR rgb = tint, a = glow (0 for leaves and stems; only fruit, bulbs and hearts glow). UV = across/along the leaf. UV2.x = flutter, UV2.y = occlusion.
 
 #include "res://shaders/foliage_wind.gdshaderinc"
+#include "res://shaders/seen_range.gdshaderinc"
 
 global uniform float night_amount;
 
@@ -18,7 +19,7 @@ varying vec3 view_normal; // both faces are lit like the canopy surface, so NORM
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
-	float seed = fract(sin(dot(root.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	float seed = fract(length(MODEL_MATRIX[1].xyz) * 37.0); // from the size, which stays the same while an island moves
 	tint = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
 	// Every plant drifts a little in brightness and hue.
 	tint *= mix(vec3(0.84, 0.98, 1.1), vec3(1.16, 1.02, 0.88), seed) * mix(0.88, 1.12, fract(seed * 7.3));
@@ -30,9 +31,18 @@ void vertex() {
 	vec3 move = plant_sway(root, max(world.y - root.y, 0.0), softness) + leaf_flutter(world, UV2.x);
 	VERTEX += inverse(to_world) * move;
 	VERTEX *= 1.0 - smoothstep(fade_out.x, fade_out.y, distance(CAMERA_POSITION_WORLD, root) + seed * 4.0);
+#ifdef SEEN_RANGE
+	seen_part = seen_range(MAIN_CAM_INV_VIEW_MATRIX[3].xyz, MODEL_MATRIX[3].xyz);
+	VERTEX *= step(0.001, min(seen_part.x, seen_part.y));
+#endif
 }
 
 void fragment() {
+#ifdef SEEN_RANGE
+	if (seen_hole(seen_part, FRAGCOORD.xy)) {
+		discard;
+	}
+#endif
 #ifdef NEAR_CAMERA
 	// Only on trees that the camera is in (see world.gd): leaves in front of it dissolve.
 	float grain = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));

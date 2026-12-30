@@ -51,6 +51,7 @@ var _name_tween: Tween
 var _prompt: VBoxContainer
 var _prompt_text := ""
 var _prompt_tween: Tween
+var _stop_hint: Control # how to put the part away, while one is held
 var _anchor_rows: Array = [] # replaces the usual hints while an island is chosen
 var _creature_rows: Array = [] # comes before the other hints
 var _card: CreatureParts.Card
@@ -162,6 +163,8 @@ func _ready() -> void:
 	_building.hotbar_changed.connect(_on_hotbar_changed)
 	_building.part_placed.connect(_on_part_placed)
 	_building.part_removed.connect(func(_at: Vector3, _kind: String) -> void: _crosshair.kick())
+	_building.part_loosened.connect(func(_at: Vector3, _kind: String) -> void: _crosshair.kick())
+	_building.taking_down.connect(_crosshair.set_share)
 	_building.message.connect(show_toast)
 	if _saver:
 		_saver.message.connect(show_toast)
@@ -511,6 +514,7 @@ func _on_mount(info: Dictionary) -> void:
 		_riding = not info.is_empty()
 		_hotbar.visible = not _riding
 		_part_name.visible = not _riding
+		_stop_hint.visible = not _riding and _building.selected >= 0
 		_layout()
 	elif _riding:
 		_place_mount()
@@ -625,6 +629,7 @@ func _layout() -> void:
 	_hotbar.size = Vector2(width, side + Widgets.BlockSlot.LIFT)
 	_hotbar.position = Vector2((area.x - width) * 0.5, area.y - EDGE - side - Widgets.BlockSlot.LIFT).round()
 	_part_name.position = Vector2(area.x * 0.5 - 200.0, _hotbar.position.y - 50.0)
+	_stop_hint.position = Vector2(_hotbar.position.x + width - _stop_hint.get_combined_minimum_size().x, _hotbar.position.y - 32.0).round()
 	_health.position = Vector2((area.x - _health.size.x) * 0.5 - Widgets.HealthBar.HEART * 0.5, _hotbar.position.y - 20.0).round()
 	_counter_row.size.x = maxf(area.x * 0.4, 280.0)
 	if _riding:
@@ -763,6 +768,9 @@ func _build_hotbar() -> void:
 	_part_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_part_name.modulate.a = 0.0
 	_root.add_child(_part_name)
+	_stop_hint = _prompt_row([Keys.glyph("descend"), "Stop building", 0, "", false])
+	_stop_hint.visible = false
+	_root.add_child(_stop_hint)
 
 
 func _on_icon(key: String, icon: Texture2D) -> void:
@@ -809,6 +817,7 @@ func _on_selection_changed(index: int) -> void:
 
 
 func _select_slot(index: int, animate: bool) -> void:
+	_stop_hint.visible = index >= 0 and not _riding
 	for i in _slots.size():
 		if animate or i == index:
 			_slots[i].set_selected(i == index, animate)
@@ -895,7 +904,7 @@ func _refresh_prompt() -> void:
 			state = "invalid" if kind in ["ground", "none"] else state
 			rows.append(["mouse_right", problem, 0, problem.trim_prefix("Not enough ") if problem.begins_with("Not enough ") else "", true])
 		if kind == "part":
-			rows.append(["mouse_left", "Take down %s" % _aim.get("name", ""), 0, "", false])
+			rows.append(["mouse_left", "Hold to take down %s" % _aim.get("name", ""), 0, "", false])
 	if _riding:
 		rows = []
 	if not _anchor_rows.is_empty():
@@ -1075,9 +1084,9 @@ func _controls() -> Array:
 	var g := Keys.glyph
 	return [
 		[[g.call("move_forward"), g.call("move_left"), g.call("move_back"), g.call("move_right")], "Move"], [[g.call("sprint")], "Sprint"], [[g.call("jump")], "Jump, fly up, glide"],
-		[["mouse_left"], "Gather, take a part down, strike"], [[g.call("build_menu")], "Build menu"],
+		[["mouse_left"], "Gather, strike, hold to take a part down"], [[g.call("build_menu")], "Build menu"],
 		[["1", "to", "8", "or", "mouse_wheel"], "Choose a part"], [["mouse_right"], "Place it"],
-		[[g.call("rotate_part")], "Rotate"], [[g.call("raise_part")], "Raise a foundation, feed a friend"], [[g.call("switch_material")], "Wood or stone, stay or come along"], [[g.call("empty_hands")], "Put it away"],
+		[[g.call("rotate_part")], "Rotate"], [[g.call("raise_part")], "Raise a foundation, feed a friend"], [[g.call("switch_material")], "Wood or stone, stay or come along"], [[g.call("descend"), "or", g.call("empty_hands")], "Stop building"],
 		[[g.call("use")], "Use, feed, ride, get off"], [[g.call("eat")], "Eat a berry to heal"],
 		[[g.call("journal")], "Journal"], [[g.call("creature_page")], "Creatures and bestiary"], [[g.call("call_creatures")], "Call friends"], [[g.call("creature_attack")], "Friends attack"],
 		[["mouse_left", "mouse_right", g.call("creature_special")], "Attacks of the mount"], [[g.call("descend")], "Fly down"],

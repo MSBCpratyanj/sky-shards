@@ -54,6 +54,10 @@ var _action_weight := 0.0
 var _face_aim := 0.0
 var _springs := {}
 var _riding := false
+var _swims := false
+var _swim := 0.0 ## 1 in deep water
+var _prone := 0.0 ## 1 = lies flat and swims, 0 = treads water
+var _stroke := 0.0
 var _seat := 0.0 ## 0 on foot, 1 in the saddle
 var _pose := {} ## of the rider: seat, hands, feet in the world, and how firmly it sits (on)
 var _hand: BoneAttachment3D
@@ -93,6 +97,10 @@ func ride(yes: bool) -> void:
 	_riding = yes
 	if not yes:
 		rotation = Vector3(0, rotation.y, 0)
+
+
+func swim(yes: bool) -> void:
+	_swims = yes
 
 
 ## Where the saddle, its grip and its stirrups are now, see riding.gd. Call before animate().
@@ -147,6 +155,11 @@ func animate(delta: float, at: Vector3, velocity: Vector3, grounded: bool, wish:
 	var chest := _chest_pose(aim.x)
 	var feet := _foot_targets(delta, flat, speed)
 	pelvis.origin.y += _pelvis_ground * (1.0 - _seat) + _squash
+	if _swim > 0.01:
+		pelvis = pelvis.interpolate_with(_swim_pelvis(), _swim)
+		chest = chest.slerp(Basis.from_euler(Vector3(0.22 * _prone, sin(_stroke * TAU) * 0.38 * _prone, 0)), _swim)
+		for i in 2:
+			feet[i] = feet[i].interpolate_with(_swim_foot(i, pelvis), _swim)
 	if _seat > 0.01 and _riding: # astride, with the feet in the stirrups
 		for i in 2:
 			var side := 1.0 - 2.0 * i
@@ -182,7 +195,13 @@ func _update_facing(delta: float, wish: Vector3, aim_yaw: float) -> void:
 
 
 func _update_state(delta: float, velocity: Vector3, speed: float, grounded: bool) -> void:
-	_move = _damp(_move, smoothstep(0.3, 2.5, speed) if grounded else 0.0, 13.0, delta)
+	_swim = _damp(_swim, 1.0 if _swims else 0.0, 7.0, delta)
+	_prone = _damp(_prone, smoothstep(0.6, 2.4, speed), 5.0, delta)
+	_stroke = fposmod(_stroke + delta * lerpf(0.55, 0.40 + speed * 0.17, _prone), 1.0)
+	if _swims:
+		grounded = true # neither walks nor falls
+		_phase = 0.0
+	_move = _damp(_move, smoothstep(0.3, 2.5, speed) if grounded and not _swims else 0.0, 13.0, delta)
 	_run = _damp(_run, smoothstep(5.3, 7.8, speed), 8.0, delta)
 	_air = _damp(_air, 0.0 if grounded else 1.0, 24.0 if grounded else 15.0, delta)
 	_rise = _damp(_rise, smoothstep(-4.0, 4.5, velocity.y), 14.0, delta)
@@ -204,7 +223,7 @@ func _update_state(delta: float, velocity: Vector3, speed: float, grounded: bool
 	_squash = clampf(_squash, -0.30, 0.07)
 
 	# Gait: advance by distance travelled, so a planted foot never slides.
-	if grounded and speed > 0.2:
+	if grounded and speed > 0.2 and not _swims:
 		var before := _phase
 		_phase = fposmod(_phase + speed / _stride(speed) * delta, 1.0)
 		for i in 2:
@@ -244,6 +263,23 @@ func _pelvis_pose(speed: float) -> Transform3D:
 	var pitch := -_lean.y * 0.45 - lerpf(0.03, 0.12, _run) * _move + _squash * 0.6
 	var roll := sin(TAU * _phase) * 0.045 * _move + shift * 0.035 - _lean.x * 0.6
 	return Transform3D(Basis.from_euler(Vector3(pitch, yaw, roll)), origin)
+
+
+## In deep water the surface is 1.3 m above the origin, see player.gd.
+func _swim_pelvis() -> Transform3D:
+	var bob := sin(_time * 1.7) * 0.03
+	var roll := sin(_stroke * TAU) * 0.30 * _prone
+	var turn := Basis(Vector3.RIGHT, lerpf(-0.10, -1.34, _prone)) * Basis(Vector3.UP, roll)
+	return Transform3D(turn, Vector3(0, lerpf(0.86, 1.15, _prone) + bob, lerpf(0.0, 0.30, _prone)))
+
+
+## Kicks up and down behind the body, or treads water below it.
+func _swim_foot(i: int, pelvis: Transform3D) -> Transform3D:
+	var side := 1.0 - 2.0 * i
+	var kick := sin((_stroke * 3.0 + i * 0.5) * TAU)
+	var tread := Transform3D(Basis(Vector3.UP, -side * 0.35) * Basis(Vector3.RIGHT, -0.7), pelvis.origin + Vector3(side * (0.17 + 0.05 * kick), -0.60 + 0.07 * kick, 0.02 - 0.13 * sin((_stroke + i * 0.5) * TAU)))
+	var trail := Transform3D(Basis(Vector3.RIGHT, -2.45), pelvis.origin + Vector3(side * 0.09, -0.06 + 0.12 * kick, 0.69))
+	return tread.interpolate_with(trail, _prone)
 
 
 ## Rotation of the upper body relative to the hips.
@@ -425,6 +461,16 @@ func _pose_arm(i: int, aim_pitch: float) -> void:
 	pitch = lerpf(pitch, lerpf(0.35 + flail, 0.75 * side - 0.05, _rise), _air)
 	spread = lerpf(spread, lerpf(1.10 + flail, 0.55, _rise), _air)
 	elbow = lerpf(elbow, lerpf(0.55, 0.95, _rise), _air)
+
+	if _swim > 0.01: # crawl: under the body to the hip, over the water to the front; or sculls
+		var turn := fposmod(_stroke + i * 0.5, 1.0)
+		var pull := smoothstep(0.0, 1.0, turn / 0.6) * 0.5 if turn < 0.6 else 0.5 + 0.5 * smoothstep(0.0, 1.0, (turn - 0.6) / 0.4)
+		var scull := sin(_time * 3.2 + i * 0.4)
+		var bend := (0.35 + 0.5 * sin(PI * turn / 0.6)) if turn < 0.6 else 1.25 * sin(PI * (turn - 0.6) / 0.4) + 0.2
+		pitch = lerpf(pitch, lerpf(0.55 + 0.18 * scull, wrapf(PI * 0.98 - pull * TAU, -PI, PI), _prone), _swim) if _prone < 0.5 else PI * 0.98 - pull * TAU
+		spread = lerpf(spread, lerpf(0.95 + 0.22 * scull, 0.16 + (0.35 if turn > 0.6 else 0.0) * sin(PI * clampf((turn - 0.6) / 0.4, 0.0, 1.0)), _prone), _swim)
+		elbow = lerpf(elbow, lerpf(0.55, bend, _prone), _swim)
+		inward = lerpf(inward, 0.0, _swim)
 
 	if _action_weight > 0.01:
 		var w := _action_weight

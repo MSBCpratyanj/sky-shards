@@ -99,6 +99,23 @@ Before: 23 to 45 m across the middle. After: 320 to 400 m, each one with its own
 
 The tower that players build now looks like a small sanctuary. Price, place and function are unchanged.
 
+## 20. Trees near and far
+![Trees](20_trees.jpg)
+
+## 21. and 22. Waterfalls and streams
+![Waterfall](21_waterfall.jpg)
+![Stream](22_stream.jpg)
+
+## 23. Swimming
+![Swimming](23_swimming.jpg)
+
+Before, one walked on the ground of the lake, under the water.
+
+## 24. Taking a part down
+![Ring at the crosshair](24_take_down.jpg)
+
+The button is held for three seconds; before, one click was enough.
+
 The single pictures without labels are in this folder too (`*_before.png`, `*_after.png`).
 
 ## Adding the next step

@@ -21,6 +21,9 @@ New entries: decision, reason, alternatives (only if known), source. "Not docume
 | Tests with a window run on a hidden Windows desktop | the user works on the same PC and must not be disturbed | virtual desktops still take the focus | `tools/run_hidden.ps1`; user |
 | The package is a copy of the Godot program plus a `.pck` | the user declined downloading export templates | templates make a smaller file | `tools/make_game.py`; user |
 | Medium has no SSAO; far trees are one group per kind | the large islands must stay above 60 fps on the UHD 770 | fewer trees, less grass | `docs/PERFORMANCE_BASELINE.md` |
+| Swimming only on the surface | the water shader is opaque, that is its look and it is cheap | see-through water with a view from below | `player.gd` |
+| C stops building without an action of its own | it is "fly down" in the air, and nobody builds while flying | a new key | `building.gd` `_read_keys()` |
+| Levels of the player will use knowledge points | decided by the user | separate points | user |
 | The player frees themself when wedged between two solids | such corners cannot all be found by hand | - | `player.gd` `_get_free()` |
 | The packed game is in git, in pieces, in `play/` | the user wants to fetch it at home from the branch; `gh` is not installed | release page, LFS, USB | user |
 

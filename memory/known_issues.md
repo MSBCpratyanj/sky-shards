@@ -11,10 +11,10 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 | A renderer chosen in the menu lasts only until the game is closed | `hud_menu.gd` | `docs/VISUAL_OVERHAUL.md` 8 |
 | The GT 730 with OpenGL lost a quarter of its speed with the large islands (low: 37 fps) | land, trees | `docs/PERFORMANCE_BASELINE.md` |
 | One small opening in the mountain of the Hollow shows daylight inside the hall | `tools/world/hollow.py` | seen in pictures |
-| Water of the lakes is only painted: no swimming | `shaders/land_water.gdshader` | `docs/WORLD.md` |
-| Four "Too many instances" messages in the log with OpenGL on some islands, without visible effect | `berries.gdshader` | log |
+| Lakes are opaque: one swims on top, there is no diving. The pool in the cave of the Hollow is waded through | `player.gd` | `docs/WORLD.md` |
+| "Too many instances" messages in the log with OpenGL on some islands, without visible effect | `berries.gdshader` | log |
 | About 50 fps with 12 creatures close to the camera (medium, UHD 770), below the target of 60 | creatures | `docs/PERFORMANCE_BASELINE.md` |
-| High (22 fps) and Ultra (17 fps) are not playable on the UHD 770 | presets | same, `docs/VISUAL_OVERHAUL.md` 6 |
+| High (16.5 fps) and Ultra (about 10 fps before the last change) are not playable on the UHD 770; they are for dedicated cards | presets | `docs/PERFORMANCE_BASELINE.md` |
 
 ## Risks
 

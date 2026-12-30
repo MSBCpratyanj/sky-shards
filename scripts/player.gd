@@ -10,6 +10,8 @@ signal jumped
 signal landed(speed: float)
 signal health_changed(value: float, change: float)
 signal died
+signal splashed(at: Vector3, strength: float)
+signal fell_hard(harm: float)
 
 const Controls := preload("res://scripts/controls.gd")
 const PlayerModel := preload("res://scripts/player_model.gd")
@@ -33,6 +35,12 @@ const CALM := 8.0
 const WORLD_EDGE := 1100.0 ## how far one can fly
 const CEILING := 110.0
 const LANDING_SPEED := 2.5 ## Slower touchdowns are just uneven ground.
+const HARD_LANDING := 17.0 ## faster ones hurt, that is a fall of more than 6.5 m
+const FALL_HARM := 7.0 ## for each m/s above it: 20 m can knock one out
+const SWIM_SPEED := 3.0
+const SWIM_FAST := 4.6
+const FLOAT_DEPTH := 1.30 ## how much of a swimmer is under water
+const LEAP := 0.45 ## seconds that a jump out of the water lasts
 
 var spawn_point := Vector3.ZERO
 var more_health := 0.0 ## a share on top, see progress.gd
@@ -43,6 +51,9 @@ var shown_at := Vector3.ZERO ## the smoothed place that is drawn
 var riding := Riding.new(self) ## how the mount moves
 var sky: Node3D ## currents and wind, see sky.gd; null when only some parts are created
 var gliding := 0.0 ## 1 = hangs under the open glider
+var world: Node3D ## knows where water is; null when only some parts are created
+var immersed := 0.0 ## metres of the body, or of the mount, that are under water
+var swimming := false
 
 var _pivot: PlayerCamera
 var _model: PlayerModel
@@ -62,6 +73,8 @@ var _glider: Glider
 var _glide_wanted := false
 var _glide_way := Vector3.FORWARD
 var _tilt := Vector2.ZERO # of the glider, forwards and sideways
+var _leap := 0.0
+var _stroke := 0.0 # until the next small splash
 
 
 func _ready() -> void:
@@ -178,6 +191,8 @@ func set_mount(creature: Node3D, spot := Vector3.INF) -> void:
 	_close_glider()
 	mount = creature
 	flying = false
+	swimming = false
+	_model.swim(false)
 	_model.ride(creature != null)
 	var capsule: CapsuleShape3D = _shape.shape
 	capsule.radius = clampf(creature.radius() * 0.65, 0.42, 0.75) if creature else 0.35
@@ -293,6 +308,7 @@ func _physics_process(delta: float) -> void:
 	riding.typing = typing
 	riding.aim_yaw = _pivot.rotation.y
 	_suffer(delta)
+	_feel_water(delta)
 	if mount:
 		riding.step(delta, input, _direction)
 	else:
@@ -311,6 +327,7 @@ func _physics_process(delta: float) -> void:
 			_model.land(fall_speed)
 			_pivot.land(fall_speed)
 			landed.emit(fall_speed)
+			_fall_harm(fall_speed)
 	else:
 		_air_time += delta
 
@@ -342,7 +359,89 @@ func _suffer(delta: float) -> void:
 			_harm.erase(what)
 
 
+## Nobody is hurt in the saddle, under the glider or by falling into water.
+func _fall_harm(speed: float) -> void:
+	if mount or gliding > 0.5 or speed <= HARD_LANDING or immersed > 0.8 or _shield > 1.0:
+		return
+	var harm := (speed - HARD_LANDING) * FALL_HARM
+	health = maxf(health - harm, 0.0)
+	_calm = CALM
+	health_changed.emit(health, -harm)
+	_pivot.shake(clampf(harm * 0.02, 0.3, 1.0))
+	fell_hard.emit(harm)
+	if health <= 0.0:
+		died.emit()
+		_start_again()
+
+
+# --- Water --------------------------------------------------------------------
+
+## How deep one lies in the water while swimming.
+func _draft() -> float:
+	return FLOAT_DEPTH if mount == null else maxf(mount.draft(), 0.35)
+
+
+func _feel_water(delta: float) -> void:
+	_leap -= delta
+	var before := swimming
+	var level: float = world.water_level(global_position) if world else -1000.0
+	immersed = maxf(level - global_position.y, 0.0)
+	var deep := _draft()
+	if flying:
+		swimming = false
+	elif not swimming:
+		swimming = immersed > deep - 0.05
+	else:
+		swimming = immersed > deep - (0.18 if is_on_floor() else 0.45)
+	if swimming and not before:
+		if velocity.y < -2.5:
+			splashed.emit(Vector3(global_position.x, level, global_position.z), clampf(-velocity.y / 12.0, 0.3, 1.0))
+		_glide_wanted = false
+	if swimming != before:
+		_model.swim(swimming and mount == null)
+		if mount == null:
+			_pivot.ride(0.35 if swimming else 0.0, 0.4 if swimming else 0.0)
+	if swimming or immersed > 0.15 and is_on_floor():
+		_stroke -= delta * Vector2(velocity.x, velocity.z).length()
+		if _stroke <= 0.0:
+			_stroke = 1.7
+			splashed.emit(Vector3(global_position.x, level, global_position.z) + velocity.normalized() * 0.5, 0.12)
+
+
+## The speed up or down that brings a swimmer to the surface.
+func buoyancy(delta: float) -> float:
+	var wish := clampf((immersed - _draft()) * 5.0, -3.0, 4.0)
+	return move_toward(velocity.y, wish, 70.0 * delta if velocity.y < -4.0 else 30.0 * delta)
+
+
+func _swim(delta: float) -> void:
+	var speed := SWIM_FAST if Input.is_action_pressed("sprint") and not riding.typing else SWIM_SPEED
+	if _harm.has("slow"):
+		speed *= 0.5
+	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(_direction.x, _direction.z) * speed, 14.0 * delta)
+	velocity.x = flat.x
+	velocity.z = flat.y
+	if _leap > 0.0:
+		velocity.y -= GRAVITY * delta
+		return
+	velocity.y = buoyancy(delta)
+	if _buffer > 0.0 and immersed < FLOAT_DEPTH + 0.3:
+		_buffer = 0.0
+		_leap = LEAP
+		# Out of the water where the bank is steep, a small hop elsewhere.
+		var way := _direction if _direction.length_squared() > 0.1 else -Basis(Vector3.UP, _pivot.rotation.y).z
+		var from := global_position + Vector3.UP * 1.1
+		var bank := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way.normalized() * 1.1, 1, [get_rid()]))
+		velocity.y = 4.5 if bank.is_empty() else 9.0
+		splashed.emit(global_position + Vector3.UP * immersed, 0.4)
+		jumped.emit()
+
+
 func _walk(delta: float) -> void:
+	if swimming:
+		_glide_wanted = false
+		_swim(delta)
+		return
 	_glide_wanted = _wants_glider()
 	if _glide_wanted:
 		_glide(delta)
@@ -350,6 +449,7 @@ func _walk(delta: float) -> void:
 	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED
 	if _harm.has("slow"):
 		speed *= 0.4
+	speed *= 1.0 - 0.45 * clampf(immersed / FLOAT_DEPTH, 0.0, 1.0) # wading
 	var acceleration := ACCELERATION if is_on_floor() else AIR_ACCELERATION
 	var flat := Vector2(velocity.x, velocity.z).move_toward(
 		Vector2(_direction.x, _direction.z) * speed, acceleration * delta)
@@ -427,7 +527,7 @@ func _show_glider(delta: float, at: Vector3) -> void:
 			_glide_way = (velocity * Vector3(1, 0, 1)).normalized() if Vector2(velocity.x, velocity.z).length() > 1.0 else -Basis(Vector3.UP, _pivot.rotation.y).z
 	elif gliding <= 0.0 and before > 0.0:
 		_model.ride(false)
-		_pivot.ride(0.0, 0.0)
+		_pivot.ride(0.35 if swimming else 0.0, 0.4 if swimming else 0.0)
 	_glider.show_open(1.0 if _glide_wanted else 0.0, delta)
 	if gliding <= 0.0:
 		return
@@ -455,5 +555,7 @@ func _process(delta: float) -> void:
 	_show_glider(delta, at)
 	if mount == null: # a rider is drawn after the mount, see draw_rider()
 		_model.animate(delta, at, velocity, grounded, _direction, Vector2(_pivot.rotation.y, _pivot.rotation.x))
-	_pivot.follow(delta, at, velocity, grounded)
+	_pivot.follow(delta, at, velocity, grounded and not swimming)
+	if world:
+		_pivot.stay_above(world.water_level(_pivot.camera.global_position))
 	_model.set_opacity(_pivot.model_opacity())

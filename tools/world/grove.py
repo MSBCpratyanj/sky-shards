@@ -46,7 +46,7 @@ I.roads({
     "mere": [(2, 58), (24, 74), (44, 92), (66, 100)],
 })
 for f, (name, px, pz, r, lv) in zip(fars, pools):
-    I.pond(px, pz, lv, step(1.35, 1.3, f))
+    I.pond(px, pz, lv, step(1.35, 1.3, f), step(1.14, 1.12, f))
 for line, w in ((first, 3.0), (second, 3.6), (outlet, 4.4)):
     I.river(line, w)
 

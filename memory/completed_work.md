@@ -37,6 +37,18 @@ work is in the linked documents.
 | Energy devices | new models with states and cables | `docs/BUILDING.md` |
 | Saving | versions 3 and 4, islands move with everything on them | `docs/SAVING.md` |
 
+## Bugs of issue 1 (30 December 2026)
+
+| Bug | Done | Where |
+|---|---|---|
+| Trees looked different far away | all four versions of a tree come from the same random numbers and colours; High and Ultra change them later and melt one into the other | `world_props.gd`, `land_field.gd`, `gfx.gd` `reach()`, `shaders/seen_range.gdshaderinc` |
+| High and Ultra | presets are read from the game and not from an old settings file; Ultra without SDFGI (a switch in the menu) | `gfx.gd` |
+| Thin waterfalls, hanging lake edges | streams and falls are bodies whose water speeds up as it drops, with foam and mist; lakes end at their shore; six footbridges at the outlets | `tools/world/land.py` `_stream()`, `docs/WORLD.md` |
+| No swimming | swimming on foot and in the saddle, friends swim too, wild ones stay out of deep water | `player.gd`, `riding.gd`, `creature.gd` `ground()`; test `test_water.gd` |
+| No fall damage | from 17 m/s (6.5 m); not in the saddle, under the glider or into water | `player.gd` `_fall_harm()` |
+| One click took a part down | 3 s of holding, with a ring at the crosshair | `building.gd` `_loosen()` |
+| No key to stop building | C (the key for flying down) and Q, with a hint above the hotbar | `building.gd`, `hud.gd` |
+
 ## Details worth knowing
 
 - The interface has no scenes or image files of its own: icons are SVG texts in `hud_style.gd`, pictures of parts are
@@ -46,6 +58,9 @@ work is in the linked documents.
 - A docked island cannot be moved again.
 
 ## Test results
+
+30 December 2026: all tests of the list below again with 0 failed (build has 30 checks now), and the new `test_water` with 20. Looked at
+with Vulkan on low to ultra and with OpenGL. **Needs verification:** High and Ultra on the RTX 4060 of the user.
 
 29 December 2026, after the last change, all with 0 failed: `check_scripts`, grid 20, seams 10, build 25, anchor 19, stuck 3, game 7,
 settings, save 26, old home 42, story 12, progress 41, ruins 71, restoration 31, energy 81, companions 115, guardians 107 in eight

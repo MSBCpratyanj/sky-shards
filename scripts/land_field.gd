@@ -5,6 +5,7 @@ extends Node3D
 ## An item is: { kind, variant, at (Transform3D on the island), size, amount, state }.
 
 const Gfx = preload("res://scripts/gfx.gd")
+const Props = preload("res://scripts/world_props.gd")
 
 const CELL := 64.0 ## metres along one side of a group
 const NEAR := 44.0 ## closer than this an item becomes a body
@@ -26,6 +27,7 @@ var _groups := {} ## key -> { near, far (MultiMesh), list }
 var _cells := {} ## Vector2i -> Array of item numbers
 var _bodies := {} ## item number -> body
 var _near_sets: Array[MultiMeshInstance3D] = []
+var _sets: Array[MultiMeshInstance3D] = [] ## every group in every version
 var _afar: Array[MultiMeshInstance3D] = [] ## the whole island at once, for when it is far away
 var _is_afar := false
 var _wait := 0.0
@@ -96,12 +98,37 @@ func build() -> void:
 			node.multimesh = many
 			node.custom_aabb = AABB(low - Vector3(5, 3, 5), high - low + Vector3(10, 20, 10)) # the same for both, as they change places by it
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			Gfx.instance.show_between(node, 0.0 if i == 0 else ends[i - 1], ends[i])
+			node.set_meta("plain", meshes[i])
+			node.set_meta("between", Vector2(0.0 if i == 0 else ends[i - 1], ends[i]))
+			node.set_meta("last", i == meshes.size() - 1)
+			node.set_meta("half", Vector2(node.custom_aabb.size.x, node.custom_aabb.size.z).length() * 0.5)
+			_sets.append(node)
 			add_child(node)
 			if variant.has("mass"):
 				_near_sets.append(node)
 			group["sets"].append(many)
 	_build_afar()
+	Gfx.instance.changed.connect(_apply_quality)
+	_apply_quality()
+
+
+## On high and ultra every tree changes by itself, at its own distance, and melts into its next version. For that the
+## groups on both sides of the change have to be there. Otherwise a whole group changes at once.
+func _apply_quality() -> void:
+	var soft: bool = Gfx.instance.melts()
+	var reach: float = Gfx.instance.reach()
+	var shadows: bool = Gfx.instance.value("shadows") and float(Gfx.instance.value("shadow_distance")) > NEAR
+	for node in _sets:
+		var between: Vector2 = node.get_meta("between")
+		var last: bool = node.get_meta("last")
+		between = Vector2(between.x * reach, between.y * (reach if between.y < 400.0 or reach > 1.0 else 1.0))
+		var plain: Mesh = node.get_meta("plain")
+		node.multimesh.mesh = plain if not soft else Props.melting(plain, between.x, 1000000.0 if last else between.y)
+		var more: float = node.get_meta("half") + 8.0 if soft else 0.0
+		node.visibility_range_begin = maxf(between.x - more, 0.0)
+		node.visibility_range_end = between.y + (0.0 if last else more)
+		# Only what is near has a body, which casts its shadow. Where shadows reach further, the groups do.
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and between.x == 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## From afar each kind of tree on the island is one group instead of one in every square.
@@ -133,7 +160,8 @@ func _build_afar() -> void:
 
 
 func _look_from(distance: float) -> void:
-	var afar: bool = distance > _land.radius + (MID - 20.0 if _is_afar else MID)
+	var middle: float = MID * Gfx.instance.reach()
+	var afar: bool = distance > _land.radius + (middle - 20.0 if _is_afar else middle)
 	if afar == _is_afar:
 		return
 	_is_afar = afar
@@ -244,10 +272,13 @@ func _make_real(number: int) -> void:
 		_bodies[number] = block
 		item["state"] = REAL
 		return
-	var body: Node3D = _world.make_prop(kind[0], kind[1], item["amount"], item["variant"], rng, item["size"])
+	var body: Node3D = _world.make_prop(kind[0], kind[1], item["amount"], item["variant"], rng, item["size"], true)
 	body.position = item["at"].origin
 	body.rotation.y = item["turn"]
 	body.set_meta("field", [self, number])
+	if not item["variant"].has("glow"): # the same shade as before; for an island at its place, see prop_stone.gdshader
+		for visual: Node in body.find_children("*", "MeshInstance3D", true, false):
+			visual.set_instance_shader_parameter("own_seed", -1.0)
 	add_child(body)
 	_bodies[number] = body
 	_show(number, false)

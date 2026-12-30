@@ -81,8 +81,8 @@ lines = I.roads({
 I.meta["way"] = [[round(float(v), 2) for v in p] for p in lines["sanctuary"][::6]]
 
 # --- What lies where ---
-I.pond(lx, lz, level, step(1.35, 1.3, lake_far))
-I.pond(tx, tz, tl, step(1.35, 1.3, tarn_far))
+I.pond(lx, lz, level, step(1.35, 1.3, lake_far), step(1.14, 1.12, lake_far))
+I.pond(tx, tz, tl, step(1.35, 1.3, tarn_far), step(1.14, 1.12, tarn_far))
 I.river(stream, 3.0)
 I.river(outlet, mix(4.4, 5.2, np.linspace(0, 1, len(outlet))))
 I.gravel = np.maximum(step(1.25, 1.04, lake_far) * step(0.7, -0.3, I.h - level) * 0.95, step(3.4, 1.6, I.wet_way + fine) * 0.9)

@@ -43,4 +43,7 @@ What made it possible: medium has no SSAO any more (about 8 fps, hardly visible 
 draws 3D at 85 % instead of 90 %; trees change to simpler models at 62 and 170 m; the trees of an island far away are one group
 for each kind; the low preset changes models at 55 % of these distances.
 
+After the bugs of issue 1 (30 December 2026; new trees, thicker water, swimming), UHD 770, normal view: medium 59 to 62 fps with
+other programs open on the PC, High 16.5 (its better trees reach further now). Nothing was measured on an RTX card.
+
 12 creatures close to the camera stay below 60, as before. High and Ultra still need a dedicated graphics card.

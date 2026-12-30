@@ -2,6 +2,7 @@ shader_type spatial;
 // Trunks, branches and hanging roots. UV = around/along. Sways exactly like foliage.gdshader.
 
 #include "res://shaders/foliage_wind.gdshaderinc"
+#include "res://shaders/seen_range.gdshaderinc"
 
 uniform sampler2D bark_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bark_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -18,9 +19,18 @@ void vertex() {
 	height = world.y - root.y;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * plant_sway(root, max(height, 0.0), softness);
+#ifdef SEEN_RANGE
+	seen_part = seen_range(MAIN_CAM_INV_VIEW_MATRIX[3].xyz, MODEL_MATRIX[3].xyz);
+	VERTEX *= step(0.001, min(seen_part.x, seen_part.y));
+#endif
 }
 
 void fragment() {
+#ifdef SEEN_RANGE
+	if (seen_hole(seen_part, FRAGCOORD.xy)) {
+		discard;
+	}
+#endif
 	vec4 bark = texture(bark_albedo, UV);
 	vec3 orm = texture(bark_orm, UV).rgb;
 	vec4 moss = texture(moss_albedo, UV * 1.7);

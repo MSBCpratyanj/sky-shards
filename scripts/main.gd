@@ -61,6 +61,7 @@ func _ready() -> void:
 		player = _create("player")
 		player.spawn_point = world.get_spawn_point() if world else Vector3.ZERO
 		player.position = player.spawn_point
+		player.world = world
 		add_child(player)
 	if _wants("building") and player:
 		building = _create("building")
@@ -127,6 +128,9 @@ func _ready() -> void:
 	_connect_parts()
 	if progress and creatures:
 		_connect_progress()
+	if player and progress and hud:
+		player.fell_hard.connect(func(_harm: float) -> void:
+			hud.show_toast("A hard landing. Hold %s in the air to open the glider" % hud.Keys.glyph("jump") if progress.knows("glider") else "A hard landing. Water breaks a fall"))
 	if save_game:
 		save_game.restore()
 
@@ -140,6 +144,7 @@ func _connect_parts() -> void:
 	if player and effects:
 		player.footstep.connect(effects.footstep)
 		player.landed.connect(func(speed: float) -> void: effects.landed(player.global_position, speed))
+		player.splashed.connect(effects.splash)
 	if building:
 		building.harvested.connect(func(resource: String, _amount: int, at: Vector3) -> void:
 			if player.mount == null:
@@ -150,6 +155,10 @@ func _connect_parts() -> void:
 			player.play_action("place")
 			if effects:
 				effects.part_placed(at, kind))
+		building.part_loosened.connect(func(at: Vector3, kind: String) -> void:
+			player.play_action("gather")
+			if effects:
+				effects.part_loosened(at, kind))
 		building.part_removed.connect(func(at: Vector3, kind: String) -> void:
 			player.play_action("gather")
 			if effects:

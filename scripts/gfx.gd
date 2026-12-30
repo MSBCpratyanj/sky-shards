@@ -16,6 +16,7 @@ const SAVE_PATH := "user://graphics.cfg"
 const PRESET_NAMES: Array[String] = ["low", "medium", "high", "ultra"]
 
 ## Keys marked F+ only do something on the Forward+ renderer.
+## No preset uses SDFGI: its light changes in steps around the camera, and nobody has seen it on the large islands yet.
 const PRESETS := {
 	"low": {
 		"render_scale": 0.75, "aa": "fxaa", "shadows": true, "shadow_size": 1024, "shadow_distance": 25.0,
@@ -38,7 +39,7 @@ const PRESETS := {
 	"ultra": {
 		"render_scale": 1.0, "aa": "taa", "shadows": true, "shadow_size": 4096, "shadow_distance": 90.0,
 		"shadow_splits": 4, "shadow_filter": 4, "ssao": true, "ssil": true, "ssr": true,
-		"sdfgi": true, "volumetric_fog": true, "contact_shadows": true, "glow": true, "dof": true,
+		"sdfgi": false, "volumetric_fog": true, "contact_shadows": true, "glow": true, "dof": true,
 		"clouds": 3, "grass_density": 1.6, "grass_distance": 70.0, "particles": 1.0, "lod_threshold": 0.5,
 	},
 }
@@ -117,8 +118,22 @@ func _load() -> void:
 	if file.load(SAVE_PATH) != OK:
 		return
 	preset = file.get_value("graphics", "preset", preset)
+	if PRESETS.has(preset): # as it is in this version of the game, not as it was when it was chosen
+		_values.merge(PRESETS[preset], true)
 	for key in _values:
-		_values[key] = file.get_value("graphics", key, _values[key])
+		if OTHER.has(key) or not PRESETS.has(preset):
+			_values[key] = file.get_value("graphics", key, _values[key])
+
+
+## How much further than on medium the better models are used.
+func reach() -> float:
+	var threshold: float = value("lod_threshold")
+	return 0.55 if threshold >= 4.0 else (1.0 if threshold > 1.0 else (1.8 if threshold > 0.5 else 2.4))
+
+
+## Whether models for different distances melt into each other. It costs too much for weak graphics.
+func melts() -> bool:
+	return is_forward() and float(value("lod_threshold")) <= 1.0
 
 
 static func _detect_preset() -> String:
@@ -129,7 +144,8 @@ static func _detect_preset() -> String:
 	return "medium"
 
 
-## Models are seen from `from` to `to` metres (0 = without end). The low preset changes to simpler ones sooner.
+## Models are seen from `from` to `to` metres (0 = without end). The low preset changes to simpler ones sooner, high
+## and ultra later.
 func show_between(node: GeometryInstance3D, from: float, to: float) -> void:
 	node.set_meta("seen", Vector2(from, to))
 	node.add_to_group("seen_between")
@@ -137,10 +153,10 @@ func show_between(node: GeometryInstance3D, from: float, to: float) -> void:
 
 
 func _set_range(node: GeometryInstance3D) -> void:
-	var share := 0.55 if float(value("lod_threshold")) >= 4.0 else 1.0
+	var share := reach()
 	var seen: Vector2 = node.get_meta("seen")
 	node.visibility_range_begin = seen.x * share
-	node.visibility_range_end = seen.y * (share if seen.y < 400.0 else 1.0)
+	node.visibility_range_end = seen.y * (share if seen.y < 400.0 or share > 1.0 else 1.0)
 
 
 func _apply() -> void:

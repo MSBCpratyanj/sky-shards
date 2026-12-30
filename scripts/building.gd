@@ -13,6 +13,8 @@ signal hotbar_changed
 signal aim_changed(info: Dictionary)
 signal part_placed(at: Vector3, kind: String)
 signal part_removed(at: Vector3, kind: String)
+signal part_loosened(at: Vector3, kind: String) ## a blow while it is being taken down
+signal taking_down(share: float) ## how far a part has been taken down, 0 = not at all
 signal harvested(resource: String, amount: int, at: Vector3)
 signal message(text: String)
 signal tower_used(tower: Node3D) ## see anchor.gd
@@ -21,6 +23,8 @@ signal built(id: String, body: Node3D)
 signal unbuilt(id: String)
 signal crafted(id: String)
 
+const TAKE_DOWN := 3.0 ## seconds that the button is held to take a part down
+const BLOW := 0.55
 const Keys = preload("res://scripts/keys.gd")
 const Controls = preload("res://scripts/controls.gd")
 const Grid = preload("res://scripts/building_grid.gd")
@@ -42,6 +46,8 @@ const PLAYER_HEIGHT := 1.8
 const FALL_LOSS_DIVISOR := 5.0 # lose a fifth (20%), rounded down
 const NO_AIM := { "kind": "none", "name": "", "resource": "", "amount": 0, "door": "", "tower": false, "bench": false, "use": "", "verb": "Gather", "note": "", "can_place": false, "problem": "" }
 
+var _loose: Node3D # the part that is being taken down
+var _loose_for := 0.0
 var inventory: Dictionary = { "wood": 60, "stone": 40, "crystal": 12, "berry": 0 }
 var parts: Array = [] ## the definitions from parts.json
 var recipes: Array = [] ## what a workbench makes, from recipes.json
@@ -934,7 +940,7 @@ func _lose_some(text: String) -> void:
 
 # --- Aiming and input -------------------------------------------------------
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var active := Controls.active() and not busy
 	# The click that captures the mouse, or picks a part in the menu, must not also act.
 	var can_act := active and _could_act
@@ -943,6 +949,7 @@ func _physics_process(_delta: float) -> void:
 		_view.show_ghost({}, false)
 		_view.show_outline(null, null)
 		_set_aim(null, NO_AIM)
+		_loosen(null, 0.0)
 		return
 	_read_keys()
 
@@ -983,6 +990,8 @@ func _physics_process(_delta: float) -> void:
 	_view.show_outline(marked, _outline_of(marked))
 	_set_aim(tree if tree != null else (part if part != null else (target if info["use"] != "" else null)), info)
 
+	# Empty hands never damage a building.
+	_loosen(part if can_act and tree == null and not claimed and not held().is_empty() else null, delta)
 	if not can_act:
 		return
 	if Input.is_action_just_pressed("use") and info["door"] != "":
@@ -1004,13 +1013,34 @@ func _physics_process(_delta: float) -> void:
 			message.emit(info["note"])
 		elif tree != null:
 			harvest(tree, hit["position"])
-		elif part != null and not held().is_empty(): # empty hands never damage a building
-			var count := remove(part)
-			if count > 1:
-				message.emit("%d parts came down. You got everything back." % count)
 	elif Input.is_action_just_pressed("place_block") and not held().is_empty():
 		if spec.is_empty() or not place(spec):
 			message.emit(trouble)
+
+
+## Taking a part down needs the button held for a while. Letting go or looking away starts again.
+func _loosen(part: Node3D, delta: float) -> void:
+	if part != null and Input.is_action_just_pressed("break_block"):
+		_loose = part
+		_loose_for = 0.0
+	if _loose == null:
+		return
+	if not is_instance_valid(_loose) or part != _loose or not Input.is_action_pressed("break_block"):
+		_loose = null
+		_loose_for = 0.0
+		taking_down.emit(0.0)
+		return
+	var blows := int(_loose_for / BLOW)
+	_loose_for += delta
+	if int(_loose_for / BLOW) > blows and _loose_for < TAKE_DOWN - 0.1:
+		part_loosened.emit(_middle(part), _effect(part))
+	taking_down.emit(minf(_loose_for / TAKE_DOWN, 1.0))
+	if _loose_for >= TAKE_DOWN:
+		_loose = null
+		taking_down.emit(0.0)
+		var count := remove(part)
+		if count > 1:
+			message.emit("%d parts came down. You got everything back." % count)
 
 
 func _read_keys() -> void:
@@ -1023,7 +1053,7 @@ func _read_keys() -> void:
 		_raise = _raise + RAISE_STEP if _raise < RAISE_MAX else 0.0
 	if Input.is_action_just_pressed("switch_material"):
 		switch_style()
-	if Input.is_action_just_pressed("empty_hands"):
+	if Input.is_action_just_pressed("empty_hands") or selected >= 0 and Input.is_action_just_pressed("descend"):
 		select(-1)
 	if Input.is_action_just_pressed("eat"):
 		eat()

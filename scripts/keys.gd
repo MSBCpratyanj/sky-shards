@@ -18,7 +18,7 @@ const BUTTONS := { "break_block": MOUSE_BUTTON_LEFT, "place_block": MOUSE_BUTTON
 ## Those that can be changed, with their names.
 const NAMES := {
 	"move_forward": "Forwards", "move_back": "Backwards", "move_left": "Left", "move_right": "Right",
-	"jump": "Jump, fly up, glide", "sprint": "Sprint", "descend": "Fly down", "use": "Use, ride, get off", "eat": "Eat",
+	"jump": "Jump, fly up, glide", "sprint": "Sprint", "descend": "Fly down, stop building", "use": "Use, ride, get off", "eat": "Eat",
 	"creature_special": "Mount: special ability", "creature_attack": "Friends: attack", "call_creatures": "Call friends and mount",
 	"journal": "Journal", "creature_page": "Creatures, mount inventory", "raise_part": "Raise, feed a friend", "switch_material": "Material, stay or come",
 	"build_menu": "Build menu", "rotate_part": "Rotate", "empty_hands": "Put away",

@@ -40,6 +40,7 @@ var regrow_factor := 1.0 ## see progress.gd
 var sky: Node ## rain makes things grow faster
 const MAP_SIZE := 56.0 ## metres covered by _contact
 const MAP_CELLS := 128
+const SWITCH := 13.0 ## up to here a tree near the player is drawn with all its leaves, on medium
 const FAR_AWAY := 780.0 ## how much further the distant islands are than when home was small
 
 const PINK := Color(0.96, 0.50, 0.66)
@@ -165,7 +166,7 @@ func _open_leaves() -> void:
 			continue
 		for visual: Node in tree.find_children("*", "MeshInstance3D", true, false):
 			var mesh: Mesh = visual.mesh
-			if visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and mesh.get_surface_count() == 2 and mesh.surface_get_material(1) == Props.material("foliage"):
+			if visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and mesh.get_surface_count() == 2 and Props.is_leaves(mesh.surface_get_material(1)):
 				var crown: AABB = visual.global_transform * mesh.get_aabb()
 				crown = AABB(crown.position + Vector3.UP * crown.size.y * 0.4, crown.size * Vector3(1.0, 0.6, 1.0))
 				if not crown.has_point(camera.global_position) and crown.intersects_segment(camera.global_position, head) == null:
@@ -180,6 +181,8 @@ func _open_leaves() -> void:
 
 
 func _apply_quality() -> void:
+	for visual: MeshInstance3D in get_tree().get_nodes_in_group("two_versions"):
+		_set_versions(visual)
 	var rich: bool = Gfx.instance.value("grass_density") >= 1.0 # high and ultra
 	for island: String in [""] + sky_islands.map(func(i: SkyIsland) -> String: return i.info["id"]):
 		Props.material("terrain", island).shader = load("res://shaders/terrain_high.gdshader" if rich else "res://shaders/terrain.gdshader")
@@ -335,6 +338,21 @@ func key_for(parent: Node, resource: String, at: Vector3) -> String:
 	while parent != self and parent != null and not parent is SkyIsland:
 		parent = parent.get_parent()
 	return "%s %s %.1f %.1f" % [parent.info["id"] if parent is SkyIsland else "home", resource, at.x, at.z]
+
+
+## Height of the lake at this place, or far below where there is none. Caves under a lake are dry.
+func water_level(at: Vector3) -> float:
+	var level := _water_of(land, at)
+	for island in sky_islands:
+		if island.land and level < -900.0:
+			level = _water_of(island.land, at)
+	return level
+
+
+func _water_of(ground: Land, at: Vector3) -> float:
+	var here := ground.global_transform.affine_inverse() * at if ground.is_inside_tree() else at
+	var level := ground.surface_at(here.x, here.z)
+	return level + at.y - here.y if level > -900.0 and here.y > ground.height_at(here.x, here.z) - 1.5 else -1000.0
 
 
 ## The grounds that come from files: home and the large ones among the others.
@@ -578,9 +596,10 @@ func _models(looks: Array[Dictionary], first_seed: int) -> Array[Dictionary]:
 		trunk.height = height
 		var canopy := SphereShape3D.new()
 		canopy.radius = 1.0
+		var crown := []
 		variants.append({
-			"mass": Props.mass(height, [[Vector3(look["lean"] * 0.4, height + 0.4, 0), Vector3(1.75, 0.95, 1.75) * look["spread"]]], look["canopy"]),
-			"near": Props.tree(look, 1.0), "far": Props.tree(look, 0.3), "shadow": Props.tree(look, 0.22, 0.86), "distant": Props.tree_far(look), "contact": 0.62,
+			"near": Props.tree(look, 1.0, 1.0, crown), "far": Props.tree(look, 0.3), "shadow": Props.tree(look, 0.22, 0.86), "distant": Props.tree(look, 0.12), "contact": 0.62,
+			"mass": Props.mass(crown[0][0] - Vector3.UP * 0.3, crown, look["canopy"], look["light"]),
 			"shapes": [[trunk, Vector3(look["lean"] * 0.6, height * 0.5, 0.0)], [canopy, Vector3(look["lean"] * 0.4, height + 0.45, 0.0)]],
 		})
 	return variants
@@ -651,8 +670,9 @@ func _spawn_prop(resource: String, title: String, amount: int, variant: Dictiona
 	land.stamp(at, variant["contact"])
 
 
-## A tree, boulder or crystal that can be gathered. The caller gives it a place.
-func make_prop(resource: String, title: String, amount: int, variant: Dictionary, rng: RandomNumberGenerator, scaled := 1.0) -> StaticBody3D:
+## A tree, boulder or crystal that can be gathered. The caller gives it a place. With `exact` it is just as large as
+## `scaled` says, for what was drawn in a group before.
+func make_prop(resource: String, title: String, amount: int, variant: Dictionary, rng: RandomNumberGenerator, scaled := 1.0, exact := false) -> StaticBody3D:
 	var made := [resource, title, amount, variant, hash(rng.state)] # does not change what comes next
 	var body: StaticBody3D = BerryBush.new() if variant.has("berries") else StaticBody3D.new()
 	body.collision_layer = 1
@@ -664,17 +684,19 @@ func make_prop(resource: String, title: String, amount: int, variant: Dictionary
 	body.set_meta("display_name", title)
 	var stretch := rng.randf_range(0.92, 1.12) * scaled
 	var size := Vector3(stretch, stretch * rng.randf_range(0.94, 1.08), stretch)
+	if exact:
+		size = Vector3.ONE * scaled
 	var near := add_mesh(variant["near"], body)
 	near.scale = size
 	if variant.has("far"):
-		const SWITCH := 13.0
 		near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		near.visibility_range_end = SWITCH
-		near.visibility_range_end_margin = 1.0
 		var far := add_mesh(variant["far"], body, false)
 		far.scale = size
-		far.visibility_range_begin = SWITCH
-		far.visibility_range_begin_margin = 1.0
+		for visual: MeshInstance3D in [near, far]:
+			visual.set_meta("plain", visual.mesh)
+			visual.add_to_group("two_versions")
+		_set_versions(near)
+		_set_versions(far)
 		var shadow := add_mesh(variant["shadow"], body)
 		shadow.scale = size
 		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -688,6 +710,21 @@ func make_prop(resource: String, title: String, amount: int, variant: Dictionary
 	for visual: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		visual.set_instance_shader_parameter("own_seed", rng.randf()) # keeps its look while its island moves
 	return body
+
+
+## Which distance shows the near and which the far version of something that can be gathered.
+func _set_versions(visual: MeshInstance3D) -> void:
+	var change: float = SWITCH * Gfx.instance.reach()
+	var is_near := visual.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and visual.get_index() == 0
+	var soft: bool = Gfx.instance.melts()
+	var overlap := change * 0.1 + 0.5 if soft else 0.0
+	visual.mesh = visual.get_meta("plain") if not soft else Props.melting(visual.get_meta("plain"), 0.0 if is_near else change, change if is_near else 1000000.0)
+	if is_near:
+		visual.visibility_range_end = change + overlap
+		visual.visibility_range_end_margin = 1.0
+	else:
+		visual.visibility_range_begin = maxf(change - overlap, 0.1)
+		visual.visibility_range_begin_margin = 1.0
 
 
 # --- Small plants and pebbles -----------------------------------------------
@@ -810,7 +847,7 @@ func _make_kinds() -> void:
 		trunk.height = tall * 0.8
 		pines.append({ "near": Props.pine(tall, SEED + 100 + i, 1.0), "far": Props.pine(tall, SEED + 100 + i, 0.4), "shadow": Props.pine(tall, SEED + 100 + i, 0.4, 0.86),
 				"distant": Props.pine(tall, SEED + 100 + i, 0.12), "contact": 0.6,
-				"mass": Props.mass(tall * 0.3, [[Vector3(0, tall * 0.42, 0), Vector3(tall * 0.2, tall * 0.3, tall * 0.2)], [Vector3(0, tall * 0.72, 0), Vector3(tall * 0.1, tall * 0.3, tall * 0.1)]], Color(0.11, 0.33, 0.27)), "shapes": [[trunk, Vector3(0, tall * 0.4, 0)]] })
+				"mass": Props.mass(Vector3(0, tall * 0.3, 0), [[Vector3(0, tall * 0.17, 0), Vector3(tall * 0.20, tall * 0.45, tall * 0.20)], [Vector3(0, tall * 0.42, 0), Vector3(tall * 0.12, tall * 0.56, tall * 0.12)]], Color(0.05, 0.22, 0.20), Color(0.20, 0.52, 0.38), 0.3, true), "shapes": [[trunk, Vector3(0, tall * 0.4, 0)]] })
 	var cliffs: Array[Dictionary] = []
 	for i in 4:
 		var mesh := Props.cliff(SEED + 110 + i, 8)
@@ -821,16 +858,18 @@ func _make_kinds() -> void:
 		trunk.radius = 1.5
 		trunk.height = 12.0
 		var seed_number := SEED + 120 - SEED % 3 + i
-		giants.append({ "near": Props.giant(seed_number, 1.0), "far": Props.giant(seed_number, 0.3), "shadow": Props.giant(seed_number, 0.2, 0.88), "distant": Props.giant(seed_number, 0.12),
-				"mass": Props.mass(11.0, [[Vector3(0, 13.2, 0), Vector3(6.2, 2.6, 6.2)]], [Color(0.20, 0.50, 0.36), Color(0.32, 0.56, 0.28), Color(0.66, 0.40, 0.66)][i], 1.3),
+		var crown := []
+		giants.append({ "near": Props.giant(seed_number, 1.0, 1.0, crown), "far": Props.giant(seed_number, 0.3), "shadow": Props.giant(seed_number, 0.2, 0.88), "distant": Props.giant(seed_number, 0.12),
+				"mass": Props.mass(crown[0][0] - Vector3.UP * 2.0, crown, Props.giant_colors(seed_number)[0], Props.giant_colors(seed_number)[1], 1.5),
 				"contact": 2.6, "shapes": [[trunk, Vector3(0, 6.0, 0)]] })
 	var willows: Array[Dictionary] = []
 	for i in 3:
 		var trunk := CylinderShape3D.new()
 		trunk.radius = 0.4
 		trunk.height = 4.0
-		willows.append({ "near": Props.willow(SEED + 130 + i, 1.0), "far": Props.willow(SEED + 130 + i, 0.3), "shadow": Props.willow(SEED + 130 + i, 0.25, 0.9), "distant": Props.willow(SEED + 130 + i, 0.1),
-				"mass": Props.mass(3.0, [[Vector3(0, 3.3, 0), Vector3(2.4, 1.7, 2.4)]], Color(0.36, 0.58, 0.44)), "contact": 0.8, "shapes": [[trunk, Vector3(0, 2.0, 0)]] })
+		var crown := []
+		willows.append({ "near": Props.willow(SEED + 130 + i, 1.0, 1.0, crown), "far": Props.willow(SEED + 130 + i, 0.3), "shadow": Props.willow(SEED + 130 + i, 0.25, 0.9), "distant": Props.willow(SEED + 130 + i, 0.1),
+				"mass": Props.mass(crown[0][0], crown, Props.willow_colors(SEED + 130 + i)[0].lerp(Props.willow_colors(SEED + 130 + i)[1], 0.38), Props.willow_colors(SEED + 130 + i)[1], 0.45), "contact": 0.8, "shapes": [[trunk, Vector3(0, 2.0, 0)]] })
 	var roots: Array[Dictionary] = []
 	var needles: Array[Dictionary] = []
 	for i in 3:

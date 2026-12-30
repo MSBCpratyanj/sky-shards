@@ -4,6 +4,7 @@ shader_type spatial;
 // COLOR.rgb = shade, COLOR.a = rune band mask. UV = around/across the band.
 
 #include "res://shaders/terrain_common.gdshaderinc"
+#include "res://shaders/seen_range.gdshaderinc"
 
 global uniform float night_amount;
 
@@ -33,9 +34,13 @@ varying float seed;
 
 void vertex() {
 	float size = length(MODEL_MATRIX[0].xyz);
-	seed = own_seed >= 0.0 ? own_seed : fract(sin(dot(MODEL_MATRIX[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+	seed = own_seed >= 0.0 ? own_seed : fract(length(MODEL_MATRIX[1].xyz) * 37.0); // the size stays the same while an island moves
 	local_pos = VERTEX * size;
 	local_normal = NORMAL;
+#ifdef SEEN_RANGE
+	seen_part = seen_range(MAIN_CAM_INV_VIEW_MATRIX[3].xyz, MODEL_MATRIX[3].xyz);
+	VERTEX *= step(0.001, min(seen_part.x, seen_part.y));
+#endif
 }
 
 float segment(vec2 p, vec2 a, vec2 b) {
@@ -62,6 +67,11 @@ float rune(vec2 uv) {
 }
 
 void fragment() {
+#ifdef SEEN_RANGE
+	if (seen_hole(seen_part, FRAGCOORD.xy)) {
+		discard;
+	}
+#endif
 	vec3 n = normalize(local_normal);
 	vec3 p = local_pos * tiles + seed * 3.7;
 	vec3 w = pow(abs(n), vec3(5.0));

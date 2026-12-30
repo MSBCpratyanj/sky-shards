@@ -164,6 +164,12 @@ func follow(delta: float, at: Vector3, velocity: Vector3, grounded: bool) -> voi
 	camera.fov = float(Gfx.instance.value("fov")) + SPRINT_FOV * _sprint
 
 
+## The camera does not dive. Call after follow().
+func stay_above(water: float) -> void:
+	if camera.global_position.y < water + 0.22:
+		camera.global_position.y = water + 0.22
+
+
 ## How visible the character should be: fades out when the camera comes very near.
 func model_opacity() -> float:
 	return smoothstep(0.55, 1.25, _distance)

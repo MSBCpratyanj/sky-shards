@@ -38,6 +38,41 @@ static func open_leaves() -> ShaderMaterial:
 	return _materials["open leaves"]
 
 
+## The same mesh with materials that are only seen between two distances and melt into the next version there. Also
+## `base` for the mesh it was made from.
+static func melting(mesh: ArrayMesh, from: float, to: float) -> ArrayMesh:
+	var key := [mesh, from, to]
+	if _materials.has(key):
+		return _materials[key]
+	var result := ArrayMesh.new()
+	for i in mesh.get_surface_count():
+		var plain: ShaderMaterial = mesh.surface_get_material(i)
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(i))
+		if not plain.shader.code.contains("SEEN_RANGE"): # crystals: they have only one version
+			result.surface_set_material(i, plain)
+			continue
+		var name := [plain, from, to]
+		if not _materials.has(name):
+			var soft: ShaderMaterial = plain.duplicate()
+			if not _materials.has(plain.shader):
+				var shader := Shader.new()
+				shader.code = plain.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define SEEN_RANGE")
+				_materials[plain.shader] = shader
+			soft.shader = _materials[plain.shader]
+			soft.set_shader_parameter("seen_between", Vector2(from if from > 0.0 else -1000.0, to))
+			soft.set_shader_parameter("seen_blend", minf(maxf(from, to if to < 1000.0 else 0.0) * 0.16, 14.0))
+			soft.set_meta("leaves", plain == _materials.get("foliage"))
+			_materials[name] = soft
+		result.surface_set_material(i, _materials[name])
+	result.set_meta("base", mesh)
+	_materials[key] = result
+	return result
+
+
+static func is_leaves(what: Material) -> bool:
+	return what == _materials.get("foliage") or what != null and what.get_meta("leaves", false)
+
+
 static func material(shader: String, variant := "") -> ShaderMaterial:
 	var key := shader + variant
 	if _materials.has(key):
@@ -89,12 +124,15 @@ static func material(shader: String, variant := "") -> ShaderMaterial:
 ## look: { height, lean, spread, canopy (Color), light (Color), fruit (Color), seed }
 ## `detail` 1 is the close version; lower values use fewer, larger leaves. The version that
 ## only casts shadows has an `inset` canopy, so leaves never shadow themselves.
-static func tree(look: Dictionary, detail: float, inset := 1.0) -> ArrayMesh:
+## Every version has to draw the same random numbers up to the crown, or a tree would change its shape with the distance.
+## `outline` gets the crown as [middle, half size] pairs, for mass().
+static func tree(look: Dictionary, detail: float, inset := 1.0, outline: Array = []) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = look["seed"]
 	var mesh := ArrayMesh.new()
-	var wood := MeshBuilder.new()
 	var leaves := MeshBuilder.new()
+	var wood := MeshBuilder.new() if detail > 0.2 else leaves # from afar all is one surface, which is drawn faster
+	var bark := Color.WHITE if detail > 0.2 else BARK
 	var height: float = look["height"]
 	var lean: float = look["lean"]
 	var spread: float = look["spread"]
@@ -108,16 +146,18 @@ static func tree(look: Dictionary, detail: float, inset := 1.0) -> ArrayMesh:
 		var t := float(i) / steps
 		spine.append(_trunk_point(t, height, lean))
 		radii.append(lerpf(0.27, 0.12, pow(t, 0.8)) + 0.20 * exp(-t * 10.0))
-	wood.tube(spine, radii, 10 if near else 6, Color.WHITE, Color.WHITE, 2.0, 0.09)
+	wood.tube(spine, radii, 10 if near else 6, bark, bark, 2.0, 0.09)
 	var twist := rng.randf() * TAU
-	for i in 5 if near else 3:
+	for i in 5:
 		var angle := twist + TAU * i / 5.0 + rng.randf_range(-0.25, 0.25)
 		var out := Vector3(cos(angle), 0.0, sin(angle))
 		var side := Vector3(-out.z, 0.0, out.x) * rng.randf_range(-0.22, 0.22)
 		var reach := rng.randf_range(0.75, 1.15)
+		if detail < 0.2:
+			continue
 		wood.tube(PackedVector3Array([out * 0.10 + Vector3.UP * 0.42, out * 0.30 + Vector3.UP * 0.16,
 				out * 0.58 * reach + side + Vector3.UP * 0.05, out * reach + side * 2.2 + Vector3.DOWN * 0.14]),
-				PackedFloat32Array([0.13, 0.12, 0.085, 0.03]), 6 if near else 4, Color.WHITE, Color.WHITE, 1.0, 0.05)
+				PackedFloat32Array([0.13, 0.12, 0.085, 0.03]), 6 if near else 4, bark, bark, 1.0, 0.05)
 
 	# Canopy pads: one crown and several lower ones, each held by a branch.
 	var top := _trunk_point(1.0, height, lean)
@@ -134,20 +174,22 @@ static func tree(look: Dictionary, detail: float, inset := 1.0) -> ArrayMesh:
 		pads.append([end + Vector3.UP * 0.1, Vector3(size, size * 0.56, size)])
 		var middle := start.lerp(end, 0.55) + Vector3.DOWN * 0.12 + out * 0.1
 		wood.tube(PackedVector3Array([start, start.lerp(middle, 0.5) + out * 0.05, middle, end]),
-				PackedFloat32Array([0.10, 0.085, 0.06, 0.03]), 6 if near else 4, Color.WHITE, Color.WHITE, 1.0)
+				PackedFloat32Array([0.10, 0.085, 0.06, 0.03]), 6 if near else 4, bark, bark, 1.0)
 
 	var canopy: Color = look["canopy"]
 	var light: Color = look["light"]
 	canopy.a = 0.0 # leaves do not glow
 	light.a = 0.0
 	var dark := canopy.darkened(0.34)
+	outline.append_array(pads.duplicate(true))
 	for pad in pads:
 		pad[1] *= inset
 		_leaf_pad(leaves, pad, pads, dark, canopy, light, detail, rng)
 
 	# Glowing fruit on thin stems below the outer pads.
 	var fruit: Color = look["fruit"]
-	for i in 8 if near else 5:
+	rng.seed = look["seed"] + 5000 # the leaves have used different amounts of numbers
+	for i in 8 if detail > 0.2 else 0:
 		var pad: Array = pads[2 + i % 4]
 		var angle := rng.randf() * TAU
 		var size: Vector3 = pad[1]
@@ -158,44 +200,9 @@ static func tree(look: Dictionary, detail: float, inset := 1.0) -> ArrayMesh:
 		fruit.a = 0.85
 		leaves.ball(from + Vector3.DOWN * (drop + r), Vector3(r, r * 1.35, r), 7 if near else 4, 10 if near else 5, fruit.lightened(0.15), fruit)
 
-	wood.add_smooth(mesh, material("foliage_bark"), true)
+	if wood != leaves:
+		wood.add_smooth(mesh, material("foliage_bark"), true)
 	leaves.add_raw(mesh, material("foliage"))
-	return mesh
-
-
-## A tree for the distance: a trunk and shaded, uneven balls of leaves in the same places as in tree().
-static func tree_far(look: Dictionary) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = look["seed"]
-	var b := MeshBuilder.new()
-	var height: float = look["height"]
-	var lean: float = look["lean"]
-	var spread: float = look["spread"]
-	b.tube(PackedVector3Array([_trunk_point(0.0, height, lean), _trunk_point(0.5, height, lean), _trunk_point(1.0, height, lean)]), PackedFloat32Array([0.42, 0.20, 0.14]), 5, BARK, BARK)
-	var top := _trunk_point(1.0, height, lean)
-	var pads: Array[Array] = [[top + Vector3(0.0, 0.28, 0.0), Vector3(1.2, 0.62, 1.2) * spread], [top + Vector3(0.0, 0.78, 0.0) * spread, Vector3(0.8, 0.5, 0.8) * spread]]
-	var twist := rng.randf() * TAU
-	for i in 4:
-		var angle := twist + TAU * i / 4.0 + rng.randf_range(-0.35, 0.35)
-		var size := rng.randf_range(0.65, 0.9) * spread
-		pads.append([top + Vector3(cos(angle), 0, sin(angle)) * rng.randf_range(0.85, 1.2) * spread + Vector3.DOWN * rng.randf_range(-0.05, 0.6) * spread, Vector3(size, size * 0.6, size)])
-	var canopy: Color = look["canopy"]
-	var light: Color = look["light"]
-	canopy.a = 0.0
-	light.a = 0.0
-	for pad in pads:
-		var size: Vector3 = pad[1]
-		b.ball(pad[0], size * 0.85, 4, 7, canopy.darkened(0.12), canopy.darkened(0.5), 0.75)
-		for i in 13: # a few large leaves break the outline
-			var y := 1.0 - 1.35 * (i + 0.5) / 13.0
-			var angle := i * 2.399963 + rng.randf_range(-0.3, 0.3)
-			var unit := Vector3(cos(angle) * sqrt(1.0 - y * y), y, sin(angle) * sqrt(1.0 - y * y))
-			var along := (Vector3(unit.x, -0.45, unit.z) + unit * 0.35).normalized()
-			var up := (unit + Vector3.UP * 0.3).normalized()
-			b.leaf(pad[0] + unit * size * 0.72, along, up, size.x * rng.randf_range(0.42, 0.62), size.x * rng.randf_range(0.30, 0.44),
-					canopy.lerp(light, clampf(y * 0.5 + rng.randf_range(0.1, 0.5), 0.0, 1.0)), up, 0.012, lerpf(0.65, 1.0, y * 0.5 + 0.5))
-	var mesh := ArrayMesh.new()
-	b.add_raw(mesh, material("foliage"))
 	return mesh
 
 
@@ -284,20 +291,40 @@ static func _slab(b: MeshBuilder, center: Vector3, size: Vector3, turn: float, d
 	b.cube_ball(detail, shape, Color(shade, shade * rng.randf_range(0.96, 1.0), shade, 0.0))
 
 
-## The outline of a tree for the far distance: a stem and a few shaded balls. `pads` are [middle, half size].
-static func mass(height: float, pads: Array, canopy: Color, stem := 0.3) -> ArrayMesh:
+## The outline of a tree for the far distance: a stem and its crown in simple shapes. `pads` are [middle, half size]; with
+## `cone` they stand on their widest place. The colours are those that all leaves together have from afar.
+static func mass(top: Vector3, pads: Array, canopy: Color, light: Color, stem := 0.3, cone := false) -> ArrayMesh:
+	const SIDES := 6
 	var b := MeshBuilder.new()
-	b.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, height, 0)]), PackedFloat32Array([stem, stem * 0.5]), 3, BARK, BARK)
+	b.tube(PackedVector3Array([Vector3.ZERO, top]), PackedFloat32Array([stem, stem * 0.5]), 3, BARK, BARK)
 	canopy.a = 0.0
+	light.a = 0.0
 	for pad: Array in pads:
-		b.ball(pad[0], pad[1], 3, 6, canopy, canopy.darkened(0.45), 0.8)
+		var middle: Vector3 = pad[0]
+		var size: Vector3 = pad[1] * (Vector3.ONE if cone else Vector3(1.10, 1.30, 1.10))
+		var first := b.verts.size()
+		b.add(middle + Vector3.UP * size.y, Vector3.UP, canopy.lerp(light, 0.20), Vector2(0.25, 0.7))
+		b.add(middle + Vector3.DOWN * size.y * (0.12 if cone else 0.8), Vector3.DOWN, canopy.darkened(0.55), Vector2(0.25, 0.4), Vector2(0.0, 0.7))
+		for ring in 1 if cone else 2: # the rim, and above it a smaller ring that rounds the top
+			for i in SIDES:
+				var angle := TAU * (i + ring * 0.5) / SIDES
+				var out := Vector3(cos(angle), 0, sin(angle))
+				var at := middle + out * size * (0.98 if ring == 0 else 0.68) + Vector3.UP * size.y * (0.0 if ring == 0 else 0.70)
+				b.add(at, (out + Vector3.UP * (0.45 if ring == 0 else 1.6)).normalized(), canopy.darkened(0.42) if ring == 0 else canopy.darkened(0.08), Vector2(0.25, 0.6), Vector2(0.0, 0.92))
+		for i in SIDES:
+			var j := (i + 1) % SIDES
+			b.indices.append_array([first + 1, first + 2 + j, first + 2 + i])
+			if cone:
+				b.indices.append_array([first + 2 + i, first + 2 + j, first])
+			else:
+				b.indices.append_array([first + 2 + i, first + 2 + j, first + 8 + i, first + 2 + j, first + 8 + j, first + 8 + i, first + 8 + i, first + 8 + j, first])
 	var mesh := ArrayMesh.new()
 	b.add_raw(mesh, material("foliage"))
 	return mesh
 
 
 ## A very old tree: a stem with roots like walls and a wide, layered crown. About 17 m high.
-static func giant(rng_seed: int, detail: float, inset := 1.0) -> ArrayMesh:
+static func giant(rng_seed: int, detail: float, inset := 1.0, outline: Array = []) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_seed
 	var near := detail > 0.6
@@ -331,12 +358,17 @@ static func giant(rng_seed: int, detail: float, inset := 1.0) -> ArrayMesh:
 		wood.tube(PackedVector3Array([from, from.lerp(to, 0.5) + Vector3.DOWN * 0.2, to]), PackedFloat32Array([0.36, 0.24, 0.10]), 6 if near else 3, Color.WHITE, Color.WHITE, 2.0, 0.05)
 		var size := rng.randf_range(2.0, 2.9) * inset
 		pads.append([to + Vector3.UP * 0.4, Vector3(size, size * 0.48, size)])
-	var tints: Array = [[Color(0.10, 0.36, 0.30), Color(0.38, 0.74, 0.50)], [Color(0.16, 0.42, 0.22), Color(0.62, 0.82, 0.40)], [Color(0.50, 0.26, 0.56), Color(0.92, 0.62, 0.86)]][rng_seed % 3]
+	var tints := giant_colors(rng_seed)
+	outline.append_array(pads.duplicate(true))
 	for pad in pads:
 		_leaf_pad(leaves, pad, pads, (tints[0] as Color).darkened(0.4), tints[0], tints[1], detail * 0.4, rng)
 	wood.add_smooth(mesh, material("foliage_bark"), true)
 	leaves.add_raw(mesh, material("foliage"))
 	return mesh
+
+
+static func giant_colors(rng_seed: int) -> Array:
+	return [[Color(0.10, 0.36, 0.30), Color(0.38, 0.74, 0.50)], [Color(0.16, 0.42, 0.22), Color(0.62, 0.82, 0.40)], [Color(0.50, 0.26, 0.56), Color(0.92, 0.62, 0.86)]][rng_seed % 3]
 
 
 ## A root that rises from the ground in an arch, high enough to walk below. It lies along x.
@@ -361,7 +393,7 @@ static func root(rng_seed: int, detail: int) -> ArrayMesh:
 
 
 ## A tree of the wetlands whose long shoots hang down to the water.
-static func willow(rng_seed: int, detail: float, inset := 1.0) -> ArrayMesh:
+static func willow(rng_seed: int, detail: float, inset := 1.0, outline: Array = []) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_seed
 	var near := detail > 0.6
@@ -370,18 +402,22 @@ static func willow(rng_seed: int, detail: float, inset := 1.0) -> ArrayMesh:
 	var leaves := MeshBuilder.new()
 	var lean := rng.randf_range(-0.9, 0.9)
 	wood.tube(PackedVector3Array([Vector3(0, -0.4, 0), Vector3(lean * 0.3, 1.2, 0.1), Vector3(lean, 2.9, 0), Vector3(lean * 0.8, 4.2, 0)]), PackedFloat32Array([0.62, 0.36, 0.28, 0.12]), 9 if near else 5, Color.WHITE, Color.WHITE, 2.0, 0.08)
-	var dark := Color(0.14, 0.34, 0.26, 0.0)
-	var light := Color(0.58, 0.80, 0.52, 0.0) if rng_seed % 2 == 0 else Color(0.66, 0.62, 0.92, 0.0)
+	var dark: Color = willow_colors(rng_seed)[0]
+	var light: Color = willow_colors(rng_seed)[1]
 	var top := Vector3(lean * 0.8, 4.1, 0)
-	var boughs := 9 if near else 7
-	for i in boughs:
-		var angle := TAU * i / boughs + rng.randf_range(-0.25, 0.25)
+	outline.append([top + Vector3.UP * 0.35, Vector3(2.0, 0.55, 2.0)])
+	const BOUGHS := 9
+	for i in BOUGHS:
+		rng.seed = rng_seed * 100 + i # the same boughs, however many shoots hang from them
+		var angle := TAU * i / BOUGHS + rng.randf_range(-0.25, 0.25)
 		var out := Vector3(cos(angle), 0, sin(angle))
 		var reach := rng.randf_range(1.6, 2.6) * inset
 		var tip := top + out * reach + Vector3.UP * rng.randf_range(0.2, 0.7)
+		if i % 2 == 0:
+			outline.append([top.lerp(tip, 0.78) + Vector3.DOWN * 0.75, Vector3(0.75, 1.15, 0.75)])
 		if near:
 			wood.tube(PackedVector3Array([top + Vector3.DOWN * 0.7, top.lerp(tip, 0.6) + Vector3.UP * 0.3, tip]), PackedFloat32Array([0.13, 0.08, 0.03]), 5, Color.WHITE, Color.WHITE, 2.0, 0.0)
-		var shoots := int(lerpf(3.0, 11.0, detail))
+		var shoots := int(lerpf(4.5, 11.0, detail))
 		for k in shoots:
 			var t := rng.randf_range(0.25, 1.05)
 			var foot := top.lerp(tip, t) + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.1, 0.4), rng.randf_range(-0.5, 0.5))
@@ -396,6 +432,10 @@ static func willow(rng_seed: int, detail: float, inset := 1.0) -> ArrayMesh:
 	wood.add_smooth(mesh, material("foliage_bark"), true)
 	leaves.add_raw(mesh, material("foliage"))
 	return mesh
+
+
+static func willow_colors(rng_seed: int) -> Array[Color]:
+	return [Color(0.14, 0.34, 0.26, 0.0), Color(0.58, 0.80, 0.52, 0.0) if rng_seed % 2 == 0 else Color(0.66, 0.62, 0.92, 0.0)]
 
 
 ## A sharp rock that leans with the wind, with smaller ones at its foot. About 11 m high.
@@ -502,7 +542,7 @@ static func _trunk_point(t: float, height: float, lean: float) -> Vector3:
 static func _leaf_pad(b: MeshBuilder, pad: Array, pads: Array[Array], dark: Color, canopy: Color, light: Color, detail: float, rng: RandomNumberGenerator) -> void:
 	var center: Vector3 = pad[0]
 	var size: Vector3 = pad[1]
-	b.ball(center, size * 0.86, 6, 10, canopy.darkened(0.25), dark.darkened(0.15), 0.68)
+	b.ball(center, size * 0.86, 6 if detail > 0.13 else 4, 10 if detail > 0.13 else 7, canopy.darkened(0.25), dark.darkened(0.15), 0.68)
 	var leaf_scale := 1.0 / sqrt(detail)
 	var count := int(size.x * size.x * 240.0 * detail)
 	var turn := rng.randf() * TAU

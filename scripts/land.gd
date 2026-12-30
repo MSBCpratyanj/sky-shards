@@ -18,6 +18,7 @@ const Flora = preload("res://scripts/land_flora.gd")
 const FOLDER := "res://assets/world/"
 const CHUNK := 32
 const Gfx = preload("res://scripts/gfx.gd")
+const MeshBuilder = preload("res://scripts/world_mesh.gd")
 const REACH: Array[float] = [52.0, 104.0, 210.0, 0.0] ## how far each level of detail is used
 const MAP_TOO_LOW := -1000.0
 const STEP_MSEC := 4.0 ## time per frame for completing an island
@@ -43,6 +44,7 @@ var _splat: Image
 var _extra: Image
 var _density: PackedByteArray
 var _wet: Array[Dictionary] = [] ## { level, box } of the still waters
+var _levels := PackedFloat32Array() ## of the water that is drawn above each point of the 1 m grid, or MAP_TOO_LOW
 var _far_shell: ArrayMesh
 var _covered: Callable
 var _cover: Image ## white, black under buildings
@@ -88,6 +90,8 @@ func open(island: String) -> void:
 
 func blob(key: String) -> PackedByteArray:
 	var entry: Array = meta["blobs"][key]
+	if int(entry[2]) == 0:
+		return PackedByteArray()
 	var from := _start + int(entry[0])
 	return _bytes.slice(from, from + int(entry[1])).decompress(int(entry[2]), FileAccess.COMPRESSION_DEFLATE)
 
@@ -124,6 +128,13 @@ func water_at(x: float, z: float) -> float:
 		if one["box"].has_point(Vector2(x, z)) and height_at(x, z) < one["level"]:
 			return one["level"]
 	return MAP_TOO_LOW
+
+
+## The same, but only where water is drawn. Quick, for things that swim.
+func surface_at(x: float, z: float) -> float:
+	if absf(x) >= half or absf(z) >= half or _levels.is_empty():
+		return MAP_TOO_LOW
+	return _levels[roundi(z + half) * (cells + 1) + roundi(x + half)]
 
 
 ## How much grass grows here, 0 to 1: nothing on roads, rock, water and under things.
@@ -445,8 +456,15 @@ func _build_water() -> void:
 		data[Mesh.ARRAY_NORMAL] = up
 		_add_water(data, "land_water", "cave" if one.get("cave", false) else ("spoiled" if one.get("spoiled", false) else ""))
 		var box := Rect2(Vector2(data[Mesh.ARRAY_VERTEX][0].x, data[Mesh.ARRAY_VERTEX][0].z), Vector2.ZERO)
+		var level := float(one["level"])
+		if _levels.is_empty():
+			_levels.resize((cells + 1) * (cells + 1))
+			_levels.fill(MAP_TOO_LOW)
+		var under_ground: bool = one.get("cave", false)
 		for at: Vector3 in data[Mesh.ARRAY_VERTEX]:
 			box = box.expand(Vector2(at.x, at.z))
+			if not under_ground:
+				_levels[roundi(at.z + half) * (cells + 1) + roundi(at.x + half)] = level
 		if not one.get("cave", false):
 			_wet.append({ "level": float(one["level"]), "box": box })
 	for one: Dictionary in meta["falls"]:
@@ -455,11 +473,13 @@ func _build_water() -> void:
 		data[Mesh.ARRAY_VERTEX] = blob(one["key"] + "v").to_vector3_array()
 		data[Mesh.ARRAY_TEX_UV] = blob(one["key"] + "u").to_vector2_array()
 		data[Mesh.ARRAY_TEX_UV2] = blob(one["key"] + "w").to_vector2_array()
+		data[Mesh.ARRAY_COLOR] = blob(one["key"] + "c").to_color_array()
 		data[Mesh.ARRAY_INDEX] = blob(one["key"] + "i").to_int32_array()
 		var tool := SurfaceTool.new()
 		tool.create_from_arrays(data)
 		tool.generate_normals()
 		_add_water(tool.commit_to_arrays(), "land_river")
+		_add_mist(blob(one["key"] + "m").to_float32_array())
 
 
 func _add_water(data: Array, shader: String, variant := "") -> void:
@@ -471,6 +491,26 @@ func _add_water(data: Array, shader: String, variant := "") -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+## Spray where water lands or breaks up: soft pictures that turn to the camera. `rows` are x, y, z, size.
+func _add_mist(rows: PackedFloat32Array) -> void:
+	if rows.is_empty():
+		return
+	var b := MeshBuilder.new()
+	for i in range(0, rows.size(), 4):
+		var first := b.verts.size()
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			b.add(Vector3(rows[i], rows[i + 1], rows[i + 2]), Vector3.UP, Color.WHITE, corner, Vector2(rows[i + 3], fposmod(i * 0.171, 1.0)))
+		b.indices.append_array([first, first + 1, first + 2, first, first + 2, first + 3])
+	var mesh := ArrayMesh.new()
+	b.add_raw(mesh, Props.material("land_mist"))
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.extra_cull_margin = 9.0
+	node.visibility_range_end = 260.0
 	add_child(node)
 
 

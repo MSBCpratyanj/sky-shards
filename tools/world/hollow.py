@@ -65,7 +65,7 @@ I.roads({
 C.carve()
 I.places["ruin"] = [0.0, FLOOR, -98.0]
 I.places |= {"cavern": [-58, -8.0, -88], "crystals": [-74, -1.0, -42], "hidden": [-34, -8.0, -128], "gallery": [60, 12.0, -86], "mouth": [0, 2.6, -40]}
-I.pond(62, 42, -0.2, step(1.35, 1.3, pool))
+I.pond(62, 42, -0.2, step(1.35, 1.3, pool), step(1.14, 1.12, pool))
 I.river(outlet, 4.2)
 
 I.gravel = np.maximum(np.maximum(step(1.25, 1.04, pool) * 0.8, step(3.6, 1.6, I.wet_way + fine) * 0.9), C.open * 0.8)

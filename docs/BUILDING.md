@@ -13,8 +13,8 @@ the menu shows them with its name.
 | 1 to 8, mouse wheel | Choose a part from the hotbar |
 | Right mouse button | Place it |
 | R / T / F | Rotate / wood or stone / raise a new foundation (up to 1 m) |
-| Left mouse button | Take a part down, only while holding a part. Everything is paid back |
-| Q | Empty hands |
+| Left mouse button, held for 3 s | Take a part down, only while holding a part. Letting go stops it. Everything is paid back |
+| C or Q | Stop building (empty hands) |
 | E | Open or close a door, or use an anchor tower (see [ISLANDS.md](ISLANDS.md)) |
 
 ## Rules

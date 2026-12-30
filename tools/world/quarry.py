@@ -42,7 +42,7 @@ I.roads({
     "east": [(34, 8), (52, -14), (62, -40, STEP), (82, -56, STEP * 2), (72, -82, STEP * 3), (44, -88, STEP * 3.6), (18, -92, STEP * 4)],
     "ledge": [(-84, -24, STEP * 2), (-104, -4, STEP * 1.6), (-104, 26, STEP), (-78, 48, 1.5), (-44, 46), (-14, 28)],
 }, 0.42, 2.3, 13)
-I.pond(78, 34, -8.9, step(1.35, 1.3, far))
+I.pond(78, 34, -8.9, step(1.35, 1.3, far), step(1.14, 1.12, far))
 flat = step(0.35, 0.12, I.slope())
 dig = np.clip((1 - town) * (1 - natural), 0, 1)
 I.rock = dig * 0.45 * step(0.1, -0.25, fbm(x, z, 22, SEED + 14, 4)) + step(0.62, 0.9, I.slope())

@@ -226,6 +226,7 @@ class Island:
         self.keep = np.zeros((self.n, self.n))  # nothing grows here (roads, water, places)
         self.meta = {"id": name, "cells": self.n - 1, "half": self.half}
         self.waters, self.falls, self.things, self.flora, self.blobs = [], [], {}, {}, {}
+        self.sheets = []  # the waters as they are drawn
         self.cave_waters = []  # level, where, floor
         self.deep = {}  # chunks with caves, see caves.py
 
@@ -250,12 +251,25 @@ class Island:
 
     # --- Water ---
 
-    def pond(self, x, z, level, inside):
-        """Still water at `level`; `inside` is a grid that says where it may be."""
-        wet = (self.h < level) & (inside > 0)
-        self.waters.append((level, wet))
-        self.keep[blur(wet.astype(float), 1.0) > 0.05] = 1
-        return wet
+    def pond(self, x, z, level, inside, seen=None):
+        """Still water at `level`; `inside` is a grid that says where it may be: nothing grows there. What is `seen` of it
+        ends where the ground drops, or it would hang in the air: running water goes on from there, see _stream()."""
+        old = (self.h < level) & (inside > 0)
+        self.waters.append((level, old))
+        self.keep[blur(old.astype(float), 1.0) > 0.05] = 1  # changing this would move everything that grows
+        inside = inside if seen is None else seen
+        low = self.h
+        for _ in range(2):
+            low = np.minimum.reduce([low] + [np.roll(low, d, a) for a in (0, 1) for d in (-1, 1)])
+        drop = low < level - 1.75 if seen is None else np.zeros_like(old)  # lakes have a shore of their own
+        wet = (self.h < level) & (inside > 0) & ~drop
+        for line, wide in getattr(self, "streams", []):
+            far, index = near_line(self.x, self.z, line)
+            height = line[index, 2]
+            along = (far < wide * 0.8) & (self.h < level) & (height > level - 0.2) & (height < level + 1.5)
+            wet = (wet & ~((far < wide * 1.3) & (height < level - 0.2))) | (along & (height > level - 0.07) & (low > level - 1.75))
+        self.sheets.append((level, wet))
+        return old
 
     def river(self, line, width):
         """A ribbon of running water along [x, z, height] points."""
@@ -405,13 +419,15 @@ class Island:
     def _water_mesh(self, level, wet):
         """Cells of still water, one metre beyond the shore so that no gap shows; UV.x is the depth."""
         low = (self.h < level + 0.02) & (self.h > level - 0.7)
-        for _ in range(6):  # as far as the ground is lower than the water, or one would see where the mesh ends
+        for _ in range(6 if (self.shore if hasattr(self, "shore") else np.full(1, 9.0)).min() > 8 else 0):  # as far as the ground is lower than the water, or one would see where the mesh ends
             more = wet.copy()
             for axis in (0, 1):
                 more |= np.roll(wet, 1, axis) | np.roll(wet, -1, axis)
             wet = wet | (more & low)
         some = blur(wet.astype(float), 0.8) > 0.02
         cell = some[:-1, :-1] | some[1:, :-1] | some[:-1, 1:] | some[1:, 1:]
+        held = wet | (self.h > level - 0.03)  # there is water or higher ground: it must not hang over lower ground
+        cell &= held[:-1, :-1] & held[1:, :-1] & held[:-1, 1:] & held[1:, 1:]
         # In squares of four metres where all of it is deep water.
         used = np.zeros((self.n, self.n), int) - 1
         iz, ix = np.nonzero(cell)
@@ -425,27 +441,118 @@ class Island:
         del used
         return points.astype(np.float32), np.stack([depth, np.zeros(len(depth))], 1).astype(np.float32), tris.astype(np.int32)
 
-    def _ribbon(self, line, width):
-        """Running water. UV.x across, UV.y metres along; UV2.x how steep it is."""
-        way = np.gradient(line, axis=0)
-        flat = way[:, :2] / np.maximum(np.linalg.norm(way[:, :2], axis=1, keepdims=True), 1e-6)
-        side = np.stack([-flat[:, 1], flat[:, 0]], 1)
+    def _shores(self, line, side, wide):
+        """How far the water of a stream reaches to both sides until it meets the ground."""
+        reach = np.arange(0.6, float(np.max(wide)) * 1.15, 0.2)
+        both = []
+        for sign in (-1, 1):
+            x, z = line[:, 0, None] + side[:, 0, None] * reach * sign, line[:, 1, None] + side[:, 1, None] * reach * sign
+            dry = self.at(self.h, x, z) > line[:, 2, None] - 0.02
+            both.append(np.where(dry.any(1), reach[dry.argmax(1)] + 0.25, wide * 0.5))
+        return both
+
+    def _stream(self, line, width):
+        """Running water as a body: flat where it runs, thick where it falls. UV.x -1..1 across, UV.y the seconds since the
+        start, so that a pattern moving through it speeds up by itself; UV2.x how much it falls, UV2.y half its width in
+        metres; COLOR.r foam, COLOR.g how much of it is there. Also returns where mist rises: x, y, z, size."""
         far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
-        steep = np.clip(-way[:, 2] / np.maximum(np.linalg.norm(way[:, :2], axis=1), 1e-3), 0, 4)
-        columns = 5
-        points, uv, uv2 = [], [], []
-        wide = np.broadcast_to(np.asarray(width, float), (len(line),))
-        for j in range(columns):
-            t = j / (columns - 1) * 2 - 1
-            at = line[:, :2] + side * (wide * 0.5 * t)[:, None]
-            points.append(np.stack([at[:, 0], line[:, 2] - 0.05 * t * t, at[:, 1]], 1))
-            uv.append(np.stack([np.full(len(line), t), far], 1))
-            uv2.append(np.stack([steep, wide], 1))
-        points, uv, uv2 = (np.stack(a, 1).reshape(-1, 2 if a is not points else 3) for a in (points, uv, uv2))
-        ids = np.arange(len(line) * columns).reshape(len(line), columns)
-        p, q, u, v = ids[:-1, :-1].ravel(), ids[:-1, 1:].ravel(), ids[1:, :-1].ravel(), ids[1:, 1:].ravel()
-        tris = np.vstack([np.stack([p, v, q], 1), np.stack([p, u, v], 1)])
-        return points.astype(np.float32), uv.astype(np.float32), uv2.astype(np.float32), tris.astype(np.int32)
+        at, steps = 0.0, [0.0]
+        while at < far[-1]:
+            slope = np.interp(at + 0.4, far[1:], -np.diff(line[:, 2]) / np.maximum(np.diff(far), 1e-6))
+            at += mix(0.7, 1.3, np.clip(slope, 0, 1))
+            steps.append(min(at, far[-1]))
+        s = np.array(steps)
+        width = np.interp(s, far, np.broadcast_to(np.asarray(width, float), (len(far),)))
+        line = np.stack([np.interp(s, far, line[:, c]) for c in range(3)], 1)
+        n = len(line)
+        # Between two points it must not cut through the foot or the edge of a slope. Over the rim it falls freely.
+        for t in (0.0, 0.25, 0.5, 0.75):
+            at = line[:-1] * (1 - t) + line[1:] * t
+            ground = self.at(self.h, at[:, 0], at[:, 1])
+            on_land = np.hypot(at[:, 0], at[:, 1]) < self.rim(np.arctan2(at[:, 1], at[:, 0])) * 0.97
+            short = np.where(on_land, np.clip(ground + 0.06 - at[:, 2], 0, 0.9), 0)
+            line[:-1, 2] += short * (1 - t)
+            line[1:, 2] += short * t
+        way = np.gradient(line, s, axis=0)
+        way /= np.linalg.norm(way, axis=1, keepdims=True)
+        flat = np.gradient(line[:, :2], axis=0)
+        flat /= np.maximum(np.linalg.norm(flat, axis=1, keepdims=True), 1e-6)
+        side = np.stack([-flat[:, 1], flat[:, 0]], 1)
+        up = np.stack([flat[:, 0] * -way[:, 2], np.hypot(way[:, 0], way[:, 1]), flat[:, 1] * -way[:, 2]], 1)  # x, y, z
+        fall = step(0.35, 0.85, -way[:, 2])
+        soft = np.array([1, 2, 3, 2, 1.0]) / 9
+        smooth = lambda v: np.convolve(np.pad(v, 2, mode="edge"), soft, "valid")
+        fall = np.maximum(smooth(fall), fall * 0.8)
+        over = np.hypot(line[:, 0], line[:, 1]) > self.rim(np.arctan2(line[:, 1], line[:, 0])) * 0.995
+        shores = [np.where(over, width * 0.5, w) for w in self._shores(line, side, width)]
+        shores = [smooth(smooth(np.minimum(w, width * mix(1.1, 0.62, fall)))) for w in shores]
+        ds = np.diff(s, prepend=0)
+        speed, foam, seconds = np.full(n, 1.2), np.zeros(n), np.zeros(n)
+        for i in range(1, n):
+            drop = max(line[i - 1, 2] - line[i, 2], 0)
+            v = np.sqrt(speed[i - 1] ** 2 + 5.0 * drop)
+            speed[i] = min(1.2 + (v - 1.2) * np.exp(-ds[i] / 2.2 * (1 - fall[i])), 11.0)
+            seconds[i] = seconds[i - 1] + ds[i] * 2 / (speed[i] + speed[i - 1])
+            foam[i] = max(foam[i - 1] * np.exp(-ds[i] / 3.0), fall[i] * min(foam[i - 1] + 0.40 * drop, 1.0) if fall[i] > 0.2 else 0)
+        there = np.ones(n)
+        into_sky = line[-1, 2] < -20
+        lakes = [level for level, _ in self.waters]
+        def inside(rows):
+            """How far the stream runs at the height of the lake it begins or ends in: there it melts into it."""
+            level = min(lakes, key=lambda v: abs(line[rows[0], 2] - v))
+            if abs(line[rows[0], 2] - level) > 0.3:
+                return 0.0
+            last = next((i for i in rows if abs(line[i, 2] - level) > 0.06 + abs(line[rows[0], 2] - level)), rows[-1])
+            return min(abs(s[last] - s[rows[0]]) * 0.9, 5.0)
+        begin = inside(range(n))
+        if begin > 0.3:
+            there *= np.clip(s / begin, 0, 1)
+        if into_sky:
+            there *= np.clip((s[-1] - s) / 26.0, 0, 1) ** 0.7
+            wider = 1 + 0.5 * np.clip((s - s[-1] + 40) / 40, 0, 1)
+            shores = [w * wider for w in shores]
+        elif line[-4, 2] - line[-1, 2] > 0.12 * (s[-1] - s[-4]):  # it pours into the water and goes on below the surface
+            line[-1, :2] += flat[-1] * 1.2
+            line[-1, 2] -= 0.7
+            foam[-3:] = np.maximum(foam[-3:], (0.25, 0.6, 0.9))
+        elif inside(range(n - 1, -1, -1)) > 0.3:
+            there *= np.clip((s[-1] - s) / inside(range(n - 1, -1, -1)), 0, 1)
+        if not into_sky:
+            there = np.maximum(there, np.clip(fall * 8, 0, 1))  # only calm water melts into the lake
+        front = np.linspace(-1, 1, 9)
+        back = np.array([0.6, 0.0, -0.6])
+        points, uv, uv2, color = [], [], [], []
+        middle = np.stack([line[:, 0], line[:, 2] + 0.03, line[:, 1]], 1)
+        for k, t in enumerate(np.concatenate([front, back])):
+            reach = (shores[1] if t > 0 else shores[0]) * t
+            lift = (0.03 + 0.62 * fall) * (1 - t * t) - 0.05 * t * t * (1 - fall) if k < 9 else -(0.25 + 0.45 * fall) * (1 - t * t)
+            points.append(middle + np.stack([side[:, 0] * reach, np.zeros(n), side[:, 1] * reach], 1) + up * lift[:, None])
+            uv.append(np.stack([np.full(n, t), seconds], 1))
+            uv2.append(np.stack([fall, (shores[0] + shores[1]) * 0.5], 1))
+            color.append(np.stack([foam, there, np.zeros(n), np.ones(n)], 1))
+        count = 12
+        points = np.stack(points, 1).reshape(-1, 3)
+        uv, uv2, color = np.stack(uv, 1).reshape(-1, 2), np.stack(uv2, 1).reshape(-1, 2), np.stack(color, 1).reshape(-1, 4)
+        ids = np.arange(n * count).reshape(n, count)
+        tris = []
+        for k in range(count):
+            j = (k + 1) % count
+            rows = np.arange(n - 1) if k < 8 else np.nonzero(np.maximum(fall[:-1], fall[1:]) > 0.02)[0]
+            p, q, u, v = ids[rows, k], ids[rows, j], ids[rows + 1, k], ids[rows + 1, j]
+            tris += [np.stack([p, v, q], 1), np.stack([p, u, v], 1)]
+        mist = []
+        for i in range(2, n - 1):
+            if fall[i] <= 0.4 < fall[i - 1] and foam[i] > 0.35:  # it lands
+                for k in range(5):
+                    w = (k - 2) * 0.5
+                    mist.append([line[i, 0] + side[i, 0] * w * shores[0][i], line[i, 2] + 0.35 + 0.25 * (k % 2), line[i, 1] + side[i, 1] * w * shores[0][i], 1.3 + 0.5 * (k % 3) + 0.5 * foam[i]])
+        if into_sky:
+            for k in range(9):
+                i = int(np.searchsorted(s, s[-1] - 27 + 3.4 * k)) - 1
+                w = (-1) ** k * 0.35 * shores[0][i]
+                mist.append([line[i, 0] + side[i, 0] * w, line[i, 2], line[i, 1] + side[i, 1] * w, 2.6 + 0.75 * k])
+        return (points.astype(np.float32), uv.astype(np.float32), uv2.astype(np.float32), color.astype(np.float32),
+                np.vstack(tris).astype(np.int32), np.asarray(mist, np.float32).reshape(-1, 4))
 
     def sow(self, kind, count, wish, size, rng, steepest=0.7, sink=0.01):
         """Small plants wherever `wish` is high; they may stand close together."""
@@ -491,7 +598,7 @@ class Island:
         self._chunks()
         self._underside(wall, depth, spikes)
         self.meta["waters"], self.meta["falls"] = [], []
-        for i, (level, wet) in enumerate(self.waters):
+        for i, (level, wet) in enumerate(self.sheets):
             v, uv, t = self._water_mesh(level, wet)
             self.blobs.update({"w%dv" % i: v, "w%du" % i: uv, "w%di" % i: t})
             self.meta["waters"].append({"level": float(level), "key": "w%d" % i} | ({"spoiled": True} if i in getattr(self, "spoiled", []) else {}))
@@ -503,8 +610,8 @@ class Island:
             self.blobs.update({key + "v": v, key + "u": uv, key + "i": t})
             self.meta["waters"].append({"level": float(level), "key": key, "cave": True})
         for i, (line, width) in enumerate(self.falls):
-            v, uv, uv2, t = self._ribbon(line, width)
-            self.blobs.update({"r%dv" % i: v, "r%du" % i: uv, "r%dw" % i: uv2, "r%di" % i: t})
+            v, uv, uv2, color, t, mist = self._stream(line, width)
+            self.blobs.update({"r%dv" % i: v, "r%du" % i: uv, "r%dw" % i: uv2, "r%dc" % i: color, "r%dm" % i: mist, "r%di" % i: t})
             self.meta["falls"].append({"key": "r%d" % i})
         for kind, rows in self.things.items():
             self.blobs["t_" + kind] = np.asarray(rows, np.float32).reshape(-1, 5)  # x, y, z, turn, size

@@ -24,7 +24,7 @@ void vertex() {
 	local_pos = VERTEX;
 	local_normal = NORMAL;
 	local_eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
-	seed = own_seed >= 0.0 ? own_seed : fract(sin(dot(MODEL_MATRIX[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+	seed = own_seed >= 0.0 ? own_seed : fract(length(MODEL_MATRIX[1].xyz) * 37.0); // the size stays the same while an island moves
 }
 
 vec2 flatten(vec3 p, vec3 n) {
