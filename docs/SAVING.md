@@ -17,7 +17,7 @@ closed. The next start goes on from there.
 - the map: what you have seen, pins and what you follow
 - the calendar with its weather and events, expeditions and outposts
 
-**New game** in the pause menu starts over. The old home stays as a file.
+**Homes** in the pause menu holds up to 12 homes: play, new, rename, copy, delete. See `docs/HOMES_AND_MODES.md`.
 
 ## The files
 
@@ -25,13 +25,17 @@ Folder: `%APPDATA%\Godot\app_userdata\Sky Shards`
 
 | File | Content |
 |---|---|
-| `home.json` | Your home |
+| `home.json` | Your first home |
 | `home_backup.json` | The save before that. Used by itself if `home.json` is damaged |
-| `home_old_<date>.json` | A home that "New game" put aside |
+| `home_about.json`, `home_picture.jpg` | Name, mode, day, level and time played, and the small picture for the list. Both may be missing |
+| `homes\home_2\` ... | The other homes, each with files of the same names |
+| `homes.json` | Which home was played last |
+| `deleted\` | Deleted homes. To have one back, move its folder into `homes` |
+| `home_old_<date>.json` | A home that "New game" put aside, in versions before there were several homes |
 | `home_version_<number>.json` | A copy of a home from an older version of the game, made before it was brought up to date |
 | `home_unreadable_<date>.json` | A damaged file, kept in case it can be repaired |
 
-To go back to an old home, close the game and rename that file to `home.json`. To back up your home, copy `home.json`.
+To go back to an old home, close the game and rename that file to `home.json`. To back up your homes, copy the whole folder.
 
 The keys that you have changed are not part of a home. They are in `keys.cfg` in the same folder.
 
@@ -84,4 +88,4 @@ that is in it twice, or of an unknown species, is left out.
 If a part is removed from `data/parts.json`, it is left out when loading, together with what stood on it.
 Gathered trees are remembered by their place, so islands with another `seed` grow new ones.
 
-Tests: `test_save.gd`, `test_old_home.gd`, and `test_home_life.gd -- --part=3` for creatures and old homes. Tests never touch the player's own save.
+Tests: `test_save.gd`, `test_homes.gd`, `test_old_home.gd`, and `test_home_life.gd -- --part=3` for creatures and old homes. Tests never touch the player's own save.

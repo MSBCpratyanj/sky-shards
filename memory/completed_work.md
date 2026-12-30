@@ -67,6 +67,7 @@ Everything is explained in `docs/SURVIVAL.md`.
 | Harvest tool | three harvesters, holding to gather, stronger things need better ones |
 | Fruit trees | four fruits with different uses, picked without felling |
 | Weapons | Crystal Blade, Dawn Blade, spear, crossbow with bolts; a blow takes stamina and pauses its recovery |
+| Weapon models | the approved models of blade, Dawn Blade, spear, crossbow and Sunskipper (its own weapon, same values as the crossbow), with grips, poses, effects, icons and values in the inventory; `docs/WEAPONS.md` |
 | Death of creatures, loot | a fall, turning into light, things on the ground with random amounts and rare finds |
 | Hunger and cooking | third bar, seven dishes with effects, campfire |
 | Bed, death bag | place to wake up, sleeping through the night; what is lost can be fetched |
@@ -89,7 +90,26 @@ Everything is explained in `docs/SURVIVAL.md`.
 | Building | crates with 500 places, paying from crates within 20 m, wood to stone in place, view from above | `docs/BUILDING.md` |
 | Sky | two better gliders, two grappling hooks, rain waters beds, wind carries, lightning leaves crystals, 11 charms | `docs/SKY_GEAR.md` |
 
+## Wishes of issue 1, round 3 (30 December 2026)
+
+| Wish | Done | Document |
+|---|---|---|
+| Sound and music (GENRE) | 285 files made by a Python tool, 24 species with a voice, ambience by place and weather, five pieces of music, Audio page | `docs/SOUND.md` |
+| Several homes (GENRE-07) | up to 12, with picture, name, mode, copy, delete into a folder; the first is still `home.json` | `docs/HOMES_AND_MODES.md` |
+| Game modes (SUGG-10) | Cozy, Standard, Hard as numbers in `data/modes.json` | `docs/HOMES_AND_MODES.md` |
+| Photo mode (SUGG-12) | F9: free camera, hour, weather, poses, frames; pictures go to `Pictures\Sky Shards` | `docs/PHOTO_MODE.md` |
+| New menus | every page after `docs/showcase/menu_concept.png` | `docs/MENUS.md` |
+| Under water | diving with C, haze, light, surface from below, weed, fish, bubbles, dull sound | `docs/WORLD.md` |
+
+The hints "F1 Controls" and "I Inventory" in the lower left corner are gone (wish of the user); both are in the list of controls.
+
 ## Test results
+
+30 December 2026, weapon models, diving and round 3 together, all with 0 failed: 2728 checks in 80 groups without a window, and in a hidden window
+save 26, build 29, game 7, anchor 19, settings 3. A save from before the new weapons loads with weapon, bolts and slot. Looked at with Vulkan and OpenGL,
+weapons and water also on low, high and ultra. Speed: `docs/PERFORMANCE_BASELINE.md`.
+**Needs verification:** how it sounds (nobody has listened yet), how Cozy and Hard feel in hours of play, dragging with a real mouse in the new menus,
+photos in the real `Pictures` folder, the RTX 4060 of the user.
 
 30 December 2026, round 2 with all four parts together, all with 0 failed: 2184 checks in 73 groups without a window (every test of the list in
 [coding_standards.md](coding_standards.md)), and in a hidden window save 26, build 29, game 7, anchor 19, settings 3. Looked at with Vulkan and OpenGL.

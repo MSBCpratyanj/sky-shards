@@ -54,4 +54,6 @@
 | Stamina, inventory, hotbar, size of the display | done | `test_inventory` |
 | Round 1: gathering, weapons and loot, hunger and cooking, bed and bag, map | done, [SURVIVAL.md](SURVIVAL.md) | `test_gathering`, `test_weapons`, `test_survival`, `test_map` |
 | Round 2: levels, creature menu, building, sky | done, [STORY_AND_PROGRESSION.md](STORY_AND_PROGRESSION.md), [CREATURES.md](CREATURES.md), [BUILDING.md](BUILDING.md), [SKY_GEAR.md](SKY_GEAR.md) | `test_levels`, `test_friend_page`, `test_storage`, `test_hook` |
-| Round 3: new menus, sound, several homes, game modes, photo mode | not begun | |
+| Weapon models: blade, spear, Dawn Blade, crossbow, Sunskipper | done, [WEAPONS.md](WEAPONS.md) | `test_weapons` part 4 |
+| Round 3: new menus, sound, several homes, game modes, photo mode | done, [MENUS.md](MENUS.md), [SOUND.md](SOUND.md), [HOMES_AND_MODES.md](HOMES_AND_MODES.md), [PHOTO_MODE.md](PHOTO_MODE.md) | `test_menus`, `test_sound`, `test_homes`, `test_modes`, `test_photo` |
+| Diving and the view under water | done, [WORLD.md](WORLD.md#under-water) | `test_water` |

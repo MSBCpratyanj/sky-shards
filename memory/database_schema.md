@@ -11,11 +11,11 @@ save. "Foreign keys" are ids that must exist in another file.
 | `species.json` | a species (24) | `docs/CREATURES.md`, part 2 | `creatures/species.gd` |
 | `islands.json` | an island that can be pulled (5) | `docs/ISLANDS.md` | `world.gd` |
 | `parts.json` | a building part (35) | `docs/BUILDING.md` | `building.gd` |
-| `recipes.json` | something a workbench makes (15): `id`, `name`, `about`, `price`, optional `most`, `gives` (how many at once) | here | `building.gd` |
-| `items.json` | a thing of the inventory (36): group, text, what food gives | `docs/BUILDING.md` | `building.gd` |
+| `recipes.json` | something a workbench makes (20): `id`, `name`, `about`, `price`, optional `most`, `gives` (how many at once) | here | `building.gd` |
+| `items.json` | a thing of the inventory (53): group, text, what food gives | `docs/BUILDING.md` | `building.gd` |
 | `harvesters.json` | `tools` (3 harvesters) and what each kind of thing takes | `docs/SURVIVAL.md` | `gathering.gd` |
 | `fruits.json` | a fruit, and on which trees and islands it grows | same | `gathering.gd` |
-| `weapons.json` | a weapon, and `fist` | same | `weapons.gd` |
+| `weapons.json` | a weapon, and `fist`; `model` = file, grip and moving parts | same, `docs/WEAPONS.md` | `weapons.gd`, `weapon_shapes.gd` |
 | `survival.json` | numbers of hunger, meals, sleep, bags | same | `survival.gd` |
 | `cooking.json` | a dish (7) | same | `survival/cooking.gd` |
 | `sky_gear.json` | gliders, hook, charged crystals, charms | `docs/SKY_GEAR.md` | `hook.gd`, `sky/*` |
@@ -58,6 +58,7 @@ islands, so `restore()` lets `scripts/save_moves.gd` do it before anything is pu
 | Key | Content | Written by |
 |---|---|---|
 | `version`, `saved`, `hour` | format, time of saving, clock in the game | `save_game.gd` |
+| `home` | `name`, `mode` (cozy, standard, hard; missing = standard), `played` in seconds; more homes have files of the same names in `homes/home_2/` ..., `docs/HOMES_AND_MODES.md` | `save_game.gd`, `homes.gd` |
 | `player` | `at` [x, y, z, turn], `look`, `health`, `stamina` (missing = full) | `player.gd` |
 | `building` | `inventory`, `hotbar` (`{id, style}`; style `item` = food or tool; `{}` = empty), `style`, `buildings`, `things` | `building.gd` |
 | `world` | `docked` (island -> place), `gathered` (thing -> seconds left), `growing` (bushes and fruit trees) | `world.gd` |

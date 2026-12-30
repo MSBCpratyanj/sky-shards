@@ -51,7 +51,8 @@ Options after `--`: `--parts=a,b` (create only these; then there is no saving), 
 | `riding.gd` | the player in the saddle: walk, fly, glide, climb, burrow |
 | `building.gd` | placing parts, aiming, **inventory**, gathering, crafting |
 | `gathering.gd`, `harvest_*.gd`, `fruit_*.gd` | harvester, holding to gather, fruit on trees, see `docs/SURVIVAL.md` |
-| `weapons.gd`, `weapon_models.gd`, `loot.gd`, `creatures/passing.gd` | weapons, things on the ground, how a beaten creature ends |
+| `weapons.gd`, `weapon_shapes.gd` | weapons; their models from `assets/weapons`, put together into one mesh each, `docs/WEAPONS.md` |
+| `loot.gd`, `weapon_models.gd`, `creatures/passing.gd` | things on the ground and their shapes, how a beaten creature ends |
 | `survival.gd`, `survival/*` | hunger, cooking, bed, lost bags |
 | `atlas.gd`, `hud_map.gd`, `hud_compass.gd`, `map_*.gd` | map, pins, compass, light over a place |
 | `levels.gd`, `hud_level.gd` | experience and levels of the player, the badge |
@@ -66,7 +67,12 @@ Options after `--`: `--parts=a,b` (create only these; then there is no saving), 
 | `creatures/species.gd` | reads `data/species.json` |
 | `creatures/taming.gd`, `moves.gd`, `work.gd`, `rig.gd` | taming, attacks and abilities, tasks, model and poses |
 | `effects.gd` | particles from pools |
+| `underwater.gd` | everything one sees below the surface of a lake, `docs/WORLD.md` |
+| `sound.gd`, `sound/*` | sounds, music, what is heard where, `docs/SOUND.md` |
+| `homes.gd`, `modes.gd`, `home_picture.gd`, `hud_homes.gd` | the files of several homes, game modes, `docs/HOMES_AND_MODES.md` |
+| `photo_mode.gd`, `hud_photo.gd` | photo mode, `docs/PHOTO_MODE.md` |
 | `hud.gd` | all interface and the pause; pages in `hud_build.gd`, `hud_craft.gd`, `hud_inventory.gd`, `hud_creatures.gd`, `hud_menu.gd` |
+| `hud_frame.gd` | the frame of every page and window: head, tabs, close button, `docs/MENUS.md` |
 | `hud_style.gd`, `hud_widgets.gd`, `hud_creature.gd`, `hud_part_icons.gd` | look, widgets, creature card, part pictures |
 | `keys.gd`, `controls.gd` | keys, and whether the mouse is captured |
 | `save_game.gd` | the save file, migration, backup |

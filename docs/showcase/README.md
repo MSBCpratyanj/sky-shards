@@ -159,6 +159,38 @@ of a tree that was just gathered stay open around the camera while it sinks away
 [STORY_AND_PROGRESSION.md](../STORY_AND_PROGRESSION.md) (levels), [CREATURES.md](../CREATURES.md), [BUILDING.md](../BUILDING.md),
 [SKY_GEAR.md](../SKY_GEAR.md).
 
+## New weapon models
+
+![All four](weapon_overhaul/all_four.jpg)
+
+Folder [weapon_overhaul](weapon_overhaul): `before`, `after`, `comparisons`, `inventory`, `combat`, `nighttime`. Folder
+[sunskipper](sunskipper): the energy pistol, 1 to 12. How they work: [WEAPONS.md](../WEAPONS.md). Taken with `tests/shot_arms.gd`,
+sorted and joined by `tools/weapon_pictures.py`.
+
+## Under water
+
+![Under water](underwater/comparison.jpg)
+
+Folder [underwater](underwater), taken with `tests/shot_water.gd`. How it works: [WORLD.md](../WORLD.md#under-water).
+
+## New menus
+
+![Inventory](menus_new/compare_inventory.jpg)
+![Friends](menus_new/compare_friends.jpg)
+![Journal](menus_new/compare_journal.jpg)
+![Workbench](menus_new/compare_workbench.jpg)
+
+All pages: folder [menus_new](menus_new), taken with `tests/shot_menus.gd`, joined by `tools/menu_pictures.py`. The idea they follow:
+[menu_concept.png](menu_concept.png). How they work: [MENUS.md](../MENUS.md).
+
+## Several homes, game modes and photo mode
+
+![Homes](homes/homes.jpg)
+![Photo mode](homes/photo_mode.jpg)
+
+These are new, so there is nothing before them; more in the folder [homes](homes). How they work:
+[HOMES_AND_MODES.md](../HOMES_AND_MODES.md), [PHOTO_MODE.md](../PHOTO_MODE.md).
+
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 

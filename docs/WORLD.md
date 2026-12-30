@@ -72,4 +72,26 @@ creatures appear. Nobody can stand on it earlier.
 
 - Shores and cliffs come from a 1 m grid with stone meshes in front of them; there are no overhangs outside the Hollow.
 - The far version of an island has no trees nearer than its own detail; they appear when it is completed.
-- Water is opaque: one swims on it, but cannot dive or see through it. The pool inside the Hollow is not deep enough to swim.
+- From above water is opaque: one sees the lake from below only by diving, see [Under water](#under-water). The pool inside the Hollow is not deep enough to swim.
+
+## Under water
+
+Hold C in a lake to dive, Space goes up. Looking up or down steers while one swims, and without a key one rises slowly.
+There is no air to run out of. Mounts and friends stay on the surface.
+
+| File | What |
+|---|---|
+| `scripts/player.gd` `_dive()`, `diving`, `surface`, `mouth()` | the movement |
+| `scripts/player_camera.gd` `mind_water()` | the camera stays above the water, or below it with a diver, and never in the bank |
+| `scripts/underwater.gd` | everything one sees there; `under` tells whether the camera is in the water |
+| `shaders/underwater.gdshader` | one picture over the screen: haze, light on the ground, shafts, the surface from below |
+| `shaders/water_weed.gdshader`, `water_fish.gdshader`, `fx_bubble.gdshader` | weed that sways and bends away, shoals that keep out of the way, bubbles |
+| `tools/make_caustics.py` -> `assets/water/ripples.png` | the pattern of light: rays bent by waves and counted where they land |
+| `scripts/sound.gd` `_sink()` | everything sounds dull, with a murmur |
+
+- What makes it look like water: red is swallowed first (`SWALLOWED`, share per metre), the haze has a colour of its own that gets
+  darker further down, and from below the whole sky fits into a round window of 97 degrees with a mirror around it.
+- All of it is only drawn while the camera is in the water or 16 cm above. Weed and fish of an island are made at the first dive there.
+- The colours are worked out from the depth of the picture, so things one can see through (bubbles, ribbons) are drawn after it without haze.
+- Forward+ and OpenGL show the same. The low preset leaves out the shafts.
+- Pictures: `tests/shot_water.gd`. Test: `tests/test_water.gd`.

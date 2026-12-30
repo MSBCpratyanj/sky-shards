@@ -70,3 +70,24 @@ The same, two launches of each version in turn. The first two were disturbed by 
 |---|---|---|---|
 | before | 60.0 fps | 61.8 fps | 701 |
 | after | 60.3 fps | 61.7 fps | 715 |
+
+## After the weapon models, diving and round 3 of issue 1 (30 December 2026)
+
+UHD 770, medium, Vulkan, without vsync, in a hidden window, versions in turn, nothing else of the project running. Middle time of a frame with the
+weapon in the hand (`shot_arms.gd --show=speed`), old model and new model, the better of two launches of each:
+
+| | Old | New | Draw calls old, new |
+|---|---|---|---|
+| Crystal Blade | 15.1 ms | 15.1 ms | 641, 633 |
+| Crystal Spear | 15.1 ms | 15.4 ms | 641, 631 |
+| Dawn Blade | 16.4 ms | 17.1 ms (while striking 15.8 and 15.5) | 641, 631 |
+| Crystal Crossbow | 15.6 ms | 15.3 ms | 643, 636 |
+
+Five of the 16 launches were disturbed by other programs: they were slow with an empty hand too (both versions, down to 28 fps). Two equal
+launches differ by up to 0.6 ms, so there is no difference that one could measure.
+
+Everything together against round 2, two launches each: weapon in the hand 62.0 and 63.2 fps, before 62.9 and 62.4; shooting 59.0 and 60.8, before
+63.1 and 62.4 (Crystal Crossbow).
+
+At the lake of the home island (`shot_water.gd --show=speed`), two measurements: camera above the water 76.5 and 76.5 fps, below it 62.0 and
+62.3 fps, 386 and 388 draw calls.

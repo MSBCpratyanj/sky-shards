@@ -6,6 +6,10 @@ Snapshot: 29 December 2026, evening, branch `creature-updates`. Trust `git log` 
 
 The five findings of the [playtest of c281223](../docs/qa/c281223/README.md) are fixed.
 
+30 December 2026, night: **new weapon models, diving and round 3 of issue 1 are done** and put together: sound and music, several homes,
+game modes, photo mode, new menus. The user approved the look; it is merged into `main`. Nobody has listened to the sounds yet.
+The packed game in `play/` is older (commit `ba902a3`) and has none of rounds 1 to 3. When it is made again, change the note in `README.md`.
+
 30 December 2026, evening: **round 2 of issue 1 is done**: levels, page and card of creatures, crates, rebuilding in stone, view from above,
 better gliders, grappling hook, weather that matters, charms. See [completed_work.md](completed_work.md).
 

@@ -6,11 +6,9 @@ Everything in `docs/reference/EXPANSION_SPEC.md` and `docs/reference/OVERHAUL_SP
 ## Next
 
 The user's list is issue 1 of the repository on GitHub. Bugs, stamina, inventory, hotbar, size of the display, round 1 (gathering,
-weapons, survival, map) and round 2 (levels, creature menu, building, sky) are done. The rest is divided into rounds; in a round each part is made in its own worktree and added one at a time:
+weapons, survival, map) round 2 (levels, creature menu, building, sky) and round 3 are done. The rest is divided into rounds; in a round each part is made in its own worktree and added one at a time:
 
-- **Round 3:** new look of all menus. Pictures of the menus of before are in `docs/showcase/menus`, an idea is `docs/showcase/menu_concept.png`;
-  ask the user whether it is their design. Sound and music (ask before downloading any file). Several homes, game modes
-  (Cozy, Standard, Hard), photo mode.
+- Round 3 (menus, sound, homes, modes, photo mode), the new weapon models and diving are done and approved.
 - Then look again at the issue: jobs of creatures, breeding, abilities of mounts, wrecks.
 
 Later: balance after real play (prices, damage, knowledge, how far one walks).

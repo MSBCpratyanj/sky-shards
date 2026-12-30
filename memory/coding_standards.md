@@ -56,10 +56,14 @@ they never touch the player's save or mouse. Creature tests share `tests/creatur
 | `test_taming.gd`, `test_riding.gd` | all 24 species (`--only=a,b`, `--limit=400`) | `--headless --fixed-fps 60` |
 | `test_home_life.gd` | `--part=1`, `2` or `3`: growth and tasks, fights, saves | `--headless --fixed-fps 60` |
 | `test_islands.gd` | `--only=room` or an island (`--ways=a,b`): every road is walked | `--headless --fixed-fps 60` |
-| `test_water.gd` | swimming, falling, friends and mounts in a lake (`--out=` takes pictures) | `--headless --fixed-fps 60` |
+| `test_menus.gd` | keys, tabs and layout of all pages at three sizes and three scales | `--headless --fixed-fps 60` |
+| `test_sound.gd` | every sound, volumes, music, under water | `--headless --fixed-fps 60` |
+| `test_homes.gd` (also `--only=old`), `test_modes.gd` | several homes and their files; Cozy, Standard, Hard | `--headless --fixed-fps 60` |
+| `test_photo.gd` | photo mode | `--headless --fixed-fps 60` |
+| `test_water.gd` | swimming, diving, falling, friends and mounts in a lake (`--out=` takes pictures) | `--headless --fixed-fps 60` |
 | `test_inventory.gd` | stamina, food, hotbar, inventory page, display settings, what is saved | `--headless --fixed-fps 60` |
 | `test_gathering.gd`, `test_map.gd` | harvesters and fruit; map, pins, compass | `--headless --fixed-fps 60` |
-| `test_weapons.gd` | `--part=1`, `2` or `3`: weapons, beaten creatures and loot | `--headless --fixed-fps 60` |
+| `test_weapons.gd` | `--part=1` to `4`: weapons, beaten creatures and loot; 4 = models, poses and effects of the weapons | `--headless --fixed-fps 60` |
 | `test_survival.gd` | `--only=hunger,cooking,bed,bags,saving` | `--headless --fixed-fps 60` |
 | `test_levels.gd`, `test_storage.gd`, `test_friend_page.gd` | levels; crates, rebuilding, view from above; page of a friend and card | `--headless --fixed-fps 60` |
 | `test_hook.gd` | `--only=gliders,hook,shore,limits,weather,charms,save` (one of them): gliders, hook, rain, charms | `--headless --fixed-fps 60` |

@@ -39,8 +39,11 @@ comes by itself when a dangerous creature is in front of you.
 | Dawn Blade, up to 4 at once | 58 | 3.0 m | 0.42 s | 5 | Crystal Blade, 10 crystal, 4 chitin, 2 hide |
 | Crystal Spear, pushes back | 66 | 4.2 m | 0.90 s | 9 | 8 wood, 3 fiber, 3 crystal |
 | Crystal Crossbow | 38 | 48 m | 0.80 s | 3 | 8 wood, 4 fiber, 4 crystal, 1 hide |
+| Sunskipper: the same as the crossbow, as a light sidearm | 38 | 48 m | 0.80 s | 3 | 8 wood, 4 fiber, 4 crystal, 1 hide |
 | 10 crystal bolts | | | | | 2 wood, 1 crystal |
 
+- The crossbow and the Sunskipper use the same crystal bolts.
+- Models, poses and effects: [WEAPONS.md](WEAPONS.md).
 - Without stamina a blow does half the harm.
 - Friends are never hit. Peaceful creatures only when a weapon is selected and aimed at them.
 - One blow never skips the weak moment in which a hostile creature can be tamed.
@@ -103,7 +106,8 @@ and height, and a light stands over the place. The list at the right hides kinds
 | `data/harvesters.json`, `scripts/gathering.gd` | speed of each harvester, seconds and tier of each thing; the work itself |
 | `scripts/harvest_shapes.gd`, `harvest_beam.gd`, `harvest_art.gd` | models, beam, icons |
 | `data/fruits.json`, `scripts/fruit_crop.gd`, `fruit_shapes.gd` | which trees bear what on which island, growing back, models |
-| `data/weapons.json`, `scripts/weapons.gd`, `weapon_models.gd` | numbers of each weapon, attacks and shots, models and icons |
+| `data/weapons.json`, `scripts/weapons.gd`, `weapon_shapes.gd` | numbers and model of each weapon, attacks and shots, building the models; see [WEAPONS.md](WEAPONS.md) |
+| `scripts/weapon_models.gd` | shapes of what creatures leave |
 | `data/species.json` `drops`, `colors`; `scripts/loot.gd`, `creatures/passing.gd` | loot `[least, most]` or `[least, most, chance]`; things on the ground; turning into light |
 | `data/survival.json`, `scripts/survival.gd` | numbers of hunger, meals, sleep and bags; hunger itself |
 | `data/cooking.json`, `scripts/survival/cooking.gd`, `dishes.gd`, `hud_cook.gd` | dishes; fires, models and icons, page |
@@ -114,10 +118,10 @@ and height, and a light stands over the place. The list at the right hides kinds
 
 - Which tree bears fruit follows from the name of the tree in the saves, so nothing on the islands moved.
 - An own icon: put a PNG with the id as its name into `assets/icons` (`sunplum.png`), run `--import`.
-- A new weapon: an entry in `weapons.json`, `items.json` (`hand: true`) and `recipes.json`, a model and an icon in `weapon_models.gd`.
+- A new weapon: see [WEAPONS.md](WEAPONS.md).
 - Creatures, machines and tests gather with `building.harvest()` or `take()`, which act at once.
 - A new dish: an entry in `cooking.json` and `items.json` (`dish: true`), a model and an icon in `dishes.gd`.
 - North is -z. The picture of an island is painted once from its land when the map needs it.
 
-Tests: `test_gathering.gd`, `test_weapons.gd` (`--part=1`, `2`, `3`), `test_map.gd`, `test_survival.gd`. Pictures: `shot_gathering.gd`,
-`shot_weapons.gd`, `shot_map.gd`, `shot_survival.gd`.
+Tests: `test_gathering.gd`, `test_weapons.gd` (`--part=1` to `4`), `test_map.gd`, `test_survival.gd`. Pictures: `shot_gathering.gd`,
+`shot_weapons.gd`, `shot_arms.gd`, `shot_map.gd`, `shot_survival.gd`.
