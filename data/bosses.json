@@ -180,7 +180,7 @@
     },
     "attacks": {
       "sweep": { "harm": 26, "cool": 4, "far": 10.5, "rest": 0.9, "weight": 1.2 },
-      "pin": { "harm": 32, "cool": 11, "far": 13, "opens": 4.0, "weight": 1.2 },
+      "pin": { "harm": 27, "cool": 11, "far": 13, "opens": 4.0, "weight": 1.2 },
       "rush": { "harm": 28, "cool": 14, "near": 4, "opens": 3.8, "weight": 1.3 },
       "bubbles": { "harm": 22, "cool": 18, "rest": 1.2 },
       "geysers": { "harm": 19, "cool": 16, "rest": 1.0 },

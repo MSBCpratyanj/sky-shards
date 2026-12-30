@@ -39,6 +39,7 @@ func _run() -> void:
 			await _bench(id)
 			continue
 		main.hud.visible = options.get("view", "") == "player"
+		main.hud._set_help(false)
 		for shot: String in options.get("shots", LISTS[id]).split(","):
 			var p := shot.split(":")
 			await _take(id, int(p[0]), p[1], float(p[2]))
@@ -164,6 +165,10 @@ func _trophies(out: String) -> void:
 		thing.position = Vector3(i * 1.8 - 1.8, 0.3, 1.2)
 		floor_.add_child(thing)
 		i += 1
+	var row := HBoxContainer.new() # their pictures in the menus
+	root.add_child(row)
+	for id: String in ["matron_gill", "reef_pearl", "prism_heart", "charm_gill", "charm_prism", "charm_feather"]:
+		row.add_child(load("res://scripts/hud_style.gd").picture(load("res://scripts/hud_style.gd").resource_icon(id), 110.0))
 	camera.make_current()
 	camera.global_position = floor_.global_transform * Vector3(0.6, 2.3, 5.2)
 	camera.look_at(floor_.global_transform * Vector3(0, 0.75, 0))
@@ -182,8 +187,12 @@ func _frames(count: int) -> void:
 	for i in count:
 		await process_frame
 		main.player.health = main.player.most_health()
-		if f != null and is_instance_valid(f) and f.is_inside_tree() and options.get("view", "") != "player":
-			_aim()
+		if f != null and is_instance_valid(f) and f.is_inside_tree():
+			if options.get("view", "") != "player":
+				_aim()
+			else:
+				var to: Vector3 = f.global_position - main.player.global_position
+				main.player._pivot.rotation = Vector3(0.02, atan2(-to.x, -to.z), 0)
 
 
 func _aim() -> void:

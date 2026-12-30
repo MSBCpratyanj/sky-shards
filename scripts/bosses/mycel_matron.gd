@@ -44,7 +44,7 @@ func prepare() -> void:
 		var node := Things.cloud(Color(0.74, 0.47, 0.86), 2.5)
 		court.add_child(node)
 		_clouds.append(node)
-	for i in 26:
+	for i in 44: # enough for two volleys at once
 		var node := Things.node("root", i % 2 == 0)
 		node.visible = false
 		court.add_child(node)
@@ -141,7 +141,7 @@ func _root_line(from: Vector2, to: Vector2, half: float, seconds := 1.1) -> void
 	from += way * 2.2
 	to = _edge(from, to)
 	court.strip(from, to, half, secs(seconds), power(), { "look": "", "does": "root", "shake": 0.35, "done": func() -> void:
-		var count := clampi(int(from.distance_to(to) / 2.3), 2, 7)
+		var count := clampi(int(from.distance_to(to) / 2.3), 2, 7 if phase < 3 else 4)
 		for i in count:
 			_root(from.lerp(to, (i + 0.5) / count), randf_range(0.62, 0.95), 0.03 * i)
 		court.puff("dust", to.lerp(from, 0.5), 1.0)
@@ -157,7 +157,7 @@ func _edge(from: Vector2, to: Vector2) -> Vector2:
 
 func _root(at: Vector2, size: float, wait := 0.0) -> void:
 	for one in _roots:
-		if one["time"] > 1.6:
+		if one["time"] > 1.3:
 			one.merge({ "time": -wait, "size": size }, true)
 			one["node"].position = court.lift(at, -4.0)
 			one["node"].rotation.y = randf() * TAU
@@ -484,13 +484,13 @@ func think(delta: float, night: float) -> void:
 	_walk_brood(delta)
 	_step_caps(delta)
 	for one in _roots:
-		if one["time"] > 1.6:
+		if one["time"] > 1.3:
 			continue
 		one["time"] += delta
 		var t: float = one["time"]
 		var node: MeshInstance3D = one["node"]
-		node.visible = t > 0.0 and t < 1.6
-		var up := (1.0 - pow(1.0 - clampf(t / 0.16, 0.0, 1.0), 3.0)) * (1.0 - smoothstep(0.95, 1.55, t))
+		node.visible = t > 0.0 and t < 1.3
+		var up := (1.0 - pow(1.0 - clampf(t / 0.16, 0.0, 1.0), 3.0)) * (1.0 - smoothstep(0.8, 1.25, t))
 		node.scale = Vector3(one["size"], one["size"] * (0.6 + 0.4 * up), one["size"])
 		node.position.y = -3.6 * float(one["size"]) * (1.0 - up)
 	var dreams := attacking == "sleep" and part == "attack"
