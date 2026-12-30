@@ -22,6 +22,8 @@ signal bench_used ## opens the crafting menu
 signal built(id: String, body: Node3D)
 signal unbuilt(id: String)
 signal crafted(id: String)
+signal taken_down(body: Node3D) ## a part is about to go; what it holds can still be saved
+signal improved(body: Node3D) ## it is of a better material now, see building_upgrade.gd
 
 const TAKE_DOWN := 3.0 ## seconds that the button is held to take a part down
 const BLOW := 0.55
@@ -30,6 +32,9 @@ const Controls = preload("res://scripts/controls.gd")
 const Grid = preload("res://scripts/building_grid.gd")
 const Shapes = preload("res://scripts/part_shapes.gd")
 const View = preload("res://scripts/building_view.gd")
+const Upgrade = preload("res://scripts/building_upgrade.gd")
+const Overview = preload("res://scripts/building_overview.gd")
+const OverviewDisplay = preload("res://scripts/hud_overview.gd")
 const Save = preload("res://scripts/save_game.gd")
 
 const PARTS_PATH := "res://data/parts.json"
@@ -62,6 +67,11 @@ var busy := false ## the anchor is using the mouse, so building waits
 var forbidden: Callable ## (place) -> why nothing can be built there, or ""
 var cheap_bench: Callable ## whether the bench in use has energy
 var progress: Node ## progress.gd: technologies and bonuses; null in small tests
+var storage: Node ## storage.gd: what lies in crates; null in small tests
+var workplace: Node3D ## the bench or fire whose page is open: prices look at the crates around it. null = around the player
+var bench: Node3D ## the bench that was used last
+var overview: Overview ## the view from above
+var upgrade: Upgrade ## rebuilds wooden parts in stone
 var gathering: Node ## gathering.gd: the harvest tool; null in small tests, then a click gathers at once
 
 var _player: CharacterBody3D
@@ -116,6 +126,12 @@ func setup(player: CharacterBody3D, world: Node3D) -> void:
 func _ready() -> void:
 	_view = View.new()
 	add_child(_view)
+	upgrade = Upgrade.new()
+	upgrade.setup(self)
+	add_child(upgrade)
+	overview = Overview.new()
+	overview.setup(self, _player)
+	add_child(overview)
 	if _player != null and _player.has_signal("fell"):
 		_player.connect("fell", _lose_some.bind(true))
 		_player.connect("died", _lose_some.bind(false))
@@ -124,6 +140,15 @@ func _ready() -> void:
 	timer.autostart = true
 	timer.timeout.connect(_update_lights)
 	add_child(timer)
+
+
+## The interface is there now: hints at the crosshair, and the keys of the view from above.
+func join(hud: Node) -> void:
+	upgrade.hud = hud
+	overview.hud = hud
+	var display := OverviewDisplay.new()
+	display.setup(overview, hud)
+	hud.add_display(display)
 
 
 # --- Choosing a part --------------------------------------------------------
@@ -165,6 +190,44 @@ func count(id: String) -> int:
 	return int(inventory.get(id, 0))
 
 
+## How much of something there is to pay with: the inventory, and the crates around the bench or the player.
+func stock(id: String) -> int:
+	return count(id) + (int(storage.nearby(id)) if storage else 0)
+
+
+## The first thing of a price that there is not enough of, "" if all of it can be paid.
+func missing(price: Dictionary) -> String:
+	for thing: String in price:
+		if stock(thing) < int(price[thing]):
+			return thing
+	return ""
+
+
+## Whether the inventory alone pays for it.
+func has_all(price: Dictionary) -> bool:
+	return price.keys().all(func(thing: String) -> bool: return count(thing) >= int(price[thing]))
+
+
+## Takes a price from the inventory, and what is not there from the crates. All prices of parts, benches and fires go
+## through here. The caller emits inventory_changed when it is done.
+func pay(price: Dictionary) -> bool:
+	if missing(price) != "":
+		return false
+	for thing: String in price:
+		var own := mini(count(thing), int(price[thing]))
+		inventory[thing] = count(thing) - own
+		if own < int(price[thing]):
+			storage.take(thing, int(price[thing]) - own)
+	return true
+
+
+## Prices look at the crates around this bench or fire from now on; null for around the player.
+func work_at(place_of_work: Node3D) -> void:
+	workplace = place_of_work
+	if storage:
+		storage.look()
+
+
 ## What is known about a thing in the inventory: name, group, about, heals ...
 func item(id: String) -> Dictionary:
 	return items.get(id, { "id": id, "name": id.capitalize(), "group": "material", "about": "" })
@@ -179,13 +242,13 @@ func cost(id: String, part_style: String) -> Dictionary:
 	return _defs[id]["styles"][part_style]
 
 
-## How many of a part the inventory pays for.
+## How many of a part can be paid for, with what lies in crates close by.
 func affordable(id: String, part_style: String) -> int:
-	var count := 9999
+	var most := 9999
 	var price := cost(id, part_style)
 	for resource: String in price:
-		count = mini(count, int(inventory.get(resource, 0)) / int(price[resource]))
-	return count
+		most = mini(most, stock(resource) / int(price[resource]))
+	return most
 
 
 ## Takes a hotbar slot into the hands. -1, or the slot already held, empties them.
@@ -305,8 +368,9 @@ func problem(spec: Dictionary) -> String:
 	var obstacle := _obstacle(spec)
 	if obstacle != "":
 		return obstacle
-	if affordable(spec["id"], spec["style"]) < 1:
-		return "Not enough " + _missing(spec["id"], spec["style"])
+	var short := missing(cost(spec["id"], spec["style"]))
+	if short != "":
+		return "Not enough " + short
 	return ""
 
 
@@ -314,9 +378,7 @@ func place(spec: Dictionary) -> bool:
 	if problem(spec) != "":
 		return false
 	var def: Dictionary = _defs[spec["id"]]
-	var price := cost(spec["id"], spec["style"])
-	for resource: String in price:
-		inventory[resource] -= int(price[resource])
+	pay(cost(spec["id"], spec["style"]))
 	var body := _put(spec)
 	if body.has_meta("building"):
 		_dress(body.get_meta("building"))
@@ -398,6 +460,7 @@ func remove(body: Node3D) -> int:
 
 
 func _take_down(body: Node3D) -> void:
+	taken_down.emit(body)
 	var price := cost(body.get_meta("part"), body.get_meta("style"))
 	for resource: String in price:
 		inventory[resource] = int(inventory.get(resource, 0)) + int(price[resource])
@@ -422,14 +485,6 @@ func _make_body(shape: String, part_style: String) -> StaticBody3D:
 		collision.transform = entry[1]
 		body.add_child(collision)
 	return body
-
-
-func _missing(id: String, part_style: String) -> String:
-	var price := cost(id, part_style)
-	for resource: String in price:
-		if int(inventory.get(resource, 0)) < int(price[resource]):
-			return resource
-	return ""
 
 
 ## Foundations need ground under all four corners, and none of it above their top.
@@ -575,7 +630,8 @@ func find_spec(id: String, part_style: String, ray: Dictionary) -> Dictionary:
 func _snap(id: String, part_style: String, ray: Dictionary) -> Dictionary:
 	var def: Dictionary = _defs[id]
 	var slot: String = def["slot"]
-	var lift: float = { "wall": 1.0, "stairs": 1.1, "roof": 0.7, "tower": 1.5 }.get(slot, 0.0)
+	var above := overview.on
+	var lift: float = { "wall": 1.0, "stairs": 1.1, "roof": 0.7, "tower": 1.5 }.get(slot, 0.0) if not above else 0.0
 	var chest := _player.global_position + Vector3.UP
 	var found: Array[Dictionary] = []
 	for building in buildings:
@@ -583,14 +639,16 @@ func _snap(id: String, part_style: String, ray: Dictionary) -> Dictionary:
 		var from: Vector3 = inverse * ray["from"]
 		var way: Vector3 = inverse.basis * ray["way"]
 		var middle: Vector3 = inverse * chest
+		if above: # only the floor that one looks at, around the crosshair
+			middle = from + way * maxf((overview.storey(slot) * Grid.STOREY - from.y) / minf(way.y, -0.05), 0.0) + Vector3.UP
 		var cell := Vector3i(roundi(middle.x / Grid.TILE), floori((middle.y - 0.6) / Grid.STOREY), roundi(middle.z / Grid.TILE))
 		for x in range(cell.x - 3, cell.x + 4):
 			for z in range(cell.z - 3, cell.z + 4):
-				for y in range(maxi(cell.y - 1, 0), cell.y + 3):
+				for y in range(maxi(cell.y - 1, 0), cell.y + 3) if not above else [overview.storey(slot)]:
 					for kind in Grid.kinds(slot):
 						var at := Vector4i(x, y, z, kind)
 						var point := Grid.transform_of(at, 0).origin + Vector3(0, lift, 0)
-						var along := clampf((point - from).dot(way), 0.0, ray["length"] + 0.7)
+						var along := clampf((point - from).dot(way), 0.0, ray["length"] + 0.7 if not above else RAY_LENGTH)
 						var off := (from + way * along).distance_to(point)
 						var away := point.distance_to(middle)
 						if off < SNAP_DISTANCE and away < REACH:
@@ -845,12 +903,10 @@ func take(body: Node, at := Vector3.INF, fruit_only := false) -> Dictionary:
 func craft_problem(recipe: Dictionary) -> String:
 	if locked(recipe) != "":
 		return "Research %s first" % locked(recipe)
-	if int(inventory.get(recipe["id"], 0)) >= int(recipe.get("most", 999)):
+	if recipe.has("most") and stock(recipe["id"]) >= int(recipe["most"]):
 		return "You have one"
-	for resource: String in recipe["price"]:
-		if int(inventory.get(resource, 0)) < craft_price(recipe, resource):
-			return "Not enough %s" % item(resource)["name"].to_lower()
-	return ""
+	var short := missing(craft_prices(recipe))
+	return "" if short == "" else "Not enough %s" % item(short)["name"].to_lower()
 
 
 ## A crystal bench with energy makes everything cheaper.
@@ -859,11 +915,16 @@ func craft_price(recipe: Dictionary, resource: String) -> int:
 	return ceili(amount * 0.75) if cheap_bench.is_valid() and cheap_bench.call() else amount
 
 
-func craft(recipe: Dictionary) -> bool:
-	if craft_problem(recipe) != "":
-		return false
+func craft_prices(recipe: Dictionary) -> Dictionary:
+	var price := {}
 	for resource: String in recipe["price"]:
-		inventory[resource] -= craft_price(recipe, resource)
+		price[resource] = craft_price(recipe, resource)
+	return price
+
+
+func craft(recipe: Dictionary) -> bool:
+	if craft_problem(recipe) != "" or not pay(craft_prices(recipe)):
+		return false
 	var gives := maxi(int(recipe.get("gives", 1)), 1) # small things are made in bundles
 	inventory[recipe["id"]] = int(inventory.get(recipe["id"], 0)) + gives
 	inventory_changed.emit()
@@ -1056,7 +1117,8 @@ func _lose_some(fell: bool) -> void:
 # --- Aiming and input -------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
-	var active := Controls.active() and not busy
+	overview.step(delta)
+	var active := Controls.active() and (not busy or overview.on)
 	# The click that captures the mouse, or picks a part in the menu, must not also act.
 	var can_act := active and _could_act
 	_could_act = active
@@ -1065,22 +1127,25 @@ func _physics_process(delta: float) -> void:
 		_view.show_outline(null, null)
 		_set_aim(null, NO_AIM)
 		_loosen(null, 0.0)
+		upgrade.work(null, delta)
 		if gathering:
 			gathering.work(null, Vector3.ZERO, delta, false)
 		return
 	_read_keys()
 
-	var ray := _cast_ray()
+	var ray := _cast_ray() if not overview.on else overview.cast_ray()
 	var hit: Dictionary = ray["hit"]
 	var target: Node3D = hit["collider"] if not hit.is_empty() else null
 	var part := _part_of(target)
-	var tree: Node3D = target if target != null and target.is_in_group("harvestable") else null
+	var tree: Node3D = target if target != null and target.is_in_group("harvestable") and not overview.on else null
 	var info := NO_AIM.duplicate()
 	var spec := {}
 	var trouble := ""
 	if not held().is_empty():
 		spec = find_spec(held()["id"], held()["style"], ray)
 		trouble = problem(spec) if not spec.is_empty() else _hint(hit)
+		if overview.on and not spec.is_empty() and not overview.reaches(spec["at"].origin):
+			trouble = "Too far away from you"
 	info["can_place"] = not spec.is_empty() and trouble == ""
 	info["can_raise"] = not spec.is_empty() and spec["building"] == null and _defs[spec["id"]]["slot"] == "base"
 	info["problem"] = trouble
@@ -1095,13 +1160,15 @@ func _physics_process(delta: float) -> void:
 			gathering.describe(tree, info)
 	elif part != null:
 		info.merge({ "kind": "part", "name": _defs[part.get_meta("part")]["name"] }, true)
-		if part.has_node("Door"):
+		if overview.on:
+			pass # from up there nothing can be used
+		elif part.has_node("Door"):
 			info["door"] = "Close" if part.get_meta("open", false) else "Open"
-		info["tower"] = part.get_meta("part") == "anchor_tower"
-		info["bench"] = part.get_meta("part") in ["workbench", "crystal_bench"]
+		info["tower"] = part.get_meta("part") == "anchor_tower" and not overview.on
+		info["bench"] = part.get_meta("part") in ["workbench", "crystal_bench"] and not overview.on
 	elif target != null:
 		info["kind"] = "ground"
-	if target != null and target.has_meta("use_text") and (part != null or tree == null):
+	if target != null and target.has_meta("use_text") and (part != null or tree == null) and not overview.on:
 		info["use"] = (target.get_meta("use_text") as Callable).call()
 	_view.show_ghost(spec, info["can_place"])
 	# Parts are only outlined when a click would do something to them.
@@ -1109,6 +1176,7 @@ func _physics_process(delta: float) -> void:
 	_view.show_outline(marked, _outline_of(marked))
 	_set_aim(tree if tree != null else (part if part != null else (target if info["use"] != "" else null)), info)
 
+	upgrade.work(part if not held().is_empty() else null, delta)
 	# Empty hands never damage a building.
 	_loosen(part if can_act and tree == null and not claimed and not held().is_empty() else null, delta)
 	if gathering:
@@ -1121,6 +1189,7 @@ func _physics_process(delta: float) -> void:
 		tower_used.emit(part)
 		return
 	elif Input.is_action_just_pressed("use") and info["bench"]:
+		bench = part
 		bench_used.emit()
 		return
 	elif Input.is_action_just_pressed("use") and info["use"] != "":
@@ -1135,7 +1204,7 @@ func _physics_process(delta: float) -> void:
 		elif tree != null and gathering == null:
 			harvest(tree, hit["position"])
 	elif Input.is_action_just_pressed("place_block") and not held().is_empty():
-		if spec.is_empty() or not place(spec):
+		if trouble != "" or spec.is_empty() or not place(spec):
 			message.emit(trouble)
 	elif Input.is_action_just_pressed("place_block") and held_item() != "":
 		consume(held_item())
@@ -1174,8 +1243,6 @@ func _read_keys() -> void:
 		_turn += 1
 	if Input.is_action_just_pressed("raise_part"):
 		_raise = _raise + RAISE_STEP if _raise < RAISE_MAX else 0.0
-	if Input.is_action_just_pressed("switch_material"):
-		switch_style()
 	if Input.is_action_just_pressed("empty_hands") or selected >= 0 and Input.is_action_just_pressed("descend"):
 		select(-1)
 	if Input.is_action_just_pressed("eat"):
@@ -1218,12 +1285,12 @@ func _cast_ray() -> Dictionary:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and Controls.active() and not busy and not hotbar.is_empty():
+	if event is InputEventMouseButton and event.pressed and Controls.active() and (not busy or overview.on) and not hotbar.is_empty():
 		var step := int(event.button_index == MOUSE_BUTTON_WHEEL_DOWN) - int(event.button_index == MOUSE_BUTTON_WHEEL_UP)
 		if step != 0:
 			var next := posmod(selected + step, hotbar.size()) if selected >= 0 else _last_slot
-			for i in hotbar.size(): # past empty slots
-				if not hotbar[next].is_empty():
+			for i in hotbar.size(): # past empty slots, and from above past everything that is no part
+				if not hotbar[next].is_empty() and not (overview.on and hotbar[next].get("style") == ITEM):
 					break
 				next = posmod(next + step, hotbar.size())
 			if next != selected:

@@ -7,6 +7,7 @@ signal closed
 const Style = preload("res://scripts/hud_style.gd")
 const Parts = preload("res://scripts/hud_creature.gd")
 const Species = preload("res://scripts/creatures/species.gd")
+const Stock = preload("res://scripts/hud_stock.gd")
 
 var _building: Node
 var _rows: Array[Dictionary] = []
@@ -187,9 +188,10 @@ func _price(parent: Control, price: Dictionary) -> void:
 	line.add_theme_constant_override("h_separation", 6)
 	parent.add_child(line)
 	for resource: String in price:
-		var have := int(_building.inventory.get(resource, 0))
 		line.add_child(Style.picture(Style.resource_icon(resource), 20.0))
-		line.add_child(Style.label("%d / %d %s " % [have, int(price[resource]), Species.title(resource).to_lower()], Style.SMALL, Style.TEXT if have >= int(price[resource]) else Style.DANGER, 600))
+		var amount := Stock.new(0.0, Style.SMALL)
+		amount.tell(_building.stock(resource), _building.stock(resource) - _building.count(resource), int(price[resource]), Species.title(resource).to_lower())
+		line.add_child(amount)
 
 
 func _add_row(parent: Node, recipe: Dictionary) -> void:
@@ -219,8 +221,7 @@ func _add_row(parent: Node, recipe: Dictionary) -> void:
 		pair.add_theme_constant_override("separation", 6)
 		price.add_child(pair)
 		pair.add_child(Style.picture(Style.resource_icon(resource), 22.0))
-		var amount := Style.label("", Style.BODY, Style.TEXT, 600)
-		amount.custom_minimum_size.x = 100
+		var amount := Stock.new(100.0)
 		pair.add_child(amount)
 		amounts[resource] = amount
 	var button := Button.new()
@@ -240,11 +241,8 @@ func refresh() -> void:
 	for row in _rows:
 		var recipe: Dictionary = row["recipe"]
 		for resource: String in row["amounts"]:
-			var have := int(_building.inventory.get(resource, 0))
-			var need: int = _building.craft_price(recipe, resource)
-			var label: Label = row["amounts"][resource]
-			label.text = "%d / %d %s" % [have, need, _building.item(resource)["name"].to_lower()]
-			label.add_theme_color_override("font_color", Style.TEXT if have >= need else Style.DANGER)
+			var have: int = _building.stock(resource)
+			row["amounts"][resource].tell(have, have - _building.count(resource), _building.craft_price(recipe, resource), _building.item(resource)["name"].to_lower())
 		var problem: String = _building.craft_problem(recipe)
 		row["button"].disabled = problem != ""
 		row["button"].text = "Made" if problem == "You have one" else "Craft"
@@ -252,12 +250,15 @@ func refresh() -> void:
 
 
 func open() -> void:
+	_building.work_at(_building.bench)
 	refresh()
 	visible = true
 	_fade(1.0)
 
 
 func close() -> void:
+	_building.bench = null
+	_building.work_at(null)
 	_fade(0.0)
 	_tween.tween_callback(hide)
 
