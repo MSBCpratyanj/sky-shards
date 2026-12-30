@@ -12,6 +12,8 @@ var _rows: Array[Dictionary] = []
 var _places: Array[Dictionary] = []
 var _tween: Tween
 var _scroll: ScrollContainer
+var _done := "" # the dish that was ready last
+var _done_for := 0.0 # seconds that this is still shown
 
 
 func setup(survival: Node3D) -> void:
@@ -59,6 +61,10 @@ func _ready() -> void:
 	for dish: Dictionary in _cooking.dishes:
 		_add_row(list, dish)
 	_cooking.changed.connect(_when_seen)
+	_cooking.done.connect(func(id: String, fire: Node3D) -> void:
+		if visible and fire == _cooking.here:
+			_done = id
+			_done_for = 3.0)
 	_building.inventory_changed.connect(_when_seen)
 
 
@@ -177,15 +183,17 @@ func _show_fire() -> void:
 	for i in _places.size():
 		var place := _places[i]
 		var busy := i < pots.size()
+		var ready := i == pots.size() and _done_for > 0.0
 		place["bar"].visible = busy
-		place["icon"].modulate.a = 1.0 if busy else 0.3
-		place["icon"].texture = Style.resource_icon(pots[i]["dish"] if busy else "warmth")
-		place["text"].text = "%d s" % ceili(pots[i]["left"]) if busy else "Free"
+		place["icon"].modulate.a = 1.0 if busy or ready else 0.3
+		place["icon"].texture = Style.resource_icon(pots[i]["dish"] if busy else (_done if ready else "warmth"))
+		place["text"].text = "%d s" % ceili(pots[i]["left"]) if busy else ("Ready" if ready else "Free")
 		if busy:
 			place["bar"].value = 1.0 - float(pots[i]["left"]) / float(_cooking.definition(pots[i]["dish"])["seconds"])
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_done_for -= delta
 	if not visible:
 		return
 	if not is_instance_valid(_cooking.here):
@@ -195,6 +203,8 @@ func _process(_delta: float) -> void:
 
 
 func open() -> void:
+	_done_for = 0.0
+	_cooking.page_open = true
 	refresh()
 	_scroll.custom_minimum_size = Vector2(minf(760.0, size.x - 70.0), minf(558.0, size.y - 130.0))
 	_scroll.scroll_vertical = 0
@@ -203,6 +213,7 @@ func open() -> void:
 
 
 func close() -> void:
+	_cooking.page_open = false
 	_fade(0.0)
 	_tween.tween_callback(hide)
 

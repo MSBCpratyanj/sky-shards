@@ -11,10 +11,12 @@ const NEAR := 40.0 ## steam rises within this distance
 const PUFF := 0.8 ## seconds between two puffs
 
 signal changed
+signal done(id: String, fire: Node3D)
 
 var dishes: Array = [] ## from cooking.json
 var fires := {} ## campfire -> what cooks there: [{ dish, left, used }]
 var here: Node3D ## the fire of the open page
+var page_open := false ## it shows what is done, so no message has to
 
 var _survival: Node3D
 var _building: Node3D
@@ -140,7 +142,9 @@ func tick(seconds: float) -> void:
 
 func _done(id: String, fire: Node3D) -> void:
 	_survival.main.progress.give(id, 1)
-	_building.message.emit("%s is ready" % _building.item(id)["name"])
+	if not page_open:
+		_building.message.emit("%s is ready" % _building.item(id)["name"])
+	done.emit(id, fire)
 	_dress(fire)
 	changed.emit()
 
