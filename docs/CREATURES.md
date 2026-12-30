@@ -65,11 +65,12 @@ You can have 40 friends.
 
 ## Fighting
 
-- **Left mouse button** strikes: 20 damage, or 40 with a Crystal Blade.
+- **Left mouse button** strikes with bare hands, or with the weapon in the hand, see [SURVIVAL.md](SURVIVAL.md).
 - Before an attack a hostile one stops for a moment. A coloured circle on the ground shows where a wide attack will hit.
 - Your health comes back 8 seconds after the last blow. **H** eats what fits best, a berry gives 25 health.
 - Knocked out or fallen: you wake up at home and lose 20% of what you carry. Friends and their bags are not touched.
-- A creature that you or a friend beat leaves things behind: hide, meat, chitin, crystals and others.
+- A creature that you or a friend beat falls, turns into light and leaves things on the ground: hide, meat, chitin, crystals and
+  others, sometimes a rare find.
 - A friend that is beaten is not lost. It comes back at home after 45 seconds, with half its health and in a worse mood.
 
 ## Caring
@@ -292,7 +293,8 @@ The first 12 are friendly, the last 12 hostile. Hostile ones come to the home is
 | `prey` | Species that it hunts when it is hungry |
 | `growth` | Minutes until it is grown up |
 | `saddle` | `name`, `level` (rider level), `price` |
-| `drops` | What it leaves behind: least, most |
+| `drops` | What it leaves behind: least, most, and if it is rare the chance from 0 to 1 |
+| `colors` | Colours of the light it turns into |
 
 | Field of a move | Meaning |
 |---|---|

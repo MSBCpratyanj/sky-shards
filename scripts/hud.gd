@@ -1292,7 +1292,7 @@ func _show_less() -> void:
 func show_toast(text: String) -> void:
 	if _menu_open():
 		return # it would cover the page, which shows the new state anyway
-	_toasts.offset_top = _overlay.size.y - 112.0 if _page_open or _craft_open or _journal_open else 76.0
+	_toasts.offset_top = _overlay.size.y - 112.0 if _page_open or _craft_open or _journal_open or _open_page != "" else 76.0
 	for child in _toasts.get_children():
 		if child.get_meta("text") == text or _toasts.get_child_count() >= MAX_TOASTS:
 			_toasts.remove_child(child)
@@ -1321,11 +1321,11 @@ func _controls() -> Array:
 	var g := Keys.glyph
 	return [
 		[[g.call("move_forward"), g.call("move_left"), g.call("move_back"), g.call("move_right")], "Move"], [[g.call("sprint")], "Sprint"], [[g.call("jump")], "Jump, fly up, glide"],
-		[["mouse_left"], "Gather, strike, hold to take a part down"], [[g.call("build_menu")], "Build menu"],
-		[["1", "to", "8", "or", "mouse_wheel"], "Choose a part"], [["mouse_right"], "Place it, eat what you hold"],
+		[["mouse_left"], "Hold to gather or take down, pick, strike"], [[g.call("build_menu")], "Build menu"],
+		[["1", "to", "8", "or", "mouse_wheel"], "Choose from the bar"], [["mouse_right"], "Place or eat what you hold"],
 		[[g.call("rotate_part")], "Rotate"], [[g.call("raise_part")], "Raise a foundation, feed a friend"], [[g.call("switch_material")], "Wood or stone, stay or come along"], [[g.call("descend"), "or", g.call("empty_hands")], "Stop building"],
-		[[g.call("use")], "Use, feed, ride, get off"], [[g.call("eat")], "Eat to heal"], [[g.call("inventory"), "or", "Tab"], "Inventory"],
-		[[g.call("journal")], "Journal"], [[g.call("map")], "Map"], [[g.call("creature_page")], "Creatures and bestiary"], [[g.call("call_creatures")], "Call friends"], [[g.call("creature_attack")], "Friends attack"],
+		[[g.call("use")], "Use, cook, sleep, feed, ride"], [[g.call("eat")], "Eat what fits best"], [[g.call("inventory"), "or", "Tab"], "Inventory"],
+		[[g.call("journal")], "Journal"], [[g.call("map")], "Map and pins"], [[g.call("creature_page")], "Creatures and bestiary"], [[g.call("call_creatures")], "Call friends"], [[g.call("creature_attack")], "Friends attack"],
 		[["mouse_left", "mouse_right", g.call("creature_special")], "Attacks of the mount"], [[g.call("descend")], "Fly down"],
 		[["Ctrl", "+", "mouse_wheel"], "Zoom"],
 		[["F1"], "Show or hide this list"], [["F2"], "Shadows"], [["F3"], "FPS counter"],
