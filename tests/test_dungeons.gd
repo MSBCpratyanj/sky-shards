@@ -441,6 +441,8 @@ func play_weights(room: Node3D) -> bool:
 		if not await _carry(room, step[1], room._plate_at(step[0])):
 			return false
 		await wait(110)
+		if not way["pan"].has(step[2]) and not way["free"].any(func(other: Array) -> bool: return other[1] == step[2]):
+			continue
 		if not await _carry(room, step[2], Weights.PAN): # away from the bars, for this plate may be empty again soon
 			print("INFO the stone behind the bars is out of reach")
 			return false
@@ -468,7 +470,7 @@ func _carry(room: Node3D, i: int, to: Vector3) -> bool:
 	if not await act(room, "Take", room._nodes[i].position):
 		return false
 	if room.carried != i:
-		print("INFO took %d instead of %d" % [room.carried, i])
+		print("INFO took %d instead of %d; stones %s, where %s, way %s, plates %s" % [room.carried, i, room.data, room.where, room.solve_it(room.data), room._plates.map(func(p: Dictionary) -> Array: return [p["stone"], p["down"], p["open"]])])
 		return false
 	return await act(room, "Lay", to)
 

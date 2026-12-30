@@ -306,14 +306,18 @@ func _base() -> void:
 	await _go_to(isle)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
+	give({ "wood": 200, "stone": 200, "fiber": 100 })
 	var spot := Vector3.INF
 	for i in 200:
 		var at: Vector3 = isle.land.open_spot(rng, 20.0, isle.radius * 0.6, Vector2.ZERO, 0.97)
 		if Outer.unevenness(isle, at, 3.0) < 0.35 and main.building.forbidden.call(isle.to_global(at)) == "":
-			spot = isle.to_global(at)
-			break
+			main.player.global_position = isle.to_global(at) + Vector3(0, 1.5, 6)
+			main.world.wake(isle.to_global(at), 20.0)
+			await wait(4)
+			if main.building._ground_problem(Transform3D(Basis.IDENTITY, isle.to_global(at) + Vector3.UP * 0.4)) == "": # no stone in the way
+				spot = isle.to_global(at)
+				break
 	check(spot.is_finite(), "there is level ground to build on")
-	give({ "wood": 200, "stone": 200, "fiber": 100 })
 	main.player.global_position = spot + Vector3(0, 1.5, 6)
 	await wait(30)
 	var spec := { "id": "foundation", "style": "wood", "building": null, "place": Vector4i.ZERO, "turn": 0, "at": Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.4) }

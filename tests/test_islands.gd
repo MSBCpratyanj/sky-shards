@@ -207,10 +207,13 @@ func _walk(island: Node3D, name_: String, points: Array) -> void:
 		var last: Vector3 = Vector3(points[-1][0], points[-1][2], points[-1][1])
 		var goal := ""
 		for one: String in ["gate", "dungeon"]:
-			if last.distance_to(island.place(one)) < 8.0:
+			if last.distance_to(island.place(one)) < (16.0 if one == "dungeon" else 8.0):
 				goal = one
 		if goal != "": # as far as the thing that stands there, and up the steps of a dungeon
 			points = points.filter(func(p: Array) -> bool: return Vector2(p[0] - island.place(goal).x, p[1] - island.place(goal).z).length() > (12.5 if goal == "dungeon" else 7.0))
+		var gate: Vector3 = island.place("gate")
+		while points.size() > 2 and Vector2(points[0][0] - gate.x, points[0][1] - gate.z).length() < 7.0:
+			points = points.slice(1)
 		if goal == "dungeon":
 			var door: Node3D = main.dungeons.make_entrance(island.info["id"])
 			for at: Vector3 in [Vector3(0, 0, -11.8), Vector3(0, 0, -8.0), Vector3(0, 0, -2.6)]:
@@ -269,6 +272,9 @@ func _walk(island: Node3D, name_: String, points: Array) -> void:
 	if there and name_ == "dungeon" and island.outer:
 		await wait(10)
 		there = player.global_position.distance_to(main.dungeons.threshold(island.info["id"])) < 1.8
+		if not there:
+			var door: Node3D = main.dungeons.entrances[island.info["id"]]
+			print("INFO the entrance: made %s, at %s, turned %.2f, the player is at %s of it" % [door.made, door.position, door.rotation.y, door.to_local(player.global_position)])
 	check(there, "%s: the way '%s' can be walked (%.0f s)%s" % [island.title, name_, time, "" if there else ", stopped at %s, wanted %s, touching %s" % [island.to_local(player.global_position), str(points[mini(next, points.size() - 1)]),
 			player.get_last_slide_collision().get_collider() if player.get_last_slide_collision() else null]])
 
