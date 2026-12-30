@@ -21,6 +21,9 @@ const IRON := Looks.IRON
 const BARK := Looks.BARK
 const SOIL := Looks.SOIL
 const EMBER := Looks.EMBER
+const DUST := Looks.DUST
+const GROWTH := Looks.GROWTH
+const GLOW := Looks.GLOW
 
 ## Sides of a block that nobody sees. They are left out, and the edges beside them stay sharp.
 const DOWN := 1
@@ -492,6 +495,7 @@ class Heap:
 	var indices := PackedInt32Array()
 	var flat := PackedInt32Array() ## without chamfers
 	var rough := PackedInt32Array() ## and without thin things
+	var lights := PackedFloat32Array() ## red, green, blue at each point: only in dungeons, see scripts/dungeons/mason.gd
 
 	func grow(by: int) -> void:
 		var count := points.size() + by
