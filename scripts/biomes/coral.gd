@@ -6,16 +6,17 @@ const Growth = preload("res://scripts/biomes/growth.gd")
 const Props = preload("res://scripts/world_props.gd")
 const MeshBuilder = preload("res://scripts/world_mesh.gd")
 
+## The colours have no alpha here: that is how much a thing shines, see Growth.lit().
 const SEED := 6200
-const RED := Color(0.74, 0.12, 0.10)
-const ORANGE := Color(0.90, 0.36, 0.08)
-const MAGENTA := Color(0.62, 0.08, 0.34)
-const VIOLET := Color(0.32, 0.13, 0.56)
-const YELLOW := Color(0.88, 0.62, 0.12)
-const TEAL := Color(0.05, 0.46, 0.46)
-const CREAM := Color(0.96, 0.84, 0.70)
-const ROSE := Color(0.90, 0.46, 0.46)
-const PEARL := Color(1.0, 0.88, 0.94)
+const RED := Color(0.74, 0.12, 0.10, 0.0)
+const ORANGE := Color(0.90, 0.36, 0.08, 0.0)
+const MAGENTA := Color(0.62, 0.08, 0.34, 0.0)
+const VIOLET := Color(0.32, 0.13, 0.56, 0.0)
+const YELLOW := Color(0.88, 0.62, 0.12, 0.0)
+const TEAL := Color(0.05, 0.46, 0.46, 0.0)
+const CREAM := Color(0.96, 0.84, 0.70, 0.0)
+const ROSE := Color(0.90, 0.46, 0.46, 0.0)
+const PEARL := Color(1.0, 0.88, 0.94, 0.0)
 const LOOKS := {
 	"Kelpwood": ["crown", [Color(0.42, 0.56, 0.22), Color(0.56, 0.60, 0.24), Color(0.30, 0.52, 0.34)], 2.4],
 	"Pearl Shell": ["crystal", [Color(1.0, 0.88, 0.94)], 1.6],
@@ -45,7 +46,7 @@ static func kinds(_world: Node3D) -> Dictionary:
 		brains.append(Growth.versions(_brain.bind(i), 2.3, [[_brain(1, i).create_convex_shape(), Vector3.ZERO]], false))
 	var tubes: Array[Dictionary] = []
 	for i in 2:
-		tubes.append(Growth.versions(_tubes.bind(i), 1.8, [[Growth.pillar_shape(1.7, 5.0), Vector3(0, 2.5, 0)]], false, { "glow": [Color(0.72, 0.42, 1.0), Color(1.0, 0.62, 0.24)][i], "glow_at": 5.5, "glow_reach": 9.0, "glow_power": 2.4 }))
+		tubes.append(Growth.versions(_tubes.bind(i), 1.8, [[Growth.pillar_shape(1.7, 5.0), Vector3(0, 2.5, 0)]], false, { "glow": [Color(0.72, 0.42, 1.0, 0.0), Color(1.0, 0.62, 0.24, 0.0)][i], "glow_at": 5.5, "glow_reach": 9.0, "glow_power": 2.4 }))
 	var tables: Array[Dictionary] = []
 	for i in 2:
 		tables.append(Growth.versions(_table.bind(i), 1.7, [[_table(1, i).create_trimesh_shape(), Vector3.ZERO]], false))
@@ -79,8 +80,8 @@ static func kinds(_world: Node3D) -> Dictionary:
 
 static func plants() -> Dictionary:
 	return {
-		"coral_anemone": _anemone(Color(0.86, 0.30, 0.46), Color(1.0, 0.72, 0.62)),
-		"coral_anemone_blue": _anemone(Color(0.22, 0.40, 0.72), Color(0.46, 1.0, 0.92)),
+		"coral_anemone": _anemone(Color(0.86, 0.30, 0.46, 0.0), Color(1.0, 0.72, 0.62, 0.0)),
+		"coral_anemone_blue": _anemone(Color(0.22, 0.40, 0.72, 0.0), Color(0.46, 1.0, 0.92, 0.0)),
 		"coral_finger": _finger(ORANGE, YELLOW),
 		"coral_finger_rose": _finger(MAGENTA, ROSE),
 		"coral_star": _star(),
@@ -107,7 +108,7 @@ static func _shell() -> ShaderMaterial:
 
 
 static func _reef() -> ShaderMaterial:
-	return Growth.stone("coral", "reefrock", Color(1.0, 0.84, 0.70), 0.30, 0.0, 1.12)
+	return Growth.stone("coral", "reefrock", Color(1.0, 0.84, 0.70, 0.0), 0.30, 0.0, 1.12)
 
 
 static func _rng(number: int) -> RandomNumberGenerator:
@@ -148,7 +149,7 @@ static func _fork(b: MeshBuilder, from: Vector3, way: Vector3, long: float, thic
 	b.tube(PackedVector3Array([from, middle, to] if detail > 1 else [from, to]), PackedFloat32Array([thick, thick * 0.84, end] if detail > 1 else [thick, end]), [3, 4, 5, 8][detail], low, high, 1.0, 0.05 if detail == 3 else 0.0)
 	if last:
 		if detail > 0: # a round tip
-			b.ball(to, Vector3.ONE * end * 1.12, 3 if detail > 1 else 2, [3, 4, 5, 8][detail], Growth.lit(CREAM, 0.30), high)
+			b.ball(to, Vector3.ONE * end * 1.12, 3 if detail > 1 else 2, [3, 4, 5, 8][detail], Growth.lit(CREAM.lerp(color, 0.25), 0.75), high)
 		return
 	for k in 3 if level > 0 or rng.randf() < 0.4 else 2:
 		var side := way.cross(Vector3(cos(k * 2.1 + rng.randf()), 0.2, sin(k * 2.1 + rng.randf()))).normalized()
@@ -161,7 +162,7 @@ static func _fan(detail: int, i: int) -> ArrayMesh:
 	var b := MeshBuilder.new()
 	var rng := _rng(10 + i)
 	var color: Color = [VIOLET, YELLOW][i]
-	var pale: Color = [Color(0.72, 0.44, 0.90), Color(1.0, 0.88, 0.48)][i]
+	var pale: Color = [Color(0.72, 0.44, 0.90, 0.0), Color(1.0, 0.88, 0.48, 0.0)][i]
 	var columns: int = [5, 10, 20, 32][detail]
 	var rows: int = [2, 4, 7, 10][detail]
 	var size := func(turn: float) -> float: # how far it reaches in each direction
@@ -177,7 +178,7 @@ static func _fan(detail: int, i: int) -> ArrayMesh:
 			for c in columns + 1:
 				var u := float(c) / columns * 2.0 - 1.0
 				var web := 0.5 + 0.5 * sin(u * 40.0) * sin(v * 26.0)
-				b.add(place.call(u, v) + Vector3.BACK * face * 0.02, Vector3.BACK * face, Growth.lit(color.lerp(pale, v * v * 0.55 + web * 0.12), 0.05 + 0.15 * v), Vector2.ZERO, Vector2(1.0, lerpf(0.6, 1.0, v)))
+				b.add(place.call(u, v) + Vector3.BACK * face * 0.02, Vector3.BACK * face, Growth.lit(color.lerp(pale, v * v * 0.55 + web * 0.12), 0.04 + 0.34 * v * v), Vector2.ZERO, Vector2(1.0, lerpf(0.6, 1.0, v)))
 			if r > 0:
 				if face > 0.0:
 					b.join_rows(first + (r - 1) * (columns + 1), first + r * (columns + 1), columns)
@@ -202,8 +203,8 @@ static func _fan(detail: int, i: int) -> ArrayMesh:
 ## A dome with winding furrows.
 static func _brain(detail: int, i: int) -> ArrayMesh:
 	var b := MeshBuilder.new()
-	var ridge: Color = [Color(0.86, 0.62, 0.22), Color(0.14, 0.52, 0.46), Color(0.84, 0.44, 0.42)][i]
-	var furrow: Color = [Color(0.42, 0.20, 0.08), Color(0.05, 0.20, 0.26), Color(0.42, 0.10, 0.20)][i]
+	var ridge: Color = [Color(0.86, 0.62, 0.22, 0.0), Color(0.14, 0.52, 0.46, 0.0), Color(0.84, 0.44, 0.42, 0.0)][i]
+	var furrow: Color = [Color(0.42, 0.20, 0.08, 0.0), Color(0.05, 0.20, 0.26, 0.0), Color(0.42, 0.10, 0.20, 0.0)][i]
 	var noise := FastNoiseLite.new()
 	noise.seed = SEED + i
 	noise.frequency = 1.0
@@ -233,7 +234,7 @@ static func _tubes(detail: int, i: int) -> ArrayMesh:
 	var b := MeshBuilder.new()
 	var rng := _rng(20 + i)
 	var color: Color = [VIOLET, ORANGE][i]
-	var lip: Color = [Color(0.86, 0.58, 1.0), Color(1.0, 0.82, 0.40)][i]
+	var lip: Color = [Color(0.86, 0.58, 1.0, 0.0), Color(1.0, 0.82, 0.40, 0.0)][i]
 	for k in 10:
 		var angle := k * 2.4 + rng.randf_range(-0.2, 0.2)
 		var away := 0.0 if k == 0 else 0.55 + 0.13 * k
@@ -248,7 +249,7 @@ static func _tubes(detail: int, i: int) -> ArrayMesh:
 		for s in rings + 1:
 			var t := float(s) / rings
 			var swell := 1.0 + 0.09 * sin(t * tall * 2.1 + k) + 0.22 * smoothstep(0.75, 1.0, t)
-			rows.append([r * swell * (1.0 + 0.25 * exp(-t * 7.0)), t * tall, color.darkened(0.35 * (1.0 - t)).lerp(lip, smoothstep(0.7, 1.0, t) * 0.45), lerpf(0.55, 1.0, minf(t * 3.0, 1.0))])
+			rows.append([r * swell * (1.0 + 0.25 * exp(-t * 7.0)), t * tall, Growth.lit(color.darkened(0.35 * (1.0 - t)).lerp(lip, smoothstep(0.7, 1.0, t) * 0.45), 0.45 * smoothstep(0.72, 1.0, t)), lerpf(0.55, 1.0, minf(t * 3.0, 1.0))])
 		rows.append([r * 1.10, tall + r * 0.14, Growth.lit(lip, 0.5), 1.0])
 		rows.append([r * 0.88, tall + r * 0.02, Growth.lit(lip, 0.8), 1.0])
 		if detail > 0:
@@ -263,7 +264,7 @@ static func _table(detail: int, i: int) -> ArrayMesh:
 	var b := MeshBuilder.new()
 	var rng := _rng(30 + i)
 	var color: Color = [TEAL, ROSE.darkened(0.15)][i]
-	var rim: Color = [Color(0.66, 0.94, 0.80), CREAM][i]
+	var rim: Color = [Color(0.66, 0.94, 0.80, 0.0), CREAM][i]
 	for k in 3:
 		var high: float = [3.9, 2.5, 1.35][k]
 		var size: float = [4.4, 3.0, 2.0][k]
@@ -313,10 +314,10 @@ static func _valve(b: MeshBuilder, open: float, over: float, detail: int, outsid
 ## A giant shell that stands open, with its pearl.
 static func _clam(detail: int) -> ArrayMesh:
 	var b := MeshBuilder.new()
-	_valve(b, 0.10, 1.0, detail, Color(0.72, 0.44, 0.52), Color(0.92, 0.66, 0.84))
-	_valve(b, 0.95, -1.0, detail, Color(0.72, 0.44, 0.52), Color(0.70, 0.80, 0.94))
+	_valve(b, 0.10, 1.0, detail, Color(0.72, 0.44, 0.52, 0.0), Color(0.92, 0.66, 0.84, 0.0))
+	_valve(b, 0.95, -1.0, detail, Color(0.72, 0.44, 0.52, 0.0), Color(0.70, 0.80, 0.94, 0.0))
 	b.ball(Vector3(0, -0.10, 0.86), Vector3(0.86, 0.17, 0.44), 2 + detail, 6 + detail * 3, Color(0.86, 0.30, 0.52, 0.15), Color(0.40, 0.10, 0.36, 0.1)) # its soft body
-	b.ball(Vector3(0, 0.24, 0.86), Vector3.ONE * 0.28, 3 + detail * 2, 6 + detail * 4, Growth.lit(PEARL, 0.55), Growth.lit(Color(0.86, 0.80, 1.0), 0.55))
+	b.ball(Vector3(0, 0.24, 0.86), Vector3.ONE * 0.28, 3 + detail * 2, 6 + detail * 4, Growth.lit(PEARL, 0.55), Growth.lit(Color(0.86, 0.80, 1.0, 0.0), 0.55))
 	for v in b.verts.size():
 		b.verts[v] += Vector3(0, 0.74, -0.8)
 	return Growth.finish(b, _shell())

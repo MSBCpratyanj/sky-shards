@@ -47,7 +47,7 @@ for line, w, low in ((out_w, 6.5, -1.3), (out_e, 5.5, -1.3), (out_n, 3.6, 7.7)):
 I.roads({
     "gate": [(2, 118), (-10, 108), (-24, 102), (-38, 99)],
     "dungeon": [(2, 118), (6, 96), (2, 70), (-3, 44), (1, 16), (3, -12), (-2, -36), (4, -56), (0, -74), (0, -90)],
-    "arches": [(6, 96), (28, 82), (54, 72), (80, 66), (102, 59)],
+    "arches": [(3, 78), (14, 73), (32, 71), (54, 70), (80, 66), (102, 59)],
     "shells": [(-2, -36), (-24, -44), (-48, -46), (-70, -54), (-92, -54)],
     "high_pool": [(4, -56), (18, -60), (30, -72), (38, -82)],
     "west": [(-38, 99), (-66, 86), (-92, 76), (-104, 66)],
@@ -120,7 +120,7 @@ for lagoon in (lag_w, lag_e):
     below("coral_table", 4, lagoon, (0.6, 1.0), 0.2, 4.4)
     below("coral_tube", 4, lagoon, (0.5, 0.75), 0.2, 6.0)
 gardens = I.patch(30, 20, -0.05, 0.25)
-land = free_shore * (1 - beach * 0.85)
+land = free_shore * (1 - beach * 0.7)
 # Gardens: a great coral with others at its foot.
 for i, (px, pz) in enumerate(((-22, 82), (26, 74), (20, 34), (-22, 38), (22, -14), (-26, -14), (-16, -52), (34, -48), (-52, -62), (76, 40), (118, 26), (-64, 78), (-112, 48), (-124, -22), (92, -52), (-58, -92), (72, 96), (-14, 106))):
     if I.at(I.road, px, pz) < 6 or I.at(I.h, px, pz) < 0.8:
@@ -135,7 +135,7 @@ I.grow("coral_branch", 62, land * (0.10 + gardens), 3.6, 0.7, (0.6, 1.35), 0.15)
 I.grow("coral_fan", 44, land * (0.08 + gardens), 3.0, 0.8, (0.6, 1.25), 0.15)
 I.grow("coral_tube", 30, land * (0.03 + gardens * north + gardens * 0.3), 3.8, 0.7, (0.55, 1.15), 0.15)
 I.grow("coral_table", 26, land * (0.05 + gardens), 5.0, 0.4, (0.6, 1.1), 0.15)
-I.grow("coral_brain", 64, land * 0.4 + beach * 0.10, 3.2, 0.8, (0.35, 1.2), 0.25)
+I.grow("coral_brain", 64, land * 0.4 + beach * 0.22, 3.2, 0.8, (0.35, 1.2), 0.25)
 I.grow("coral_kelp", 120, land * (meadow * 0.9 + 0.12 * (1 - gardens)), 2.4, 0.6, (0.7, 1.25), 0.1)
 I.grow("coral_clam", 8, land * step(1.5, 1.2, shore), 6.0, 0.4, (0.7, 1.0), 0.1)
 I.grow("coral_stone", 70, 0.14 + rock * 0.6, 1.8, 1.0, (0.7, 1.5), 0.15)
@@ -152,6 +152,6 @@ I.sow("coral_snail", 700, (step(1.5, 1.15, shore) + beach * 0.5 + 0.05) * free, 
 I.sow("coral_seagrass", 5600, (meadow + I.patch(11, 39, 0.05) * 0.4) * free, (0.8, 1.7), I.rng, 0.7)
 I.sow("pebbles", 1200, (0.08 + rock) * free, (0.7, 1.6), I.rng, 1.2)
 I.cliffs(210, 18, np.maximum(place < 19, (shore < 1.2) * 1.0), kind="coral_cliff")
-I.meta["look"] = {"grass": "reefsand", "dirt": "reefsand", "moss": "grass", "rock": "reefrock", "grass_hue": [0.84, 0.79, 0.70], "rock_tint": [0.88, 0.76, 0.68], "earth_tint": [0.90, 0.76, 0.66],
+I.meta["look"] = {"grass": "reefsand", "dirt": "reefsand", "moss": "grass", "rock": "reefrock", "grass_hue": [0.76, 0.70, 0.60], "rock_tint": [0.88, 0.76, 0.68], "earth_tint": [0.72, 0.60, 0.52],
                   "water": {"deep": [0.0, 0.30, 0.50], "middle": [0.02, 0.56, 0.62], "shore": [0.50, 0.86, 0.76], "murk": 0.24, "reef": 0.6}}
 I.finish(17.0, 54.0, 15)

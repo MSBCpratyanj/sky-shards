@@ -147,7 +147,7 @@ groves = I.patch(32, 20, -0.12, 0.25)
 canes = step(30, 14, at(*grove) + wob * 8) + I.patch(26, 23, 0.10, 0.3) * 0.7
 I.grow("blossom_tree", 118, garden * (0.12 + groves * (1 - np.clip(canes, 0, 1)) + 0.25 * fore), 3.4, 0.7, (0.75, 1.45), 0.15)
 I.grow("blossom_cane", 130, garden * (canes * (1 - 0.7 * fore)), 2.0, 0.7, (0.75, 1.2), 0.1)
-I.grow("blossom_pillar", 5, garden * step(9, 14, I.road) * (1 - fore) * (I.edge > 0.7), 10, 1.2, (0.4, 0.7), 1.0)
+I.grow("blossom_pillar", 5, garden * step(9, 14, I.road) * (at(*gate[:2]) > 22) * (1 - fore) * (I.edge > 0.7), 10, 1.2, (0.4, 0.7), 1.0)
 I.grow("blossom_silk", 34, garden * (0.15 + groves * 0.4 + mist), 5.0, 0.6, (0.8, 1.3), 0.05)
 I.grow("blossom_stone", 74, garden * (0.12 + rock), 1.8, 1.0, (0.7, 1.6), 0.15)
 I.grow("crystal", 14, rock + 0.03, 1.8, 1.3, (0.9, 1.3))

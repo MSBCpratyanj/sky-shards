@@ -6,15 +6,16 @@ const Growth = preload("res://scripts/biomes/growth.gd")
 const Props = preload("res://scripts/world_props.gd")
 const MeshBuilder = preload("res://scripts/world_mesh.gd")
 
+## The colours have no alpha here: that is how much a thing shines, see Growth.lit().
 const SEED := 5100
-const CYAN := Color(0.22, 0.95, 0.88)
-const VIOLET := Color(0.66, 0.42, 1.0)
-const GOLD := Color(1.0, 0.66, 0.28)
+const CYAN := Color(0.22, 0.95, 0.88, 0.0)
+const VIOLET := Color(0.66, 0.42, 1.0, 0.0)
+const GOLD := Color(1.0, 0.66, 0.28, 0.0)
 const STEM := Color(0.62, 0.55, 0.62, 0.0)
 ## [cap, rim, gills] of each species
-const PARASOLS := [[Color(0.34, 0.07, 0.24), Color(0.66, 0.26, 0.42), CYAN], [Color(0.05, 0.22, 0.31), Color(0.20, 0.56, 0.56), VIOLET], [Color(0.36, 0.20, 0.12), Color(0.78, 0.58, 0.38), CYAN]]
-const BELLS := [[Color(0.19, 0.12, 0.42), Color(0.50, 0.38, 0.78), VIOLET], [Color(0.06, 0.28, 0.32), Color(0.36, 0.70, 0.62), CYAN]]
-const TABLES := [[Color(0.52, 0.34, 0.22), Color(0.90, 0.72, 0.50), GOLD], [Color(0.24, 0.26, 0.44), Color(0.58, 0.66, 0.82), CYAN]]
+const PARASOLS := [[Color(0.34, 0.07, 0.24, 0.0), Color(0.66, 0.26, 0.42, 0.0), CYAN], [Color(0.05, 0.22, 0.31, 0.0), Color(0.20, 0.56, 0.56, 0.0), VIOLET], [Color(0.36, 0.20, 0.12, 0.0), Color(0.78, 0.58, 0.38, 0.0), CYAN]]
+const BELLS := [[Color(0.19, 0.12, 0.42, 0.0), Color(0.50, 0.38, 0.78, 0.0), VIOLET], [Color(0.06, 0.28, 0.32, 0.0), Color(0.36, 0.70, 0.62, 0.0), CYAN]]
+const TABLES := [[Color(0.52, 0.34, 0.22, 0.0), Color(0.90, 0.72, 0.50, 0.0), GOLD], [Color(0.24, 0.26, 0.44, 0.0), Color(0.58, 0.66, 0.82, 0.0), CYAN]]
 const LOOKS := {
 	"Stalkwood": ["crown", [Color(0.62, 0.32, 0.56), Color(0.28, 0.58, 0.62), Color(0.72, 0.54, 0.36)], 2.8],
 	"Glowcap": ["crown", [Color(0.40, 1.0, 0.90), Color(0.76, 0.56, 1.0)], 1.2],
@@ -43,7 +44,7 @@ static func kinds(_world: Node3D) -> Dictionary:
 	var glowcaps: Array[Dictionary] = []
 	for i in 2:
 		glowcaps.append({ "near": _glowcap(i, 3), "distant": _glowcap(i, 1), "shapes": [[Growth.pillar_shape(0.5, 1.0), Vector3(0, 0.5, 0)]], "contact": 0.6, "seen": 260.0, "glow": [CYAN, VIOLET][i] })
-	var look := Growth.stone("mushroom", "rock", Color(0.74, 0.80, 0.90), 0.45, 0.62, 1.15)
+	var look := Growth.stone("mushroom", "rock", Color(0.74, 0.80, 0.90, 0.0), 0.45, 0.62, 1.15)
 	look.set_shader_parameter("cover_tint", Vector3(0.86, 0.60, 1.85))
 	return {
 		"mushroom_parasol": ["", "mushroom_parasol", parasols, 1, 1],
@@ -59,8 +60,8 @@ static func kinds(_world: Node3D) -> Dictionary:
 
 static func plants() -> Dictionary:
 	return {
-		"mushroom_lamps": Props.mushrooms(Color(0.20, 0.52, 0.56), Growth.lit(CYAN, 1.0)),
-		"mushroom_violets": Props.mushrooms(Color(0.50, 0.26, 0.62), Growth.lit(VIOLET, 1.0)),
+		"mushroom_lamps": Props.mushrooms(Color(0.20, 0.52, 0.56, 0.0), Growth.lit(CYAN, 1.0)),
+		"mushroom_violets": Props.mushrooms(Color(0.50, 0.26, 0.62, 0.0), Growth.lit(VIOLET, 1.0)),
 		"mushroom_threads": _threads(),
 		"mushroom_cups": _cups(),
 		"mushroom_fern": Props.fern(Color(0.10, 0.22, 0.36, 0.0), Color(0.34, 0.50, 0.72, 0.0)),
@@ -242,7 +243,7 @@ static func _table(detail: int, i: int) -> ArrayMesh:
 static func _stalks(detail: int, i: int) -> ArrayMesh:
 	var rng := _rng(30 + i)
 	var b := MeshBuilder.new()
-	var colors: Array = [[Color(0.42, 0.10, 0.30), Color(0.76, 0.36, 0.52), CYAN], [Color(0.07, 0.30, 0.38), Color(0.32, 0.68, 0.64), VIOLET], [Color(0.44, 0.24, 0.12), Color(0.86, 0.66, 0.42), CYAN]][i]
+	var colors: Array = [[Color(0.42, 0.10, 0.30, 0.0), Color(0.76, 0.36, 0.52, 0.0), CYAN], [Color(0.07, 0.30, 0.38, 0.0), Color(0.32, 0.68, 0.64, 0.0), VIOLET], [Color(0.44, 0.24, 0.12, 0.0), Color(0.86, 0.66, 0.42, 0.0), CYAN]][i]
 	var turn := rng.randf() * TAU
 	for k in 4:
 		var tall: float = [4.4, 3.2, 2.4, 1.5][k] * rng.randf_range(0.9, 1.15)
@@ -263,7 +264,7 @@ static func _stalks(detail: int, i: int) -> ArrayMesh:
 ## Round and springy: whoever lands on it is thrown up.
 static func _bouncer(detail: int) -> ArrayMesh:
 	var b := MeshBuilder.new()
-	var colors := [Color(0.86, 0.26, 0.10), Color(1.0, 0.60, 0.26), GOLD]
+	var colors := [Color(0.86, 0.26, 0.10, 0.0), Color(1.0, 0.60, 0.26, 0.0), GOLD]
 	_stem(b, [Vector3(0, -0.5, 0), Vector3(0, 0.3, 0), Vector3(0, 0.8, 0)], [1.15, 0.85, 0.95], detail, STEM.darkened(0.2), STEM)
 	var shape := [[0.40, -0.18, "g"], [0.72, -0.20, "g"], [0.92, -0.18, "g"], [1.03, -0.02, "r"], [1.04, 0.10, "c", 0], [0.94, 0.26, "c"], [0.74, 0.38, "c", 0], [0.45, 0.45, "c"], [0.0, 0.47, "c"]]
 	var rows := _cap_rows(shape, 1.8, colors, 0.9, 0.14, detail)
@@ -329,7 +330,7 @@ static func _log(detail: int) -> ArrayMesh:
 			var at := Vector3(x, 1.45, sin((x / LONG * 0.5 + 0.5) * 4.0) * 0.9) + way * 3.2
 			var size := rng.randf_range(0.35, 1.0)
 			var glow: Color = CYAN if k % 3 else VIOLET
-			var tint := Color(0.92, 0.62, 0.44) if k % 4 == 0 else Color(0.62, 0.40, 0.70)
+			var tint := Color(0.92, 0.62, 0.44, 0.0) if k % 4 == 0 else Color(0.62, 0.40, 0.70, 0.0)
 			Growth.lathe(b, Transform3D(Basis(Vector3.RIGHT, 0.0), at), [[0.0, -size * 0.12, Growth.lit(glow, 0.7), 0.9], [size * 0.9, -size * 0.12, Growth.lit(glow, 0.9), 1.0], [size, 0.0, tint.lightened(0.3), 1.0], [size * 0.7, size * 0.15, tint, 1.0], [0.0, size * 0.24, tint.darkened(0.2), 1.0]], 8 if detail > 1 else 5, 0.05, 3.0, x)
 	return Growth.finish(b, Growth.flesh("mushroom_log", "bark", 0.22, 0.75, 0.42, 0.2, 0.05))
 

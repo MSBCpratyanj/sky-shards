@@ -43,10 +43,10 @@ I.stream(outlet[outlet[:, 2] > -4.2], 4.6)
 rim = lambda a, k=0.93: I.rim_at(a, k)
 I.roads({
     "gate": [(4, 118), (-8, 108), (-24, 101), (-38, 98)],
-    "dungeon": [(4, 118), (10, 96), (16, 76), (30, 56), (34, 34), (24, 12), (10, -2), (-2, -16), (6, -36), (22, -52), (22, -70), (8, -80), (2, -92)],
-    "mere": [(16, 76), (-10, 74), (-34, 62), (-58, 44), (-62, 20), (-54, -6), (-34, -20), (-2, -16)],
+    "dungeon": [(4, 118), (10, 96), (16, 76), (30, 56), (34, 34), (24, 12), (8, -2), (-2, -14), (0.5, -20), (5.5, -32), (10.5, -44), (14, -52), (21, -61), (20, -72), (8, -81), (2, -92)],
+    "mere": [(16, 76), (-10, 74), (-34, 62), (-58, 44), (-62, 20), (-54, -6), (-34, -20), (-2, -14)],
     "steps": [(34, 34), (52, 34), (72, 32), (88, 25)],
-    "ledge": [(10, -2), (40, -8), (62, -22), (78, -46), (98, -44), (110, -26), (112, -16)],
+    "ledge": [(8, -2), (40, -8), (62, -22), (78, -46), (98, -44), (110, -26), (112, -16)],
     "ring": [(78, -46), (68, -74), (44, -92), (24, -98), (12, -99)],
 }, 0.38, 1.7, -20)
 I.pond(*mere, -2.9, step(1.35, 1.3, lake), step(1.14, 1.12, lake))
@@ -94,7 +94,7 @@ stand("mushroom_table", -66, 52, 1.0, 2.0)
 stand("mushroom_bouncer", -59.5, 57, 1.05, 0.0, 0.1)
 # The fallen giant: the road goes through it.
 way = np.array([p for p in I.meta["ways"]["dungeon"]])
-k = int(np.argmin(np.hypot(way[:, 0] - 5, way[:, 1] + 33)))
+k = int(np.argmin(np.hypot(way[:, 0] - 5.5, way[:, 1] + 32)))
 d = way[k + 2] - way[k - 2]
 stand("mushroom_log", way[k][0], way[k][1], 1.0, float(-np.arctan2(d[1], d[0])), 1.05, way[k][2])
 
@@ -104,7 +104,7 @@ I.grow("mushroom_bell", 60, wood * (1 - open_) * (0.25 + hollow + clumps * 0.6) 
 I.grow("mushroom_table", 7, wood * (1 - open_) * step(8, 12, I.road), 7.0, 0.4, (0.7, 0.95), 0.3)
 I.grow("mushroom_stalks", 210, wood * (0.18 + clumps * 0.8 + 0.3 * step(20, 34, field) * glade), 2.4, 0.8, (0.7, 1.35), 0.1)
 I.grow("mushroom_glowcap", 44, (0.12 + hollow + wood * (1 - clumps) * 0.3) * step(3.4, 5, I.road), 6.0, 0.6, (0.8, 1.3), 0.05)
-I.grow("mushroom_bouncer", 14, wood * step(5, 8, I.road) * (0.3 + open_), 9.0, 0.35, (0.75, 1.15), 0.1)
+I.grow("mushroom_bouncer", 12, wood * step(5, 8, I.road) * (0.3 + open_), 3.0, 0.35, (0.75, 1.15), 0.1)
 I.grow("big_boulder", 20, wood * 0.12 + rock, 3.0, 1.1, (0.8, 1.5), 0.2)
 I.grow("boulder", 44, 0.10 + rock, 1.8, 1.1, (0.8, 1.4), 0.1)
 I.grow("crystal", 18, rock + 0.03, 1.8, 1.3, (0.9, 1.3))

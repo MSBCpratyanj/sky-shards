@@ -2,6 +2,7 @@ extends "res://tests/expansion_test.gd"
 ## The large islands: docked at every headland without touching each other, all their roads can be walked, houses can be
 ## built in their middle, and their ruins stand free. One island per run: -- --only=grove (or --only=room), in parts
 ## with --ways=dock,ruin (the names are in "ways" and "caves" of the island's file).
+## An isle of the outer sky: -- --isles=coral --only=coral (--isles puts it into the sky). It stays where it is.
 
 const Houses := preload("res://tests/houses.gd")
 
@@ -16,6 +17,9 @@ func _run() -> void:
 		_room()
 		return
 	var island: Node3D = main.discovery.island(only)
+	if island.outer:
+		await _outer(island)
+		return
 	check(not island.solid and island.land != null, "%s waits as a simple version" % only)
 	check(main.creatures.all.filter(func(c: Node) -> bool: return c.get_parent() == island).is_empty(), "nobody lives there yet")
 	var angle: float = main.world.berths()[2]
@@ -66,6 +70,53 @@ func _run() -> void:
 	await wait(4)
 	var hut: Dictionary = await Houses.build(main.building, plot.translated(Vector3.UP * 0.5), "wood", Houses.cottage())
 	check(hut["refused"].is_empty(), "a house can be built in its middle %s" % str(hut["refused"]))
+
+
+## An isle of the outer sky: completed when one comes near, its roads can be walked, what every isle must have is
+## level and free, and there is room for a house.
+func _outer(isle: Node3D) -> void:
+	var land: Node3D = isle.land
+	check(land != null and not isle.solid, "%s waits as a simple version" % isle.title)
+	main.player.set_physics_process(false)
+	main.player.global_position = isle.to_global(isle.place("landing") + Vector3.UP * 30.0)
+	var frames := 0
+	while not isle.solid and frames < 3000:
+		await physics_frame
+		frames += 1
+	check(isle.solid, "it is completed step by step (%d frames)" % frames)
+	await wait(20)
+	for creature: Node3D in main.creatures.all.duplicate(): # they would only get in the way of the walker
+		if creature.r.island == isle.info["id"]:
+			main.creatures.all.erase(creature)
+			creature.queue_free()
+	var space := root.get_world_3d().direct_space_state
+	for spot: Array in [["landing", 14.0], ["gate", 8.0], ["dungeon", 15.0]]:
+		check(land.meta["places"].has(spot[0]), "it has the place '%s'" % spot[0])
+		var middle: Vector3 = isle.place(spot[0])
+		main.world.wake(isle.to_global(middle), 40.0)
+		await wait(6)
+		var steep := 0.0
+		var blocked := 0
+		for i in 48:
+			var out := Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * float(spot[1]) * sqrt((i + 1) / 48.0)
+			steep = maxf(steep, absf(isle.height_at(middle.x + out.x, middle.z + out.z) - middle.y))
+			var from := isle.to_global(Vector3(middle.x + out.x, middle.y + 3.0, middle.z + out.z))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 6.0, 1))
+			if hit.is_empty() or absf(isle.to_local(hit["position"]).y - middle.y) > 0.8:
+				blocked += 1
+				print("INFO in the way at %s: %s" % [out.round(), [hit.get("collider"), (isle.to_local(hit["position"]) - middle).round(), hit["collider"].get_meta_list()] if hit else "nothing"])
+		check(steep < 0.8 and blocked == 0, "%s is level and free (%.2f m, %d in the way)" % [spot[0], steep, blocked])
+	main.player.set_physics_process(true)
+	var ways: Dictionary = land.meta["ways"]
+	for name_: String in ways:
+		if not options.has("ways") or name_ in options["ways"].split(","):
+			await _walk(isle, name_, ways[name_])
+	var level := 0 # one day somebody may want to build here
+	for ix in range(-150, 151, 3):
+		for iz in range(-150, 151, 3):
+			if land.inside(ix, iz, 8.0) and land.normal_at(ix, iz, 3.0).y > 0.993 and main.world.water_level(isle.to_global(Vector3(ix, isle.height_at(ix, iz), iz))) < -900.0:
+				level += 9
+	check(level > 5000, "there is level ground to build on (%d m2)" % level)
 
 
 func _walk(island: Node3D, name_: String, points: Array) -> void:

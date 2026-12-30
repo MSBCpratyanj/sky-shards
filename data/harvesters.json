@@ -16,6 +16,15 @@
     "Skystone Boulder": {"seconds": 1.2},
     "Great Skystone": {"seconds": 3.2, "tier": 2},
     "Lumen Crystal": {"seconds": 1.4},
+    "Stalkwood": {"seconds": 1.4},
+    "Glowcap": {"seconds": 0.8},
+    "Kelpwood": {"seconds": 1.2},
+    "Pearl Shell": {"seconds": 2.4},
+    "Reefstone": {"seconds": 1.2},
+    "Petalwood": {"seconds": 1.6},
+    "Canewood": {"seconds": 1.0},
+    "Silkpetal": {"seconds": 0.8},
+    "Karststone": {"seconds": 1.2},
     "Great Lumen Crystal": {"seconds": 3.2, "tier": 2},
     "Storm Crystal": {"seconds": 4.5, "tier": 3}
   }
