@@ -201,6 +201,7 @@ func _connect_parts() -> void:
 		creatures.dust.connect(effects.creature_dust)
 		creatures.smoke.connect(effects.smoke)
 		creatures.struck.connect(effects.struck)
+		creatures.powered.connect(func(at: Vector3, warm: bool) -> void: effects.zap(at, 0.7, 0.6, "blaze" if warm else "zap"))
 		creatures.leaves.connect(effects.leaves)
 		creatures.crumbled.connect(effects.crumble)
 	if anchor:

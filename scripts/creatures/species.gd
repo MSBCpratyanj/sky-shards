@@ -12,7 +12,7 @@ const TIER_BONUS := { "speed": 0.04, "stamina": 0.15, "carry": 0.15 }
 const WORKS := {
 	"wood": "gathers wood", "stone": "gathers stone", "crystal": "gathers crystal", "farm": "tends berry bushes and garden beds", "heal": "heals friends at work",
 	"make": "makes things at work", "haul": "carries half as much again when it transports", "scout": "finds things while it patrols",
-	"guard": "hits harder when it defends or patrols", "hunt": "brings home more from what it beats",
+	"guard": "hits harder when it defends, patrols or guards", "hunt": "brings home more from what it beats",
 }
 const FOODS := ["berry", "honey", "meat", "fiber", "crystal", "stone", "wood", "balm"]
 const EXTRAS := { "armor": "armor_plates", "bags": "cargo_bags", "decor": "ornaments" } ## what is worn -> the item it is made from

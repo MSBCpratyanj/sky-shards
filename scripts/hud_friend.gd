@@ -25,11 +25,12 @@ const MODES := { "walk": "Runs", "fly": "Flies", "glide": "Glides", "climb": "Cl
 ## task -> what it is called, what it means, its sign
 const ORDERS := {
 	"follow": ["Follow", "Fights what comes near you", "follow"], "defend": ["Defend", "Goes further to fight for you", "guard"], "passive": ["Passive", "Comes along, never fights", "peace"],
-	"stay": ["Stay", "Waits where it is now", "stay"], "patrol": ["Patrol", "Walks around here and fights", "patrol"], "return": ["Go home", "Unloads at the workbench", "home"],
-	"work": ["Work here", "Does what its kind can do", "work"], "transport": ["Transport", "Fetches what others gather", "cargo_bags"],
+	"stay": ["Stay", "Waits where it is now", "stay"], "patrol": ["Patrol", "Walks around here and fights", "patrol"], "return": ["Go home", "Into a crate, or to you", "home"],
+	"work": ["Work here", "Does what its kind can do", "work"], "transport": ["Transport", "Loot and harvests into crates", "cargo_bags"],
+	"power": ["Drive machines", "Gives machines its power", "power"], "guard": ["Guard the base", "Fights what comes at night", "watch"],
 }
-const GROUPS := [["With you", ["follow", "defend", "passive"]], ["At a place", ["stay", "patrol", "return"]], ["At work", ["work", "transport"]]]
-const GROWN_ONLY := ["gather", "transport", "work", "patrol", "defend"]
+const GROUPS := [["With you", ["follow", "defend", "passive"]], ["At a place", ["stay", "patrol", "return"]], ["At work", ["work", "transport", "power", "guard"]]]
+const GROWN_ONLY := ["gather", "transport", "work", "patrol", "defend", "power", "guard"]
 const SKILLS := { "health": ["Health", "health"], "stamina": ["Stamina", "stamina"], "carry": ["Weight", "cargo_bags"], "damage": ["Damage", "damage"], "speed": ["Speed", "speed"] }
 const GEAR := { "armor": ["Armor", "Takes a quarter less harm"], "bags": ["Cargo bags", "Carries half as much again"], "decor": ["Ornaments", "It is prouder and happier"] }
 
@@ -207,8 +208,12 @@ func _process(delta: float) -> void:
 	if _look_again > 0.0 or _r == null or not is_visible_in_tree():
 		return
 	_look_again = 0.4
-	if _creature != null and is_instance_valid(_creature) and _facts != _what_is_possible():
-		_show_actions()
+	if _creature != null and is_instance_valid(_creature):
+		if _facts != _what_is_possible():
+			_show_actions()
+		var doing: HBoxContainer = _side.get_node_or_null("Doing")
+		if doing:
+			_show_doing(doing, _creature)
 
 
 ## Values that change all the time.
@@ -582,10 +587,11 @@ func _goods(things: Dictionary, way: int, nothing: String) -> void:
 
 func _orders() -> void:
 	var creature := _creature
+	_doing(creature)
 	for group: Array in GROUPS:
 		var list := []
 		for task: String in group[1]:
-			if task != "work" or Species.works_at_base(_r.info):
+			if (task != "work" or Species.works_at_base(_r.info)) and (task != "power" or _r.info.has("power")):
 				list.append([task, "", ORDERS[task][0], ORDERS[task][1], ORDERS[task][2]])
 		if group[0] == "At work":
 			for what in Work.gathers(_r.info):
@@ -619,6 +625,25 @@ func _orders() -> void:
 		button.disabled = not creature.alive()
 		_side.add_child(button)
 	_side.add_child(Parts.words(Species.good_at(_r.info) + ".", NOTE, Style.MUTED))
+
+
+## What it is doing right now, or why it cannot. Kept up to date by _physics_process().
+func _doing(creature: Node3D) -> void:
+	var line := HBoxContainer.new()
+	line.name = "Doing"
+	line.add_theme_constant_override("separation", 8)
+	_side.add_child(line)
+	_show_doing(line, creature)
+
+
+func _show_doing(line: HBoxContainer, creature: Node3D) -> void:
+	var says: Array = _creatures.sign_of(creature)
+	if line.get_meta("shown", []) == says:
+		return
+	line.set_meta("shown", says)
+	Parts.empty(line)
+	line.add_child(Style.picture(Parts.icon(says[0]), 22.0))
+	line.add_child(Style.label(says[1], Style.BODY, says[2], 600))
 
 
 func _choice(icon: String, title: String, note: String, on: bool, pressed: Callable) -> Button:

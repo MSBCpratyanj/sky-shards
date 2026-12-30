@@ -17,6 +17,7 @@ signal smoke(at: Vector3)
 signal struck(at: Vector3)
 signal leaves(at: Vector3)
 signal crumbled(at: Vector3)
+signal powered(at: Vector3, warm: bool) ## a friend drives a machine
 
 const Gfx = preload("res://scripts/gfx.gd")
 const Controls = preload("res://scripts/controls.gd")
@@ -29,6 +30,7 @@ const Rig = preload("res://scripts/creatures/rig.gd")
 const Species = preload("res://scripts/creatures/species.gd")
 const Moves = preload("res://scripts/creatures/moves.gd")
 const Work = preload("res://scripts/creatures/work.gd")
+const Jobs = preload("res://scripts/creatures/jobs.gd")
 const Passing = preload("res://scripts/creatures/passing.gd")
 const Loot = preload("res://scripts/loot.gd")
 const Props = preload("res://scripts/world_props.gd")
@@ -59,6 +61,7 @@ var guarded := 0.0 ## seconds that the player takes half the harm
 var moves: Moves
 var passing: Passing ## what a beaten creature turns into
 var loot: Loot ## what it leaves
+var jobs := Jobs.new(self) ## crates, machines and plants for friends with a job
 var last_mount := ""
 var spawning := true ## tests turn this off
 
@@ -1084,7 +1087,7 @@ func beaten(c: Creature, by: Node3D) -> void:
 	var gain := 10.0 * (Species.rank(c.info) + 1) * (1.0 + 0.1 * c.r.level)
 	_rider_learns(gain * 0.6)
 	for friend in friends():
-		if friend.alive() and friend.global_position.distance_to(c.global_position) < 20.0 and friend.r.task in ["follow", "defend", "patrol"]:
+		if friend.alive() and friend.global_position.distance_to(c.global_position) < 20.0 and friend.r.task in ["follow", "defend", "patrol", "guard"]:
 			_gain(friend, gain if friend == by or friend.ridden else gain * 0.4)
 
 
@@ -1187,8 +1190,16 @@ func _store(resource: String, amount: int) -> void:
 	_building.inventory_changed.emit()
 
 
-func unload(c: Creature) -> void:
+## Its load goes into a crate, or to the player if there is none.
+func unload(c: Creature, crate: Node3D = null) -> void:
 	if c.r.bag.is_empty():
+		return
+	if crate != null:
+		var before: float = c.r.load_weight()
+		c.r.bag = jobs.storage().stow(crate, c.r.bag)
+		deed(c, "haul", minf(c.carried, before - c.r.load_weight()) / 10.0)
+		c.carried = mini(c.carried, int(c.r.load_weight()))
+		changed.emit()
 		return
 	message.emit("%s brought %s" % [c.title(), _list(c.r.bag)])
 	# Only what it was given by its work counts, not what the player put in.
@@ -1248,16 +1259,19 @@ func hand_over(from: Creature, to: Creature) -> void:
 
 
 ## A farmer lets the bushes around it ripen sooner, and picks ripe ones. It looks after garden beds too.
-func tend(c: Creature) -> void:
+func tend(c: Creature, plant: Node3D = null) -> void:
 	if companions:
 		companions.tend_beds(c)
+	if plant and plant.has_method("ripe") and plant.ripe():
+		creature_harvests(c, plant)
+		return
 	for bush in bushes_near(c.nest(), 14.0):
 		if bush.ripe():
 			creature_harvests(c, bush)
 			return
 	for bush in bushes_near(c.nest(), 14.0):
 		bush.pick(maxf(bush.left - 12.0, 0.01))
-	leaves.emit(c.middle())
+	leaves.emit(c.middle() if plant == null else plant.global_position + Vector3.UP * 0.6)
 
 
 # --- Young ones -------------------------------------------------------------
@@ -1619,18 +1633,24 @@ static func sign_of(c: Creature) -> Array:
 		return ["hunger", "Is hungry", Style.ACCENT]
 	if not r.saddle.is_empty() and float(r.saddle["wear"]) <= 0.0:
 		return ["repair_kit", "Its saddle is broken", Style.ACCENT]
+	if c.work.trouble and c.foe == null:
+		return ["danger", c.work.says, Style.ACCENT]
 	return [task_icon(r), task_text(c), Style.SECOND]
 
 
 static func task_icon(r: Record) -> String:
-	return { "follow": "follow", "stay": "stay", "patrol": "patrol", "defend": "guard", "passive": "peace", "gather": r.gathers, "transport": "cargo_bags", "work": "work", "return": "home" }.get(r.task, "follow")
+	return { "follow": "follow", "stay": "stay", "patrol": "patrol", "defend": "guard", "passive": "peace", "gather": r.gathers, "transport": "cargo_bags", "work": "work", "return": "home", "power": "power", "guard": "watch" }.get(r.task, "follow")
 
 
 static func task_text(c: Creature) -> String:
 	if c.state == Creature.Do.OUT:
 		return "Recovers at home"
+	if c.state == Creature.Do.FIGHT and c.foe != null:
+		return "Fights"
+	if c.work.says != "": # what exactly it is doing, or why it cannot
+		return c.work.says
 	return { "follow": "Comes along", "stay": "Stays here", "patrol": "Patrols", "defend": "Defends you", "passive": "Comes along, does not fight", "gather": "Gathers %s" % c.r.gathers,
-			"transport": "Carries things home", "work": "Works at the base", "return": "Goes home" }.get(c.r.task, "")
+			"transport": "Carries things home", "work": "Works at the base", "return": "Goes home", "power": "Drives machines", "guard": "Guards the base" }.get(c.r.task, "")
 
 
 ## Calls everyone who comes along, the last mount first, wherever it is.

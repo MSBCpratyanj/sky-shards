@@ -220,7 +220,7 @@ func set_task(task: String, what := "") -> void:
 	halt()
 	_flight = {}
 	work.start()
-	if task in ["stay", "patrol", "work", "gather"] and get_parent() is Node3D:
+	if task in ["stay", "patrol", "work", "gather", "transport", "power", "guard"] and get_parent() is Node3D:
 		set_nest(global_position)
 	cheer(1.0)
 
@@ -573,10 +573,15 @@ func _think_tame(night: float, near: float) -> void:
 		foe = order
 	elif foe == null and r.task in ["follow", "defend", "patrol"]:
 		foe = _m.threat_near(_player.global_position if r.task != "patrol" else nest(), 13.0 if r.task != "follow" else 8.0)
+	elif foe == null and r.task == "guard":
+		foe = _m.jobs.intruder(nest())
 	if foe and foe.has_method("dazed") and foe.dazed():
 		foe = null # it is being tamed
 	if foe and not r.passive:
 		if r.task in ["follow", "defend"] and near > 24.0:
+			foe = null
+			order = null
+		elif r.task == "guard" and foe.global_position.distance_to(nest()) > Work.Jobs.LEASH:
 			foe = null
 			order = null
 		else:

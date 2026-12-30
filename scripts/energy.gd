@@ -22,6 +22,8 @@ const SPIRE_REACH := 14.0
 const SPIRE_USES := 5.0
 const LEVELS := 3 ## generators, collectors and cells can be improved
 const BETTER := 0.5 ## more per level
+const HELP := 3.0 ## energy that a friend adds to a generator
+const HELP_SPEED := 0.5 ## how much faster a machine runs that a friend drives
 const LIFT_HEIGHT := 9.0
 const LIFT_SPEED := 2.6
 
@@ -296,7 +298,7 @@ func works(device: Node3D) -> bool:
 func _show(net: Dictionary, device: Node3D) -> void:
 	var part: String = device.get_meta("part")
 	var info := machine_of(device)
-	var power := float(_state[device]["on"] and (_alive(net) or rained_on(device)))
+	var power := float(_state[device]["on"] and (_alive(net) or rained_on(device) or helped(device)))
 	var full := level(device) / float(LEVELS)
 	var work := power > 0.0
 	match part:
@@ -333,6 +335,8 @@ func makes(device: Node3D) -> float:
 	if info.has("storm") and sky and sky.thunder():
 		amount = float(info["storm"])
 	amount += float(info.get("wind", 0.0)) * wind()
+	if helped(device) and info.has("makes"):
+		amount += HELP * float(_state[device]["help"]["strength"])
 	return amount * better(device) * (1.0 + _progress.bonus("energy"))
 
 
@@ -345,7 +349,7 @@ func uses(device: Node3D) -> float:
 	var amount := float(energy_of(device).get("uses", 0.0))
 	if device.get_meta("part") == "energy_lamp" and _atmosphere and _atmosphere.night_amount() < 0.05:
 		return 0.0
-	if rained_on(device):
+	if rained_on(device) or helped(device):
 		return 0.0
 	return amount
 
@@ -402,6 +406,7 @@ func _run_network(net: Dictionary, seconds: float) -> void:
 	var room := 0.0
 	var cells: Array[Node3D] = []
 	for device: Node3D in net["nodes"]:
+		_tire(device, seconds)
 		if machine_of(device).get("bonus") == "farm":
 			_state[device]["wet"] = sky != null and sky.has_method("rains_on") and sky.rains_on(device.global_position + Vector3.UP * 0.9)
 		supply += makes(device)
@@ -448,6 +453,53 @@ func _switch(device: Node3D, on: bool) -> void:
 				_building._update_lights()
 
 
+# --- Friends who drive machines ----------------------------------------------
+
+## A friend gives a machine or a generator its power for the next seconds, see creatures/jobs.gd.
+func help(device: Node3D, who: Node3D, strength: float) -> void:
+	if _state.has(device):
+		_state[device]["help"] = { "who": who, "strength": strength, "left": 3.0 }
+
+
+func helped(device: Node3D) -> bool:
+	return _state.has(device) and _state[device].has("help")
+
+
+## Beds are for farmers, and lamps, benches and lifts only take what a generator gives.
+func can_be_driven(device: Node3D) -> bool:
+	return energy_of(device).has("makes") or not machine_of(device).is_empty() and machine_of(device).get("bonus") != "farm"
+
+
+func is_full(device: Node3D) -> bool:
+	return machine_of(device).has("most") and stored(device) >= int(machine_of(device)["most"])
+
+
+## 3 = a machine that stands still, 2 = one that runs, 1 = a generator, 0 = no use.
+func wants_help(device: Node3D, who: Node3D) -> int:
+	if not can_be_driven(device) or is_full(device) or helped(device) and _state[device]["help"]["who"] != who:
+		return 0
+	if energy_of(device).has("makes"):
+		return 1
+	if not _has_material(device) or _state[device]["idle"] and not helped(device) and not powered(device) and machine_of(device).has("gathers"):
+		return 0
+	return 3 if helped(device) or not powered(device) else 2
+
+
+func _has_material(device: Node3D) -> bool:
+	var info := machine_of(device)
+	for thing: String in info.get("takes", {}):
+		if int(_building.inventory.get(thing, 0)) < int(info["takes"][thing]) + int(info["spare"]):
+			return false
+	return true
+
+
+func _tire(device: Node3D, seconds: float) -> void:
+	if helped(device):
+		_state[device]["help"]["left"] -= seconds
+		if _state[device]["help"]["left"] <= 0.0 or not is_instance_valid(_state[device]["help"]["who"]):
+			_state[device].erase("help")
+
+
 # --- Machines ---------------------------------------------------------------
 
 func stored(device: Node3D) -> int:
@@ -465,6 +517,8 @@ func _run_machine(device: Node3D, seconds: float) -> void:
 		return
 	if info.get("bonus") == "farm" and sky and sky.has_method("farm_factor"):
 		speed *= float(sky.farm_factor())
+	if helped(device):
+		speed *= 1.0 + HELP_SPEED * float(state["help"]["strength"])
 	state["time"] += seconds * speed * (1.0 + (_progress.bonus(info["bonus"]) if info.has("bonus") else 0.0))
 	if state["time"] < float(info["seconds"]):
 		return
