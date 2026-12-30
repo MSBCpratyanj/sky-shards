@@ -8,6 +8,10 @@ extends Node2D
 const Style = preload("res://scripts/hud_style.gd")
 const Props = preload("res://scripts/world_props.gd")
 const Land = preload("res://scripts/land.gd")
+const Biomes = preload("res://scripts/biomes.gd")
+const SAND := Color(0.93, 0.78, 0.52)
+const LAVA := Color(1.0, 0.46, 0.16)
+const ICE := Color(0.66, 0.88, 0.97)
 
 const SHADERS := { "map_island": preload("res://shaders/map_island.gdshader"), "map_fog": preload("res://shaders/map_fog.gdshader") }
 const ROOM := 62.0 ## metres around the island for the cliff and the haze
@@ -49,6 +53,7 @@ var land: Land
 var island: Node3D
 var done := false ## there is something to see
 var veiled := false ## not discovered yet
+var looks := LOOKS ## with those of its biome
 
 var _atlas: Node
 var _task := -1
@@ -69,6 +74,13 @@ func setup(atlas: Node, island_id: String) -> void:
 	island = atlas.island(id)
 	land = atlas.land(id)
 	visible = false
+	if _is_outer():
+		looks = LOOKS.duplicate()
+		looks.merge(Biomes.looks(island.info["biome"]), true)
+
+
+func _is_outer() -> bool:
+	return id != "home" and island.outer
 
 
 # --- Making it --------------------------------------------------------------
@@ -93,6 +105,9 @@ func finish() -> void:
 	var look := Props.material("land", id)
 	var tone: Color = TONES.get(id, _hue(land.meta.get("look", {}).get("grass_hue", [0.7, 1.2, 0.4]), 0.30))
 	var stone: Color = STONES.get(id, Color(0.62, 0.58, 0.66))
+	if _is_outer():
+		tone = Color(island.info.get("tone", tone))
+		stone = Color(island.info.get("stone", stone))
 	var tint: Array = land.meta.get("look", {}).get("earth_tint", [1.22, 1.0, 0.76])
 	_ground = _sheet(side, "map_island", { "splat_map": look.get_shader_parameter("splat_map"), "extra_map": look.get_shader_parameter("extra_map"), "map_size": land.map_size,
 		"height_map": ImageTexture.create_from_image(_floats(land._heights, land.cells + 1, land.cells + 1)), "water_map": ImageTexture.create_from_image(_wet), "rim_map": rims,
@@ -213,7 +228,24 @@ func _read_streams() -> void:
 		colors.resize(points.size())
 		for i in points.size():
 			points[i] = Vector3(points[i].x, points[i].z, 0.0)
-			colors[i] = Color(0.36, 0.76, 0.84).lerp(Color(0.92, 0.98, 1.0), clampf(foam[i].r * 0.8, 0.0, 0.8)) if i < foam.size() else Color(0.36, 0.76, 0.84)
+			colors[i] = { "lava": LAVA, "sand": SAND }[one["look"]] if one.has("look") else Color(0.36, 0.76, 0.84).lerp(Color(0.92, 0.98, 1.0), clampf(foam[i].r * 0.8, 0.0, 0.8)) if i < foam.size() else Color(0.36, 0.76, 0.84)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = points
+		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_INDEX] = parts["i"].to_int32_array()
+		_streams.append(arrays)
+	for one: Dictionary in meta.get("crusts", []):
+		var parts := {}
+		for part: String in ["v", "i"]:
+			var entry: Array = meta["blobs"][one["key"] + part]
+			file.seek(8 + size + int(entry[0]))
+			parts[part] = file.get_buffer(int(entry[1])).decompress(int(entry[2]), FileAccess.COMPRESSION_DEFLATE)
+		var points: PackedVector3Array = parts["v"].to_vector3_array()
+		var colors := PackedColorArray()
+		for i in points.size():
+			points[i] = Vector3(points[i].x, points[i].z, 0.0)
+			colors.append(LAVA if one["look"] == "lava" else ICE)
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = points
@@ -277,16 +309,16 @@ func _plant(loose: Array) -> void:
 		if item["state"] == land.field.GONE:
 			continue
 		var kind: Array = item["kind"]
-		var look: Array = LOOKS.get(kind[1], [])
+		var look: Array = looks.get(kind[1], [])
 		if look.is_empty():
 			var contact: float = item["variant"]["contact"]
 			look = BRIDGE if contact < 0.5 else (NEEDLE if contact > 2.0 else [])
-		if not look.is_empty():
+		if not look.is_empty() and rows.has(look[0]):
 			var at: Vector3 = item["at"].origin
 			_dab(rows[look[0]], look, at, item["size"], item["turn"])
 	for thing: Array in loose:
-		if LOOKS.has(thing[0]):
-			_dab(rows[LOOKS[thing[0]][0]], LOOKS[thing[0]], thing[1], 1.0, 0.0)
+		if looks.has(thing[0]) and rows.has(looks[thing[0]][0]):
+			_dab(rows[looks[thing[0]][0]], looks[thing[0]], thing[1], 1.0, 0.0)
 	for shape in ORDER:
 		var many: MultiMesh = _dabs[shape]
 		many.instance_count = 0

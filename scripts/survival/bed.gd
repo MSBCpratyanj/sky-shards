@@ -134,6 +134,7 @@ func pass_night() -> void:
 		_main.sky.day = lerpf(from, to, (i + 1.0) / steps)
 		_main.energy.tick(seconds / steps)
 		_main.restoration.look_at_creatures(seconds / steps)
+		_main.creatures.nests.tick(seconds / steps)
 	_main.sky.day = to
 	_grow(seconds)
 	for creature: Node3D in _main.creatures.all.duplicate():

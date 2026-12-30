@@ -214,6 +214,40 @@ func paying() -> void:
 	await wait(30)
 
 
+## The house of stone becomes one of crystal.
+func crystal(home: Object, bodies: Array, door: Node3D, garden: Node3D) -> void:
+	var up: Node = b.upgrade
+	var shapes: Script = load("res://scripts/part_shapes.gd")
+	var three: Array = b.parts.filter(func(def: Dictionary) -> bool: return def["styles"].has("crystal")).map(func(def: Dictionary) -> String: return def["id"])
+	check(three.size() == 13, "13 parts can be of crystal: %s" % ", ".join(three))
+	for id: String in three:
+		var shape: String = b.definition(id)["shape"]
+		var stone: Array = shapes.get_shape(shape, "stone")["solids"]
+		var clear: Array = shapes.get_shape(shape, "crystal")["solids"]
+		check(stone == clear, "%s has the same solids in crystal" % id)
+		check(shapes.get_shape(shape, "crystal")["mesh"].get_surface_count() <= 2, "and is one or two draw calls")
+	check(not up.possible(garden), "a garden stays of stone")
+	own({ "wood": 0, "stone": 0, "crystal": 60, "fiber": 0 })
+	check(up.price(door) == { "pays": { "crystal": 3 }, "back": { "stone": 1, "wood": 1 } }, "a doorway of crystal: %s" % up.price(door))
+	var pays := 0
+	for body: Node3D in bodies:
+		pays += int(up.price(body)["pays"].get("crystal", 0))
+	check(player.comfort == 1.0 and not up.glows(door.global_position), "stone does nothing for the player")
+	for body: Node3D in bodies:
+		up.improve(body)
+	await wait(70)
+	check(bodies.all(func(body: Node3D) -> bool: return body.get_meta("style") == "crystal") and b.count("crystal") == 60 - pays, "the whole house is of crystal for %d crystals" % pays)
+	check(home.dressing.values().all(func(entry: Dictionary) -> bool: return entry["look"][1] == "crystal"), "with posts and gables")
+	var leaf: MeshInstance3D = door.get_node("Door").get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D)[0]
+	check(leaf.mesh == shapes.get_shape("door", "crystal")["mesh"] and door.get_meta("open"), "and a door of crystal, still open")
+	check(not up.possible(door), "there is nothing better")
+	check(up.glows(door.global_position), "night creatures keep away from it")
+	await stand_at(door.global_position + Vector3(0, 0.2, -1.5))
+	await wait(70)
+	check(is_equal_approx(player.comfort, 2.0), "one recovers twice as fast in it (%.2f)" % player.comfort)
+	check(b.save_data()["buildings"][0]["parts"].all(func(row: Array) -> bool: return row[1] == "crystal"), "it is saved as crystal")
+
+
 # --- Rebuilding in stone ----------------------------------------------------
 
 func upgrade() -> void:
@@ -269,7 +303,7 @@ func upgrade() -> void:
 	check(main.energy._state.has(garden) and main.energy._state[garden]["store"] == { "berry": 5 }, "the garden keeps its berries")
 	check(main.survival.bed.chosen == bed and bed.has_meta("use"), "and the bed is still the place to wake up")
 	check(main.progress.fact("built any") == facts.get("built any", 0) and main.progress.fact("built wall") == facts.get("built wall", 0), "nothing counts as built twice")
-	check(not up.possible(door) and not up.improve(door), "stone does not become wood again")
+	check(not up.possible(door, "wood") and not up.improve(door, "wood"), "stone does not become wood again")
 	var wood := 0
 	var stone := 0
 	for body: Node3D in bodies + [garden, bed]:
@@ -279,6 +313,7 @@ func upgrade() -> void:
 	check(b.count("wood") == before["wood"] + wood and b.count("stone") == before["stone"] - stone, "it cost %d stone and gave back %d wood, as taking down and building again would" % [stone, wood])
 	var saved: Dictionary = b.save_data()
 	check(saved["buildings"][0]["parts"].all(func(row: Array) -> bool: return row[1] == "stone" and row.size() == 8), "it is saved as stone")
+	await crystal(home, bodies, door, garden)
 	for body: Node3D in bodies.duplicate():
 		if is_instance_valid(body):
 			b.remove(body)
@@ -301,6 +336,12 @@ func upgrade() -> void:
 	check(main.hud._more_rows.get("upgrade", []).size() == 1 and "2 stone" in main.hud._more_rows["upgrade"][0][1], "the hint: %s" % [main.hud._more_rows.get("upgrade")])
 	await tap("switch_material")
 	check(b.held()["style"] == "stone" and left.get_meta("style") == "wood", "a short press still changes what is in the hands")
+	await tap("switch_material")
+	check(b.held()["style"] == "crystal", "crystal comes after stone")
+	give({ "crystal": 9 })
+	await wait(4)
+	check(b.upgrade.price(left, "crystal") == { "pays": { "crystal": 2, "stone": 1 }, "back": { "wood": 2 } }, "from wood to crystal at once: %s" % b.upgrade.price(left, "crystal"))
+	check("in crystal (2 crystal" in main.hud._more_rows["upgrade"][0][1], "with crystal in the hands the hint says so: %s" % [main.hud._more_rows["upgrade"]])
 	await tap("switch_material")
 	Input.action_press("switch_material")
 	await wait(45)

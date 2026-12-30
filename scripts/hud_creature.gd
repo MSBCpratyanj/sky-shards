@@ -7,7 +7,7 @@ const Keys = preload("res://scripts/keys.gd")
 const Species = preload("res://scripts/creatures/species.gd")
 const Parts = preload("res://scripts/hud_creature.gd") ## itself: classes in a file cannot call its functions otherwise
 
-const COLORS := { "health": Color("ff5563"), "food": Color("ffb454"), "mood": Color("ff9ac0"), "trust": Color("7fdc9a"), "progress": Color("5fe3e6"), "effect": Color("cf93ff"), "stamina": Color("8fd45f"), "xp": Color("ffd766"), "load": Color("d9a066"), "loyalty": Color("ffd766") }
+const COLORS := { "health": Color("ff5563"), "food": Color("ffb454"), "mood": Color("ff9ac0"), "trust": Color("7fdc9a"), "progress": Color("5fe3e6"), "effect": Color("cf93ff"), "stamina": Color("8fd45f"), "xp": Color("ffd766"), "load": Color("d9a066"), "egg": Color("ffe2ac"), "warmth": Color("ff9a4a"), "loyalty": Color("ffd766") }
 const PORTRAITS := "res://assets/creatures/portraits/%s.png"
 
 ## Small signs of what a creature does, needs and can: id -> what is inside an SVG of 64 x 64.
@@ -19,6 +19,9 @@ const SIGNS := {
 	"patrol": '<path d="M32 9 A23 23 0 1 1 11 23" fill="none" stroke="#17325c" stroke-width="13" stroke-linecap="round"/><path d="M32 9 A23 23 0 1 1 11 23" fill="none" stroke="#8fd0ff" stroke-width="6.500" stroke-linecap="round"/><path d="M4 26 L22 12 L22 34Z" fill="#8fd0ff" stroke="#17325c" stroke-width="4" stroke-linejoin="round"/>',
 	"home": '<path d="M6 31 L32 8 L58 31" fill="none" stroke="#5a3115" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 30 L32 14 L50 30 V56 H14Z" fill="#f3c58d" stroke="#5a3115" stroke-width="4" stroke-linejoin="round"/><path d="M26 56 V40 H38 V56Z" fill="#8a4f33" stroke="#5a3115" stroke-width="3"/><path d="M6 31 L32 8 L58 31" fill="none" stroke="#ff8a5a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>',
 	"work": '<path d="M36 26 L14 54" stroke="#4a2413" stroke-width="12" stroke-linecap="round"/><path d="M36 26 L14 54" stroke="#d79a55" stroke-width="6" stroke-linecap="round"/><path d="M22 14 L34 5 L57 24 L47 36 L37 27 L31 27Z" fill="#c4cbe0" stroke="#2c3350" stroke-width="4.500" stroke-linejoin="round"/>',
+	"warmth": '<path d="M33 4 Q36 18 47 27 Q58 40 49 52 Q42 60 32 60 Q19 60 14 50 Q9 39 18 28 Q21 34 26 34 Q24 17 33 4Z" fill="#ff8a3d" stroke="#5e2410" stroke-width="4.500" stroke-linejoin="round"/><path d="M32 34 Q42 43 38 51 Q35 56 31 56 Q24 55 24 48 Q25 41 32 34Z" fill="#ffd75a"/>',
+	"power": '<path d="M37 4 L12 36 H29 L24 60 L53 25 H35Z" fill="#ffe27a" stroke="#6b4310" stroke-width="5" stroke-linejoin="round"/>',
+	"watch": '<path d="M32 5 L56 13 Q58 44 32 60 Q6 44 8 13Z" fill="#4b4a9c" stroke="#17325c" stroke-width="5" stroke-linejoin="round"/><path d="M29 17 A15 15 0 1 0 45 36 A13 13 0 0 1 29 17Z" fill="#ffe9a8"/>',
 	"sleep": '<path d="M26 6 A27 27 0 1 0 58 40 A22 22 0 0 1 26 6Z" fill="#cbbcff" stroke="#3a2c74" stroke-width="4.500" stroke-linejoin="round"/>',
 	"star": '<path d="M32 4 L40 23 L60 25 L45 39 L50 59 L32 48 L14 59 L19 39 L4 25 L24 23Z" fill="#ffd75a" stroke="#6b4310" stroke-width="4.500" stroke-linejoin="round"/>',
 	"mood": '<circle cx="32" cy="32" r="25" fill="#ff9ac0" stroke="#5e1f40" stroke-width="4.500"/><circle cx="23" cy="27" r="4" fill="#5e1f40"/><circle cx="41" cy="27" r="4" fill="#5e1f40"/><path d="M19 38 Q32 52 45 38" stroke="#5e1f40" stroke-width="5" fill="none" stroke-linecap="round"/>',
@@ -254,7 +257,7 @@ class Card extends PanelContainer:
 
 	func _fill(card: Dictionary) -> void:
 		_name.text = card["name"]
-		_level.text = "Level %d" % card["level"]
+		_level.text = "Level %d" % card["level"] if card["level"] > 0 else "" # an egg has none
 		_kind.text = card["kind"] if card["tamed"] else ("Wild" if card["kind"] == card["name"] else "Wild %s" % card["kind"])
 		var points: int = card.get("points", 0)
 		_star.visible = points > 0
@@ -309,6 +312,8 @@ class MoveBox extends Control:
 	var title := ""
 	var wait := 0.0
 	var paid := true
+	var flat := false ## everything in one line, with a note at the end
+	var note := ""
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(98, 40)
@@ -327,6 +332,14 @@ class MoveBox extends Control:
 			draw_style_box(back, Rect2(0, 0, size.x * (1.0 - wait), size.y))
 		var color := Style.TEXT if wait <= 0.0 and paid else Style.MUTED
 		var font := Style.font(600)
+		if flat:
+			var start := 16.0 + font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			draw_string(font, Vector2(8, size.y - 9), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Style.ACCENT)
+			draw_string(font, Vector2(start, size.y - 9), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
+			var room := size.x - start - font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x - 20.0
+			if font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x < room:
+				draw_string(font, Vector2(size.x - room - 8.0, size.y - 9), note, HORIZONTAL_ALIGNMENT_RIGHT, room, 12, Style.MUTED)
+			return
 		draw_string(font, Vector2(8, size.y - 9), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, 13, color)
 		if key.begins_with("mouse_"):
 			draw_texture_rect(Style.mouse_icon(key.trim_prefix("mouse_")), Rect2(5, 2, 19, 19), false, Color(1, 1, 1, color.a))
@@ -341,6 +354,7 @@ class MountPanel extends PanelContainer:
 	var _stamina: Bar
 	var _wear: Label
 	var _moves: Array[MoveBox] = []
+	var _boost: MoveBox
 	var _help: HFlowContainer
 	var _help_key := ""
 	var _picture: TextureRect
@@ -377,6 +391,10 @@ class MountPanel extends PanelContainer:
 			var box := MoveBox.new()
 			line.add_child(box)
 			_moves.append(box)
+		_boost = MoveBox.new()
+		_boost.custom_minimum_size = Vector2(306, 27)
+		_boost.flat = true
+		column.add_child(_boost)
 		_help = HFlowContainer.new()
 		_help.add_theme_constant_override("h_separation", 12)
 		_help.add_theme_constant_override("v_separation", 4)
@@ -401,6 +419,15 @@ class MountPanel extends PanelContainer:
 			box.wait = move[2]
 			box.paid = move[3]
 			box.queue_redraw()
+		var boost: Array = info.get("boost", [])
+		_boost.visible = not boost.is_empty()
+		if not boost.is_empty():
+			_boost.key = Keys.glyph("empty_hands")
+			_boost.title = boost[0]
+			_boost.wait = boost[1]
+			_boost.paid = boost[2]
+			_boost.note = boost[3]
+			_boost.queue_redraw()
 		var rows := [["use", "Get off"], ["sprint", "Faster"]]
 		if info["climbing"]:
 			rows = [["move_forward", "Up"], ["move_back", "Down"], ["jump", "Let go"]]

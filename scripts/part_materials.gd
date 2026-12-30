@@ -25,6 +25,7 @@ const LOOKS := {
 	"petal": ["part_crystal", "", Color(1.0, 0.45, 0.72), { "glow": 0.55 }],
 	"violet": ["part_crystal", "", Color(0.68, 0.42, 1.0), {}],
 	"crystal": ["part_crystal", "", Color(0.30, 0.95, 0.88), {}],
+	"spring": ["part_crystal", "", Color(0.36, 1.0, 0.60), {}],
 	"glass": ["part_glass", "", Color(0.45, 0.90, 0.95), {}],
 	"ember": ["part_crystal", "", Color(1.0, 0.36, 0.08), {}],
 	"flame": ["part_flame", "", Color(1.0, 0.55, 0.16), {}],

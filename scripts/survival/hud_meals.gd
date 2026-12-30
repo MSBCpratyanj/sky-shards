@@ -10,6 +10,8 @@ var _hud: Node
 var _health: Control
 var _chips := {} # effect -> { box, text }
 var _shown := ""
+var _climate: PanelContainer
+var _climate_shown: Array = []
 
 
 ## The third bar.
@@ -56,6 +58,38 @@ func _ready() -> void:
 		add_child(box)
 		_chips[kind] = { "box": box, "text": text }
 	_chips["hunger"]["text"].text = "Hungry"
+	_climate = _chip("climate_heat")
+
+
+## A sign for the air of an isle, before the others: [icon, words, whether it does something], [] for none.
+func show_climate(now: Array) -> void:
+	if now == _climate_shown:
+		return
+	_climate_shown = now
+	_climate.visible = not now.is_empty()
+	if not now.is_empty():
+		(_climate.get_child(0).get_child(0) as TextureRect).texture = Style.resource_icon(now[0])
+		(_climate.get_child(0).get_child(1) as Label).text = now[1]
+		(_climate.get_child(0).get_child(1) as Label).add_theme_color_override("font_color", Style.ACCENT.lightened(0.25) if now[2] else Style.MUTED)
+		_climate.modulate.a = 1.0 if now[2] else 0.75
+	size = Vector2.ZERO
+
+
+func _chip(icon: String) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.mouse_filter = MOUSE_FILTER_IGNORE
+	var back := Style.panel(Style.INK, 10, Style.EDGE, Vector2(7, 3))
+	back.shadow_size = 0
+	box.add_theme_stylebox_override("panel", back)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 5)
+	box.add_child(line)
+	line.add_child(Style.picture(Style.resource_icon(icon), 18.0))
+	line.add_child(Style.label("", Style.SMALL, Style.TEXT, 700))
+	box.visible = false
+	add_child(box)
+	move_child(box, 0)
+	return box
 
 
 func refresh() -> void:

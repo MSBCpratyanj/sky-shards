@@ -10,6 +10,8 @@ func _initialize() -> void:
 	await process_frame
 	var failed := 0
 	for island: Node3D in main.world.sky_islands:
+		if island.outer:
+			continue
 		var steep := []
 		var touching := []
 		for angle: float in main.world.berths():

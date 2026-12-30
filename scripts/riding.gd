@@ -29,6 +29,7 @@ var _gliding := 0.0
 var _flight_time := 0.0
 var _tired := false
 var _rush := {} # factor, left
+var _push := {} # the same from its boost, and how much faster it falls: dive
 var _diving := false
 var _wall := Vector3.ZERO
 var _leaping := 0.0
@@ -50,6 +51,7 @@ func start(mount: Node3D, from: Transform3D) -> void:
 	_gliding = 0.0
 	_tired = false
 	_rush = {}
+	_push = {}
 	_diving = false
 	_leaping = 0.0
 	_stomp = -1.0
@@ -82,7 +84,12 @@ func mode() -> String:
 func _speed(index: int, key := "speed") -> float:
 	var speeds: Array = _ride[key]
 	var load: float = 1.0 - 0.25 * clampf(_mount.r.load_weight() / maxf(_mount.r.most("carry"), 1.0), 0.0, 1.0)
-	return float(speeds[index]) * _mount.r.most("speed") * load * (float(_rush["factor"]) if not _rush.is_empty() else 1.0) * (0.6 if _mount.has("root") else 1.0)
+	return float(speeds[index]) * _mount.r.most("speed") * load * _hurried() * (0.6 if _mount.has("root") else 1.0)
+
+
+## How much faster it is now by an ability or its boost. The stronger one counts.
+func _hurried() -> float:
+	return maxf(float(_rush.get("factor", 1.0)), float(_push.get("factor", 1.0)))
 
 
 func step(delta: float, input: Vector2, direction: Vector3) -> void:
@@ -92,6 +99,10 @@ func step(delta: float, input: Vector2, direction: Vector3) -> void:
 		_rush["left"] -= delta
 		if _rush["left"] <= 0.0:
 			_rush = {}
+	if not _push.is_empty():
+		_push["left"] -= delta
+		if _push["left"] <= 0.0:
+			_push = {}
 	if _board > 0.0:
 		_board -= delta
 		_p.velocity = Vector3(0, _p.buoyancy(delta) if _p.swimming else (_p.velocity.y - GRAVITY * delta if not _p.is_on_floor() else 0.0), 0)
@@ -164,6 +175,9 @@ func _run(delta: float, direction: Vector3, fast: bool) -> float:
 	_gliding = move_toward(_gliding, 0.0, delta * 3.0)
 	if _p.swimming:
 		wanted *= float(_ride.get("swim", 0.62)) # those that live in the water are quicker there
+		if dives() and _leaping <= 0.0 and (_p.diving or _p._wants_down()): # and go below the surface
+			_p._dive(delta, maxf(speed * float(_ride["swim"]), 1.0))
+			return HURRY_COST if fast else 0.0
 		if _leaping > 0.0:
 			_p.velocity.y -= GRAVITY * delta
 	elif not floor:
@@ -174,7 +188,7 @@ func _run(delta: float, direction: Vector3, fast: bool) -> float:
 			# A current holds a glider up and takes it along; an updraft lifts it.
 			_p.velocity.y = move_toward(_p.velocity.y, air.y if _in_current else -1.7, 60.0 * delta)
 			var ahead: Vector3 = -Basis(Vector3.UP, aim_yaw).z
-			wanted = Vector2(ahead.x, ahead.z) * float(_ride["glide"]) * _mount.r.most("speed") * (0.7 if _in_current else 1.0) + Vector2(air.x, air.z)
+			wanted = Vector2(ahead.x, ahead.z) * float(_ride["glide"]) * _mount.r.most("speed") * _hurried() * (0.7 if _in_current else 1.0) + Vector2(air.x, air.z)
 			rate = 16.0
 		elif _leaping > 0.0:
 			wanted = Vector2(_p.velocity.x, _p.velocity.z)
@@ -185,12 +199,14 @@ func _run(delta: float, direction: Vector3, fast: bool) -> float:
 		if _leaping <= 0.0:
 			_p.velocity.y = _p.buoyancy(delta)
 	if mode() == "fly":
-		if _tapped("jump") and not _mount.buried:
+		if _tapped("jump") and not _mount.buried and not _p.diving:
 			take_off()
 	elif _p._buffer > 0.0 and (_p._coyote > 0.0 or _p.swimming) and not _mount.buried:
-		if _p.swimming:
+		var height := float(_ride["jump"])
+		if _p.swimming: # high enough for a bank, however heavy it is
 			_leaping = 0.6
-		_p.velocity.y = sqrt(2.0 * GRAVITY * float(_ride["jump"]))
+			height = maxf(height, _p.immersed + 0.9)
+		_p.velocity.y = sqrt(2.0 * GRAVITY * height)
 		_p._buffer = 0.0
 		_p._coyote = 0.0
 		_p._air_time = 1.0
@@ -211,7 +227,11 @@ func take_off() -> void:
 func _fly(delta: float, input: Vector2, fast: bool) -> float:
 	_flight_time += delta
 	var look: Basis = _p._pivot.global_basis
+	if not _push.is_empty() and input == Vector2.ZERO:
+		input = Vector2(0, -1)
 	var wish := look * Vector3(input.x, 0.0, input.y) * _speed(1 if fast else 0, "air")
+	if not _push.is_empty():
+		wish *= 1.0 + float(_push["dive"]) * clampf(-wish.normalized().y * 1.3, 0.0, 1.0)
 	wish.y += 7.0 * (float(_held("jump")) - float(_held("descend")))
 	if input == Vector2.ZERO and wish.y == 0.0 and not _ride.get("hover", false):
 		wish.y = -0.4
@@ -220,9 +240,9 @@ func _fly(delta: float, input: Vector2, fast: bool) -> float:
 	wish += _air()
 	# Turn back at the edge of the world, and never below the clouds.
 	var out := Vector2(_p.global_position.x, _p.global_position.z)
-	if out.length() > _p.WORLD_EDGE and wish.dot(Vector3(out.x, 0, out.y)) > 0.0:
+	if out.length() > _p.world_edge and wish.dot(Vector3(out.x, 0, out.y)) > 0.0:
 		wish = -Vector3(out.x, 0, out.y).normalized() * 8.0
-	if _p.global_position.y > _p.CEILING:
+	if _p.global_position.y > _p.ceiling():
 		wish.y = minf(wish.y, -1.0)
 	elif _p.global_position.y < _p.FALL_LIMIT + 6.0:
 		wish.y = maxf(wish.y, 6.0)
@@ -231,7 +251,7 @@ func _fly(delta: float, input: Vector2, fast: bool) -> float:
 		_p.flying = false
 	if _p.global_position.y < _p.FALL_LIMIT + 10.0: # nothing to land on down there
 		return 0.0
-	var effort: float = _p.sky.effort(_in_current) if _p.sky else 1.0
+	var effort: float = (_p.sky.effort(_in_current) if _p.sky else 1.0) * _p.far_effort()
 	return (HURRY_COST if fast else FLY_COST) * effort if input != Vector2.ZERO or not _ride.get("hover", false) else 0.0
 
 
@@ -285,7 +305,7 @@ func _climb(delta: float, input: Vector2) -> float:
 			_leaping = 0.5
 		return 0.0
 	var side := _wall.cross(Vector3.UP)
-	var wish: Vector3 = (Vector3.UP * -input.y + side * input.x) * float(_ride["climb"]) * _mount.r.most("speed") + _wall * 1.5
+	var wish: Vector3 = (Vector3.UP * -input.y + side * input.x) * float(_ride["climb"]) * _mount.r.most("speed") * _hurried() + _wall * 1.5
 	_p.velocity = _p.velocity.move_toward(wish, 40.0 * delta)
 	return CLIMB_COST if input != Vector2.ZERO else 2.0
 
@@ -310,6 +330,10 @@ func attack(kind: String, at: Vector3) -> bool:
 	if _board > 0.0 or _mount.buried and kind != "special" or climbing:
 		return false
 	var move: Dictionary = _mount.info[kind]
+	if move.get("ability", "") == "burrow" and _p.swimming: # there is no ground to go into
+		if _mount.cool[kind] <= 0.0:
+			_mount._m.message.emit("It needs ground under it for this")
+		return false
 	if move.get("ability", "") == "dive" and not _p.flying:
 		if kind == "special" and _mount.cool[kind] <= 0.0:
 			_mount._m.message.emit("It has to fly for this")
@@ -349,14 +373,56 @@ func _land_dive() -> void:
 		_mount._m.moves._area(_mount, _mount.info["special"], _p.global_position)
 
 
-func leap(height: float, far: float) -> void:
+## Those that are at home in the water can go below its surface.
+func dives() -> bool:
+	return _mount != null and _board <= 0.0 and float(_ride.get("swim", 0.0)) >= 1.0
+
+
+# --- Its boost, see creatures/boosts.gd ----------------------------------------
+
+func push(factor: float, seconds: float, dive_faster := 0.0) -> void:
+	_push = { "factor": factor, "left": seconds, "dive": dive_faster }
+
+
+func boosted() -> bool:
+	return not _push.is_empty() or _mount != null and _mount.dashing() or _leaping > 0.0
+
+
+## It has its new speed at once.
+func shoot_ahead() -> void:
+	if mode() == "fly" and not _p.flying and not _p.swimming:
+		take_off()
+	var ahead: Vector3 = -_p._pivot.global_basis.z
+	var speed := _speed(0, "air" if _p.flying else "speed")
+	if _p.swimming:
+		speed *= float(_ride.get("swim", 0.62))
+		if _p._direction.length() > 0.2 and not _p.diving:
+			ahead = _p._direction
+	elif not _p.flying:
+		ahead = (ahead * Vector3(1, 0, 1)).normalized()
+		speed = float(_ride.get("glide", 8.0)) * _hurried()
+		_p.velocity.y = maxf(_p.velocity.y, 3.5)
+	if not _p.flying and not _p.diving:
+		_p.velocity = Vector3(ahead.x * speed, _p.velocity.y, ahead.z * speed)
+	else:
+		_p.velocity = ahead * speed
+
+
+func charge(speed: float, length: float, power: float) -> void:
+	var way: Vector3 = _p._direction if _p._direction.length() > 0.2 else -Basis(Vector3.UP, yaw).z
+	_mount.dash(way, speed * _mount.r.most("speed"), length, { "power": power, "does": "knock" })
+	fighting = 0.4
+
+
+## `hard`: it lands with a blow, if its special ability has one.
+func leap(height: float, far: float, hard := true) -> void:
 	var up := sqrt(2.0 * GRAVITY * height)
 	var way: Vector3 = _p._direction if _p._direction.length() > 0.2 else -Basis(Vector3.UP, yaw).z
 	var speed := far / (2.0 * up / GRAVITY)
 	_p.velocity = way.normalized() * speed + Vector3.UP * up
 	_p._air_time = 1.0
 	_leaping = 2.0 * up / GRAVITY * 0.9
-	_stomp = 0.0 if float(_mount.info["special"].get("stomp", 0.0)) > 0.0 else -1.0
+	_stomp = 0.0 if hard and float(_mount.info["special"].get("stomp", 0.0)) > 0.0 else -1.0
 
 
 func rush(factor: float, seconds: float, lift: float) -> void:

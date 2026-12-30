@@ -25,6 +25,7 @@ const PECKISH := 8.0 ## the eat key does not open anything for less than this
 
 var main: Node
 var rules := {}
+var shelter := Vector3.INF ## while one is in a dungeon: where one comes to after a knock-out
 var hunger := FULL ## 100 = full, 0 = nothing left
 var effects := {} ## what meals do -> seconds left
 var cooking: Cooking
@@ -121,6 +122,8 @@ func _factor(key: String) -> float:
 	var result := 1.0
 	for kind: String in effects:
 		result *= float(rules["effects"][kind].get(key, 1.0))
+	if main.get("outer"):
+		result *= main.outer.climate.factor(key) # the air of an isle
 	return result
 
 
@@ -131,6 +134,7 @@ func _show() -> void:
 	var low := hunger < float(rule["low"])
 	player.healing = 0.0 if low else _factor("healing")
 	player.recovery = float(rule["low_recovery"]) if low else (float(rule["well_recovery"]) if hunger > float(rule["well"]) else 1.0)
+	player.recovery *= _factor("recovery")
 	player.effort = _factor("effort") * Modes.number("effort")
 	player.protection = 0.0
 	for kind: String in effects:
@@ -212,7 +216,10 @@ func why_no_food() -> String:
 ## Where the player comes to. Nobody has to start again with an empty stomach.
 func wake_place() -> Vector3:
 	hunger = maxf(hunger, float(rules["hunger"]["wakes_with"]))
-	return bed.wake_place()
+	if shelter.is_finite(): # knocked out in a dungeon: at its entrance
+		return shelter
+	var far: Vector3 = main.outer.wake_place() if main.get("outer") else Vector3.INF # on the isle where it happened
+	return far if far.is_finite() else bed.wake_place()
 
 
 # --- Saving -----------------------------------------------------------------

@@ -23,6 +23,7 @@ class Design(Island):
         self.docks = np.zeros_like(self.h)
         self.places = {}
         self.streams, self.bridges = [], []
+        self.bridge = "footbridge"  # what lies over the streams
         self.wob = fbm(self.x, self.z, 46, seed + 1, 4)
         self.fine = fbm(self.x, self.z, 12, seed + 2, 4)
 
@@ -80,8 +81,10 @@ class Design(Island):
         self.gap = (rx, rz)
         return curve(points, 0.7)
 
-    def roads(self, ways, steepest=0.36, wide=1.7, middle=17):
-        """Lays paths over the ground: `ways` is name -> points. They cut into hills so that one can always walk."""
+    def roads(self, ways, steepest=0.36, wide=1.7, middle=17, pinned=None):
+        """Lays paths over the ground: `ways` is name -> points. They cut into hills so that one can always walk.
+        `pinned(x, z)`: metres in which a path keeps the height that is there at its end, so that it does not lift a place or a
+        path from which it starts."""
         before = self.h.copy()
         lines = {}
         for name, points in ways.items():
@@ -91,9 +94,13 @@ class Design(Island):
                 if len(p) > 2:
                     y[np.argmin(np.hypot(line[:, 0] - p[0], line[:, 1] - p[1]))] = p[2]
             k = np.ones(17) / 17
+            raw, along = y, np.arange(len(y))
+            keeps = (along < pinned(*line[0, :2])) | (along[::-1] < pinned(*line[-1, :2])) if pinned else None
             for _ in range(3):
                 y = np.convolve(np.pad(y, 8, mode="edge"), k, "valid")
             for _ in range(900):
+                if pinned:
+                    y = np.where(keeps, raw, y)
                 d = np.clip(np.diff(y), -steepest, steepest) - np.diff(y)
                 y[1:] += d * 0.5
                 y[:-1] -= d * 0.5
@@ -185,6 +192,19 @@ class Design(Island):
             a += 4.3 * s / r
         self.things[kind] = self.things.get(kind, []) + rows
 
+    def stand(self, kind, x, z, turn=0.0, size=1.0, sink=0.0, y=None, gap=1.0):
+        """One thing at a chosen place; what grow() spreads later keeps `gap` metres from it."""
+        y = float(self.at(self.h, x, z)) - sink * size if y is None else y
+        self.things.setdefault(kind, []).append([float(x), y, float(z), float(turn), float(size)])
+        self.taken = np.vstack([self.taken, [x, z, gap]])
+
+    def crest(self, line, top, side, blunt=2.0):
+        """Raises the ground to a ridge along points of x, z, height: `top` metres wide on both sides, then falling by `side`."""
+        far, index = near_line(self.x, self.z, line)
+        ridge = line[index, 2] - np.maximum(far - top + self.fine * 1.5, 0) * side
+        self.h = -soft_min(-self.h, -ridge, blunt)
+        return far
+
     def patch(self, size, seed, low=0.0, high=0.3):
         return step(low, high, fbm(self.x, self.z, size, self.seed + seed, 3))
 
@@ -220,7 +240,7 @@ class Design(Island):
             if all(np.hypot(b[0] - a[0], b[2] - a[2]) > 5 for a in apart):
                 apart.append(b)
         if apart:
-            self.things["footbridge"] = apart
+            self.things[self.bridge] = apart
         self.meta["places"] = {k: [round(float(v), 3) for v in p] for k, p in self.places.items()}
         self.write(wall, depth, spikes)
         inside = self.edge < 1

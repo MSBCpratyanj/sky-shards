@@ -1,5 +1,5 @@
 // Ground of the large islands (scripts/land.gd). What lies where comes from two pictures of the whole island:
-//   splat_map  r earth, g moss, b rock, a gravel      extra_map  rg direction of the ground, b mud, a shade
+//   splat_map  r earth, g moss, b rock, a gravel      extra_map  rg direction of the ground, b mud (or heat), a shade
 // Grass takes what is left. Only layers that are there are sampled. HIGH_DETAIL adds bumps for turf and gravel.
 #include "res://shaders/terrain_common.gdshaderinc"
 
@@ -8,6 +8,9 @@ uniform sampler2D extra_map : filter_linear_mipmap, repeat_disable;
 uniform float map_size = 353.0;
 uniform vec3 rock_tint : source_color = vec3(0.86, 0.82, 0.88);
 uniform vec3 earth_tint : source_color = vec3(1.22, 1.0, 0.76);
+uniform vec3 gravel_tint = vec3(1.35, 1.27, 1.22);
+uniform float gravel_moss = 0.0; // 1 = the stones on the roads look like the moss layer, not like the rock
+uniform float heat = 0.0; // above 0, extra_map.b says how hot the ground is: it glows in its cracks, see tools/world/ember.py
 
 uniform sampler2D grass_albedo : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D grass_normal : hint_normal, filter_linear_mipmap, repeat_enable;
@@ -75,7 +78,7 @@ void fragment() {
 	float rock_w = clamp(splat.b + (detail * 0.7 + fine * 0.3) * step(0.02, splat.b) * step(splat.b, 0.98), 0.0, 1.0);
 	float gravel_w = clamp(splat.a + (detail + fine * 0.6) * step(0.02, splat.a), 0.0, 1.0) * (1.0 - rock_w);
 	float dirt_w = clamp(splat.r + (detail * 0.9 + fine * 0.5) * step(0.02, splat.r), 0.0, 1.0) * (1.0 - rock_w) * (1.0 - gravel_w);
-	float mud_w = extra.b * (1.0 - rock_w);
+	float mud_w = heat > 0.0 ? 0.0 : extra.b * (1.0 - rock_w);
 	float moss_w = clamp(splat.g + detail * 1.2 * step(0.02, splat.g), 0.0, 1.0) * (1.0 - rock_w) * (1.0 - dirt_w) * (1.0 - gravel_w);
 	float grass_w = max(1.0 - rock_w - dirt_w - moss_w - gravel_w, 0.0);
 
@@ -104,8 +107,8 @@ void fragment() {
 		float grey = dot(earth.rgb, vec3(0.35, 0.45, 0.2));
 		dirt = vec4(mix(vec3(grey), earth.rgb, 0.30) * earth_tint * mix(1.15, 1.6, macro.x), earth.a);
 		if (gravel_w > 0.01) {
-			vec4 stones = textureLod(rock_albedo, q * 1.9, ground_lod + 0.9);
-			gravel = vec4(mix(vec3(dot(stones.rgb, vec3(0.33))), stones.rgb, 0.35) * vec3(1.35, 1.27, 1.22), stones.a);
+			vec4 stones = gravel_moss > 0.5 ? textureLod(moss_albedo, q * 1.5, ground_lod + 0.6) : textureLod(rock_albedo, q * 1.9, ground_lod + 0.9);
+			gravel = vec4(mix(vec3(dot(stones.rgb, vec3(0.33))), stones.rgb, 0.35) * gravel_tint, stones.a);
 		}
 		bend += bump(dirt_normal, q, ground_lod) * max(dirt_w, gravel_w) * 0.8;
 	}
@@ -152,6 +155,14 @@ void fragment() {
 #ifdef HIGH_DETAIL
 	bend += bump(grass_normal, p, ground_lod) * grass_w * 0.25;
 #endif
+
+	if (heat > 0.0 && extra.b > 0.01) {
+		float open_ = smoothstep(0.42, 0.08, high) * w.y * step(gravel_w, moss_w) + smoothstep(0.30, 0.05, high) * w.w * 0.7;
+		open_ = mix(open_, 0.10, smoothstep(2.0, 5.0, ground_lod)); // from afar one sees the glow of all cracks together
+		float breath = 0.72 + 0.28 * sin(TIME * 0.7 + macro.x * 19.0 + detail * 5.0);
+		vec3 ember = mix(vec3(0.85, 0.06, 0.005), vec3(1.6, 0.50, 0.07), clamp(open_ * extra.b * 1.3 - 0.25, 0.0, 1.0));
+		EMISSION = heat * breath * (ember * open_ * smoothstep(0.05, 0.6, extra.b) * 1.7 + color * vec3(1.5, 0.36, 0.06) * extra.b * extra.b * 1.1);
+	}
 
 	ALBEDO = color * mix(0.42, 1.0, extra.a);
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n + bend, 0.0)).xyz);

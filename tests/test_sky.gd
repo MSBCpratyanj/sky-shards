@@ -371,6 +371,8 @@ func _currents() -> void:
 	check(c.routes[0]["node"].visible and not c.routes[5]["node"].visible, "five routes, and one nobody knows")
 	await _routes_free("while the islands drift")
 	for island: Node3D in main.world.sky_islands:
+		if island.outer:
+			continue
 		var turn: float = main.world.berths()[main.world.sky_islands.find(island)]
 		island.global_transform = main.anchor.dock_place(island, turn)
 		island.dock(true)

@@ -1,0 +1,256 @@
+extends "res://tests/expansion_test.gd"
+## Plays the game by itself: walks to things, creatures, water, islands and isles, and presses all keys a player has,
+## also at the wrong moment. It looks for script errors (read the log), falling through the ground, places without a
+## way out, values that are no numbers, and things that pile up. Options: --seed=1 --minutes=6 (of game time)
+## --rich=1 (with resources, tools, weapons and all knowledge) --at=<isle or island>
+## godot --headless --fixed-fps 60 --path . --script res://tests/play_bot.gd -- --seed=3 --minutes=8 --rich=1
+
+const Keys := preload("res://scripts/keys.gd")
+const PAGES := ["build_menu", "inventory", "map", "journal", "creature_page"]
+const NOW_AND_THEN := ["jump", "jump", "jump", "use", "use", "use", "eat", "rotate_part", "raise_part", "switch_material", "empty_hands", "creature_special", "creature_attack", "call_creatures", "hook", "hook", "build_view", "photo", "descend",
+	"slot_1", "slot_2", "slot_3", "slot_4", "slot_5", "slot_6", "slot_7", "slot_8"]
+
+var rng := RandomNumberGenerator.new()
+var player: CharacterBody3D
+var goal := Vector3.INF
+var goal_name := ""
+var since := 0.0
+var still := 0.0
+var worst_still := 0.0
+var before := Vector3.ZERO
+var buried := 0
+var home_trips := 0
+var visited := {}
+var seconds := 0.0
+
+
+func _run() -> void:
+	rng.seed = int(options.get("seed", "1"))
+	seed(rng.seed)
+	player = main.player
+	if options.has("rich"):
+		_enrich()
+	if options.has("at"):
+		await _go_to(String(options["at"]))
+	var minutes := float(options.get("minutes", "5"))
+	var nodes := 0
+	var second := 0
+	while seconds < minutes * 60.0:
+		_steer()
+		if rng.randf() < 0.045:
+			await _press(NOW_AND_THEN[rng.randi() % NOW_AND_THEN.size()], rng.randi_range(1, 25))
+		if rng.randf() < 0.0012:
+			await _page()
+		if rng.randf() < 0.02:
+			await _click(MOUSE_BUTTON_LEFT if rng.randf() < 0.75 else MOUSE_BUTTON_RIGHT, rng.randi_range(1, 50))
+		await physics_frame
+		seconds += 1.0 / 60.0
+		if int(seconds) != second:
+			second = int(seconds)
+			_look_after()
+			if second == 60:
+				nodes = Performance.get_monitor(Performance.OBJECT_NODE_COUNT) as int
+			if second % 60 == 0:
+				print("INFO minute %d at %s, health %.0f, %d nodes, %d creatures, %d parts, near %s" % [second / 60, str(player.global_position.round()), player.health, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), main.creatures.all.size(), main.building.placed_parts().size(), goal_name])
+	_release()
+	for i in 3: # out of whatever page or mode is open
+		await _press_key(KEY_ESCAPE, 2)
+	check(buried == 0, "never below the ground (%d)" % buried)
+	check(worst_still < 45.0, "always finds a way on (stood %.0f s)" % worst_still)
+	var now := Performance.get_monitor(Performance.OBJECT_NODE_COUNT) as int
+	check(minutes < 2.0 or now < nodes * 1.5 + 2000, "things do not pile up: %d nodes after a minute, %d at the end" % [nodes, now])
+	check(player.global_position.is_finite() and is_finite(player.health), "all values are numbers")
+	print("INFO been to %s, %d times back at the start" % [", ".join(visited.keys()), home_trips])
+	await _again()
+
+
+func _enrich() -> void:
+	var things := {}
+	for id: String in main.building.items:
+		things[id] = 60
+	give(things)
+	for tech: Dictionary in main.progress.research:
+		main.progress.unlock(tech["id"], true)
+	main.building.inventory_changed.emit()
+
+
+## Saved and opened again: the same place in life.
+func _again() -> void:
+	var saver: Node = main.save_game
+	paused = false
+	saver.save()
+	var parts: int = main.building.placed_parts().size()
+	var bag: Dictionary = main.building.inventory.duplicate()
+	var level: Variant = main.progress.knowledge
+	await start()
+	player = main.player
+	await wait(60)
+	check(main.building.placed_parts().size() == parts, "all %d parts are there after loading (%d)" % [parts, main.building.placed_parts().size()])
+	var lost := []
+	for id: String in bag:
+		if int(main.building.inventory.get(id, 0)) != int(bag[id]):
+			lost.append(id)
+	check(lost.is_empty(), "the same things in the bag %s" % str(lost))
+	check(main.progress.knowledge == level, "the same knowledge")
+	await wait(240)
+	check(player.global_position.y > -26.0 and _depth() < 1.5, "stands on firm ground at %s" % str(player.global_position.round()))
+
+
+# --- Moving -------------------------------------------------------------------
+
+func _steer() -> void:
+	since += 1.0 / 60.0
+	var flat := goal - player.global_position
+	flat.y = 0.0
+	if goal == Vector3.INF or flat.length() < 1.8 or since > 25.0:
+		_choose_goal()
+		return
+	var way := atan2(-flat.x, -flat.z)
+	player._pivot.rotation.y = lerp_angle(player._pivot.rotation.y, way + sin(since * 0.7) * 0.25, 0.12)
+	player._pivot.rotation.x = clampf(player._pivot.rotation.x + rng.randf_range(-0.01, 0.01), -0.7, 0.3)
+	_hold(KEY_W, true)
+	_hold(KEY_SHIFT, fmod(since, 9.0) > 4.0)
+	_hold(KEY_A, still > 1.5 and fmod(since, 4.0) < 1.5)
+	_hold(KEY_D, still > 1.5 and fmod(since, 4.0) > 2.5)
+
+
+func _choose_goal() -> void:
+	since = 0.0
+	var at := player.global_position
+	var choices := []
+	for creature: Node3D in main.creatures.all:
+		if is_instance_valid(creature) and creature.global_position.distance_to(at) < 70.0:
+			choices.append([creature.global_position, "creature"])
+	for body: Node3D in get_nodes_in_group("harvestable"):
+		if body.global_position.distance_to(at) < 40.0:
+			choices.append([body.global_position, "something to gather"])
+	for island: Node3D in main.world.sky_islands:
+		if island.solid and island.land != null and island.global_position.distance_to(at) < 260.0:
+			for place: String in island.land.meta["places"]:
+				choices.append([island.to_global(island.place(place)), String(island.info["id"]) + " " + place])
+	for i in 4:
+		var way := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(8.0, 60.0)
+		choices.append([at + Vector3(way.x, 0, way.y), "a walk"])
+	var chosen: Array = choices[rng.randi() % choices.size()]
+	goal = chosen[0]
+	goal_name = chosen[1]
+
+
+func _go_to(id: String) -> void:
+	for island: Node3D in main.world.sky_islands:
+		if island.info["id"] == id:
+			if not island.solid and island.has_method("complete"):
+				island.complete()
+			var spot: Vector3 = island.place("landing") if island.land != null and island.land.meta["places"].has("landing") else Vector3.ZERO
+			player.velocity = Vector3.ZERO
+			for i in 600:
+				player.global_position = island.to_global(spot) + Vector3.UP * 1.5
+				player.velocity = Vector3.ZERO
+				await physics_frame
+				if island.solid and i > 60:
+					break
+			check(island.solid, "%s is there" % id)
+			return
+	check(false, "no island " + id)
+
+
+## How far below the ground the player is.
+func _depth() -> float:
+	var at := player.global_position
+	for island: Node3D in [null] + main.world.sky_islands:
+		var land: Node3D = main.world.land if island == null else island.land
+		if land == null or (island != null and not island.solid):
+			continue
+		var here: Vector3 = land.global_transform.affine_inverse() * at
+		if Vector2(here.x, here.z).length() < land.radius * 0.8 and land.dark_at(here) < 0.05:
+			var high: float = land.height_at(here.x, here.z)
+			if here.y < high - 0.01 and here.y > high - 14.0 and here.y > -12.0:
+				return high - here.y
+	return 0.0
+
+
+func _look_after() -> void:
+	var at := player.global_position
+	if at.y < -20.0:
+		home_trips += 1
+	if _depth() > 1.6 and not player.is_on_floor():
+		buried += 1
+		print("INFO %.1f m below the ground at %s, on the way to %s" % [_depth(), str(at.round()), goal_name])
+	still = still + 1.0 if at.distance_to(before) < 0.6 else 0.0
+	before = at
+	if still > worst_still:
+		worst_still = still
+		if still in [20.0, 40.0]:
+			print("INFO stands for %.0f s at %s (%s), page %s, paused %s, mount %s" % [still, str(at.round()), goal_name, main.hud.tab() if main.hud.has_method("tab") else "", paused, player.riding.typing if "riding" in player else ""])
+			_release()
+			_escape.call_deferred()
+			goal = Vector3.INF
+	for island: Node3D in main.world.sky_islands:
+		if island.solid and island.global_position.distance_to(at) < 160.0:
+			visited[island.info["id"]] = true
+
+
+func _escape() -> void:
+	await _press_key(KEY_ESCAPE, 2)
+
+
+# --- Keys and mouse, as they come from Windows -----------------------------------
+
+var _held := {}
+
+
+func _hold(key: int, down: bool) -> void:
+	if _held.get(key, false) == down:
+		return
+	_held[key] = down
+	var event := InputEventKey.new()
+	event.physical_keycode = key as Key
+	event.keycode = key as Key
+	event.pressed = down
+	Input.parse_input_event(event)
+
+
+func _release() -> void:
+	for key: int in _held.duplicate():
+		_hold(key, false)
+
+
+func _press_key(key: int, frames_: int) -> void:
+	_hold(key, true)
+	await _pass(frames_)
+	_hold(key, false)
+	await _pass(1)
+
+
+func _press(action: String, frames_: int) -> void:
+	await _press_key(Keys.code(action), frames_)
+
+
+func _click(button: int, frames_: int, at := Vector2.INF) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = button as MouseButton
+		event.position = root.get_visible_rect().size * 0.5 if at == Vector2.INF else at
+		event.global_position = event.position
+		event.pressed = down
+		Input.parse_input_event(event)
+		await _pass(frames_ if down else 1)
+
+
+## Opens a page, clicks here and there on it, closes it again.
+func _page() -> void:
+	_release()
+	await _press(PAGES[rng.randi() % PAGES.size()], 2)
+	await _pass(12)
+	var size := root.get_visible_rect().size
+	for i in rng.randi_range(2, 9):
+		await _click(MOUSE_BUTTON_LEFT, 2, Vector2(rng.randf_range(0.08, 0.92), rng.randf_range(0.08, 0.92)) * size)
+		await _pass(5)
+	await _press_key(KEY_ESCAPE, 2)
+	await _pass(10)
+
+
+func _pass(count: int) -> void:
+	for i in count:
+		await process_frame
+	seconds += count / 60.0

@@ -40,6 +40,7 @@ const VALLEY_CENTER := Vector2(-20.5, 14.5)
 const VALLEY_RADIUS := 13.0
 var regrow_factor := 1.0 ## see progress.gd
 var sky: Node ## rain makes things grow faster
+var below: Node3D ## dungeons.gd: while the player is in one, it knows about water and darkness there
 const MAP_SIZE := 56.0 ## metres covered by _contact
 const MAP_CELLS := 128
 const SWITCH := 13.0 ## up to here a tree near the player is drawn with all its leaves, on medium
@@ -197,6 +198,8 @@ func _apply_quality() -> void:
 
 ## How dark it is around a place because a cave is around it, 0 to 1.
 func dark_at(at: Vector3) -> float:
+	if below and below.inside():
+		return 1.0
 	for island in sky_islands:
 		if island.land and island.land.meta.has("dark"):
 			return island.land.dark_at(island.land.to_local(at))
@@ -317,7 +320,7 @@ func uncover_ground(key: Variant, at: Vector3, half: Vector2) -> void:
 func _refresh_covers(at: Vector3, reach: float) -> void:
 	land.refresh_covers(at, reach)
 	for island in sky_islands:
-		if island.docked and Vector2(at.x - island.position.x, at.z - island.position.z).length() < island.radius * 1.3 + 3.0:
+		if island.rests() and Vector2(at.x - island.position.x, at.z - island.position.z).length() < island.radius * 1.3 + 3.0:
 			island.refresh_covers(is_covered, at, reach)
 
 
@@ -346,6 +349,8 @@ func key_for(parent: Node, resource: String, at: Vector3) -> String:
 
 ## Height of the lake at this place, or far below where there is none. Caves under a lake are dry.
 func water_level(at: Vector3) -> float:
+	if below and below.inside():
+		return below.water_level(at)
 	var level := _water_of(land, at)
 	for island in sky_islands:
 		if island.land and level < -900.0:
@@ -355,6 +360,8 @@ func water_level(at: Vector3) -> float:
 
 ## The island whose lake is here, or null.
 func lake_at(at: Vector3) -> Node3D:
+	if below and below.inside():
+		return null
 	for ground: Land in [land] + sky_islands.map(func(island: Node3D) -> Land: return island.land):
 		if ground and _water_of(ground, at) > -900.0:
 			return ground
@@ -365,6 +372,17 @@ func _water_of(ground: Land, at: Vector3) -> float:
 	var here := ground.global_transform.affine_inverse() * at if ground.is_inside_tree() else at
 	var level := ground.surface_at(here.x, here.z)
 	return level + at.y - here.y if level > -900.0 and here.y > ground.height_at(here.x, here.z) - 1.5 else -1000.0
+
+
+## Height of the lava at this place, or far below where there is none.
+func lava_level(at: Vector3) -> float:
+	for island in sky_islands:
+		if island.land and not island.land._hot.is_empty():
+			var here := island.to_local(at)
+			var level: float = island.land.lava_at(here.x, here.z)
+			if level > -900.0:
+				return level + at.y - here.y
+	return -1000.0
 
 
 ## The grounds that come from files: home and the large ones among the others.
@@ -511,7 +529,7 @@ func open_spot(rng: RandomNumberGenerator, near := false) -> Vector3:
 func press_grass(spots: PackedVector4Array) -> void:
 	var islands := ["home"]
 	for island in sky_islands:
-		if island.docked:
+		if island.rests():
 			islands.append(island.info["id"])
 	for island: String in islands:
 		var look := Props.material("grass", "near" + island)
@@ -554,6 +572,11 @@ func _glow_light(parent: Node3D, color: Color, height: float, reach: float, ener
 	light.distance_fade_length = 10.0
 	parent.add_child(light)
 	_lights.append(light)
+
+
+## The light of something large that shines: `glow` its colour, `glow_at` its height, `glow_reach` how far, `glow_power`.
+func glow_light(parent: Node3D, variant: Dictionary, size: float) -> void:
+	_glow_light(parent, variant["glow"], float(variant.get("glow_at", 0.8)) * size, float(variant.get("glow_reach", 3.6)) * size, float(variant.get("glow_power", 1.4)))
 
 
 # --- Broken beacon ----------------------------------------------------------
@@ -721,7 +744,9 @@ func make_prop(resource: String, title: String, amount: int, variant: Dictionary
 		add_shape(body, entry[0], entry[1] * scaled)
 		body.get_child(-1).scale = Vector3.ONE * scaled
 	for visual: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-		visual.set_instance_shader_parameter("own_seed", rng.randf()) # keeps its look while its island moves
+		var own := rng.randf() # keeps its look while its island moves
+		if Gfx.is_forward(): # OpenGL does not use it, and has room for about 256 of them
+			visual.set_instance_shader_parameter("own_seed", own)
 	return body
 
 
@@ -947,11 +972,11 @@ func _build_sky_islands() -> void:
 		sky_islands.append(island)
 
 
-## The island still drifting at this place, or null. Nothing can stand on it yet, as it will move.
+## The island still drifting at this place, or null. Nothing can stand on it yet, as it will move. Those of the outer sky never do.
 func drifting_at(at: Vector3) -> SkyIsland:
 	for island in sky_islands:
 		var local := island.to_local(at)
-		if not island.docked and Vector2(local.x, local.z).length() < island.radius * 1.1 + 3.0 and local.y > -40.0 and local.y < 90.0:
+		if not island.docked and not island.outer and Vector2(local.x, local.z).length() < island.radius * 1.1 + 3.0 and local.y > -40.0 and local.y < 90.0:
 			return island
 	return null
 

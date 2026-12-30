@@ -3,7 +3,7 @@ extends "res://tests/creature_test.gd"
 ## godot --headless --fixed-fps 60 --path . --script res://tests/test_modes.gd [-- --only=numbers|harm|hunger|loss|night]
 
 const Modes = preload("res://scripts/modes.gd")
-const KEYS := ["harm", "friends_harm", "fall_harm", "hunger", "effort", "loss", "guests"]
+const KEYS := ["harm", "friends_harm", "fall_harm", "hunger", "effort", "loss", "guests", "climate"]
 
 var hurt := [] # changes of health
 

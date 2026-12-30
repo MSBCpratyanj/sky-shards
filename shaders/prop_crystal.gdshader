@@ -6,6 +6,7 @@ global uniform float night_amount;
 
 uniform sampler2D crystal_albedo : source_color, filter_linear_mipmap, repeat_enable;
 uniform float glow = 1.0;
+uniform float grain = 1.0; // smaller = larger veins, for crystals as high as a house
 
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 // OpenGL has room for about 256 objects with values of their own. There the size decides, which also stays the same on
@@ -37,8 +38,8 @@ void fragment() {
 	vec3 ray = refract(normalize(local_pos - local_eye), n, 0.68);
 	vec3 tint = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
 
-	float near_layer = texture(crystal_albedo, flatten(local_pos + ray * 0.10, n) * 0.75 + seed).g;
-	float far_layer = texture(crystal_albedo, flatten(local_pos + ray * 0.34, n).yx * 0.55 - seed).g;
+	float near_layer = texture(crystal_albedo, flatten(local_pos + ray * 0.10, n) * 0.75 * grain + seed).g;
+	float far_layer = texture(crystal_albedo, flatten(local_pos + ray * 0.34, n).yx * 0.55 * grain - seed).g;
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float fresnel = pow(1.0 - facing, 3.0);
 	float edge = smoothstep(0.40, 0.49, abs(UV.x - 0.5)) + smoothstep(0.93, 1.0, UV.y) * 0.5;

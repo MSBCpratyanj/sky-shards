@@ -10,6 +10,7 @@ const Record = preload("res://scripts/creatures/record.gd")
 const Rig = preload("res://scripts/creatures/rig.gd")
 const Taming = preload("res://scripts/creatures/taming.gd")
 const Work = preload("res://scripts/creatures/work.gd")
+const Egg = preload("res://scripts/creatures/egg.gd")
 
 enum Do { IDLE, WANDER, SLEEP, FLEE, EAT, FOLLOW, GO, HUNT, FIGHT, DAZED, WORK, RIDDEN, OUT }
 
@@ -32,10 +33,11 @@ var ridden := false
 var aloft := 0.0 ## metres above the ground
 var afloat := false ## whether the last place that ground() gave is on deep water
 var _in_water := false
+var _under := 0.0 # how far below the surface it swims
 var flying := false
 var buried := false
 var status := {} ## poison, stun, root... -> seconds left
-var cool := { "primary": 0.0, "secondary": 0.0, "special": 0.0 }
+var cool := { "primary": 0.0, "secondary": 0.0, "special": 0.0, "boost": 0.0 }
 var velocity := Vector3.ZERO
 var lantern := false
 var glad := 0.0 ## jumps for joy this long
@@ -235,7 +237,7 @@ func set_task(task: String, what := "") -> void:
 	halt()
 	_flight = {}
 	work.start()
-	if task in ["stay", "patrol", "work", "gather"] and get_parent() is Node3D:
+	if task in ["stay", "patrol", "work", "gather", "transport", "power", "guard"] and get_parent() is Node3D:
 		set_nest(global_position)
 	cheer(1.0)
 
@@ -588,10 +590,15 @@ func _think_tame(night: float, near: float) -> void:
 		foe = order
 	elif foe == null and r.task in ["follow", "defend", "patrol"]:
 		foe = _m.threat_near(_player.global_position if r.task != "patrol" else nest(), 13.0 if r.task != "follow" else 8.0)
+	elif foe == null and r.task == "guard":
+		foe = _m.jobs.intruder(nest())
 	if foe and foe.has_method("dazed") and foe.dazed():
 		foe = null # it is being tamed
 	if foe and not r.passive:
 		if r.task in ["follow", "defend"] and near > 24.0:
+			foe = null
+			order = null
+		elif r.task == "guard" and foe.global_position.distance_to(nest()) > Work.Jobs.LEASH:
 			foe = null
 			order = null
 		else:
@@ -811,13 +818,15 @@ func ground(at: Vector3, up := CLIMB, down := DROP) -> Vector3:
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	var surface: float = _m.water_level(at)
 	afloat = false
-	if surface > at.y - down and surface < at.y + up + 1.0: # it swims where the water is too deep to stand
-		var swims := surface - draft()
+	if surface > at.y - down and surface < at.y + up + 1.0 + _under: # it swims where the water is too deep to stand
+		var swims := surface - draft() - _under
 		if hit.is_empty() or hit["position"].y < swims:
 			afloat = true
 			_slope = Vector3.UP
 			return Vector3(at.x, swims, at.z)
 	if hit.is_empty() or hit["normal"].y < 0.68 or hit["collider"].is_in_group("harvestable"):
+		return Vector3.INF
+	if hit["position"].y < _m.lava_level(at):
 		return Vector3.INF
 	_slope = hit["normal"]
 	return hit["position"]
@@ -960,7 +969,8 @@ func _step(delta: float) -> void:
 	var feet := floor_point()
 	feet.y = global_position.y - aloft
 	var step := velocity * Vector3(1, 0, 1) * delta
-	if step.length() < 0.0005 and _clock > 1.0 and fmod(_clock, 0.5) > delta:
+	_sink(delta)
+	if step.length() < 0.0005 and _under <= 0.0 and _clock > 1.0 and fmod(_clock, 0.5) > delta:
 		global_position.y = move_toward(global_position.y, (feet.y if _floor == INF else _floor) + aloft, delta * 6.0)
 		return
 	var next := ground(feet + step, CLIMB, DROP)
@@ -985,6 +995,14 @@ func _step(delta: float) -> void:
 
 
 var _floor := INF
+
+
+## Follows a player who dives, if it is at home in the water, and comes up again afterwards.
+func _sink(delta: float) -> void:
+	var goal := 0.0
+	if r.tamed and _player.diving and state == Do.FOLLOW and float(info["ride"].get("swim", 0.0)) >= 1.0:
+		goal = clampf(_player.surface - _player.global_position.y - draft() - 0.4, 0.0, 30.0)
+	_under = move_toward(_under, goal, delta * 3.0) if goal > 0.0 or _in_water else 0.0
 
 
 ## The ground under it is gone.
@@ -1053,6 +1071,8 @@ func _carry() -> void:
 	_turned = wrapf(_yaw - before, -PI, PI) / maxf(get_process_delta_time(), 0.001)
 	rotation.y = _yaw
 	aloft = 0.0
+	_in_water = _player.swimming
+	_under = maxf(_player.surface - draft() - global_position.y, 0.0) if _player.diving else 0.0
 
 
 ## What it falls on: any ground, however steep, or water.
@@ -1110,6 +1130,7 @@ func _have_body(distance: float) -> void:
 		rig = _m.take_rig(r.species)
 		add_child(rig)
 		rig.set_look(r.hue + Record.MUTATIONS[r.mutation].get("shift", Vector3(0, 1, 1)).x, Record.MUTATIONS[r.mutation].get("shift", Vector3(0, 1, 1)).y, r.shade * Record.MUTATIONS[r.mutation].get("shift", Vector3(0, 1, 1)).z)
+		rig.set_aura(Egg.LIGHTS.get(r.mutation, Color.BLACK))
 		rig.fade(0.0)
 		dress()
 		show_rank()
@@ -1145,10 +1166,12 @@ func show_rank() -> void:
 func _light_up() -> void:
 	if _light or not _m.has_glow():
 		return
-	if r.species == "lanternmoth" or info.get("glows", "") != "" or night_guest:
+	if r.species == "lanternmoth" or info.get("glows", "") != "" or night_guest or r.mutation != "":
 		_light = OmniLight3D.new()
 		_light.light_color = Color.html({ "lanternmoth": "ffc070" }.get(r.species, info["secondary"].get("color", info["special"].get("color", "b08cff"))))
 		_light.omni_range = 5.0 if r.species == "lanternmoth" else 3.2
+		if r.mutation != "" and r.species != "lanternmoth":
+			_light.light_color = Egg.LIGHTS[r.mutation]
 		_light.light_specular = 0.1
 		_light.visible = false
 		add_child(_light)
@@ -1195,6 +1218,8 @@ func _draw(delta: float, distance: float, night: float, shown: Vector3) -> void:
 	if air:
 		var front := -shown.dot(global_basis.z)
 		lean = Vector2(clampf(shown.y * 0.05, -0.55, 0.5) * clampf(front / 5.0, 0.3, 1.0), clampf(_turned * 0.30, -0.65, 0.65))
+	elif _under > 0.1:
+		lean = Vector2(clampf(shown.y * 0.12, -0.6, 0.5), clampf(_turned * 0.2, -0.4, 0.4))
 	elif not hovers():
 		var up: Vector3 = _player.get_floor_normal() if ridden and _player.is_on_floor() else (_slope if not ridden else Vector3.UP)
 		lean = Vector2(asin(clampf(-up.dot(-global_basis.z), -0.6, 0.6)), -asin(clampf(up.dot(global_basis.x), -0.6, 0.6)) * -1.0)

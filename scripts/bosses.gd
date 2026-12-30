@@ -139,9 +139,14 @@ func _draw_weapon(seconds: float) -> void:
 		weapons._shown_for = maxf(weapons._shown_for, seconds)
 
 
-## Ends the fight without a winner, for example when the dungeon closes.
+## Ends the fight at once without a winner, for example when the dungeon closes.
 func send_away() -> void:
+	if fight == null:
+		return
+	if fight.part == "end": # it is beaten already
+		return
 	_lost()
+	_over(false)
 
 
 func _gentleness(id: String) -> int:

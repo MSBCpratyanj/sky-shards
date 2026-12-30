@@ -25,7 +25,7 @@ const PICTURE_PLAY := 300.0 ## and during play, where taking one costs a moment
 
 ## Systems of the expansion, in the order in which they are put back. Each has save_data() and load_data(),
 ## and copes with an empty dictionary, which is what an older home gives it.
-const SYSTEMS: Array[String] = ["discovery", "restoration", "ruins", "energy", "sky", "companions", "wrecks", "guardians", "spire", "atlas", "gathering", "weapons", "survival", "storage", "hook", "levels", "outer", "bosses"]
+const SYSTEMS: Array[String] = ["discovery", "restoration", "ruins", "energy", "sky", "companions", "wrecks", "guardians", "spire", "atlas", "gathering", "weapons", "survival", "storage", "hook", "levels", "outer", "dungeons", "supply", "tips", "bosses"]
 
 static var folder := "user://" ## tests use another one. The first home lies in it, the others below it
 static var forced := false ## tests turn this on; otherwise only real play is saved
@@ -86,6 +86,8 @@ func restore() -> void:
 		if _small and _main.anchor:
 			load("res://scripts/save_moves.gd").move(data_read, _main.world, _main.anchor)
 		_main.world.load_data(_dictionary(data_read.get("world")))
+		if _main.outer:
+			_main.outer.prepare(data_read)
 	for i in 2: # until the physics engine knows where the islands are now
 		await get_tree().physics_frame
 	if not data_read.is_empty():

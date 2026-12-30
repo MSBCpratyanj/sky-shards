@@ -83,7 +83,7 @@ func page() -> void:
 func zooming() -> void:
 	await opened()
 	var ready := 0
-	while ready < 600 and not map._pictures.values().all(func(one: Node2D) -> bool: return one.done):
+	while ready < 600 and not map._shown_islands().all(func(id: String) -> bool: return map._pictures[id].done):
 		ready += 1
 		await wait(1)
 	check(ready < 600, "all pictures were made")
@@ -132,6 +132,13 @@ func round_trip(id: String) -> float:
 
 
 func islands() -> void:
+	for id: String in main.discovery.places(): # the outer sky is only on the map once one knows of it
+		if id != "home" and atlas.island(id).outer:
+			main.progress.note("isles discovered")
+			main.hud.close_page()
+			await wait(20)
+			await opened()
+			break
 	for id: String in main.discovery.places():
 		var off := round_trip(id)
 		check(off < 0.05, "%s: map and world agree (%.4f m)" % [id, off])

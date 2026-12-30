@@ -201,10 +201,79 @@ These are new, so there is nothing before them; more in the folder [homes](homes
 These are new, so there is nothing before them. Taken with `tests/shot_bosses.gd` on a court made for the pictures; the
 dungeons have their own. How they work: [BOSSES.md](../BOSSES.md).
 
+## Caves
+
+![Tunnel of the Hollow](caves/hollow_tunnel.jpg)
+
+## Friends: jobs, eggs and boosts
+
+![Hauling](friends/haul.jpg)
+![Driving machines](friends/power.jpg)
+![Guarding](friends/guard.jpg)
+![Card and orders](friends/orders.jpg)
+![Eggs](friends/eggs.jpg)
+![Hatching](friends/hatching.jpg)
+![Boost in the air](friends/boost_flying.jpg)
+![Boost on land](friends/boost_running.jpg)
+![Boost under water](friends/boost_water.jpg)
+![Panel of the mount](friends/boost_panel.jpg)
+
+Taken with `tests/shot_jobs.gd`, `tests/shot_eggs.gd` and `tests/shot_boosts.gd`. How they work: [CREATURES.md](../CREATURES.md).
+
+## Gates, finds and air of the outer sky
+
+![The map before and after](outer/map.jpg)
+![Gates: asleep, awake, where to, the way](outer/gates.jpg)
+![Chest, camp, shrine, lookout](outer/finds.jpg)
+![Heat, cold, ash, spores, petals, rain](outer/climates.jpg)
+
+Taken on a stand-in island with the land of Storm, before the real isles existed. How it works: [OUTER_ADVENTURE.md](../OUTER_ADVENTURE.md).
+Pictures: `tests/shot_outer.gd`.
+
+## The Long Dunes, Frostcrown and Emberfell
+
+![The Long Dunes](isles_sand_ice_fire/dunes.jpg)
+![Frostcrown](isles_sand_ice_fire/frost.jpg)
+![Emberfell](isles_sand_ice_fire/ember.jpg)
+
+Three new isles, so there is nothing before them. Folder [isles_sand_ice_fire](isles_sand_ice_fire): also at night, with OpenGL, from
+500 m, their maps and the icons of what is found there. Taken with `tests/shot_islands.gd`. How they work:
+[ISLES_SAND_ICE_FIRE.md](../ISLES_SAND_ICE_FIRE.md).
+
+## Dungeons
+
+![The way down](dungeons/entrance_before_after.jpg)
+![One for each kind of isle](dungeons/entrances.jpg)
+![Halls](dungeons/halls.jpg)
+
+"Before" is the same place with the entrance hidden. The isle in the pictures is a stand-in, the real isles were being made at the same
+time. Taken with `tests/shot_dungeons.gd`. How they work: [DUNGEONS.md](../DUNGEONS.md).
+
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 
 The single pictures without labels are in this folder too (`*_before.png`, `*_after.png`).
+
+## Isles of the outer sky
+
+New places, so there is no "before". What they are: [ISLES_BONES_SALT_JUNGLE.md](../ISLES_BONES_SALT_JUNGLE.md).
+
+![The Ribs of Oru](outer_isles/ribs_of_oru.jpg)
+![Prism Flats](outer_isles/prism_flats.jpg)
+![Verdant Maw](outer_isles/verdant_maw.jpg)
+
+## Crystal houses, supply pods and tips
+
+![Crystal](crystal_pods_tips/crystal_day.jpg)
+![By night](crystal_pods_tips/crystal_night.jpg)
+![A supply pod](crystal_pods_tips/pod_day.jpg)
+![By night](crystal_pods_tips/pod_night.jpg)
+![The four pods](crystal_pods_tips/pods.jpg)
+![Tips](crystal_pods_tips/tip.jpg)
+
+Also the [page Tips](crystal_pods_tips/tips_page.jpg) and the [picture while a home is made](crystal_pods_tips/loading.jpg). Taken with
+`shot_parts.gd -- --scene=houses --crystal`, `shot_supply.gd` and `shot_tips.gd`. How they work: [BUILDING.md](../BUILDING.md),
+[SUPPLY.md](../SUPPLY.md), [TIPS.md](../TIPS.md).
 
 ## Adding the next step
 

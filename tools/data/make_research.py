@@ -60,6 +60,7 @@ t("hauling","automation","Efficient Work","Creatures work a quarter faster at ba
 t("anchor_reach","anchor","Longer Chains","Anchor towers reach a third further.",20,gives={"anchor_reach":0.33})
 t("anchor_winch","anchor","Strong Winch","Islands arrive in half the time and for a fifth less.",40,["anchor_reach"],"quarry_3",gives={"anchor_speed":1.0,"anchor_price":0.2})
 t("attunement","anchor","Attunement","Resonance between islands is half as strong again.",60,["anchor_winch"],"hollow_3",gives={"resonance":0.5})
+t("skygate","anchor","Sky Gate","A gate of the old kind for your home. It leads to the isles of the outer sky.",25,quest="grove_3",parts=["skygate"])
 
 t("restoration","environment","Restoration","Planting and cleansing heal an island a third more.",20,["seeds"],gives={"restore":0.33})
 t("purifier","environment","Purifier","A device that slowly heals the island it stands on.",45,["restoration","sparks"],"marsh_3",parts=["purifier"])

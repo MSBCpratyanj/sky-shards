@@ -543,9 +543,12 @@ func _watch_beam(delta: float) -> void:
 		_material("chip_", tool._job["resource"], tool._hit)
 
 
+const GEMS := ["sunglass", "rime", "emberstone"] # sound like crystal
+
+
 ## The sound of this material, if there is one.
 func _material(what: String, kind: String, at: Vector3) -> void:
-	var id := what + kind
+	var id := what + ("crystal" if kind in GEMS else kind)
 	play(id if rules.has(id) else what + "stone", at)
 
 
@@ -568,9 +571,9 @@ func _connect_building() -> void:
 
 ## Trees fall and rocks break under the beam. The same things also come from machines and from creatures that work.
 func _on_harvested(resource: String, _amount: int, at: Vector3) -> void:
-	if clock - _beamed < 0.4 and resource in ["wood", "stone", "crystal"]:
+	if clock - _beamed < 0.4 and resource in ["wood", "stone", "crystal"] + GEMS:
 		_beamed = -10.0
-		play({ "wood": "tree_fall", "stone": "rock_break", "crystal": "crystal_break" }[resource], at)
+		play({ "wood": "tree_fall", "stone": "rock_break", "crystal": "crystal_break" }.get(resource, "crystal_break"), at)
 	else:
 		play("pick", at)
 
@@ -588,6 +591,7 @@ func _on_message(text: String) -> void:
 func _connect_world() -> void:
 	var creatures: Node3D = main.creatures
 	creatures.bonded.connect(func(_creature: Node3D) -> void: play("new_friend"))
+	creatures.hatched.connect(func(_at: Vector3) -> void: play("new_friend"))
 	creatures.loved.connect(func(at: Vector3) -> void: play("hearts", at))
 	creatures.struck.connect(func(at: Vector3) -> void: play("shot_hit" if clock - _shot < 1.2 else "strike", at))
 	main.discovery.read.connect(func(at: Vector3) -> void: play("magic", at))

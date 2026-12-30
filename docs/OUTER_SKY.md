@@ -52,4 +52,4 @@ middle: do not call `headlands()`, `even_front()` or `core()`. An isle is 150 to
   `func title(boss: String) -> String`. It gives the drops itself; the dungeon opens the treasure room and the way out.
 - A boss is a `scripts/creatures/creature.gd` (a script that extends it) in `creatures.all`, so weapons, friends and mounts can fight it.
 - Facts for quests, tips and the journal: `visited <isle>`, `gate <isle>`, `gates opened`, `dungeon <isle>` (reached the court), `dungeons cleared`,
-  `boss <boss>` (times beaten), `bosses beaten`, `isle treasures`.
+  `boss <boss>` (times beaten), `bosses beaten`, `isle treasures`. Those of the open world: [OUTER_ADVENTURE.md](OUTER_ADVENTURE.md).

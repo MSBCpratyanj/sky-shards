@@ -119,5 +119,7 @@ Loading takes about 2.5 s.
 
 ## 8. Known limits
 
-- The renderer chosen in the menu lasts until the game is closed.
+- The renderer chosen in the menu stays chosen: Godot reads `user://renderer.cfg` before it opens the window
+  (`application/config/project_settings_override`). `scripts/renderer_choice.gd` writes it 8 seconds after the restart,
+  and only if that renderer really runs. Picture black? Delete the file, or start with `--rendering-method forward_plus`.
 - Not tested on a display faster than 60 Hz.

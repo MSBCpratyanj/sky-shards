@@ -17,6 +17,7 @@ const Icons = preload("res://scripts/map_icons.gd")
 
 const CLOSEST := 0.16 ## metres for each point
 const REACH := 1020.0 ## metres around home that are on the map
+const FAR := 3.0 ## metres for each point from which on only the outer sky has names
 const BELOW := 110.0 ## points that the buttons and names need
 const CROWD := 27.0 ## points between two marks, nearer ones hide each other
 const ROUTE := 690.0 ## where the islands drift, see data/islands.json
@@ -46,6 +47,7 @@ var _dragged := false
 var _mouse := Vector2.INF ## where it is, if it is above the map and not above a card or a button
 var _wait := 0.0
 var _parts := -1
+var _far := false ## with the outer sky
 var _time := 0.0
 var _tween: Tween
 var _title: Label
@@ -219,6 +221,25 @@ func _fill_hints() -> void:
 		line.add_child(Style.label(entry[1], 14))
 
 
+## The outer sky is only on the map once the player knows that it is there.
+func _reach() -> float:
+	if not _far:
+		return REACH
+	var most := REACH
+	for isle: Node3D in _atlas.main.outer.isles():
+		most = maxf(most, Vector2(isle.position.x, isle.position.z).length() + isle.radius * 1.4)
+	return most
+
+
+func _is_far(id: String) -> bool:
+	return id != "home" and _atlas.island(id).outer
+
+
+## The islands that are on the map now.
+func _shown_islands() -> Array:
+	return _pictures.keys().filter(func(id: String) -> bool: return _far or not _is_far(id))
+
+
 func _panel(pad: Vector2) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", Style.panel(Color(Style.INK_SOLID, 0.86), 14, Style.EDGE, pad))
@@ -243,6 +264,7 @@ func _empty(node: Node) -> void:
 # --- Opening ----------------------------------------------------------------
 
 func open() -> void:
+	_far = _atlas.far_sky()
 	_fill_hints()
 	for kind: String in _switches:
 		_switches[kind].show_value(not kind in _atlas.hidden)
@@ -256,7 +278,7 @@ func open() -> void:
 	_focus = here
 	_keep_inside()
 	_focus = _to_focus
-	for id: String in _pictures:
+	for id: String in _shown_islands():
 		_pictures[id].start()
 	_parts = -1
 	_look()
@@ -332,10 +354,15 @@ func _look() -> void:
 func _write_head() -> void:
 	var spot: Array = _atlas.on_island(Vector3(_focus.x, 0.0, _focus.y))
 	var id: String = spot[0]
-	if _spread > 0.95:
-		var found: int = _pictures.keys().filter(func(one: String) -> bool: return _atlas.discovered(one)).size()
+	if _far and _spread > FAR:
+		var isles := _pictures.keys().filter(_is_far)
+		_title.text = "The outer sky"
+		_news.text = "%d of %d isles discovered, %d of %d gates awake" % [isles.filter(func(one: String) -> bool: return _atlas.discovered(one)).size(), isles.size(), isles.filter(func(one: String) -> bool: return _atlas.main.outer.gates.is_open(one)).size(), isles.size()]
+	elif _spread > 0.95:
+		var near := _pictures.keys().filter(func(one: String) -> bool: return not _is_far(one))
+		var found: int = near.filter(func(one: String) -> bool: return _atlas.discovered(one)).size()
 		_title.text = "The sky"
-		_news.text = "%d of %d islands discovered" % [found, _pictures.size()]
+		_news.text = "%d of %d islands discovered" % [found, near.size()]
 	elif id == "":
 		_title.text = "Open sky"
 		_news.text = "Between the islands"
@@ -402,12 +429,12 @@ func to_world(point: Vector2) -> Vector2:
 
 
 func _widest() -> float:
-	return REACH * 2.0 / maxf(minf(size.x, size.y - BELOW), 100.0)
+	return _reach() * 2.0 / maxf(minf(size.x, size.y - BELOW), 100.0)
 
 
 func _keep_inside() -> void:
 	_to_spread = clampf(_to_spread, CLOSEST, _widest())
-	_to_focus = _to_focus.limit_length(REACH)
+	_to_focus = _to_focus.limit_length(_reach())
 
 
 func _move_view() -> void:
@@ -611,6 +638,9 @@ func open_card(key: String) -> void:
 		close_card()
 		_look())
 	line.add_child(go)
+	var goal := "home" if key == "mark skygate" else key.trim_prefix("gate ")
+	if goal != key and _atlas.main.outer.gates.is_open(goal):
+		_add_travel(line, goal)
 	if mark["kind"] == "pin":
 		var away := _button("Remove", false)
 		away.name = "Remove"
@@ -621,6 +651,21 @@ func open_card(key: String) -> void:
 		line.add_child(away)
 	_card.reset_size()
 	_place_card()
+
+
+## Who stands at a gate that is awake can go to another one from the map.
+func _add_travel(line: Control, id: String) -> void:
+	var gates: Node3D = _atlas.main.outer.gates
+	var from: Node3D = gates.near(_atlas.main.player.global_position)
+	if from == null or gates.name_of(from) == id:
+		return
+	var away := _button("Go there", true)
+	away.name = "Travel"
+	away.pressed.connect(func() -> void:
+		gates.from_gate = from
+		closed.emit()
+		gates.travel(id))
+	line.add_child(away)
 
 
 func _fill_pin(column: Control, number: int) -> void:
@@ -759,6 +804,10 @@ func _draw_above() -> void:
 		var dashes := 90
 		for i in dashes:
 			_above.draw_arc(middle, ring, TAU * i / dashes, TAU * (i + 0.5) / dashes, 4, line, 1.5, true)
+	if _far and _spread > 1.2: # beyond it the isles of the outer sky
+		var pale := Color(line, line.a * 0.7 * smoothstep(1.2, 2.4, _spread))
+		for far: float in [float(_atlas.main.outer.rules["near"]) - 230.0, _reach() - 40.0]:
+			_above.draw_arc(middle, far / _spread, 0.0, TAU, 160, pale, 1.5, true)
 	for id: String in _pictures:
 		_draw_name(id)
 	_draw_way()
@@ -803,6 +852,11 @@ func _rank(mark: Dictionary) -> int:
 
 func _draw_name(id: String) -> void:
 	var clear := smoothstep(0.55, 0.85, _spread)
+	var far := _is_far(id)
+	if far and not _far:
+		return
+	if not far and id != "home":
+		clear *= smoothstep(FAR * 1.5, FAR, _spread)
 	if clear <= 0.0:
 		return
 	var land: Node3D = _atlas.land(id)
@@ -810,7 +864,7 @@ func _draw_name(id: String) -> void:
 	var at := to_screen(Vector3(middle.x, 0.0, middle.z))
 	var known: bool = _atlas.discovered(id)
 	if not known:
-		_text(at + Vector2(0, 16), "?", 46, Color(Style.TEXT, 0.85 * clear), 700)
+		_text(at + Vector2(0, 16), "?", 46 if not far else 30, Color(Style.TEXT, 0.85 * clear), 700)
 		return
 	var island: Node3D = _atlas.island(id)
 	var low := (float(land.radius) + clampf(float(land.depth) * 0.42, 18.0, 46.0) * 0.9) / _spread
@@ -818,7 +872,9 @@ func _draw_name(id: String) -> void:
 		low = -float(land.radius) / _spread - 44.0
 	_text(at + Vector2(0, low + 16.0), _atlas.main.discovery.title(id), 19, Color(Style.TEXT, clear), 700)
 	var note := "%d %% seen" % roundi(_seen(id) * 100.0)
-	if id != "home":
+	if far:
+		note = "Level %d to %d, %s" % [island.info["level"][0], island.info["level"][1], note]
+	elif id != "home":
 		note = ("Docked, " if island.docked else ("On its way, " if _atlas.main.anchor and _atlas.main.anchor.is_pulling(island) else "Drifting, ")) + note
 	_text(at + Vector2(0, low + 33.0), note, 13, Color(Style.MUTED, clear), 600)
 
@@ -941,7 +997,7 @@ func _draw_rose(at: Vector2) -> void:
 ## A line of a round number of metres.
 func _draw_scale(at: Vector2) -> void:
 	var metres := 1.0
-	for step: float in [2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0]:
+	for step: float in [2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0]:
 		if step / _spread < 120.0:
 			metres = step
 	var wide := metres / _spread

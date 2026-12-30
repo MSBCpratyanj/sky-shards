@@ -25,6 +25,10 @@ var solids: Array[Dictionary] = [] ## { centre, size, basis } or { corners: 8 po
 ## Neighbouring parts both make the piece on the corner they share. While this is true pieces look the same
 ## in every part, so it does not matter which of the two is in front.
 var shared := false
+## For the crystal versions of the stone parts, see crystal_shapes.gd: which look is replaced by which, and whether walls are
+## filled with cut crystal instead of stones.
+var instead := {}
+var cut := false
 var _surfaces := {}
 var _rng := RandomNumberGenerator.new()
 
@@ -57,6 +61,7 @@ func piece(look: String, centre: Vector3, size: Vector3, faces := "rrrrrr", beve
 func extrude(look: String, outline: PackedVector2Array, depth: float, at := Transform3D.IDENTITY, sides := "rrrr", caps := "rr",
 		bevel := 0.02, grain := Vector3.RIGHT, dark := 0.0) -> void:
 	var s := _surface(BUILDING)
+	look = instead.get(look, look)
 	var count := outline.size()
 	var half := depth * 0.5
 	var color := Color(0.0 if shared else _rng.randf_range(0.02, 1.0), Mats.LOOKS.keys().find(look) / 255.0, dark, 0.0)

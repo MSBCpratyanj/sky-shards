@@ -103,6 +103,27 @@ Everything is explained in `docs/SURVIVAL.md`.
 
 The hints "F1 Controls" and "I Inventory" in the lower left corner are gone (wish of the user); both are in the list of controls.
 
+## The rest of issue 1, round 4 (30 December 2026)
+
+| Wish | Done | Document |
+|---|---|---|
+| Friends work at home (SUGG-04) | haul loot, harvests and goods into crates, drive machines, go from plant to plant, guard by night; the card says what they do | `docs/CREATURES.md` |
+| Eggs, glowing young (SUGG-05) | a pair lays an egg in a nest; warmth of a fire, lamp or parent speeds it up; rare ones shine at night | same |
+| Boosts (SUGG-06) | Q in the saddle, all 24 species; five species dive with the rider | same |
+| Crystal as building material (SUGG-08) | 13 parts, rebuilding in place, keeps night creatures away and heals | `docs/BUILDING.md` |
+| Supply pods (SUGG-11) | four kinds with a tall beam, on map and compass, sometimes guarded | `docs/SUPPLY.md` |
+| Renderer is remembered (GENRE-07) | `user://renderer.cfg`, written only after 8 s of really running with it | `docs/VISUAL_OVERHAUL.md` |
+| Tips | 56 short hints at the right moment, a page in the journal, a picture while a home is made | `docs/TIPS.md` |
+
+## The outer sky (30 December 2026)
+
+| Area | Done | Document |
+|---|---|---|
+| Isles | nine kinds; each home has its own mix and places, that follow from its number | `docs/OUTER_SKY.md`, `docs/ISLES_*.md` |
+| Gates, journey, map, journal | ancient gates, the Sky Gate one builds, travel from the map | `docs/OUTER_ADVENTURE.md` |
+| Climate, finds, story | nine climates, four with a rule and cures; chests, camps, shrines, lookouts; chapter 8 | same |
+| Lava, ice, sand | lava is no water: it burns and throws one ashore | `docs/ISLES_SAND_ICE_FIRE.md` |
+
 ## Test results
 
 30 December 2026, weapon models, diving and round 3 together, all with 0 failed: 2728 checks in 80 groups without a window, and in a hidden window

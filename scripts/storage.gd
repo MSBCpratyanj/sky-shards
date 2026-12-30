@@ -113,6 +113,22 @@ func put(crate: Node3D, id: String, amount: int) -> int:
 	return amount
 
 
+## Puts in what a friend brings, which was never in the inventory. Returns what did not fit.
+func stow(crate: Node3D, things: Dictionary) -> Dictionary:
+	var left := {}
+	var free := room(crate) - filled(crate) if crates.has(crate) else 0
+	for id: String in things:
+		var some := mini(int(things[id]), free) if may_store(id) else 0
+		if some > 0:
+			crates[crate][id] = count(crate, id) + some
+			free -= some
+		if int(things[id]) > some:
+			left[id] = int(things[id]) - some
+	if crates.has(crate):
+		_changed(crate)
+	return left
+
+
 ## Takes something out of a crate into the inventory. Returns how much.
 func fetch(crate: Node3D, id: String, amount: int) -> int:
 	amount = mini(amount, count(crate, id))

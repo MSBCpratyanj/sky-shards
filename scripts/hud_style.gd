@@ -386,6 +386,18 @@ const RESOURCE_ART := {
 	"seedling": '''
 <path d="M17 40 H47 L43 58 Q32 62 21 58Z" fill="#b9794a" stroke="#5a3115" stroke-width="2.500" stroke-linejoin="round"/><path d="M15 36 H49 V43 H15Z" fill="#d79a55" stroke="#5a3115" stroke-width="2.500" stroke-linejoin="round"/>
 <path d="M32 38 Q31 26 33 17" stroke="#3f8f5c" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M32 28 Q12 28 10 11 Q29 9 32 28Z" fill="#5fd39a" stroke="#1d5b44" stroke-width="2.500"/><path d="M33 21 Q36 4 54 5 Q54 22 33 21Z" fill="#8df0b4" stroke="#1d5b44" stroke-width="2.500"/>''',
+	"marrowstone": '''
+<path d="M13 57 Q5 40 12 25 Q14 17 21 13 L27 22 L24 57Z" fill="#f4e8cc" stroke="#6b5136" stroke-width="2.500" stroke-linejoin="round"/><path d="M51 57 Q59 42 53 28 Q50 20 44 17 L38 26 L40 57Z" fill="#d9c5a0" stroke="#6b5136" stroke-width="2.500" stroke-linejoin="round"/>
+<path d="M32 4 L41 17 L39 55 L25 55 L23 18Z" fill="#ffb03a" stroke="#7d4310" stroke-width="2.500" stroke-linejoin="round"/><path d="M32 4 L33 55 L25 55 L23 18Z" fill="#ffdc86"/><path d="M20 34 L26 41 V57 H15Z M45 38 L49 47 L47 57 H38 L39 45Z" fill="#ff8f1f" stroke="#7d4310" stroke-width="2.200" stroke-linejoin="round"/>
+<path d="M12 29 Q9 40 14 50" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/>''',
+	"prism_salt": '''
+<path d="M8 50 L30 42 L56 49 L34 60Z" fill="#dfe8f2" stroke="#55607e" stroke-width="2.500" stroke-linejoin="round"/><path d="M27 6 L41 11 L44 47 L31 53 L20 46Z" fill="#c9b6ff" stroke="#4a3f7a" stroke-width="2.500" stroke-linejoin="round"/>
+<path d="M27 6 L32 14 L31 53 L20 46Z" fill="#fff2fb"/><path d="M32 14 L41 11 L44 47 L31 53Z" fill="#a9d8ff"/><path d="M31 36 L44 30 L44 47 L31 53Z" fill="#ffb6dc"/><path d="M46 27 L55 31 L54 48 L46 51 L42 46Z" fill="#a8f0dc" stroke="#3a6a72" stroke-width="2.200" stroke-linejoin="round"/><path d="M12 32 L20 29 L21 47 L14 50 L9 46Z" fill="#ffe7a6" stroke="#7a6440" stroke-width="2.200" stroke-linejoin="round"/>
+<path d="M26 16 L25 40" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>''',
+	"resin": '''
+<path d="M5 12 Q32 2 59 13 L56 25 Q32 16 8 25Z" fill="#8a5a38" stroke="#40230f" stroke-width="2.500" stroke-linejoin="round"/><path d="M12 15 Q32 8 53 16" stroke="#c08a58" stroke-width="3" stroke-linecap="round" fill="none"/>
+<path d="M22 19 Q34 16 43 20 Q41 28 46 38 Q53 60 32 61 Q11 60 18 39 Q24 28 22 19Z" fill="#ff9d1c" stroke="#7a3d08" stroke-width="2.500" stroke-linejoin="round"/><path d="M20 45 Q22 56 33 56 Q44 55 43 43 Q34 51 20 45Z" fill="#ffc94d"/>
+<path d="M29 25 Q29 33 24 41" stroke="#fff3c4" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="37" cy="40" r="3" fill="#ffe08a"/>''',
 	"ration": '''
 <path d="M8 26 Q32 14 56 26 L52 52 Q32 62 12 52Z" fill="#e9b872" stroke="#6b3d1b" stroke-width="2.500" stroke-linejoin="round"/><path d="M8 26 Q32 38 56 26 Q32 14 8 26Z" fill="#f7d9a0" stroke="#6b3d1b" stroke-width="2.500"/>
 <circle cx="24" cy="25" r="4.500" fill="#ff5f7d"/><circle cx="35" cy="28" r="4.500" fill="#ff8a4a"/><circle cx="42" cy="23" r="3.500" fill="#ff5f7d"/><path d="M29 33 V57 M12 40 Q32 50 53 40" stroke="#8fbf6a" stroke-width="3.500" fill="none"/>''',
@@ -417,6 +429,19 @@ const RESOURCE_ART := {
 	"chitin": '''
 <path d="M32 4 Q54 12 57 34 Q52 54 32 61 Q12 54 7 34 Q10 12 32 4Z" fill="#3c3568" stroke="#1a1538" stroke-width="2.500"/><path d="M32 4 Q42 28 32 61 Q22 28 32 4Z" fill="#7568b4"/>
 <path d="M12 26 Q32 34 52 26 M10 40 Q32 48 54 40" stroke="#1a1538" stroke-width="2.500" fill="none"/><path d="M17 17 Q24 11 28 11" stroke="#bfb4f2" stroke-width="3.500" stroke-linecap="round" fill="none"/>''',
+	"glowcap": '''
+<circle cx="32" cy="28" r="27" fill="#49f0dc" opacity="0.200"/><path d="M27 34 Q26 50 22 58 H42 Q38 50 37 34Z" fill="#e6dcec" stroke="#3a2a55" stroke-width="2.500" stroke-linejoin="round"/>
+<path d="M6 34 Q8 7 32 6 Q56 7 58 34 Q45 41 32 41 Q19 41 6 34Z" fill="#2ab8b4" stroke="#0f3d55" stroke-width="2.500" stroke-linejoin="round"/><path d="M6 34 Q32 25 58 34 Q45 41 32 41 Q19 41 6 34Z" fill="#a8fff0"/>
+<circle cx="22" cy="19" r="4.500" fill="#c9fff6"/><circle cx="37" cy="14" r="3.500" fill="#c9fff6"/><circle cx="45" cy="24" r="4" fill="#c9fff6"/><path d="M22 34 V38 M32 32 V40 M42 34 V38" stroke="#2ab8b4" stroke-width="2.200" stroke-linecap="round"/>''',
+	"pearl": '''
+<defs><radialGradient id="pe" cx="0.36" cy="0.30" r="0.85"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#ffe3ef"/><stop offset="1" stop-color="#b9a4dc"/></radialGradient></defs>
+<path d="M6 32 Q8 8 32 5 Q56 8 58 32 L46 36 H18Z" fill="#e59ab4" stroke="#6b2a4a" stroke-width="2.500" stroke-linejoin="round"/><path d="M32 6 V34 M20 9 L25 34 M44 9 L39 34" stroke="#ffd3df" stroke-width="2.600" stroke-linecap="round"/>
+<path d="M5 38 Q32 30 59 38 Q56 58 32 60 Q8 58 5 38Z" fill="#c8708f" stroke="#6b2a4a" stroke-width="2.500" stroke-linejoin="round"/><circle cx="32" cy="36" r="12.500" fill="url(#pe)" stroke="#6d5a94" stroke-width="2"/><circle cx="28" cy="32" r="3" fill="#ffffff"/>''',
+	"silkpetal": '''
+<path d="M32 34 Q31 50 26 60" stroke="#3f8f5c" stroke-width="4" stroke-linecap="round" fill="none"/>
+<path d="M32 30 Q8 34 6 56 Q22 54 32 30Z" fill="#ff8fc0" stroke="#8a2a5e" stroke-width="2.300" stroke-linejoin="round"/><path d="M32 30 Q56 34 58 56 Q42 54 32 30Z" fill="#ff8fc0" stroke="#8a2a5e" stroke-width="2.300" stroke-linejoin="round"/>
+<path d="M32 30 Q6 26 9 8 Q27 8 32 30Z" fill="#ffc2dc" stroke="#8a2a5e" stroke-width="2.300" stroke-linejoin="round"/><path d="M32 30 Q58 26 55 8 Q37 8 32 30Z" fill="#ffc2dc" stroke="#8a2a5e" stroke-width="2.300" stroke-linejoin="round"/>
+<path d="M32 30 Q20 14 32 3 Q44 14 32 30Z" fill="#ffe6f1" stroke="#8a2a5e" stroke-width="2.300" stroke-linejoin="round"/><circle cx="32" cy="30" r="5" fill="#ffd75a" stroke="#8a5a1a" stroke-width="2"/>''',
 	"balm": '''
 <path d="M24 8 H40 V20 Q56 30 54 46 Q50 60 32 60 Q14 60 10 46 Q8 30 24 20Z" fill="#d9f5ff" opacity="0.450" stroke="#bfe8f5" stroke-width="2.500"/><path d="M13 38 Q32 32 51 38 Q56 56 32 57 Q8 56 13 38Z" fill="#6fe8a0"/>
 <circle cx="25" cy="47" r="3" fill="#e4ffe9"/><circle cx="38" cy="50" r="2.200" fill="#e4ffe9"/><rect x="22" y="3" width="20" height="9" rx="3" fill="#b9794a" stroke="#5a3115" stroke-width="2"/>''',
@@ -453,6 +478,19 @@ const RESOURCE_ART := {
 <ellipse cx="49" cy="32" rx="9.500" ry="14" fill="#6b3a2a"/><ellipse cx="49.300" cy="32" rx="7.800" ry="12" fill="#f3c58d"/>
 <ellipse cx="49.300" cy="32" rx="5.100" ry="8" fill="none" stroke="#c98a55" stroke-width="1.700"/><ellipse cx="49.300" cy="32" rx="2.200" ry="3.600" fill="#c98a55"/>
 </g>''',
+	"sunglass": '''
+<path d="M30 60 L5 33 L9 22 L20 27 L34 56Z" fill="#e88a1c" stroke="#6b3608" stroke-width="2.500" stroke-linejoin="round"/><path d="M34 60 L59 33 L56 21 L45 26 L30 56Z" fill="#d9761a" stroke="#6b3608" stroke-width="2.500" stroke-linejoin="round"/>
+<path d="M29 58 L15 20 L21 9 L31 16 L36 58Z" fill="#ffb935" stroke="#6b3608" stroke-width="2.500" stroke-linejoin="round"/><path d="M34 59 L34 13 L44 5 L51 17 L39 59Z" fill="#ffcf5e" stroke="#6b3608" stroke-width="2.500" stroke-linejoin="round"/>
+<path d="M21 14 L31 50 M42 12 L38 48" stroke="#fff4cf" stroke-width="3" stroke-linecap="round"/><path d="M12 27 L24 46" stroke="#ffc873" stroke-width="2.500" stroke-linecap="round"/>''',
+	"rime": '''
+<path d="M32 3 L38 26 L32 33 L26 26Z M32 61 L26 38 L32 32 L38 38Z M6 18 L29 24 L31 33 L22 34Z M58 46 L35 40 L33 31 L42 30Z M58 18 L42 34 L33 33 L35 24Z M6 46 L22 30 L31 31 L29 40Z" fill="#bfe6ff" stroke="#2f5c8f" stroke-width="2.300" stroke-linejoin="round"/>
+<path d="M32 3 L32 33 L26 26Z M32 61 L32 32 L38 38Z M6 18 L31 33 L22 34Z M58 46 L33 31 L42 30Z M58 18 L33 33 L42 34Z M6 46 L31 31 L22 30Z" fill="#6fb4ee"/><circle cx="32" cy="32" r="6" fill="#f4fcff" stroke="#2f5c8f" stroke-width="2"/>
+<path d="M32 10 V22 M13 21 L24 27 M51 21 L41 28" stroke="#ffffff" stroke-width="2.200" stroke-linecap="round"/>''',
+	"emberstone": '''
+<path d="M23 48 L17 22 L25 14 L32 24 L34 50Z" fill="#ff7a24" stroke="#5c1608" stroke-width="2.500" stroke-linejoin="round"/><path d="M31 50 L31 14 L39 4 L46 15 L42 50Z" fill="#ff4a22" stroke="#5c1608" stroke-width="2.500" stroke-linejoin="round"/>
+<path d="M31 14 L39 4 L37 48 L31 50Z" fill="#ffb04a"/><path d="M17 22 L25 14 L27 48 L23 48Z" fill="#ffd27a"/>
+<path d="M4 47 L9 32 L18 30 L25 42 L36 47 L45 38 L48 28 L57 33 L60 47 L51 58 L30 62 L11 58Z" fill="#3b333d" stroke="#171118" stroke-width="2.500" stroke-linejoin="round"/><path d="M9 32 L18 30 L25 42 L15 46Z M45 38 L48 28 L57 33 L52 44Z" fill="#6a5d6c"/>
+<path d="M14 52 L24 49 L30 55 M38 53 L47 49 L52 51" stroke="#ff7a24" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" fill="none"/>''',
 	"stone": '''
 <path d="M5 44 L12 23 L28 10 L46 14 L58 33 L55 50 L40 57 L14 54Z" fill="#8f88ab"/>
 <path d="M12 23 L28 10 L46 14 L36 25 L19 29Z" fill="#d5d0e6"/>

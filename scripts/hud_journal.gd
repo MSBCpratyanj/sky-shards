@@ -2,7 +2,7 @@ extends "res://scripts/hud_frame.gd"
 ## The journal: one of the main pages, with a chip for each of its parts. Each part is a script in scripts/journal/, made
 ## when it is first opened. Those with a fact open when that fact is known.
 
-const PAGES := [["story", "Story", ""], ["islands", "Islands", ""], ["resonance", "Resonance", "journal"], ["research", "Research", "journal"], ["sky", "Sky", "journal"], ["companions", "Companions", "journal"], ["energy", "Energy", "tech sparks"], ["records", "Records", ""]]
+const PAGES := [["story", "Story", ""], ["islands", "Islands", ""], ["resonance", "Resonance", "journal"], ["research", "Research", "journal"], ["sky", "Sky", "journal"], ["companions", "Companions", "journal"], ["energy", "Energy", "tech sparks"], ["records", "Records", ""], ["tips", "Tips", ""]]
 
 var _main: Node
 var _progress: Node

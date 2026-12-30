@@ -20,12 +20,14 @@ vec3 macro_tint(vec3 color, vec2 macro) {
 }
 
 uniform vec3 grass_hue = vec3(0.70, 1.20, 0.40); // the texture only gives light and dark
+uniform float drift_share = 1.0; // how much the colour of the ground wanders; snow does less than a meadow
 
 // Colour of turf and blades: fresh green that drifts between warm and cool.
 vec3 grass_color(vec3 color, vec2 macro) {
 	float light = dot(color, vec3(0.30, 0.50, 0.20));
 	vec3 drift = mix(vec3(0.80, 1.0, 1.15), vec3(1.26, 1.05, 0.80), smoothstep(0.25, 0.75, macro.y));
-	vec3 living = light * grass_hue * drift * mix(0.78, 1.25, smoothstep(0.2, 0.8, macro.x));
+	drift = mix(vec3(1.0), drift * mix(0.78, 1.25, smoothstep(0.2, 0.8, macro.x)), drift_share);
+	vec3 living = light * grass_hue * drift;
 	return mix(living, light * vec3(1.45, 1.12, 0.95), withered);
 }
 

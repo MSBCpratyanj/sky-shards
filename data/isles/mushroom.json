@@ -1,0 +1,3 @@
+{ "id": "mushroom", "biome": "mushroom", "name": "Sporewood", "about": "Mushrooms as tall as towers, and under each of them a light that never goes out.",
+  "level": [6, 10], "wild": [4, 2], "lives": { "lanternmoth": 2, "bramblekin": 1, "rootling": 1, "sporefang": 1, "gloomskitter": 1 },
+  "boss": "mycel_matron", "climate": "spores", "tone": "4f9c98", "stone": "8a83b0" }

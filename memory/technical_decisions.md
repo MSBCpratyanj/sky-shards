@@ -36,6 +36,11 @@ New entries: decision, reason, alternatives (only if known), source. "Not docume
 
 No autoloads or `class_name`, all nodes in code: used throughout, reason not documented.
 
+| Lava is not a water | swimming, fishing and creatures need no exceptions | `"lava": true` on a water | `land_lava.gd` |
+| Q in the saddle is the boost | it is the key "empty hands", which nobody needs there; no new key | a key of its own | `boosts.gd` |
+| Eggs count as friends (40 at most) | an egg can always hatch | a limit of their own | `nests.gd` |
+| Crystal needs crystals, no technology | the price is enough | a technology | `data/parts.json` |
+
 ## Changes of direction
 
 | Change | Reason |

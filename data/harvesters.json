@@ -8,6 +8,9 @@
   "dig_up": 0.7,
   "seconds": 1.2,
   "things": {
+    "Umbrella Tree": {"seconds": 1.3}, "Bottle Tree": {"seconds": 2.8}, "Sun Rock": {"seconds": 1.2}, "Marrowstone": {"seconds": 2.0, "tier": 2},
+    "Salt Prism": {"seconds": 2.0, "tier": 2}, "Salt Block": {"seconds": 1.2}, "Brine Bush": {"seconds": 1.0}, "Bleached Tree": {"seconds": 1.2},
+    "Strangler Tree": {"seconds": 1.6}, "Resin Tree": {"seconds": 2.2, "tier": 2}, "Mossy Boulder": {"seconds": 1.2}, "Tree Fern": {"seconds": 1.1},
     "Bloomwood Tree": {"seconds": 1.2},
     "Broadleaf Tree": {"seconds": 1.4},
     "Skypine": {"seconds": 1.3},
@@ -16,7 +19,19 @@
     "Skystone Boulder": {"seconds": 1.2},
     "Great Skystone": {"seconds": 3.2, "tier": 2},
     "Lumen Crystal": {"seconds": 1.4},
+    "Stalkwood": {"seconds": 1.4},
+    "Glowcap": {"seconds": 0.8},
+    "Kelpwood": {"seconds": 1.2},
+    "Pearl Shell": {"seconds": 2.4},
+    "Reefstone": {"seconds": 1.2},
+    "Petalwood": {"seconds": 1.6},
+    "Canewood": {"seconds": 1.0},
+    "Silkpetal": {"seconds": 0.8},
+    "Karststone": {"seconds": 1.2},
     "Great Lumen Crystal": {"seconds": 3.2, "tier": 2},
-    "Storm Crystal": {"seconds": 4.5, "tier": 3}
+    "Storm Crystal": {"seconds": 4.5, "tier": 3},
+    "Sand Palm": {"seconds": 1.4}, "Candle Cactus": {"seconds": 0.9}, "Windbush": {"seconds": 0.7}, "Red Boulder": {"seconds": 1.2}, "Sunglass": {"seconds": 2.0, "tier": 2},
+    "Snow Fir": {"seconds": 1.4}, "Frostthorn": {"seconds": 0.7}, "Snowed Boulder": {"seconds": 1.2}, "Rime Crystal": {"seconds": 2.2, "tier": 2},
+    "Cinder Tree": {"seconds": 1.4}, "Cinder Boulder": {"seconds": 1.3}, "Basalt Columns": {"seconds": 2.0}, "Emberstone": {"seconds": 2.6, "tier": 2}
   }
 }

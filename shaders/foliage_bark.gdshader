@@ -9,6 +9,9 @@ uniform sampler2D bark_normal : hint_normal, filter_linear_mipmap_anisotropic, r
 uniform sampler2D bark_orm : filter_linear_mipmap, repeat_enable;
 uniform sampler2D moss_albedo : source_color, filter_linear_mipmap, repeat_enable;
 uniform float softness = 0.006;
+uniform vec3 bark_tint : source_color = vec3(1.0);
+uniform float grey = 0.0; // how much of the bark's own colour is gone
+uniform float moss_share = 0.8;
 
 varying float height;
 varying vec3 world_normal;
@@ -37,7 +40,8 @@ void fragment() {
 	// Moss creeps up from the roots and lies on top of branches.
 	float mossy = smoothstep(0.75, 0.05, height) * 0.7 + smoothstep(0.35, 0.95, world_normal.y) * 0.75;
 	mossy = smoothstep(0.45, 0.75, mossy + (moss.a - bark.a) * 0.6);
-	ALBEDO = mix(bark.rgb * 1.5, moss.rgb * vec3(0.45, 1.15, 0.95), mossy * 0.8) * mix(0.55, 1.0, smoothstep(-0.1, 0.35, height));
+	vec3 wood = mix(bark.rgb, vec3(dot(bark.rgb, vec3(0.35, 0.45, 0.2))), grey) * bark_tint;
+	ALBEDO = mix(wood * 1.5, moss.rgb * vec3(0.45, 1.15, 0.95), mossy * moss_share) * mix(0.55, 1.0, smoothstep(-0.1, 0.35, height));
 	NORMAL_MAP = texture(bark_normal, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.2;
 	AO = orm.r;

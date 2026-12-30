@@ -8,6 +8,7 @@ var _land: Land
 var _cover: ImageTexture
 var _sets: Array[Dictionary] = [] ## { nodes, reach }: near and far tufts
 var _at := Vector2i(99999, 99999)
+var _bare := {} ## cells: whether nothing at all grows there
 var _place := Transform3D.IDENTITY ## where the island was last
 
 
@@ -73,9 +74,21 @@ func _process(_delta: float) -> void:
 				var node := nodes[posmod(cell.x, wide) * wide + posmod(cell.y, wide)]
 				var middle := Vector3(cell.x + 0.5, 0.0, cell.y + 0.5) * CHUNK
 				var away := Vector2(dx, dz).length() * CHUNK
-				node.visible = away >= one["from"] - CHUNK and away <= one["to"] and _land.inside(middle.x, middle.z, -CHUNK)
+				node.visible = away >= one["from"] - CHUNK and away <= one["to"] and _land.inside(middle.x, middle.z, -CHUNK) and not _is_bare(cell)
 				if not node.visible:
 					continue
 				middle.y = _land.height_at(middle.x, middle.z)
 				node.position = middle
 				node.rotation.y = absi(hash(cell)) % 4 * PI * 0.5
+
+
+## Sand, snow, rock and water: a piece of the carpet without a single blade would cost as much as a meadow.
+func _is_bare(cell: Vector2i) -> bool:
+	if not _bare.has(cell):
+		var none := true
+		for x in range(-1, int(CHUNK) + 2):
+			for z in range(-1, int(CHUNK) + 2):
+				if none and _land.green_at(cell.x * CHUNK + x, cell.y * CHUNK + z) > 0.0:
+					none = false
+		_bare[cell] = none
+	return _bare[cell]

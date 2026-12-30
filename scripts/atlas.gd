@@ -271,10 +271,12 @@ func places() -> Array[Dictionary]:
 		var spots: Dictionary = land(id).meta["places"]
 		for spot: String in spots:
 			var at := Vector3(spots[spot][0], spots[spot][1], spots[spot][2])
-			if NAMES.has(spot) and knows(id, at):
-				list.append(_place("name %s %s" % [id, spot], "place", NAMES[spot], "On %s" % main.discovery.title(id), "", Style.TEXT, island(id), at))
+			var own: bool = id != "home" and island(id).outer and not spot in ["landing", "gate", "dungeon"]
+			if (NAMES.has(spot) or own) and knows(id, at):
+				list.append(_place("name %s %s" % [id, spot], "place", NAMES.get(spot, spot.replace("_", " ").capitalize()), "On %s" % main.discovery.title(id), "", Style.TEXT, island(id), at))
 	if main.wrecks.wreck != null and main.wrecks.phase in [main.wrecks.Phase.COMING, main.wrecks.Phase.BERTHED]:
 		list.append(_place("visitor", "place", String(main.wrecks._name()).capitalize(), "Only passes by", "map_visitor", Color("ffd479"), main.wrecks.wreck))
+	list.append_array(_far_places())
 	list.append_array(_built())
 	for friend: Node3D in main.creatures.friends():
 		if friend != main.player.mount:
@@ -327,6 +329,31 @@ func _home() -> Dictionary:
 	return _place("home", "place", "Home", "Where you live", "map_home", Style.ACCENT, null, best)
 
 
+## Whether the isles of the outer sky are on the map: once one was seen, the story leads there, or the player is far out.
+func far_sky() -> bool:
+	if main.outer == null or main.outer.isles().is_empty():
+		return false
+	var at: Vector3 = main.player.global_position
+	return main.progress.fact("isles discovered") > 0.0 or main.progress.done.has(main.outer.CHAPTER) or Vector2(at.x, at.z).length() > 850.0
+
+
+## The gates and the ways down on the isles.
+func _far_places() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	if main.outer == null:
+		return list
+	for isle: Node3D in main.outer.isles():
+		var id: String = isle.info["id"]
+		var awake: bool = main.outer.gates.is_open(id)
+		var gate: Vector3 = main.outer.spot(isle, "gate")
+		if awake or discovered(id) and knows(id, gate):
+			list.append(_place("gate " + id, "place", "Gate of %s" % isle.title, "Awake. Every gate leads here" if awake else "Asleep. Put a hand on it to wake it", "map_gate", main.outer.energy_of(isle.info) if awake else Style.MUTED, isle, gate + Vector3.UP * 2.0))
+		var way_down: Vector3 = main.outer.spot(isle, "dungeon")
+		if discovered(id) and isle.place("dungeon").is_finite() and (knows(id, way_down) or main.progress.has("dungeon " + id)):
+			list.append(_place("dungeon " + id, "place", "The way down on %s" % isle.title, "You have seen its last hall" if main.progress.has("dungeon " + id) else "Nobody knows what is down there", "map_dungeon", Color("c9b6ff"), isle, way_down))
+	return list
+
+
 func _built() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for part: Node3D in main.building.placed_parts():
@@ -340,7 +367,7 @@ func _built() -> Array[Dictionary]:
 
 
 func _friend(friend: Node3D) -> Dictionary:
-	var doing: String = { "follow": "Comes along", "stay": "Waits here", "gather": "Gathers", "work": "Works", "patrol": "Keeps watch", "defend": "Guards", "transport": "Carries things" }.get(friend.r.task, "Friend")
+	var doing: String = { "follow": "Comes along", "stay": "Waits here", "gather": "Gathers", "work": "Works", "patrol": "Keeps watch", "defend": "Guards", "transport": "Carries things", "power": "Drives machines", "guard": "Guards the base" }.get(friend.r.task, "Friend")
 	var place := _place("friend " + friend.r.uid, "friend", friend.r.name, "%s. %s" % [friend.r.info["name"], doing], friend.r.species, Color("9fe8a0"), friend)
 	place["face"] = true
 	return place
@@ -348,7 +375,8 @@ func _friend(friend: Node3D) -> Dictionary:
 
 func _mark(id: String) -> Dictionary:
 	var one: Dictionary = marks[id]
-	var look: Array = { "bag": ["map_bag", Color("ffd479"), "What you lost lies here"], "bed": ["map_bed", Color("b9a7ff"), "You wake up here"] }.get(one["kind"], ["map_mark", Style.TEXT, ""])
+	var look: Array = { "bag": ["map_bag", Color("ffd479"), "What you lost lies here"], "bed": ["map_bed", Color("b9a7ff"), "You wake up here"], "gate": ["map_gate", Color("57ebff"), "Leads to every gate that you have woken"],
+			"supply": ["map_supply", Color("ffb35e"), "Go there and hold the use key to open it"] }.get(one["kind"], ["map_mark", Style.TEXT, ""])
 	return _place("mark " + id, "bag", one["title"], look[2], look[0], look[1], null, one["at"])
 
 
@@ -381,6 +409,11 @@ func quest_goal() -> Dictionary:
 					at.y = land(id).height_at(0.0, 0.0)
 				"cleansed":
 					node = _blight(id)
+		if node == null and main.outer:
+			var far: Array = main.outer.goal(fact)
+			if not far.is_empty():
+				node = far[0]
+				at = far[1]
 		if node != null:
 			return _place("quest", "quest", quest["title"], goal["text"], "map_quest", Style.ACCENT, node, at)
 	return {}
@@ -502,7 +535,7 @@ func _load_pin(row: Dictionary) -> void:
 	var id: String = row["island"] if row.get("island") is String else ""
 	if id != "" and not _known.has(id):
 		return
-	var most: float = land(id).half if id != "" else 2000.0
+	var most: float = land(id).half if id != "" else 3500.0
 	var number := int(clampf(Save.number(row.get("number"), 0.0), 0.0, 1e6))
 	if number < 1 or not pin(number).is_empty():
 		number = _numbers + 1

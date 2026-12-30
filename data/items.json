@@ -41,6 +41,12 @@
   {"id": "glider_2", "group": "gear"},
   {"id": "glider_3", "group": "gear"},
   {"id": "charged_crystal", "name": "Charged Crystal", "group": "material", "about": "Lightning that did not leave. It hums, and your hair stands up. Look for them where bolts came down; they fade within a day."},
+  {"id": "glowcap", "name": "Glowcap", "group": "material", "about": "A mushroom full of cold light, from the Sporewood. It shines on after you pick it."},
+  {"id": "pearl", "name": "Reef Pearl", "group": "material", "about": "From the giant shells of the Risen Reef, on its beaches and on the floor of its lagoons."},
+  {"id": "silkpetal", "name": "Silkpetal", "group": "material", "about": "A petal as strong as thread, from Thousand Petals. The builders wove their sails from it."},
+  {"id": "sunglass", "name": "Sunglass", "group": "material", "about": "Sand that lightning and a thousand noons have melted. It stays warm all night. Grows in the Long Dunes."},
+  {"id": "rime", "name": "Rime Crystal", "group": "material", "about": "So cold that your breath freezes on it. It does not melt, not even in a fire. Grows on Frostcrown."},
+  {"id": "emberstone", "name": "Emberstone", "group": "material", "about": "A black shell with a fire inside that never burns down. Grows near the lava of Emberfell."},
   {"id": "charm_root", "name": "Warden's Patience", "group": "charm", "about": "Running takes hardly more than half the breath. The Root Warden never hurried, and never tired."},
   {"id": "charm_bell", "name": "Bearer's Bell", "group": "charm", "about": "Blows no longer push you around, and a hard landing hurts only half as much."},
   {"id": "charm_pearl", "name": "Keeper's Pearl", "group": "charm", "about": "Poison, burns and roots cannot hold you. It is always as warm as your hand."},
@@ -56,5 +62,8 @@
   {"id": "charm_ember", "name": "Ember of the Long Winter", "group": "charm", "about": "A blow that would knock you out leaves you standing with a third of your health. Then it needs five minutes to glow again."},
   {"id": "sandmaw_fang", "name": "Fang of Sandmaw", "group": "material", "about": "Glass grew along it for a hundred years. Put it up at home as a trophy."},
   {"id": "rimehorn_tine", "name": "Tine of Rimehorn", "group": "material", "about": "It does not melt, not even beside a fire. Put it up at home as a trophy."},
-  {"id": "cinderjaw_core", "name": "Core of Cinderjaw", "group": "material", "about": "Still warm. It will be for a long time. Put it up at home as a trophy."}
+  {"id": "cinderjaw_core", "name": "Core of Cinderjaw", "group": "material", "about": "Still warm. It will be for a long time. Put it up at home as a trophy."},
+  {"id": "marrowstone", "name": "Marrowstone", "group": "material", "about": "Old bone with amber inside, from the Ribs of Oru. Warm to the touch."},
+  {"id": "prism_salt", "name": "Prism Salt", "group": "material", "about": "Splits light into all its colors. Grows on the Prism Flats."},
+  {"id": "resin", "name": "Sun Resin", "group": "material", "about": "Sticky gold from the trees of the Verdant Maw. It holds the light of the day."}
 ]

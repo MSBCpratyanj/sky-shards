@@ -239,6 +239,72 @@ def metal():
     return c, h, np.clip(0.35 + 0.25 * wear - 0.1 * scratch, 0, 1), 0.85 + 0 * h, 1.5
 
 
+# --- Grounds of the outer sky ---
+
+def reefsand():
+    """Pale coral sand: soft ripples, grains, and broken shells that lie on top."""
+    warp = fbm(3, 3, 201, 3) * 0.10
+    ripple = 0.5 + 0.5 * np.sin(((Y * 14 + X * 3) + warp * 14) * 2 * np.pi)
+    grain = norm(fbm(90, 90, 202, 2))
+    broad = norm(fbm(4, 4, 203, 4))
+    d1, _, cid = worley(20, 204, (X + fbm(8, 8, 205, 2) * 0.03) % 1, Y)
+    shell = step(0.20, 0.13, d1) * (cid > 0.80)
+    ring = 0.5 + 0.5 * np.sin(d1 * 90)
+    h = norm(ripple ** 1.6 * 0.20 + broad * 0.44 + grain * 0.20 + shell * (0.35 + 0.2 * ring))
+    c = ramp(norm(h * 0.55 + grain * 0.25 + broad * 0.3), (0.05, "#c7ab8a"), (0.5, "#e6d2b4"), (0.95, "#fbf1de"))
+    tint = np.where((cid > 0.9)[..., None], np.array([1.0, 0.80, 0.76]), np.array([1.0, 0.98, 0.95]))
+    return c * (1 - shell[..., None]) + tint * (0.82 + 0.18 * ring[..., None]) * shell[..., None], h, 0.9 - 0.1 * shell, 0 * h, 3
+
+
+def reefrock():
+    """Dead coral: full of holes in three sizes, with the little stars of the animals that built it."""
+    wx, wy = fbm(5, 5, 211, 3) * 0.05, fbm(5, 5, 212, 3) * 0.05
+    big, _, big_id = worley(9, 213, (X + wx) % 1, (Y + wy) % 1)
+    mid, _, mid_id = worley(21, 214, (X + wx) % 1, (Y + wy) % 1)
+    small, _, small_id = worley(46, 215)
+    crowd = step(0.35, 0.65, norm(fbm(4, 4, 218, 3)))  # they come in groups
+    hole = np.maximum(step(0.24, 0.10, big) * (big_id > 0.62) * 0.9, step(0.30, 0.12, mid) * (mid_id > 0.35) * crowd)
+    hole = np.maximum(hole, step(0.34, 0.12, small) * (small_id > 0.5) * (1 - crowd) * 0.6)
+    stars = np.clip(1 - small * 1.5, 0, 1)
+    ridged = norm(1 - np.abs(fbm(5, 5, 219, 6, 0.55)))
+    body = norm(norm(fbm(4, 4, 216, 5)) * 0.6 + ridged * 0.5)
+    h = norm(body * 0.75 + stars * 0.16 - hole * 0.6)
+    c = ramp(norm(body * 0.8 + stars * 0.2), (0.05, "#8f8185"), (0.5, "#c4b4aa"), (0.95, "#f4eada"))
+    rose = step(0.52, 0.75, norm(fbm(6, 6, 217, 4)))[..., None] * 0.45
+    c = c * (1 - rose) + c * np.array([1.05, 0.80, 0.84]) * rose
+    return c * (1 - 0.46 * hole[..., None] * np.array([0.9, 1.0, 1.0])), h, 0.92 - 0.05 * h, 0 * h, 8
+
+
+def mycel():
+    """Damp forest floor under mushrooms: felt of fine threads with tiny round caps in it. Light and dark only count."""
+    threads = np.zeros_like(X)
+    for i, (px, py) in enumerate(((9, 7), (7, 10), (15, 13))):
+        warp = fbm(6, 6, 221 + i, 3) * 0.10
+        threads = np.maximum(threads, step(0.90, 1.0, 1 - np.abs(perlin(px, py, 224 + i, (X + warp) % 1, (Y - warp) % 1))) * (1 - 0.25 * i))
+    felt = norm(fbm(52, 52, 227, 3))
+    lumps = norm(fbm(7, 7, 228, 4))
+    d1, _, cid = worley(26, 229, (X + fbm(9, 9, 230, 2) * 0.02) % 1, Y)
+    cap = np.sqrt(np.clip(1 - (d1 / (0.24 + 0.2 * cid)) ** 2, 0, 1)) * (cid > 0.62)
+    h = norm(lumps * 0.42 + felt * 0.30 + threads * 0.20 + cap * 0.45)
+    c = ramp(norm(h * 0.7 + threads * 0.35), (0.05, "#173c44"), (0.45, "#2c7a78"), (0.8, "#63b8a0"), (1, "#c5f0d0"))
+    return c, h, 0.9 - 0.2 * cap, 0 * h, 5
+
+
+def karst():
+    """Limestone that rain has run down for ages: upright flutes and broken ledges, dark streaks from above."""
+    warp = fbm(5, 3, 241, 4) * 0.09
+    flute = norm(1 - np.abs(perlin(13, 2, 242, (X + warp) % 1) * 1.3)) * 0.6 + norm(1 - np.abs(perlin(29, 4, 248, (X - warp) % 1) * 1.3)) * 0.4
+    ridged = norm(1 - np.abs(fbm(5, 7, 243, 6, 0.58)))
+    d1, d2, cid = worley(5, 249, (X + fbm(6, 6, 250, 4) * 0.10) % 1, (Y + warp) % 1)
+    crack = step(0.0, 0.07, d2 - d1 + np.clip(fbm(5, 5, 251, 3), 0, 1) * 0.5)
+    h = norm((flute * 0.42 + ridged * 0.40 + cid * 0.24) * (0.5 + 0.5 * crack))
+    streak = step(0.50, 0.78, norm(fbm(24, 1, 246, 3, x=(X + warp * 0.7) % 1))) * (0.5 + 0.5 * norm(fbm(3, 3, 252, 3)))
+    c = ramp(norm(h * 0.85 + norm(fbm(4, 4, 245, 4)) * 0.25), (0.05, "#4f4d5a"), (0.40, "#8c888d"), (0.72, "#bdb7af"), (1, "#f0eadc"))
+    c = c * (1 - streak[..., None] * np.array([0.40, 0.34, 0.31]))
+    ochre = step(0.58, 0.82, norm(fbm(6, 3, 247, 4)))[..., None] * 0.4
+    return c * (1 - ochre) + c * np.array([1.12, 0.96, 0.74]) * ochre, h, 0.92 - 0.1 * h, 0 * h, 9
+
+
 # --- Layers of the building parts: calm and broad, as the edges are drawn by the shader ---
 
 def timber():
@@ -306,8 +372,198 @@ def forged():
     return c, h, 0.42 + 0.22 * wear, 0 * h, 3
 
 
+# --- Ground of the outer sky. The land shader only takes light and dark from "savanna" and "salt": the isle says the hue. ---
+
+def savanna():
+    """Dry turf: long pale stalks lying over each other, bare spots between the tussocks."""
+    warp = fbm(4, 4, 301, 3) * 0.07
+    a = norm(fbm(40, 6, 302, 3, x=(X + warp) % 1))
+    b = norm(fbm(7, 46, 303, 3, y=(Y + warp) % 1))
+    tussock = norm(fbm(7, 7, 304, 4))
+    straw = np.where(tussock > 0.5, a * 0.75 + b * 0.35, b * 0.75 + a * 0.35)
+    bare = step(0.36, 0.22, tussock)
+    h = norm(norm(straw) * 0.75 + tussock * 0.45 - bare * 0.35)
+    c = ramp(h * 0.8 + tussock * 0.2, (0.1, "#2c6660"), (0.42, "#3f8d7c"), (0.7, "#5fb391"), (0.95, "#a9e0b4"))
+    return c, h, 0.94 - 0.1 * h, 0 * h, 5
+
+
+def salt():
+    """A crust of salt that dried into six-sided plates with a raised, crumbly seam."""
+    wx, wy = fbm(5, 5, 311, 3) * 0.012, fbm(5, 5, 312, 3) * 0.012
+    px, py = ((X + wx) % 1) * 4, ((Y + wy) % 1) * 4  # 4 plates across; the lattice is squeezed a little so that it repeats
+    best, second = np.full((N, N), 9.0), np.full((N, N), 9.0)
+    tone = np.zeros((N, N))
+    rng = np.random.default_rng(313)
+    tones = rng.random((4, 4))
+    for oy in range(-1, 6):
+        for ox in range(-1, 6):
+            cx, cy = ox + 0.5 * (oy % 2) + 0.25, oy + 0.5
+            d = np.hypot(px - cx, (py - cy) * 0.94)
+            near = d < best
+            second = np.where(near, best, np.minimum(second, d))
+            tone = np.where(near, tones[oy % 4, ox % 4], tone)
+            best = np.minimum(best, d)
+    seam = second - best
+    ridge = np.exp(-(seam / 0.075) ** 2)
+    crack = step(0.022, 0.0, seam) * step(-0.1, 0.2, fbm(6, 6, 314, 3))
+    grain = norm(fbm(44, 44, 315, 4, 0.65))
+    broad = norm(fbm(5, 5, 316, 4))
+    h = norm(0.35 + ridge * 0.55 + grain * 0.22 + broad * 0.15 + tone * 0.06 - crack * 0.5)
+    t = np.clip(0.52 + ridge * 0.34 + grain * 0.16 + tone * 0.08 - crack * 0.75 - step(0.26, 0.10, seam) * (1 - ridge) * 0.18, 0, 1)
+    c = ramp(t, (0.0, "#5f6f80"), (0.4, "#a9b6bf"), (0.7, "#d5dde0"), (1.0, "#ffffff"))
+    return c, h, 0.80 - 0.15 * ridge, 0 * h, 5
+
+
+def bone():
+    """Weathered bone: smooth and pale, with fine pores, long hairlines and a few flaked spots."""
+    wx, wy = fbm(4, 4, 321, 3) * 0.05, fbm(4, 4, 322, 3) * 0.05
+    broad = norm(fbm(3, 3, 323, 4))
+    streak = norm(fbm(26, 5, 324, 4, x=(X + wx) % 1))
+    pores = norm(fbm(60, 60, 325, 2))
+    pit = step(0.30, 0.16, pores) * step(0.45, 0.7, norm(fbm(6, 6, 326, 3)))
+    d1, d2, _ = worley(3, 327, (X + wx * 2) % 1, (Y * 1.0 + wy * 2) % 1)
+    hair = step(0.028, 0.0, d2 - d1) * step(0.5, 0.75, norm(fbm(4, 4, 328, 3)))
+    flake = step(0.60, 0.72, norm(fbm(7, 7, 329, 4)))
+    h = norm(0.6 + broad * 0.22 + streak * 0.20 - pit * 0.25 - hair * 0.45 - flake * 0.16)
+    t = np.clip(0.42 + broad * 0.26 + streak * 0.26 - flake * 0.16 - pit * 0.22 - hair * 0.40, 0, 1)
+    c = ramp(t, (0.0, "#8a7562"), (0.35, "#c4b294"), (0.65, "#e2d6bb"), (1.0, "#fbf5e6"))
+    return c, h, 0.72 + 0.12 * flake, 0 * h, 5
+
+
+# --- Grounds of the outer isles: only albedo and normal, as the land needs no more. The colour comes from the isle ---
+
+def sand():
+    """Wind ripples that fork and end, with fine grain. The height already holds their light side, as the land has no bumps there."""
+    bend = fbm(2, 2, 301, 2) * 0.075 + fbm(7, 5, 302, 2) * 0.010
+    t = (Y * 15 + X * 3 + bend * 15) % 1
+    ripple = np.where(t < 0.68, step(0, 0.68, t), 1 - step(0.68, 1.0, t))
+    calm = step(0.30, 0.62, norm(fbm(3, 4, 303, 3)))
+    grain = norm(fbm(90, 90, 304, 2))
+    broad = norm(fbm(4, 4, 305, 4))
+    h = norm(ripple * mix_(0.10, 0.50, calm) + grain * 0.22 + broad * 0.30)
+    c = ramp(h, (0.05, "#a07a50"), (0.5, "#cfa671"), (0.95, "#f0d3a0"))
+    return c, h, 0.95 - 0.05 * h, 0 * h, 4
+
+
+def clay():
+    """Dried mud: plates that curl up at their edges, with fine cracks inside them."""
+    wx, wy = fbm(6, 6, 311, 3) * 0.035, fbm(6, 6, 312, 3) * 0.035
+    d1, d2, cid = worley(7, 313, (X + wx) % 1, (Y + wy) % 1)
+    e1, e2, _ = worley(19, 314, (X + wx) % 1, (Y + wy) % 1)
+    crack = step(0.015, 0.075, d2 - d1)
+    small = step(0.0, 0.05, e2 - e1)
+    curl = step(0.40, 0.06, d2 - d1) * crack
+    grain = norm(fbm(30, 30, 315, 4))
+    h = norm((0.5 + cid * 0.18 + curl * 0.22 + grain * 0.16) * (0.25 + 0.75 * crack) * (0.86 + 0.14 * small))
+    c = ramp(h, (0.05, "#5a3d2c"), (0.5, "#b08a66"), (0.95, "#d8b990"))
+    return c, h, 0.93 - 0.05 * h, 0 * h, 6
+
+
+def strata():
+    """Sandstone in layers, each of its own hardness: some stand out, some are worn away, with fine lines inside them."""
+    bend = fbm(2, 2, 371, 3) * 0.045 + fbm(6, 9, 372, 3) * 0.008
+    y = (Y + bend) % 1
+    rng = np.random.default_rng(373)
+    edges = np.sort((np.arange(11) + rng.uniform(-0.38, 0.38, 11)) / 11) % 1
+    tone, hard = rng.random(11), rng.random(11)
+    index = np.searchsorted(np.sort(edges), y) % 11
+    away = np.abs((y[..., None] - edges + 0.5) % 1 - 0.5).min(-1)
+    joint = step(0.0, 0.012, away)
+    lines = norm(perlin(3, 64, 374, X, y) + 0.8 * perlin(5, 128, 375, X, y))
+    pits = norm(fbm(14, 30, 376, 4))
+    face = norm(fbm(5, 4, 377, 4))
+    down = norm(fbm(26, 3, 378, 3))  # where water has run down
+    h = norm((0.30 + hard[index] * 0.34 + lines * 0.20 + pits * 0.16 + face * 0.16) * (0.35 + 0.65 * joint) - 0.10 * step(0.62, 0.9, down))
+    t = np.clip(tone[index] * 0.55 + lines * 0.25 + face * 0.25, 0, 1) * (0.55 + 0.45 * joint)
+    c = ramp(t, (0.0, "#5b2f28"), (0.35, "#9a5540"), (0.65, "#c07a56"), (1.0, "#e4b58a"))
+    return c * (0.80 + 0.32 * h)[..., None], h, 0.93 - 0.05 * h, 0 * h, 7
+
+
+def snow():
+    """Soft drifts with small hollows and a grain of crystals."""
+    soft = norm(fbm(4, 4, 321, 3))
+    drift = norm(fbm(5, 11, 322, 3, x=(X + fbm(3, 3, 323, 2) * 0.10) % 1))
+    grain = norm(fbm(80, 80, 324, 2))
+    p1, _, pid = worley(30, 325)
+    glint = step(0.16, 0.05, p1) * (pid > 0.90)
+    h = norm(soft * 0.45 + drift * 0.42 + grain * 0.10 + glint * 0.20)
+    c = ramp(h, (0.0, "#c4d2e6"), (0.5, "#e6edf6"), (1.0, "#ffffff"))
+    return c, h, 0.8 - 0.1 * h, 0 * h, 3
+
+
+def ice():
+    """Old blue ice: layers with bubbles, long cracks, polished in between."""
+    wx, wy = fbm(4, 4, 331, 4) * 0.07, fbm(4, 4, 332, 4) * 0.07
+    d1, d2, cid = worley(4, 333, (X + wx) % 1, (Y + wy) % 1)
+    crack = step(0.035, 0.0, d2 - d1)
+    e1, e2, _ = worley(11, 334, (X + wx * 0.6) % 1, (Y + wy * 0.6) % 1)
+    hair = step(0.030, 0.0, e2 - e1) * step(0.42, 0.62, norm(fbm(4, 4, 335, 3)))
+    layers = norm(np.sin((Y * 9 + fbm(3, 3, 336, 4) * 0.9) * 2 * np.pi) + 0.8 * fbm(3, 22, 337, 3))
+    cloud = norm(fbm(6, 6, 338, 5))
+    h = norm(layers * 0.40 + cloud * 0.35 + cid * 0.25 + crack * 0.30 + hair * 0.16)
+    c = ramp(h, (0.05, "#3f7fae"), (0.4, "#79b6d8"), (0.75, "#b4dcee"), (1.0, "#f2fbff"))
+    return c, h, 0.25 + 0.3 * cloud, 0 * h, 5
+
+
+def ash():
+    """Loose black ash with cinders of several sizes."""
+    broad = norm(fbm(5, 5, 341, 5))
+    grain = norm(fbm(60, 60, 342, 3, 0.6))
+    d1, _, cid = worley(17, 343, (X + fbm(8, 8, 345, 2) * 0.02) % 1, Y)
+    e1, _, eid = worley(38, 344)
+    lumps = step(1.0, 0.35, d1 / (0.16 + 0.26 * cid)) * (cid > 0.62)
+    small = step(1.0, 0.3, e1 / (0.2 + 0.25 * eid)) * (eid > 0.70)
+    h = norm(broad * 0.42 + grain * 0.24 + lumps * 0.40 + small * 0.22)
+    c = ramp(h, (0.0, "#1d1a20"), (0.5, "#4a444c"), (0.95, "#8d858c"))
+    return c, h, 0.95 - 0.1 * h, 0 * h, 7
+
+
+def crust():
+    """Cooled lava: ropy plates with open cracks between them. Where the height is low it can glow, see land.gdshaderinc."""
+    wx, wy = fbm(5, 5, 351, 4) * 0.05, fbm(5, 5, 352, 4) * 0.05
+    d1, d2, cid = worley(5, 358, (X + wx) % 1, (Y + wy) % 1)
+    e1, e2, eid = worley(13, 354, (X + wx) % 1, (Y + wy) % 1)
+    gap = d2 - d1
+    open_ = np.minimum(step(0.0, 0.17, gap), 0.35 + 0.65 * step(0.0, 0.12, e2 - e1))
+    ropes = 0.5 + 0.5 * np.sin((d1 * 9 + fbm(6, 6, 355, 3) * 1.6) * 2 * np.pi)
+    grain = norm(fbm(34, 34, 356, 4))
+    h = norm(open_ * (0.55 + ropes * 0.16 + grain * 0.16 + cid * 0.12))
+    c = ramp(h, (0.0, "#141014"), (0.5, "#3a3338"), (1.0, "#7a7076"))
+    return c, h, 0.75 + 0.1 * grain, 0 * h, 7
+
+
+def basalt():
+    """Columns seen from the side: upright joints, each column with its own shade and breaks across."""
+    count = 7
+    bend = fbm(2, 3, 361, 3) * 0.014
+    rng = np.random.default_rng(362)
+    edges = (np.arange(count) + rng.uniform(-0.22, 0.22, count)) / count
+    tone = rng.random(count)
+    x = (X + bend) % 1
+    away = np.abs((x[..., None] - edges + 0.5) % 1 - 0.5)
+    joint = step(0.0, 0.012, away.min(-1))
+    column = (np.searchsorted(np.sort(edges % 1), x) % count).astype(int)
+    shift = rng.random(count)[column]
+    across = (Y * 4 + shift + fbm(8, 5, 363, 2) * 0.06) % 1
+    breaks = step(0.0, 0.030, np.minimum(across, 1 - across))
+    grain = norm(fbm(24, 24, 364, 5, 0.6))
+    face = norm(fbm(9, 3, 365, 3))
+    h = norm((0.45 + tone[column] * 0.20 + face * 0.18 + grain * 0.22) * (0.62 + 0.38 * joint) * (0.84 + 0.16 * breaks))
+    c = ramp(h, (0.0, "#2a262e"), (0.45, "#4b454f"), (0.8, "#736b76"), (1.0, "#a39ba4"))
+    return c, h, 0.86 - 0.1 * h, 0 * h, 7
+
+
+def mix_(a, b, t):
+    return a + (b - a) * t
+
+
+GROUNDS = [sand, clay, strata, snow, ice, ash, crust, basalt]
+
 LAYERS = [timber, ashlar, slate, forged]
+SURFACES = [grass, moss, dirt, rock, stone_block, wood_planks, bark, leaves, crystal, fabric, metal, reefsand, reefrock, mycel, karst]
 SURFACES = [grass, moss, dirt, rock, stone_block, wood_planks, bark, leaves, crystal, fabric, metal]
+SURFACES += [savanna, salt, bone]
+GROUND = [savanna, salt]  # only for the land shader, which needs no orm
 
 IMPORT = """[remap]
 
@@ -366,7 +622,16 @@ def build(index):
     albedo, h, n, ao, rough, metal_map = maps(surface)
     save(surface.__name__, "albedo", np.dstack([albedo, h]))
     save(surface.__name__, "normal", n * 0.5 + 0.5)
-    save(surface.__name__, "orm", np.stack([ao, rough, metal_map], -1))
+    if surface not in GROUND:
+        save(surface.__name__, "orm", np.stack([ao, rough, metal_map], -1))
+    return surface.__name__
+
+
+def build_ground(index):
+    surface = GROUNDS[index]
+    albedo, h, n, *_ = maps(surface)
+    save(surface.__name__, "albedo", np.dstack([albedo, h]))
+    save(surface.__name__, "normal", n * 0.5 + 0.5)
     return surface.__name__
 
 
@@ -390,6 +655,7 @@ if __name__ == "__main__":
     wanted = [i for i, s in enumerate(SURFACES) if len(sys.argv) < 2 or s.__name__ in sys.argv[1:]]
     with ProcessPoolExecutor(max_workers=6) as pool:
         print("made:", ", ".join(pool.map(build, wanted)))
+        print("made:", ", ".join(pool.map(build_ground, [i for i, s in enumerate(GROUNDS) if len(sys.argv) < 2 or s.__name__ in sys.argv[1:]])))
     if len(sys.argv) < 2 or "build" in sys.argv[1:]:
         build_layers()
         print("made: build (%s)" % ", ".join(layer.__name__ for layer in LAYERS))

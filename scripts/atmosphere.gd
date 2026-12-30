@@ -43,10 +43,17 @@ var picture_hour := -1.0 ## the hour that is shown while a picture is taken, see
 ## What the weather adds, see set_weather(). With zeros everything looks as KEYS says.
 var overcast := 0.0 ## below 0 the sky is clearer than usual
 var mist := 0.0
+var indoors := {} ## fog, density, ambient, strength of a dungeon while one is in there; {} = under the sky
 var breeze := 0.0 ## on top of the usual wind; -0.5 = still air
 var flash := 0.0 ## the light of a distant bolt
 var wind_way := Vector2(0.85, 0.53) ## where the wind blows
 var gust := 0.0 ## -1..1, the slow breathing of the wind
+
+## The air of an isle of the outer sky, see outer/climate.gd. With a share of 0 everything looks as KEYS says.
+var air_share := 0.0
+var air_color := Color.WHITE ## of the fog
+var air_light := Color.WHITE ## what sun and sky are multiplied with
+var air_fog := 0.0 ## added to the density of the fog
 
 var _sun := DirectionalLight3D.new()
 var _moon := DirectionalLight3D.new()
@@ -60,6 +67,7 @@ var _cloud_drift := Vector2.ZERO
 var _shadows := true
 var _weather_shown := Vector2.ZERO
 var _weather_wait := 0.0
+var _air_shown := Vector3.ZERO
 var _ambient := 1.0
 var cave := 0.0 ## how deep in a cave the camera is: less light from the sky
 var _cave := 0.0
@@ -92,7 +100,7 @@ func _process(delta: float) -> void:
 	if day_minutes > 0.0:
 		time_of_day = fposmod(time_of_day + delta * 24.0 / (day_minutes * 60.0), 24.0)
 	_weather_wait -= delta
-	if absf(time_of_day - _applied_hour) >= STEP_HOURS or _weather_wait <= 0.0 and _weather_shown.distance_to(Vector2(overcast, mist)) > 0.004:
+	if absf(time_of_day - _applied_hour) >= STEP_HOURS or _weather_wait <= 0.0 and (_weather_shown.distance_to(Vector2(overcast, mist)) > 0.004 or _air_shown.distance_to(_air_now()) > 0.006):
 		_apply_time()
 	if flash > 0.0 or _flashed or absf(_cave - cave) > 0.002: # only the soft light changes, so the sky need not be drawn again
 		_flashed = flash > 0.0
@@ -300,9 +308,15 @@ func _apply_quality() -> void:
 
 # --- Time of day ------------------------------------------------------------
 
+## The air as one value, so that going from one isle to another through a gate is noticed too.
+func _air_now() -> Vector3:
+	return Vector3(air_color.r + air_light.b, air_color.b + air_light.g, 1.0 + air_fog * 100.0) * air_share
+
+
 func _apply_time() -> void:
 	_applied_hour = time_of_day
 	_weather_shown = Vector2(overcast, mist)
+	_air_shown = _air_now()
 	_weather_wait = 0.2
 	var hour := _hour_shown()
 	var look := _look_at_hour(hour)
@@ -314,6 +328,12 @@ func _apply_time() -> void:
 		look["sun_color"] = (look["sun_color"] as Color).lerp(Color("e8ecf4"), 0.6 * grey)
 		look["sun_energy"] *= 1.0 - 0.72 * grey - 0.35 * mist * (1.0 - grey)
 		look["ambient_energy"] *= 1.0 - 0.12 * grey
+	if air_share > 0.0:
+		look["sun_color"] = (look["sun_color"] as Color) * Color.WHITE.lerp(air_light, air_share)
+		look["ambient"] = (look["ambient"] as Color) * Color.WHITE.lerp(air_light, air_share * 0.7)
+		for key: String in ["horizon_sun", "horizon_far"]: # its light is that of the hour, only the hue changes
+			var low: Color = look[key]
+			look[key] = low.lerp(air_color * (low.get_luminance() / maxf(air_color.get_luminance(), 0.05)), 0.55 * air_share)
 	var night := _night_at(hour)
 
 	# The sun crosses the sky from behind the start view to the right of the planet.
@@ -352,16 +372,39 @@ func _apply_time() -> void:
 	var fog: Color = (look["horizon_far"] as Color).lerp(look["horizon_sun"], 0.35).lerp(look["middle"], 0.3)
 	if mist > 0.0:
 		fog = fog.lerp(Color(1, 1, 1) * (fog.get_luminance() * 1.12), 0.5 * mist)
+	if air_share > 0.0:
+		fog = fog.lerp(air_color * (fog.get_luminance() / maxf(air_color.get_luminance(), 0.05)), 0.7 * air_share)
 	_env.fog_light_color = fog
 	_env.fog_sky_affect = 0.85 * smoothstep(0.15, 1.0, mist)
 	_env.fog_light_energy = 1.0
 	_env.fog_sun_scatter = 0.12 * (1.0 - night) * (1.0 - grey)
-	_env.fog_density = (0.00062 if _env.volumetric_fog_enabled else 0.00095) + 0.034 * mist * mist + 0.004 * minf(mist * 4.0, 1.0) * grey
+	_env.fog_density = (0.00062 if _env.volumetric_fog_enabled else 0.00095) + 0.034 * mist * mist + 0.004 * minf(mist * 4.0, 1.0) * grey + air_fog * air_share
 	_env.volumetric_fog_albedo = fog.lerp(Color.WHITE, 0.5)
 	var low_sun := 1.0 - smoothstep(10.0, 45.0, sun_angle)
 	_env.volumetric_fog_density = lerpf(0.004, 0.008, low_sun) + 0.012 * mist
 
+	_env.background_mode = Environment.BG_SKY if indoors.is_empty() else Environment.BG_COLOR
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if indoors.is_empty() else Environment.AMBIENT_SOURCE_COLOR
+	if not indoors.is_empty():
+		_apply_indoors()
 	RenderingServer.global_shader_parameter_set("night_amount", night)
+
+
+## No sun, no moon and no sky in a closed place far from the world: beyond the reach of the shadows they would light its walls.
+func _apply_indoors() -> void:
+	for light: DirectionalLight3D in [_sun, _moon]:
+		light.visible = false
+		light.shadow_enabled = false
+	_env.background_color = (indoors["fog"] as Color).darkened(0.5)
+	_env.ambient_light_color = indoors["ambient"]
+	_ambient = indoors["strength"]
+	_env.ambient_light_energy = _soft_light()
+	_env.fog_light_color = indoors["fog"]
+	_env.fog_sky_affect = 1.0
+	_env.fog_sun_scatter = 0.0
+	_env.fog_density = indoors["density"]
+	_env.volumetric_fog_albedo = indoors["fog"]
+	_env.volumetric_fog_density = 0.0
 
 
 ## What reaches the water, for underwater.gd: where the light comes from, how strong it is, and the colours of the sky.

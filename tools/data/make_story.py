@@ -63,6 +63,22 @@ q("sky_2", "main", "The Frame", "The Skyheart needs a frame, and a steady flow o
 q("sky_3", "main", "The Skyheart", "One guardian is left. It was made to stop exactly this, once, when it was the wrong thing to do.",
   [g("guardian skyheart", "Convince the last guardian"), g("skyheart", "Put the Skyheart together")], ["sky_2"], 100, 6, record="skyheart",
   after="The sky holds together again. What you do with it is up to you.")
+# The outer sky: open after the first fragment, beside the story of the ring. scripts/outer.gd lowers the numbers in a smaller sky.
+q("far_1", "main", "Beyond the Ring", "Since the fragment is home it hums whenever you face the open sky, and something far out hums back. The builders did not only bind islands. They also had a way to the ones they never bound.",
+  [g("built skygate", "Research the Sky Gate and build one at home")], ["grove_3"], 15, 8, items={"crystal": 40},
+  after="Light stands in the ring. For some crystals it feels its way to an isle that you do not know.")
+q("far_2", "main", "The First Step", "Step into the light, or fly out if your mount has the breath for it. On every isle stands an old gate that sleeps. Wake it, and the way stays open.",
+  [g("isles visited", "Set foot on an isle of the outer sky"), g("gates opened", "Wake its gate")], ["far_1"], 20, 8, record="far_1",
+  after="The gate knew you. Or it knew the fragment. Either way, it was waiting.")
+q("far_3", "main", "The Way Down", "In the north of every isle a stair leads into the ground. What the builders kept down there they did not mean for the wind. Take a friend with you, and something to eat.",
+  [g("courts reached", "Go down on an isle, to the last hall")], ["far_2"], 25, 8, record="far_2")
+q("far_4", "main", "What Sits at the End", "The halls were not made for those who live in them now. They came later, they grew, and they do not share.",
+  [g("bosses beaten", "Beat the ruler of a dungeon"), g("dungeons cleared", "Clear its dungeon")], ["far_3"], 40, 8, record="far_3", items={"tonic": 2})
+q("far_5", "main", "Every Door", "One gate is a way out. All of them are a road.",
+  [g("isles discovered", "Discover all isles of your sky", 8), g("gates opened", "Wake all their gates", 8)], ["far_4"], 60, 8, record="far_4")
+q("far_6", "main", "As Far as It Goes", "The last figure on the relief points outwards. It never meant a place.",
+  [g("dungeons cleared", "Clear the dungeon of every isle", 8)], ["far_5"], 100, 8, record="far_5",
+  after="There is no edge. There is only the last isle that somebody has seen.")
 q("after_1", "main", "Open Sky", "The islands are yours to shape. Rare lands drift by more often now.",
   [g("wrecks", "Explore drifting wrecks", 3), g("islands restored", "Restore all five islands", 5), g("species tamed", "Befriend 24 species", 24)], ["sky_3"], 100, 7)
 
@@ -79,6 +95,13 @@ for id, name in [("grove","Grove"),("quarry","Quarry"),("marsh","Marsh"),("hollo
 q("d_home", "discovery", "Knowing Home", "You have walked past some of it every day.", [g("survey home", "Survey your home island completely", 100)], ["wake"], 15)
 q("d_currents", "discovery", "Rivers of Air", "Rings of light mark where the wind is strong enough to carry.", [g("rings", "Fly through ten current rings", 10)], ["spire"], 15)
 q("d_race", "discovery", "Faster than the Wind", "Every current has a time to beat.", [g("races", "Finish a current in time", 3)], ["d_currents"], 30)
+
+q("d_isles", "discovery", "Solid Ground", "No isle out there is like another, and neither is its air.", [g("isles visited", "Set foot on three isles of the outer sky", 3)], ["far_2"], 25)
+q("d_far_stones", "discovery", "Somebody Counted", "Even out there the builders left their marker stones.", [g("isles surveyed", "Survey two isles completely", 2)], ["far_2"], 40)
+q("d_chests", "discovery", "Kept for Later", "Chests of the builders hum when somebody comes near. Look high up, and where no road goes.", [g("isle treasures", "Open five chests on the isles", 5)], ["far_2"], 25)
+q("d_chests2", "discovery", "Later Is Now", "", [g("isle treasures", "Open twenty chests on the isles", 20)], ["d_chests"], 60)
+q("d_camps", "discovery", "Somebody Was Here", "A tent, a cold fire and an open book, always one isle ahead of you.", [g("camps found", "Find four camps of the traveller", 4)], ["far_2"], 30)
+q("d_shrines", "discovery", "A Word for the Road", "", [g("shrines", "Ask for a blessing at three shrines", 3)], ["far_2"], 20)
 
 # --- Collecting ----------------------------------------------------------
 q("k_records", "collection", "Voices", "The builders left recordings in all their ruins.", [g("records", "Find ten records", 10)], ["spire"], 20)
@@ -153,6 +176,21 @@ rec("wreck_settlement", "journal", "wreck", "The Table", "We set the table every
 rec("wreck_garden", "crystal", "wreck", "A Garden Adrift", "Nobody planted this. The wind brought it seed by seed, and it has been going round the sky ever since.")
 rec("outpost_1", "journal", "far", "From the Far Isles", "Your friends found a cairn, and under it a note: \"If you can read this, the islands are close enough to visit again. Good.\"")
 rec("guardian_1", "relief", "ruins", "On Guardians", "Six guardians were made, and all of them were given the same order: until someone comes who mends things.")
+
+# The outer sky: the gates belong to the fifth of the five figures, the one who looks up.
+rec("far_1", "relief", "far", "The Door of the Fifth", "The figure without a tool stands in a round door and looks back. One hand holds the door open. The other is waving, and not goodbye.", 6)
+rec("far_2", "recording", "far", "Why They Are Round", "\"A bridge needs two shores that stay where they are. A gate only needs two that remember each other. We made it round so that nobody could say which side is the outside.\"", 6)
+rec("far_3", "crystal", "far", "Before the Halls Were Full", "A memory in crystal: lamps, long tables, steps that are not worn yet. Somebody counts the plates, and there are always two too many.", 8)
+rec("far_4", "recording", "far", "Left Asleep", "\"They ask me whether I shut the gates. I did not. When the ring broke, there was nobody left to walk through, so they fell asleep by themselves. A gate wakes for anyone who puts a hand on it. That was the whole idea.\"", 8)
+rec("far_5", "relief", "far", "The One Who Went Ahead", "The same figure again, small, on an isle with no name. It has stopped pointing. It sits down, and there is room beside it.", 12)
+rec("far_note_1", "journal", "far", "Traveller, Page 1", "Came through the round door by accident. Leaned on it. I am writing this down so that whoever finds me knows that it was a very good door to lean on.", 5)
+rec("far_note_2", "journal", "far", "Traveller, Page 2", "The chests hum when you get close. I hum back. I opened one, took half and closed it again. Somebody else will be glad of the rest. That somebody is probably you.", 5)
+rec("far_note_3", "journal", "far", "Traveller, Page 3", "Learned today: eat something warm before the snow, not after. Learned yesterday: the same, but slower.", 5)
+rec("far_note_4", "journal", "far", "Traveller, Page 4", "There is something big under this isle. I heard it turn over in its sleep. I moved my tent. Then I moved the isle, by way of the gate.", 5)
+rec("far_note_5", "journal", "far", "Traveller, Page 5", "My Mossback will not go through the gate head first. We go backwards. It works just as well, and he does not have to know.", 5)
+rec("far_note_6", "journal", "far", "Traveller, Page 6", "On the relief in the storm somebody points up here. I always thought it meant: look. Now I think it meant: come.", 5)
+rec("far_note_7", "journal", "far", "Traveller, Page 7", "I could go home. The gate knows where that is, it knew before I did. I think I will stay for one more isle. I have been saying that for a while.", 5)
+rec("far_note_8", "journal", "far", "Traveller, Last Page", "This is my last page, not my last isle. I leave the tents standing. If you sleep in one, leave the fire laid for the next. And lean on doors.", 10)
 
 # Relics: small things hidden beside the ruins.
 rec("relic_grove", "relic", "grove", "The Seed That Waits", "A golden seed, warm to the touch. The gardeners carried one each and never planted it: \"In case we have to begin again.\"", 10)
