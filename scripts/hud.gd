@@ -197,7 +197,10 @@ func _ready() -> void:
 			_creature_rows = rows
 			_refresh_prompt())
 		_creatures.card_changed.connect(func(card: Dictionary) -> void:
+			var shown := _card.visible
 			_card.show_card(card)
+			if shown != _card.visible:
+				_refresh_prompt()
 			_place_prompt())
 		_creatures.mount_changed.connect(_on_mount)
 		_creatures.page_wanted.connect(open_creature_page)
@@ -1119,7 +1122,8 @@ func _refresh_prompt() -> void:
 	var kind: String = _aim.get("kind", "none")
 	var can_place: bool = _aim.get("can_place", false)
 	var problem: String = _aim.get("problem", "")
-	var building: bool = not _building.held().is_empty()
+	var creature: bool = _card != null and _card.visible or not _creature_rows.is_empty() # then only what is about it
+	var building: bool = not _building.held().is_empty() and not creature
 	var rows: Array = [] # [glyph, text, amount, resource, warning]
 	var state := "idle"
 	if not _creature_rows.is_empty():
@@ -1143,7 +1147,7 @@ func _refresh_prompt() -> void:
 		state = "gather"
 		rows.append(["" if use.begins_with("!") else Keys.glyph("use"), use.trim_prefix("!"), 0, "", use.begins_with("!")])
 	var thing: String = _building.held_item()
-	if thing != "" and _building.item(thing).has("verb") and _building.count(thing) > 0:
+	if thing != "" and not creature and _building.item(thing).has("verb") and _building.count(thing) > 0:
 		rows.append(["mouse_right", "%s %s" % [_building.item(thing)["verb"], _held_name()], 0, "", false])
 	if building:
 		if can_place:
@@ -1332,7 +1336,7 @@ func _tick() -> void:
 	var shown: bool = Gfx.instance == null or Gfx.instance.value("show_fps")
 	var rate := "%d fps" % roundi(Engine.get_frames_per_second()) if shown else ""
 	_fps.text = rate
-	_fps_box.visible = shown and not _menu_open()
+	_fps_box.visible = shown and not _menu_open() and not _page_open # it would lie on the tabs
 	_refresh_counters()
 	_show_less()
 	if _journal:
