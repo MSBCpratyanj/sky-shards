@@ -1073,6 +1073,7 @@ func _build_aim() -> void:
 
 func _on_aim_changed(info: Dictionary) -> void:
 	_aim = info
+	_crosshair.hammer = info.get("kind", "none") != "harvestable"
 	_refresh_prompt()
 
 

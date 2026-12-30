@@ -17,7 +17,8 @@ class Crosshair extends Control:
 	var _shown: Array = STATES["idle"].duplicate()
 	var _from: Array
 	var _kick := 0.0
-	var _share := 0.0 # of the ring, while something is being taken down
+	var hammer := true ## in the ring; otherwise a crystal that grows, for gathering
+	var _share := 0.0 # of the ring, while something is being taken down or gathered
 	var _tween: Tween
 	var _kick_tween: Tween
 
@@ -43,7 +44,7 @@ class Crosshair extends Control:
 			_kick = v
 			queue_redraw(), 7.0, 0.0, 0.28)
 
-	## A ring that fills, with a hammer in it. 0 hides it.
+	## A ring that fills. 0 hides it.
 	func set_share(share: float) -> void:
 		if share != _share:
 			_share = share
@@ -55,6 +56,14 @@ class Crosshair extends Control:
 		draw_circle(Vector2.ZERO, RING + 5.0, shade, true, -1.0, true)
 		draw_arc(Vector2.ZERO, RING, 0.0, TAU, 48, Color(1, 1, 1, 0.20), 5.0, true)
 		draw_arc(Vector2.ZERO, RING, -PI * 0.5, -PI * 0.5 + TAU * _share, maxi(int(48 * _share), 3), Style.ACCENT, 5.0, true)
+		if not hammer:
+			var size := 6.0 + 6.0 * _share + _kick * 0.3
+			var gem := PackedVector2Array([Vector2(0, -1.25), Vector2(0.7, -0.35), Vector2(0.45, 1), Vector2(-0.45, 1), Vector2(-0.7, -0.35)])
+			for i in gem.size():
+				gem[i] *= size
+			draw_colored_polygon(gem, Style.SECOND)
+			draw_colored_polygon(PackedVector2Array([gem[0], gem[1], gem[2], Vector2(0, size)]), Style.SECOND.lightened(0.45))
+			return
 		var swing := -0.45 + 0.5 * absf(sin(_share * 16.0)) + _kick * 0.03
 		draw_set_transform(Vector2(1, 1), swing)
 		draw_line(Vector2(-7, 11), Vector2(4, -4), Color(0.86, 0.68, 0.48), 3.5, true)
