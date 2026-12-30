@@ -524,7 +524,7 @@ func pose_more(delta: float) -> void:
 	for bone: String in _axes:
 		var much := 0.0
 		if bone.begins_with("petal"):
-			much = _gown * 1.05 + _flare * 0.55 + beat
+			much = _gown * 0.88 + _flare * 0.55 + beat
 		elif bone.begins_with("lap"):
 			much = _gown * 0.55 + _flare * 0.35 + beat
 		elif bone.ends_with("_1"):

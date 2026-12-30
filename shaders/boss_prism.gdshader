@@ -56,6 +56,7 @@ void fragment() {
 	vec3 bent = spectrum(face * 1.35 + up.y * 0.45 + up.x * 0.30 + dot(color, vec3(0.5, 0.2, -0.4)));
 	float rim = pow(1.0 - face, 2.2);
 	vec3 inside = mix(color, color * 0.35 + bent * 0.75, 0.42);
+	inside = max(mix(vec3(dot(inside, vec3(0.33))), inside, 1.45), vec3(0.0)) * 0.68; // deep like stained glass
 	color = mix(color * 0.9, inside, glass);
 	color = mix(color, vec3(dot(color, vec3(0.33))) * vec3(0.86, 0.96, 1.1), (1.0 - real) * 0.62);
 	ALBEDO = mix(color, flash.rgb, flash.a * 0.6);
@@ -67,6 +68,6 @@ void fragment() {
 	NORMAL_MAP = texture(normal_map, UV).xyz;
 	NORMAL_MAP_DEPTH = mix(1.0, 0.45, glass);
 	vec3 lit = skin.rgb * skin.a * glow * mix(1.5, 3.0, night_amount);
-	lit += (bent * (0.10 + 0.55 * rim) + color * 0.12) * glass * (0.55 + 0.45 * glow);
+	lit += (bent * (0.06 + 0.42 * rim) + color * 0.12) * glass * (0.55 + 0.45 * glow);
 	EMISSION = lit + flash.rgb * flash.a * 0.5 + light_color.rgb * (ember * 1.5 + dissolve * 0.22);
 }

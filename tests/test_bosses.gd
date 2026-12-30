@@ -299,6 +299,8 @@ func _boss(id: String) -> void:
 	check(main.building.count(trophy) >= 1, "it leaves %d %s" % [main.building.count(trophy), trophy])
 	check(main.progress.claimed.has("boss gift " + id), "and its gift")
 	still = true
+	for charm: String in main.hook.charms.worn.duplicate(): # one of the gifts heals whoever stands still
+		main.hook.charms.take_off(charm)
 	await enter(id, level)
 	await play(120.0)
 	say_report(id + ", standing still")

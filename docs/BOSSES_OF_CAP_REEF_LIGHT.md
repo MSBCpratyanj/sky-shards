@@ -19,7 +19,7 @@ A walking queen of fungus. Her heart glows under a gown of shelves; she lifts it
 | Waltz | 3 | She whirls through the court. Leave her line, then jump over the ring |
 
 Leaves **Gill of the Matron** (trophy, 4 % more health while it stands) and once the charm **Dreamer's Gill**: standing still
-heals seven times as fast, and no poison, burn or root holds.
+heals four times as fast, and no poison, burn or root holds.
 
 ### Tidecrown, the Reef That Walks (level 10)
 

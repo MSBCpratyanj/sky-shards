@@ -60,6 +60,6 @@
   {"id": "matron_gill", "name": "Gill of the Matron", "group": "material", "about": "Left by the Mycel Matron. It still glows when nobody looks. Set it on a stand at home."},
   {"id": "reef_pearl", "name": "Pearl of the Reef", "group": "material", "about": "Left by Tidecrown. Hold it to your ear and you hear a palace. Set it on a stand at home."},
   {"id": "prism_heart", "name": "Heart of a Prism", "group": "material", "about": "Left by Facet. The pieces will not touch each other. Set it on a stand at home."},
-  {"id": "charm_gill", "name": "Dreamer's Gill", "group": "charm", "about": "Stand still for three seconds, and wounds close seven times as fast. Poison, burns and roots cannot hold you."},
+  {"id": "charm_gill", "name": "Dreamer's Gill", "group": "charm", "about": "Stand still for three seconds, and wounds close four times as fast. Poison, burns and roots cannot hold you."},
   {"id": "charm_prism", "name": "Splinter of Facet", "group": "charm", "about": "Jump a second time in the air, and a clear light goes with you when it is dark."}
 ]

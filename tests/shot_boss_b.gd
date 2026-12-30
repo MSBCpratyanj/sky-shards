@@ -2,10 +2,12 @@ extends "res://tests/expansion_test.gd"
 ## Photographs the fights with the Mycel Matron, Tidecrown and Facet, and measures what they cost.
 ## tools\run_hidden.ps1 -GodotArgs "--script res://tests/shot_boss_b.gd -- --out=C:/folder --only=facet"
 ## Files: <id>_<phase>_<attack>_<tenths>.png. --shots=1:open:1.0,3:waltz:2.5 takes others than the list; open, stagger, rest, wake,
-## turn and end are parts of the fight, all else are attacks. --view=side|player|near, --time=13.0
+## turn and end are parts of the fight, all else are attacks. --view=side|player|near, --time=16.6
 ## --bench: the fight goes on by itself for --seconds=20 in each phase and the frame time is told (vsync off).
 
 const RADIUS := 20.0
+const Pieces = preload("res://scripts/bosses/pieces.gd")
+const MeshBuilder = preload("res://scripts/world_mesh.gd")
 const LISTS := {
 	"mycel_matron": "1:wake:2.6,1:rest:1,1:sweep:1.35,1:roots:1.75,1:spores:2.6,1:brood:1.7,1:open:1.5,2:stamp:3.0,2:stamp:3.75,2:sleep:3.6,3:waltz:1.9,3:stagger:1.5,3:end:2.6",
 	"tidecrown": "1:wake:1.6,1:rest:1,1:sweep:1.2,1:pin:1.4,1:open:1.5,1:rush:1.5,1:bubbles:3.4,2:geysers:2.6,2:tide:4.0,3:spin:2.0,3:stagger:1.5,3:end:2.6",
@@ -19,17 +21,20 @@ var f: Node3D
 
 func _run() -> void:
 	var out: String = options.get("out", "")
-	main.atmosphere.time_of_day = float(options.get("time", "13.0"))
+	main.atmosphere.time_of_day = float(options.get("time", "16.6"))
 	main.atmosphere.day_minutes = 0.0
 	main.creatures.spawning = false
 	main.bosses.show_entrance = false
 	print("INFO %s | %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_name()])
 	_make_court()
 	camera = Camera3D.new()
-	camera.fov = 58.0
+	camera.fov = 54.0
 	camera.far = 900.0
 	root.add_child(camera)
 	for id: String in options.get("only", "mycel_matron,tidecrown,facet").split(","):
+		if id == "trophies":
+			await _trophies(out)
+			continue
 		if options.has("bench"):
 			await _bench(id)
 			continue
@@ -54,16 +59,42 @@ func _make_court() -> void:
 	shape.position.y = -1.0
 	body.add_child(shape)
 	floor_.add_child(body)
-	var plate := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = RADIUS + 1.0
-	mesh.bottom_radius = RADIUS - 5.0
-	mesh.height = 5.0
-	mesh.radial_segments = 72
-	plate.mesh = mesh
-	plate.position.y = -2.5
-	plate.material_override = load("res://scripts/materials.gd").surface("stone_block", 0.22, Color(0.72, 0.70, 0.74))
-	floor_.add_child(plate)
+	# Slabs of dark stone and a ring of rocks, as in a dungeon.
+	var m := MeshBuilder.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for ring in 10:
+		var count := 6 + ring * 6
+		for i in count:
+			var a := TAU * i / count
+			var b := TAU * (i + 1) / count
+			var near := ring * 3.0 + 0.04
+			var far := (ring + 1) * 3.0 - 0.04
+			var gap := 0.03 / (ring + 1.0)
+			var tone := Color(0.33, 0.32, 0.35).darkened(rng.randf() * 0.22)
+			tone.a = 0.0
+			var p := func(angle: float, r: float) -> Vector3: return Vector3(cos(angle) * r, 0.0, sin(angle) * r)
+			Pieces._face(m, p.call(a + gap, near), p.call(b - gap, near), p.call(b - gap, far), Vector3.UP, tone)
+			Pieces._face(m, p.call(a + gap, near), p.call(b - gap, far), p.call(a + gap, far), Vector3.UP, tone)
+	for i in 34:
+		var way := Vector3(cos(TAU * i / 34.0), 0, sin(TAU * i / 34.0))
+		Pieces._stone(m, way * (RADIUS + 7.0) + Vector3.UP * rng.randf_range(4.0, 7.0), Vector3(3.4, rng.randf_range(11.0, 16.0), 2.6), Color(0.27, 0.26, 0.31, 0.0), Color(0, 0, 0, 0), rng)
+	var view := MeshInstance3D.new()
+	view.mesh = ArrayMesh.new()
+	m.add_raw(view.mesh, Pieces.material())
+	floor_.add_child(view)
+	var dark := MeshInstance3D.new()
+	var under := CylinderMesh.new()
+	under.top_radius = RADIUS + 10.0
+	under.bottom_radius = RADIUS + 10.0
+	under.height = 0.5
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.09, 0.09, 0.11)
+	paint.roughness = 1.0
+	under.material = paint
+	dark.mesh = under
+	dark.position.y = -0.27
+	floor_.add_child(dark)
 
 
 func _stand(at: Vector2) -> void:
@@ -118,6 +149,28 @@ func _take(id: String, phase: int, what: String, at: float) -> void:
 	await _until(func() -> bool: return (f._attack_time if what == f.attacking else f.part_time - (0.0 if what != "rest" else from)) >= at)
 
 
+## What they leave: the trophies as building parts, and before them the things that lie there.
+func _trophies(out: String) -> void:
+	main.hud.visible = false
+	_stand(Vector2(0, 14.0))
+	var i := 0
+	for id: String in ["mycel_matron", "tidecrown", "facet"]:
+		var part := MeshInstance3D.new()
+		part.mesh = load("res://scripts/part_shapes.gd").get_shape("trophy_" + id, "stone")["mesh"]
+		part.position = Vector3(i * 1.8 - 1.8, 0, 0)
+		floor_.add_child(part)
+		var thing := MeshInstance3D.new()
+		thing.mesh = load("res://scripts/weapon_models.gd").piece(main.bosses.rules["bosses"][id]["trophy"])
+		thing.position = Vector3(i * 1.8 - 1.8, 0.3, 1.2)
+		floor_.add_child(thing)
+		i += 1
+	camera.make_current()
+	camera.global_position = floor_.global_transform * Vector3(0.6, 2.3, 5.2)
+	camera.look_at(floor_.global_transform * Vector3(0, 0.75, 0))
+	await _frames(40)
+	root.get_texture().get_image().save_png(out.path_join("trophies.png"))
+
+
 func _until(ready: Callable) -> void:
 	for i in 3000:
 		if not is_instance_valid(f) or ready.call():
@@ -139,7 +192,7 @@ func _aim() -> void:
 	var near: bool = options.get("view", "") == "near"
 	var middle: Vector3 = boss.lerp(main.player.global_position + Vector3.UP, 0.0 if near else 0.30)
 	var way: Vector3 = floor_.global_basis * Vector3(0.62, 0.30, 1.0).normalized()
-	camera.global_position = middle + way * (tall * (1.45 if near else 2.25) + (2.0 if near else 3.0))
+	camera.global_position = middle + way * (tall * (0.85 if near else 1.35) + (2.0 if near else 3.0))
 	camera.look_at(middle)
 
 

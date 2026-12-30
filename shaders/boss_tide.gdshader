@@ -5,7 +5,7 @@ render_mode cull_disabled, shadows_disabled, depth_draw_opaque, diffuse_burley;
 
 uniform vec4 deep : source_color = vec4(0.02, 0.22, 0.30, 1.0);
 uniform vec4 clear : source_color = vec4(0.10, 0.62, 0.66, 1.0);
-uniform vec4 foam : source_color = vec4(0.88, 0.99, 0.97, 1.0);
+uniform vec4 foam : source_color = vec4(0.74, 0.93, 0.94, 1.0);
 uniform float gap_at = 0.0;
 uniform float gap_half = 2.0;
 uniform float half_wide = 20.0;
@@ -52,14 +52,14 @@ void fragment() {
 	}
 	vec2 way = round ? vec2(v_at.x * 9.0, v_at.y * 5.0 - TIME * 8.0) : vec2(v_at.x * 1.3, v_at.y * 5.0 + TIME * 2.6);
 	float streaks = noise(way * vec2(1.6, 0.7)) * 0.6 + noise(way * vec2(4.1, 1.5)) * 0.4;
-	float crest = round ? smoothstep(0.35, 1.0, v_at.y) : smoothstep(1.25, 2.25, v_up + streaks * 0.7);
+	float crest = round ? smoothstep(0.60, 1.05, v_at.y) : smoothstep(2.1, 3.3, v_up + streaks * 1.1);
 	float foot = round ? smoothstep(0.22, 0.0, v_at.y) : smoothstep(0.55, 0.05, v_up) * smoothstep(0.75, 1.0, v_at.y);
-	float edge = round ? 0.0 : 1.0 - smoothstep(0.15, 0.75, v_edge);
-	float white = clamp(max(max(crest, foot), edge) * (0.45 + streaks * 0.9) + smoothstep(0.72, 0.86, streaks) * 0.6, 0.0, 1.0);
+	float edge = round ? 0.0 : 1.0 - smoothstep(0.10, 0.55, v_edge);
+	float white = clamp(max(max(crest, foot), edge) * (0.15 + streaks * 1.1) + smoothstep(0.74, 0.88, streaks) * 0.5, 0.0, 1.0);
 	float thin = clamp(1.0 - abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0);
-	vec3 water = mix(deep.rgb, clear.rgb, clamp(0.25 + v_up * 0.28 + thin * 0.5 + streaks * 0.25, 0.0, 1.0));
+	vec3 water = mix(deep.rgb, clear.rgb, clamp(0.05 + v_up * 0.22 + thin * 0.5 + streaks * 0.25, 0.0, 1.0));
 	ALBEDO = mix(water, foam.rgb, white);
 	ROUGHNESS = mix(0.12, 0.8, white);
 	SPECULAR = 0.6;
-	EMISSION = mix(clear.rgb * 0.16 * (0.4 + thin), foam.rgb * 0.10, white);
+	EMISSION = mix(clear.rgb * 0.16 * (0.4 + thin), foam.rgb * 0.02, white);
 }

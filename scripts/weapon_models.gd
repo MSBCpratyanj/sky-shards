@@ -5,6 +5,7 @@ extends RefCounted
 const Props = preload("res://scripts/world_props.gd")
 const MeshBuilder = preload("res://scripts/world_mesh.gd")
 const Trophies = preload("res://scripts/bosses/trophies.gd")
+const TrophiesB = preload("res://scripts/bosses/trophies_b.gd")
 
 const CORD := Color(0.90, 0.84, 0.66, 0.0)
 const CYAN := Color(0.30, 0.92, 1.0)
@@ -21,7 +22,7 @@ static func piece(id: String) -> Mesh:
 		var body := MeshBuilder.new()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 23
-		if Trophies.piece(body, id):
+		if Trophies.piece(body, id) or TrophiesB.piece(body, id):
 			body.add_raw(mesh, Trophies.Pieces.material())
 			return
 		match id:

@@ -65,7 +65,7 @@ func _water(mesh: Mesh) -> MeshInstance3D:
 
 ## A breaking wall along x that runs towards -z.
 static func _wall_mesh(half: float) -> ArrayMesh:
-	var profile := [Vector2(2.6, 0.0), Vector2(1.7, 0.55), Vector2(1.0, 1.25), Vector2(0.45, 1.85), Vector2(-0.05, 2.2), Vector2(-0.55, 2.25), Vector2(-0.95, 2.0), Vector2(-1.05, 1.65), Vector2(-0.75, 1.55), Vector2(-0.45, 1.2), Vector2(-0.35, 0.6), Vector2(-0.6, 0.0)]
+	var profile := [Vector2(3.0, 0.0), Vector2(2.0, 0.65), Vector2(1.2, 1.6), Vector2(0.55, 2.4), Vector2(-0.05, 2.9), Vector2(-0.65, 3.0), Vector2(-1.2, 2.75), Vector2(-1.45, 2.25), Vector2(-1.05, 2.1), Vector2(-0.6, 1.6), Vector2(-0.45, 0.8), Vector2(-0.75, 0.0)]
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var count := 84
@@ -214,7 +214,7 @@ func _pin(t: float) -> bool:
 		if now(at + 0.6):
 			_hit_at = court.here()
 			walk(court.inside(_hit_at - (_hit_at - spot).normalized() * 5.4, 2.0), 7.5)
-			court.circle(_hit_at, 2.8, secs(1.0), power(), { "look": "stone", "shake": 0.7, "does": "root", "push": 3.0, "tall": 3.6, "sound": "boss_break" })
+			court.circle(_hit_at, 2.8, secs(1.0), power(), { "look": "stone", "shake": 0.7, "does": "root" if i == times - 1 else "", "push": 3.0, "tall": 3.6, "sound": "boss_break" })
 		if t > at + 0.6 and t < at + 1.4:
 			turn_to(_hit_at, 200.0)
 		if now(at + 1.42):
@@ -339,8 +339,8 @@ func _geysers(t: float) -> bool:
 	turn_to(court.here(), 40.0)
 	if now(0.0):
 		pose("call", 0.6)
-	var last := 0.4 + 0.42 * (6 + 2 * phase)
-	if each(0.42, 0.4, last):
+	var last := 0.4 + 0.5 * (5 + 2 * phase)
+	if each(0.5, 0.4, last):
 		var pace := court.global_basis.inverse() * _player.velocity
 		_geyser(court.inside(court.here() + Vector2(pace.x, pace.z).limit_length(6.0) * 0.45, 1.0))
 		if phase > 1:
