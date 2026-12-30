@@ -429,6 +429,19 @@ const RESOURCE_ART := {
 	"chitin": '''
 <path d="M32 4 Q54 12 57 34 Q52 54 32 61 Q12 54 7 34 Q10 12 32 4Z" fill="#3c3568" stroke="#1a1538" stroke-width="2.500"/><path d="M32 4 Q42 28 32 61 Q22 28 32 4Z" fill="#7568b4"/>
 <path d="M12 26 Q32 34 52 26 M10 40 Q32 48 54 40" stroke="#1a1538" stroke-width="2.500" fill="none"/><path d="M17 17 Q24 11 28 11" stroke="#bfb4f2" stroke-width="3.500" stroke-linecap="round" fill="none"/>''',
+	"glowcap": '''
+<circle cx="32" cy="28" r="27" fill="#49f0dc" opacity="0.200"/><path d="M27 34 Q26 50 22 58 H42 Q38 50 37 34Z" fill="#e6dcec" stroke="#3a2a55" stroke-width="2.500" stroke-linejoin="round"/>
+<path d="M6 34 Q8 7 32 6 Q56 7 58 34 Q45 41 32 41 Q19 41 6 34Z" fill="#2ab8b4" stroke="#0f3d55" stroke-width="2.500" stroke-linejoin="round"/><path d="M6 34 Q32 25 58 34 Q45 41 32 41 Q19 41 6 34Z" fill="#a8fff0"/>
+<circle cx="22" cy="19" r="4.500" fill="#c9fff6"/><circle cx="37" cy="14" r="3.500" fill="#c9fff6"/><circle cx="45" cy="24" r="4" fill="#c9fff6"/><path d="M22 34 V38 M32 32 V40 M42 34 V38" stroke="#2ab8b4" stroke-width="2.200" stroke-linecap="round"/>''',
+	"pearl": '''
+<defs><radialGradient id="pe" cx="0.36" cy="0.30" r="0.85"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#ffe3ef"/><stop offset="1" stop-color="#b9a4dc"/></radialGradient></defs>
+<path d="M6 32 Q8 8 32 5 Q56 8 58 32 L46 36 H18Z" fill="#e59ab4" stroke="#6b2a4a" stroke-width="2.500" stroke-linejoin="round"/><path d="M32 6 V34 M20 9 L25 34 M44 9 L39 34" stroke="#ffd3df" stroke-width="2.600" stroke-linecap="round"/>
+<path d="M5 38 Q32 30 59 38 Q56 58 32 60 Q8 58 5 38Z" fill="#c8708f" stroke="#6b2a4a" stroke-width="2.500" stroke-linejoin="round"/><circle cx="32" cy="36" r="12.500" fill="url(#pe)" stroke="#6d5a94" stroke-width="2"/><circle cx="28" cy="32" r="3" fill="#ffffff"/>''',
+	"silkpetal": '''
+<path d="M32 34 Q31 50 26 60" stroke="#3f8f5c" stroke-width="4" stroke-linecap="round" fill="none"/>
+<path d="M32 30 Q8 34 6 56 Q22 54 32 30Z" fill="#ff8fc0" stroke="#8a2a5e" stroke-width="2.300" stroke-linejoin="round"/><path d="M32 30 Q56 34 58 56 Q42 54 32 30Z" fill="#ff8fc0" stroke="#8a2a5e" stroke-width="2.300" stroke-linejoin="round"/>
+<path d="M32 30 Q6 26 9 8 Q27 8 32 30Z" fill="#ffc2dc" stroke="#8a2a5e" stroke-width="2.300" stroke-linejoin="round"/><path d="M32 30 Q58 26 55 8 Q37 8 32 30Z" fill="#ffc2dc" stroke="#8a2a5e" stroke-width="2.300" stroke-linejoin="round"/>
+<path d="M32 30 Q20 14 32 3 Q44 14 32 30Z" fill="#ffe6f1" stroke="#8a2a5e" stroke-width="2.300" stroke-linejoin="round"/><circle cx="32" cy="30" r="5" fill="#ffd75a" stroke="#8a5a1a" stroke-width="2"/>''',
 	"balm": '''
 <path d="M24 8 H40 V20 Q56 30 54 46 Q50 60 32 60 Q14 60 10 46 Q8 30 24 20Z" fill="#d9f5ff" opacity="0.450" stroke="#bfe8f5" stroke-width="2.500"/><path d="M13 38 Q32 32 51 38 Q56 56 32 57 Q8 56 13 38Z" fill="#6fe8a0"/>
 <circle cx="25" cy="47" r="3" fill="#e4ffe9"/><circle cx="38" cy="50" r="2.200" fill="#e4ffe9"/><rect x="22" y="3" width="20" height="9" rx="3" fill="#b9794a" stroke="#5a3115" stroke-width="2"/>''',

@@ -84,6 +84,9 @@ func _isle() -> void:
 	for isle: Node3D in main.outer.isles():
 		var id: String = isle.info["id"]
 		check(isle.land != null and not isle.solid, "%s is there from afar" % id)
+		var places: Dictionary = isle.land.meta["places"]
+		check(places.has_all(["landing", "gate", "dungeon"]) and places.size() >= 5, "%s has a landing, a gate, a way down and places of its own (%d)" % [id, places.size()])
+		check(isle.info.has("boss") and isle.info.has("climate"), "%s has a boss and weather of its own" % id)
 		main.player.velocity = Vector3.ZERO
 		main.player.global_position = isle.to_global(Vector3(0, isle.height_at(0, 0) + 60.0, 0))
 		main.player.set_physics_process(false)
@@ -303,14 +306,18 @@ func _base() -> void:
 	await _go_to(isle)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
+	give({ "wood": 200, "stone": 200, "fiber": 100 })
 	var spot := Vector3.INF
 	for i in 200:
 		var at: Vector3 = isle.land.open_spot(rng, 20.0, isle.radius * 0.6, Vector2.ZERO, 0.97)
 		if Outer.unevenness(isle, at, 3.0) < 0.35 and main.building.forbidden.call(isle.to_global(at)) == "":
-			spot = isle.to_global(at)
-			break
+			main.player.global_position = isle.to_global(at) + Vector3(0, 1.5, 6)
+			main.world.wake(isle.to_global(at), 20.0)
+			await wait(4)
+			if main.building._ground_problem(Transform3D(Basis.IDENTITY, isle.to_global(at) + Vector3.UP * 0.4)) == "": # no stone in the way
+				spot = isle.to_global(at)
+				break
 	check(spot.is_finite(), "there is level ground to build on")
-	give({ "wood": 200, "stone": 200, "fiber": 100 })
 	main.player.global_position = spot + Vector3(0, 1.5, 6)
 	await wait(30)
 	var spec := { "id": "foundation", "style": "wood", "building": null, "place": Vector4i.ZERO, "turn": 0, "at": Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.4) }

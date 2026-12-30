@@ -502,6 +502,9 @@ func _build_simple() -> void:
 
 
 func _build_water() -> void:
+	var own: Dictionary = meta.get("look", {}).get("water", {}) # an isle whose water has another colour: names as in the shader
+	for key: String in own:
+		Props.material("land_water", id).set_shader_parameter(key, Color(own[key][0], own[key][1], own[key][2]) if own[key] is Array else own[key])
 	for one: Dictionary in meta["waters"]:
 		var data := []
 		data.resize(Mesh.ARRAY_MAX)
@@ -512,7 +515,7 @@ func _build_water() -> void:
 		up.resize(data[Mesh.ARRAY_VERTEX].size())
 		up.fill(Vector3.UP)
 		data[Mesh.ARRAY_NORMAL] = up
-		var variant := "cave" if one.get("cave", false) else ("spoiled" if one.get("spoiled", false) else "")
+		var variant := "cave" if one.get("cave", false) else ("spoiled" if one.get("spoiled", false) else (id if own else ""))
 		if one.has("tint"): # water of another colour: deep, middle, shore, and how much it mirrors
 			variant = id + String(one["key"])
 			for part: String in one["tint"]:

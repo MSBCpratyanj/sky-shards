@@ -298,6 +298,24 @@ func act(room: Node3D, word: String, spot := Vector3.INF, walk_there := true) ->
 	if walk_there and not await go(room, place, 2.4) and not await go(room, place, 3.0):
 		print("INFO no way to \"%s\" at %s from %s" % [word, place, at(room)])
 		return false
+	var spots: Array[Vector3] = []
+	if walk_there: # it may be seen from the other side only
+		for i in 8:
+			spots.append(place + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0) * 1.5)
+		spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(at(room)) < b.distance_to(at(room)))
+	while not await _sees(room, body, place):
+		var next: Variant = spots.pop_front() if not spots.is_empty() else null
+		if next == null:
+			print("INFO \"%s\" is hidden from everywhere" % word)
+			return false
+		if _free(room, Vector3(next.x, at(room).y, next.z)):
+			await go(room, next, 0.4)
+	use(body)
+	await wait(3)
+	return true
+
+
+func _sees(room: Node3D, body: Node3D, place: Vector3) -> bool:
 	look_to(room, place)
 	await wait(4)
 	var middle := body.global_position
@@ -307,12 +325,7 @@ func act(room: Node3D, word: String, spot := Vector3.INF, walk_there := true) ->
 	var eye := player.global_position + Vector3.UP * 1.5
 	var query := PhysicsRayQueryParameters3D.create(eye, eye + (middle - eye) * 1.2, 1, [player.get_rid()])
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty() or hit["collider"] != body:
-		print("INFO \"%s\" is hidden behind %s" % [word, hit.get("collider")])
-		return false
-	use(body)
-	await wait(3)
-	return true
+	return not hit.is_empty() and hit["collider"] == body
 
 
 ## The first jump of a leap: runs to the edge and jumps to `to`.
@@ -428,6 +441,8 @@ func play_weights(room: Node3D) -> bool:
 		if not await _carry(room, step[1], room._plate_at(step[0])):
 			return false
 		await wait(110)
+		if not way["pan"].has(step[2]) and not way["free"].any(func(other: Array) -> bool: return other[1] == step[2]):
+			continue
 		if not await _carry(room, step[2], Weights.PAN): # away from the bars, for this plate may be empty again soon
 			print("INFO the stone behind the bars is out of reach")
 			return false
@@ -455,7 +470,7 @@ func _carry(room: Node3D, i: int, to: Vector3) -> bool:
 	if not await act(room, "Take", room._nodes[i].position):
 		return false
 	if room.carried != i:
-		print("INFO took %d instead of %d" % [room.carried, i])
+		print("INFO took %d instead of %d; stones %s, where %s, way %s, plates %s" % [room.carried, i, room.data, room.where, room.solve_it(room.data), room._plates.map(func(p: Dictionary) -> Array: return [p["stone"], p["down"], p["open"]])])
 		return false
 	return await act(room, "Lay", to)
 

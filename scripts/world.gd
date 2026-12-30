@@ -574,6 +574,11 @@ func _glow_light(parent: Node3D, color: Color, height: float, reach: float, ener
 	_lights.append(light)
 
 
+## The light of something large that shines: `glow` its colour, `glow_at` its height, `glow_reach` how far, `glow_power`.
+func glow_light(parent: Node3D, variant: Dictionary, size: float) -> void:
+	_glow_light(parent, variant["glow"], float(variant.get("glow_at", 0.8)) * size, float(variant.get("glow_reach", 3.6)) * size, float(variant.get("glow_power", 1.4)))
+
+
 # --- Broken beacon ----------------------------------------------------------
 
 func _build_beacon() -> void:

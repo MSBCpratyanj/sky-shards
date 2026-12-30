@@ -148,6 +148,11 @@ func spot_of(one: Node3D) -> Transform3D:
 	var to: Vector3 = one.place("landing")
 	if not to.is_finite():
 		to = Vector3.ZERO
+	var road: Array = one.land.meta.get("ways", {}).get("dungeon", []) if one.land else []
+	for i in range(road.size() - 1, -1, -1): # the steps lead down to the road that comes here
+		if Vector2(road[i][0] - at.x, road[i][1] - at.z).length() > 13.0:
+			to = Vector3(road[i][0], at.y, road[i][1])
+			break
 	var way := Vector3(to.x - at.x, 0, to.z - at.z)
 	return Transform3D(Basis(Vector3.UP, atan2(-way.x, -way.z) if way.length() > 1.0 else 0.0), at)
 

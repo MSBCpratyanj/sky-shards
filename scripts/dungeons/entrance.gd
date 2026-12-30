@@ -1,6 +1,6 @@
 extends Node3D
 ## The way down into a dungeon: a stepped platform of the ancients with a gatehouse, from which steps lead into the dark.
-## It stands on level ground at the place `dungeon` of an isle and looks towards the landing, -Z of its own.
+## It stands on level ground at the place `dungeon` of an isle and looks towards the road that leads there, -Z of its own.
 
 const Mason = preload("res://scripts/dungeons/mason.gd")
 const Dressing = preload("res://scripts/dungeons/dressing.gd")

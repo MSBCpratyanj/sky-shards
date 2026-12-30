@@ -8,6 +8,8 @@ uniform vec3 deep : source_color = vec3(0.03, 0.19, 0.30);
 uniform vec3 middle : source_color = vec3(0.06, 0.42, 0.50);
 uniform vec3 shore : source_color = vec3(0.42, 0.72, 0.66);
 uniform float cave = 0.0; // 1 = no sky above it, a faint light of its own
+uniform float murk = 1.0; // less: clear water, whose colour changes slowly with the depth
+uniform float reef = 0.0; // dark patches of coral on a pale floor
 uniform float mirror = 0.0; // 1 = still and bright like a mirror
 uniform float spoiled = 0.0; // 1 = corrupted water, see restoration.gd
 
@@ -23,8 +25,13 @@ void fragment() {
 	vec2 slope = vec2(dFdx(a.x + b.x), dFdy(a.x + b.x));
 	float wave = a.r + b.r - 1.0;
 	float depth = UV.x + wave * 0.12;
-	vec3 color = mix(shore, middle, smoothstep(0.05, 0.55, depth));
-	color = mix(color, deep, smoothstep(0.5, 1.35, depth));
+	float tone = depth * murk;
+	vec3 color = mix(shore, middle, smoothstep(0.05, 0.55, tone));
+	color = mix(color, deep, smoothstep(0.5, 1.35, tone));
+	if (reef > 0.0) {
+		float heads = textureLod(macro_noise, at.xz * 0.045 + slope * 0.6, 0.0).r + (textureLod(macro_noise, at.xz * 0.19, 0.0).r - 0.5) * 0.5;
+		color = mix(color, color * vec3(0.42, 0.50, 0.62), smoothstep(0.54, 0.66, heads) * smoothstep(0.35, 1.2, depth) * reef);
+	}
 	float rim = smoothstep(0.13, 0.03, abs(depth - 0.10 - 0.05 * sin(TIME * 0.7 + a.r * 9.0)));
 	color = mix(color, vec3(0.86, 0.95, 0.94), rim * 0.55);
 	color = mix(color, vec3(0.30, 0.16, 0.36) * (0.7 + wave), spoiled);

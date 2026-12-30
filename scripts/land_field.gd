@@ -110,6 +110,8 @@ func build() -> void:
 			node.multimesh = many
 			var more: float = variant.get("reach", 0.0)
 			node.custom_aabb = AABB(low - Vector3(5 + more, 3, 5 + more), high - low + Vector3(10 + more * 2.0, 20 + more, 10 + more * 2.0)) # the same for both, as they change places by it
+			if variant.has("shadow") and variant["near"].get_aabb().size.length() > 17.0: # the giants of the outer sky
+				node.custom_aabb = node.custom_aabb.merge(AABB(low, high - low).grow(variant["near"].get_aabb().size.length() * 1.2))
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.set_meta("plain", meshes[i])
 			node.set_meta("between", Vector2(0.0 if i == 0 else ends[i - 1], ends[i]))
@@ -291,10 +293,7 @@ func _make_real(number: int) -> void:
 		for entry: Array in item["variant"]["shapes"]:
 			_world.add_shape(block, entry[0], entry[1] * item["size"])
 			block.get_child(-1).scale = Vector3.ONE * item["size"]
-		if item["variant"].has("shadow"): # on low and medium the groups cast none
-			var shadow: MeshInstance3D = _world.add_mesh(item["variant"]["shadow"], block)
-			shadow.scale = Vector3.ONE * item["size"]
-			shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		_furnish(block, item)
 		add_child(block)
 		_bodies[number] = block
 		item["state"] = REAL
@@ -316,6 +315,32 @@ func _make_real(number: int) -> void:
 		if item["left"] > 0.0 and Crop.of(body):
 			Crop.of(body).pick(item["left"])
 		item.erase("left")
+
+
+## What only stands there is drawn with its group, which casts no shadow on medium. The great things of the outer sky do
+## (`shadow`), some have a light of their own (`glow`) and some throw up whoever lands on them (`bounce` metres).
+func _furnish(block: StaticBody3D, item: Dictionary) -> void:
+	var variant: Dictionary = item["variant"]
+	if variant.has("shadow") and not float(Gfx.instance.value("shadow_distance")) > NEAR:
+		var shade: MeshInstance3D = _world.add_mesh(variant["shadow"], block)
+		shade.scale = Vector3.ONE * item["size"]
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	if variant.has("glow"):
+		_world.glow_light(block, variant, item["size"])
+	if variant.has("bounce"):
+		block.set_meta("bounce", variant["bounce"])
+		block.set_meta("bounced", _squash.bind(item))
+
+
+## A springy thing gives way and swings back.
+func _squash(item: Dictionary) -> void:
+	var at: Transform3D = item["at"]
+	var move := create_tween()
+	for step: Array in [[0.72, 0.06], [1.16, 0.12], [0.94, 0.12], [1.0, 0.12]]:
+		move.tween_method(func(high: float) -> void:
+				for many: MultiMesh in item["group"]["sets"]:
+					many.set_instance_transform(item["place"], at.scaled_local(Vector3(2.0 - sqrt(high) if high < 1.0 else 1.0, high, 2.0 - sqrt(high) if high < 1.0 else 1.0))), item.get("high", 1.0), step[0], step[1])
+		item["high"] = step[0]
 
 
 func _sleep(number: int) -> void:
