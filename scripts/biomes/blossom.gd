@@ -99,8 +99,8 @@ static func _pillar(detail: int, i: int, green: bool) -> ArrayMesh:
 	var tall: float = PILLARS[i][0]
 	var wide: float = PILLARS[i][1]
 	var b := MeshBuilder.new()
-	var rows: int = [7, 13, 26, 40][detail]
-	var sides: int = [7, 11, 20, 30][detail]
+	var rows: int = [7, 13, 26, 32][detail]
+	var sides: int = [7, 11, 20, 24][detail]
 	var ledges := []
 	for r in rows + 1:
 		var t := float(r) / rows
@@ -131,7 +131,7 @@ static func _pillar(detail: int, i: int, green: bool) -> ArrayMesh:
 	# The garden: crowns of leaves and flowers on the head, tufts and hanging plants on the ledges.
 	var rng := _rng(10 + i)
 	var leaves := MeshBuilder.new()
-	var share: float = [0.02, 0.07, 0.24, 0.40][detail]
+	var share: float = [0.02, 0.07, 0.16, 0.22][detail]
 	var top := (b.verts[-1] as Vector3)
 	for k in 6:
 		var angle := k * 2.4 + i
@@ -192,7 +192,7 @@ static func _tree(detail: int, i: int) -> ArrayMesh:
 	var count: int = [2, 4, 7, 10][detail]
 	var spine := Growth.along([Vector3(0, -0.4, 0), lean * 0.9 + Vector3.UP * tall * 0.30, -lean * 0.4 + Vector3.UP * tall * 0.68, lean * 0.5 + Vector3.UP * tall], maxi(count, 2))
 	stem.tube(spine, Growth.radii([0.62, 0.34, 0.25, 0.10], maxi(count, 2)), [4, 5, 7, 11][detail], bark, bark, 2.0, 0.09 if detail > 1 else 0.0)
-	var share: float = [0.0, 0.06, 0.34, 0.9][detail]
+	var share: float = [0.0, 0.06, 0.20, 0.7][detail]
 	var turn := rng.randf() * TAU
 	for k in 8:
 		var angle := turn + k * 0.785 + rng.randf_range(-0.2, 0.2)
@@ -227,8 +227,8 @@ static func _tree(detail: int, i: int) -> ArrayMesh:
 
 ## Flowers on a thread: pairs of petals that get smaller towards the end.
 static func _strand(b: MeshBuilder, at: Vector3, out: Vector3, long: float, tones: Array, detail: int, rng: RandomNumberGenerator) -> void:
-	var count := int(long * [0.0, 0.7, 2.0, 4.2][detail]) + 1
-	var size: float = [0.0, 1.25, 0.62, 0.36][detail]
+	var count := int(long * [0.0, 0.7, 1.6, 4.0][detail]) + 1
+	var size: float = [0.0, 1.25, 0.74, 0.37][detail]
 	for s in count:
 		var t := (s + 0.4) / count
 		var place := at + Vector3.DOWN * long * t + out * sin(t * 2.2) * 0.22

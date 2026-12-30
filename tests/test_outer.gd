@@ -42,6 +42,9 @@ func _isle() -> void:
 	for isle: Node3D in main.outer.isles():
 		var id: String = isle.info["id"]
 		check(isle.land != null and not isle.solid, "%s is there from afar" % id)
+		var places: Dictionary = isle.land.meta["places"]
+		check(places.has_all(["landing", "gate", "dungeon"]) and places.size() >= 5, "%s has a landing, a gate, a way down and places of its own (%d)" % [id, places.size()])
+		check(isle.info.has("boss") and isle.info.has("climate"), "%s has a boss and weather of its own" % id)
 		main.player.velocity = Vector3.ZERO
 		main.player.global_position = isle.to_global(Vector3(0, isle.height_at(0, 0) + 60.0, 0))
 		main.player.set_physics_process(false)

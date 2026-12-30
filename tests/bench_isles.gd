@@ -2,7 +2,8 @@ extends SceneTree
 ## Frames per second on isles of the outer sky (and, to compare, on the islands around home), medium preset, vsync off.
 ## tools\run_hidden.ps1 -GodotArgs "--disable-vsync --script res://tests/bench_isles.gd -- --isles=coral --only=coral"
 ## Looks from the landing along the first road, then from the places in --cams=name:x,y,z:x,y,z;... (on the isle, metres),
-## or without it from every place towards the middle. Creatures and the interface are there, as in play.
+## or without it from every place towards the middle. --with=grove also measures an island of home, --without=grass,flora,
+## blossom_tree the first look without these. Creatures and the interface are there, as in play.
 
 const Save = preload("res://scripts/save_game.gd")
 var options := {}
@@ -78,4 +79,34 @@ func _initialize() -> void:
 			continue
 		print("BENCH %-14s avg %5.1f fps | 1%% low %5.1f | gpu %5.2f ms | draws %d | tris %dk" % [name_, 1000.0 * times.size() / total, 1000.0 / times[int(times.size() * 0.99)], chip / times.size(),
 				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+	if options.has("without"): # what each kind of thing costs: the first look again without it
+		var first: String = views.keys()[0]
+		camera.look_at_from_position(isle.to_global(views[first][0]), isle.to_global(views[first][1]))
+		main.player.global_position = isle.to_global(views[first][0])
+		await create_timer(1.5).timeout
+		var kinds: Dictionary = load("res://scripts/biomes.gd").kinds(isle.info["biome"], main.world)
+		for part: String in ("nothing," + options["without"] + ",nothing").split(","):
+			var hidden: Array[Node3D] = []
+			if part == "grass":
+				hidden.append(isle.land.grass)
+			elif part == "flora":
+				hidden.append(isle.land.flora)
+			elif kinds.has(part):
+				var meshes := []
+				for variant: Dictionary in kinds[part][2]:
+					for version: String in ["near", "far", "distant", "mass"]:
+						meshes.append(variant.get(version))
+				for node: MultiMeshInstance3D in isle.land.field.find_children("*", "MultiMeshInstance3D", true, false):
+					if node.multimesh.mesh in meshes and node.visible:
+						hidden.append(node)
+			for node in hidden:
+				node.visible = false
+			await create_timer(0.6).timeout
+			var chip := 0.0
+			for i in 90:
+				await process_frame
+				chip += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()) / 90.0
+			print("BENCH without %-18s gpu %5.2f ms | draws %d | tris %dk" % [part, chip, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+			for node in hidden:
+				node.visible = true
 	quit()
