@@ -1,0 +1,55 @@
+extends "res://tests/creature_test.gd"
+
+func press(k: Key):
+	for down in [true,false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = k
+		e.keycode = k
+		e.pressed = down
+		Input.parse_input_event(e)
+		for i in 4:
+			await process_frame
+
+func shot(id: String):
+	for i in 14:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(options.out.path_join(id + ".png"))
+
+func _run():
+	var h = main.hud
+	var at := open_place(4.0)
+	place(at + Vector3(0,0.1,4.2))
+	var c := friend("mossback",at)
+	c.r.name = "Rosa"
+	look_at_point(c.middle())
+	main.gfx.set_value("ui_scale",1.4)
+	h._set_help(true)
+	await shot("large")
+	await press(KEY_F1)
+	await shot("no_help")
+	await press(KEY_K)
+	check(h._page_open,"K opens creature page")
+	await shot("friend")
+	await press(KEY_ESCAPE)
+	check(not h._page_open,"Escape closes creature page")
+	await press(KEY_I)
+	check(h._bag_open,"I opens inventory")
+	await press(KEY_TAB)
+	check(not h._bag_open,"Tab closes inventory")
+	await press(KEY_J)
+	check(h._journal_open,"J opens story")
+	await shot("journal")
+	await press(KEY_J)
+	check(not h._journal_open,"J closes journal")
+	await press(KEY_B)
+	check(h._build_open,"B opens build")
+	await press(KEY_ESCAPE)
+	check(not h._build_open,"Escape closes build")
+	await press(KEY_ESCAPE)
+	check(h._menu_open(),"Escape pauses")
+	await shot("pause")
+	await press(KEY_ESCAPE)
+	await shot("return")
+	check(not h._menu_open() and not paused,"Escape returns to play")
+

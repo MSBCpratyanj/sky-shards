@@ -10,6 +10,7 @@ Python and Blender 4.5 are only used by `tools/` to make assets and data. No ser
 
 | Task | Read |
 |---|---|
+| HUD, creature menus, camera or playtest fixes | [QA handoff](docs/qa/c281223/README.md) · open the linked screenshots and reproduce on current HEAD first |
 | Any implementation | `memory/current_progress.md`, `memory/architecture.md`, `memory/coding_standards.md` |
 | Data files or saves | `memory/database_schema.md` |
 | Choosing what to do next | `memory/next_tasks.md`, `memory/known_issues.md` |

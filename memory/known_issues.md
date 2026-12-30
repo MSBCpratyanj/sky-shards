@@ -10,10 +10,11 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 | A very fast camera swing past a corner can jump up to 1 m | `player_camera.gd` | `docs/VISUAL_OVERHAUL.md` 5 |
 | A pin can cover the name of an island on the map of the whole sky | `hud_map.gd` | pictures |
 | The light over a followed place is pale against a bright sky | `map_beam.gd` | pictures |
-| At 140 % display size the help list and the quest box cover parts of the creature card | `hud.gd` | playtest report of commit `c281223` |
-| When several things are gained at once, the orange numbers cover the counters below | `hud.gd` | same |
-| Health and stamina of a friend differ by 1 between two tabs (rounding) | `hud_creatures.gd` | same |
-| Leaves can fill the view of the camera under a tree, seen on the Grove | `player_camera.gd` | same; not seen while walking freely |
+| Help obscures creature prompts | `hud.gd` | [QA-01](../docs/qa/c281223/README.md#qa-01) |
+| Quest tracker covers the species label at 140% | `hud.gd` | [QA-02](../docs/qa/c281223/README.md#qa-02) |
+| Pickup numbers cover the next row of counters | `hud.gd` | [QA-03](../docs/qa/c281223/README.md#qa-03) |
+| Condition and Skills disagree by one on health or stamina | `hud_creatures.gd` | [QA-04](../docs/qa/c281223/README.md#qa-04) |
+| Grove foliage blocks the camera in the docking test | `player_camera.gd` | [QA-05](../docs/qa/c281223/README.md#qa-05) |
 | A renderer chosen in the menu lasts only until the game is closed | `hud_menu.gd` | `docs/VISUAL_OVERHAUL.md` 8 |
 | The GT 730 with OpenGL lost a quarter of its speed with the large islands (low: 37 fps) | land, trees | `docs/PERFORMANCE_BASELINE.md` |
 | One small opening in the mountain of the Hollow shows daylight inside the hall | `tools/world/hollow.py` | seen in pictures |
