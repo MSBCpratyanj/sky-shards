@@ -111,8 +111,14 @@ const SIGNS := {
 	"charm_spring": ["#4d4a63", '<path d="M25 49 H39 M25 45 L39 41 M25 41 L39 37 M32 35 V28 M27 32 L32 27 L37 32" stroke="#ffc27a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'],
 	"charm_rain": ["#1b4f8a", '<path d="M32 28 Q42 40 38 47 Q32 53 26 47 Q22 40 32 28Z" fill="#6fd4ff" stroke="#0c2a52" stroke-width="2"/><path d="M28 42 Q28 46 31 48" stroke="#f2fcff" stroke-width="2.500" fill="none" stroke-linecap="round"/>'],
 	"charm_quiet": ["#2c2a4a", '<path d="M24 47 Q20 40 26 35 Q32 30 38 34 Q45 40 40 47 Q32 51 24 47Z" fill="#b8b1d0" stroke="#151330" stroke-width="2"/><path d="M27 40 Q32 37 37 40" stroke="#5ff0e0" stroke-width="2.500" fill="none" stroke-linecap="round"/>'],
+	"charm_rime": ["#1c4c86", '<path d="M32 27 V53 M20.700 33.500 L43.300 46.500 M43.300 33.500 L20.700 46.500" stroke="#dff6ff" stroke-width="3" stroke-linecap="round"/><path d="M28.500 30 L32 33 L35.500 30 M28.500 50 L32 47 L35.500 50" stroke="#8fd8ff" stroke-width="2.200" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 34.500 L36.500 40 L32 45.500 L27.500 40Z" fill="#8fdcff" stroke="#0c2a52" stroke-width="1.500"/>'],
+	"charm_hearth": ["#3a1512", '<path d="M33 27 Q43 36 41 45 Q38 53 32 53 Q24 52 23 44 Q23 38 27 35 Q28 39 30 39 Q34 34 33 27Z" fill="#ff7a2c" stroke="#5a1608" stroke-width="2" stroke-linejoin="round"/><path d="M32.500 39 Q37 43 36 47 Q34 50 32 50 Q28 49 28.500 45 Q31 44 32.500 39Z" fill="#ffe08a"/>'],
+	"charm_sail": ["#2b6f9a", '<path d="M24 51 Q21 32 39 28 Q43 41 24 51Z" fill="#ff9cc6" stroke="#7a2250" stroke-width="2" stroke-linejoin="round"/><path d="M24 51 Q33 47 44 47 Q42 40 39 38" fill="#ffd3e6" stroke="#7a2250" stroke-width="2" stroke-linejoin="round"/><path d="M25 49 Q29 38 37 31" stroke="#fff0f7" stroke-width="1.800" fill="none" stroke-linecap="round"/>'],
 	"charm_feather": ["#2f7d86", '<path d="M25 50 Q24 36 41 29 Q43 44 27 47" fill="#fff6d8" stroke="#123a40" stroke-width="2" stroke-linejoin="round"/><path d="M24 52 L37 35" stroke="#123a40" stroke-width="2" stroke-linecap="round"/>'],
 }
+const MASK := '''<path d="M12 27 Q3 24 4 14 M52 27 Q61 24 60 14" stroke="#6b2a4a" stroke-width="6.500" fill="none" stroke-linecap="round"/><path d="M12 27 Q3 24 4 14 M52 27 Q61 24 60 14" stroke="#ffc07a" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M10 24 Q32 12 54 24 Q58 44 44 54 Q32 61 20 54 Q6 44 10 24Z" fill="#ff9cc6" stroke="#6b2a4a" stroke-width="3" stroke-linejoin="round"/><path d="M12 31 Q32 22 52 31 M12 40 Q32 33 52 40 M17 49 Q32 44 47 49" stroke="#d65f97" stroke-width="2.200" fill="none" stroke-linecap="round"/><path d="M15 26 Q23 20 32 20" stroke="#fff0f7" stroke-width="3" fill="none" stroke-linecap="round"/>
+<circle cx="32" cy="40" r="8.500" fill="#ffb02e" stroke="#6b3a08" stroke-width="2.500"/><path d="M32 33 V47 M25 40 H39" stroke="#6b3a08" stroke-width="1.800"/><circle cx="29" cy="37" r="2" fill="#fff3cf"/>'''
 const WING := '''<path d="M4 34 Q14 10 32 9 Q50 10 60 34 L49 31 L42 37 L32 31 L22 37 L15 31Z" fill="%s" stroke="#2a1a33" stroke-width="3" stroke-linejoin="round"/><path d="M32 9 V31 M20 14 L22 36 M44 14 L42 36" stroke="%s" stroke-width="2.500" fill="none"/>
 <path d="M12 23 Q20 13 30 12" stroke="%s" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M32 31 L25 52 H39Z" fill="none" stroke="#7a4a22" stroke-width="3.500" stroke-linejoin="round"/><path d="M22 52 H42" stroke="#e3b45e" stroke-width="5" stroke-linecap="round"/>'''
 const HOOK := '''<path d="M8 58 Q30 60 27 43 Q25 33 34 28" stroke="#3a2013" stroke-width="7.500" fill="none" stroke-linecap="round"/><path d="M8 58 Q30 60 27 43 Q25 33 34 28" stroke="%s" stroke-width="3.500" fill="none" stroke-linecap="round" stroke-dasharray="5 3"/>
@@ -123,7 +129,7 @@ const CHARGED := '''<path d="M10 40 L19 27 L27 38 L27 57 L16 57Z" fill="#8a6be0"
 
 
 static func icons() -> Dictionary:
-	var art := { "charged_crystal": CHARGED, "hook_1": HOOK % ["#f3d9a4", "#e3b45e", "#7deff0"], "hook_2": HOOK % ["#c9b4ff", "#ffd479", "#d3b6ff"],
+	var art := { "charged_crystal": CHARGED, "charm_mask": MASK, "hook_1": HOOK % ["#f3d9a4", "#e3b45e", "#7deff0"], "hook_2": HOOK % ["#c9b4ff", "#ffd479", "#d3b6ff"],
 			"glider_2": WING % ["#5fae5a", "#e9d08a", "#d8f5a8"], "glider_3": WING % ["#4b3fa0", "#ffd479", "#a9b4ff"] }
 	for id: String in SIGNS:
 		art[id] = PENDANT % SIGNS[id]

@@ -136,6 +136,7 @@ func _show() -> void:
 	player.recovery = float(rule["low_recovery"]) if low else (float(rule["well_recovery"]) if hunger > float(rule["well"]) else 1.0)
 	player.recovery *= _factor("recovery")
 	player.effort = _factor("effort") * Modes.number("effort")
+	player.tide = _factor("swim")
 	player.protection = 0.0
 	for kind: String in effects:
 		player.protection = maxf(player.protection, float(rules["effects"][kind].get("protection", 0.0)))

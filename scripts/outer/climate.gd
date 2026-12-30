@@ -13,6 +13,7 @@ const Style = preload("res://scripts/hud_style.gd")
 const COUNT := 2200 ## pieces in the air, less with a lower setting
 const BOX := Vector3(24, 12, 24)
 const FADE := 70.0 ## metres around the shore over which it comes and goes
+const NEAR := 7.0 ## metres to a fire or fountain that helps
 const LOOK := 0.5 ## seconds between two looks at how the player is
 const ART := {
 	"climate_heat": '<circle cx="32" cy="32" r="12" fill="#ffc45a" stroke="#7a3a10" stroke-width="3"/><path d="M32 4v9M32 51v9M4 32h9M51 32h9M12 12l7 7M45 45l7 7M52 12l-7 7M19 45l-7 7" stroke="#ff9d3c" stroke-width="5" stroke-linecap="round"/>',
@@ -179,8 +180,18 @@ func _feel(kind: String) -> void:
 		main.survival._display.show_climate(sign_now())
 
 
+## Whether a part stands close by that is as good as a fire or a lake: `eases` in data/parts.json.
+func _built_near(kind: String) -> bool:
+	for part: Node3D in main.building.placed_parts():
+		if part.global_position.distance_to(main.player.global_position) < NEAR and main.building.definition(part.get_meta("part")).get("eases", "") == kind:
+			return true
+	return false
+
+
 func _cure(cure: Dictionary) -> String:
 	var player: Node3D = main.player
+	if player.wears.has("no_" + here) and main.hook: # a charm from the workbench
+		return main.building.item(main.hook.charms.giver("no_" + here))["name"]
 	for effect: String in cure.get("effects", []):
 		if float(main.survival.effects.get(effect, 0.0)) > 0.0:
 			return String(main.survival.rules["effects"][effect]["name"])
@@ -190,8 +201,11 @@ func _cure(cure: Dictionary) -> String:
 		return cure["water"]
 	if cure.has("fire"):
 		for fire: Node3D in main.survival.cooking.fires:
-			if is_instance_valid(fire) and fire.global_position.distance_to(player.global_position) < 7.0:
+			if is_instance_valid(fire) and fire.global_position.distance_to(player.global_position) < NEAR:
 				return cure["fire"]
+	for kind: String in ["fire", "water"]:
+		if cure.has(kind) and _built_near(kind):
+			return cure[kind]
 	if cure.has("night") and main.atmosphere and main.atmosphere.night_amount() > 0.5:
 		return cure["night"]
 	if cure.has("roof") and not main.sky.open_above(player.global_position + Vector3.UP * 1.9):

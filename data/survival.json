@@ -10,7 +10,10 @@
     "vigour": {"name": "Vigour", "about": "Running takes a third less breath", "effort": 0.65},
     "mending": {"name": "Mending", "about": "Wounds close twice as fast", "healing": 2.0},
     "content": {"name": "Content", "about": "Hunger comes half as fast", "hunger": 0.5},
-    "blessing": {"name": "Blessing", "about": "Less breath, less harm", "effort": 0.6, "protection": 0.25, "healing": 1.5}
+    "blessing": {"name": "Blessing", "about": "Less breath, less harm", "effort": 0.6, "protection": 0.25, "healing": 1.5},
+    "glow": {"name": "Glow", "about": "A light goes with you in the dark"},
+    "fresh": {"name": "Fresh breath", "about": "The air of the isles does nothing to you"},
+    "tide": {"name": "Tide", "about": "You swim half as fast again", "swim": 1.5}
   },
   "sleep": {
     "dusk": 18.6, "dawn": 5.5, "wake": 6.5, "danger": 18,

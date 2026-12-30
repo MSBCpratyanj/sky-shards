@@ -52,6 +52,8 @@ places beside the hotbar. An older home gets on loading what it has earned.
 | Storm | a second jump in the air | falls slowly; C falls as usual |
 | Skyheart | once a day it catches a fall, and nothing is lost | - |
 
+Four more are made at a workbench from what grows on the far isles: [ISLE_GOODS.md](ISLE_GOODS.md).
+
 ## Changing it
 
 | File | Content |
@@ -61,7 +63,7 @@ places beside the hotbar. An older home gets on loading what it has earned.
 | `scripts/sky/charged.gd` | charged crystals |
 | `scripts/sky/glider.gd`, `gear_models.gd`, `hud_hook.gd` | flight and wing, models and icons, brackets |
 
-A new charm is an entry in `sky_gear.json` (`from` is a fact of `progress.gd`) and in `items.json` (`group: charm`), and the place that reads its
+A new charm is an entry in `sky_gear.json` (`from` is a fact of `progress.gd`; without it the charm is made by a recipe) and in `items.json` (`group: charm`), and the place that reads its
 name in `player.wears`. Test: `test_hook.gd` (`--only=gliders`, `hook`, `shore`, `limits`, `weather`, `charms`, `save`). Pictures: `shot_hook.gd`.
 
 **Needs verification:** how it feels in the hands (nobody has played it yet), and the hook at the shores of the other large islands.

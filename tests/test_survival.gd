@@ -157,7 +157,7 @@ func cooking() -> void:
 	var c: Node3D = s.cooking
 	var fire := put("campfire", Vector3(6, 0, 8))
 	check(use_text(fire) == "Cook", "a campfire offers to cook")
-	check(c.dishes.size() >= 6 and c.dishes.size() <= 8, "%d dishes" % c.dishes.size())
+	check(c.dishes.size() >= 6 and c.dishes.size() <= 12, "%d dishes" % c.dishes.size())
 	for dish: Dictionary in c.dishes:
 		var thing: Dictionary = b.item(dish["id"])
 		var style: Script = load("res://scripts/hud_style.gd")

@@ -14,6 +14,7 @@ const Machines = preload("res://scripts/machine_shapes.gd")
 const Tower = preload("res://scripts/ancient/tower.gd")
 const Trophies = preload("res://scripts/bosses/trophies.gd")
 const Gate = preload("res://scripts/outer/gate_model.gd")
+const Goods = preload("res://scripts/outer/goods.gd")
 
 const HALF := Grid.TILE * 0.5
 const WALL := Grid.STOREY - 0.02
@@ -42,6 +43,9 @@ static func _build(b: Builder, shape: String, style: String) -> void:
 		return
 	if TrophiesB.has(shape):
 		TrophiesB.build(b, shape)
+		return
+	if Goods.has(shape):
+		Goods.build(b, shape)
 		return
 	if style == "crystal": # not preloaded, as it uses the pieces of this file
 		load("res://scripts/crystal_shapes.gd").build(b, shape)

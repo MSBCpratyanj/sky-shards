@@ -78,6 +78,9 @@ the kind you have most of. Nothing burns, and a fire that is taken down gives ba
 | Honey Roast | 1 meat, 1 honey | 60 | Mending 6 min |
 | Hearty Stew | 2 meat, 3 fruit | 80 | Content 10 min: hunger comes half as fast |
 | Sky Feast | 2 meat, 4 fruit, 2 honey | 100 | Warmth and Vigour 8 min |
+| Glowcap Soup | 2 glowcap, 1 fruit, 1 fiber | 45 | Glow 10 min: a light goes along in the dark |
+| Tide Broth | 1 prism salt, 1 meat, 1 fruit | 50 | Tide 8 min: swims half as fast again |
+| Amber Tea | 1 resin, 1 silkpetal, 1 honey | 10 | Fresh breath 10 min: the air of the isles does nothing |
 
 ## Bed
 

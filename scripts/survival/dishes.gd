@@ -16,6 +16,9 @@ const HONEY := Color(1.0, 0.72, 0.20, 0.0)
 const RED := Color(1.0, 0.38, 0.40, 0.0)
 const ORANGE := Color(1.0, 0.62, 0.24, 0.0)
 const GREEN := Color(0.40, 0.78, 0.46, 0.0)
+const GLOW := Color(0.30, 0.96, 0.90, 0.0)
+const VIOLET := Color(0.70, 0.50, 1.0, 0.0)
+const PETAL := Color(1.0, 0.58, 0.78, 0.0)
 const IRON := Color(0.24, 0.25, 0.33, 0.0)
 
 static var _models := {}
@@ -25,7 +28,7 @@ static var _models := {}
 static func enter() -> void:
 	for id: String in ART:
 		Style.more_art[id] = ART[id]
-	for id: String in ["roast_meat", "fruit_skewer", "baked_fruit", "honey_roast", "hearty_stew", "berry_tea", "sky_feast"]:
+	for id: String in ["roast_meat", "fruit_skewer", "baked_fruit", "honey_roast", "hearty_stew", "berry_tea", "sky_feast", "glowcap_soup", "amber_tea", "tide_broth"]:
 		Props.hand_models[id] = in_hand.bind(id)
 
 
@@ -36,14 +39,21 @@ static func _finish(b: MeshBuilder, id: String) -> Mesh:
 	return mesh
 
 
-## A round body from a profile of [height, radius] around a point.
+## A round body from a profile of [height, radius] around a point. The profile may turn back down on the inside, as in a cup
+## (tube() would twist there and close the opening).
 static func _turned(b: MeshBuilder, at: Vector3, profile: Array, low: Color, high: Color, sides := 14) -> void:
-	var points := PackedVector3Array()
-	var radii := PackedFloat32Array()
-	for step: Array in profile:
-		points.append(at + Vector3.UP * float(step[0]))
-		radii.append(float(step[1]))
-	b.tube(points, radii, sides, low, high)
+	var first := b.verts.size()
+	for i in profile.size():
+		var before: Array = profile[maxi(i - 1, 0)]
+		var after: Array = profile[mini(i + 1, profile.size() - 1)]
+		var slope := Vector2(float(after[0]) - float(before[0]), float(before[1]) - float(after[1])).normalized()
+		var color := low.lerp(high, float(i) / (profile.size() - 1))
+		for s in sides + 1:
+			var angle := TAU * (s % sides) / sides
+			var out := Vector3(cos(angle), 0, sin(angle))
+			b.add(at + Vector3.UP * float(profile[i][0]) + out * float(profile[i][1]), (out * slope.x + Vector3.UP * slope.y).normalized(), color, Vector2(float(s) / sides, float(profile[i][0])), Vector2(0.0, 1.0))
+		if i > 0:
+			b.join_rows(first + (i - 1) * (sides + 1), first + i * (sides + 1), sides)
 
 
 static func _bar(b: MeshBuilder, from: Vector3, to: Vector3, radius: float, low: Color, high: Color, sides := 7) -> void:
@@ -121,6 +131,26 @@ static func in_hand(id: String) -> Mesh:
 			for spot: Array in [[Vector3(0.050, 0.014, -0.030), RED], [Vector3(0.062, 0.014, 0.018), ORANGE], [Vector3(0.036, 0.014, 0.054), RED], [Vector3(0.048, 0.042, -0.002), GREEN]]:
 				_ball(b, at + spot[0], Vector3.ONE * 0.026, spot[1])
 			b.blade(at + Vector3(-0.02, 0.066, 0.01), Vector3(0.5, 0.7, -0.4).normalized(), Vector3.UP, 0.055, 0.030, GREEN, Vector3.UP, 0.0, 1.0)
+		"glowcap_soup":
+			_bowl(b, at, 0.074, Color(0.20, 0.72, 0.74, 0.0))
+			for spot: Array in [[0.4, 0.036, 0.030, GLOW], [2.5, 0.040, 0.024, VIOLET], [4.4, 0.034, 0.027, GLOW]]: # caps that swim in it
+				var foot := at + Vector3(cos(spot[0]) * float(spot[1]), 0.016, sin(spot[0]) * float(spot[1]))
+				_bar(b, foot, foot + Vector3.UP * 0.022, 0.008, BONE, BONE)
+				_turned(b, foot, [[0.018, 0.0], [0.016, float(spot[2])], [0.026, float(spot[2]) * 0.92], [0.042, float(spot[2]) * 0.5], [0.047, 0.0]], (spot[3] as Color).lightened(0.35), spot[3], 12)
+		"amber_tea":
+			_turned(b, at, [[-0.060, 0.0], [-0.059, 0.030], [-0.050, 0.034], [-0.020, 0.046], [0.040, 0.054], [0.044, 0.049], [0.026, 0.046]], Color(0.90, 0.84, 0.78, 0.0), Color(1.0, 0.95, 0.88, 0.0))
+			_turned(b, at, [[0.034, 0.050], [0.038, 0.0]], HONEY.darkened(0.1), HONEY)
+			for i in 5: # petals on it
+				var turn := TAU * i / 5.0
+				b.blade(at + Vector3(0, 0.040, 0), Vector3(cos(turn), 0.30, sin(turn)).normalized(), Vector3.UP, 0.040, 0.026, PETAL.lightened(0.12 * (i % 2)), Vector3.UP, 0.0, 1.0)
+			_ball(b, at + Vector3(0, 0.046, 0), Vector3.ONE * 0.009, HONEY, 5, 8)
+		"tide_broth":
+			_bowl(b, at, 0.076, Color(0.30, 0.66, 0.70, 0.0))
+			for spot: Array in [[0.3, MEAT.lightened(0.15)], [1.9, RED], [3.3, MEAT.lightened(0.15)], [4.9, GREEN]]:
+				_ball(b, at + Vector3(cos(spot[0]) * 0.040, 0.020, sin(spot[0]) * 0.040), Vector3(0.018, 0.012, 0.018), spot[1], 5, 8)
+			for i in 3: # grains of prism salt at the rim
+				var turn := 3.6 + i * 0.55
+				_bar(b, at + Vector3(cos(turn) * 0.040, 0.010, sin(turn) * 0.040), at + Vector3(cos(turn) * 0.050, 0.062, sin(turn) * 0.050), 0.008, [Color(1.0, 0.72, 0.90, 0.0), Color(0.72, 0.90, 1.0, 0.0), Color(1.0, 0.95, 0.70, 0.0)][i], Color(1, 1, 1, 0), 5)
 	return _finish(b, id)
 
 
@@ -177,6 +207,27 @@ const ART := {
 <ellipse cx="32" cy="46" rx="29" ry="12" fill="#a8683a" stroke="#4a210f" stroke-width="3"/><ellipse cx="32" cy="43" rx="22" ry="7" fill="#d79a55"/><path d="M17 37 L6 28" stroke="#5a3115" stroke-width="8" stroke-linecap="round"/><path d="M17 37 L6 28" stroke="#fff0d4" stroke-width="4" stroke-linecap="round"/>
 <path d="M12 36 Q14 20 30 20 Q43 23 42 36 Q36 45 26 44 Q14 44 12 36Z" fill="#c4652a" stroke="#4a210f" stroke-width="3"/><path d="M19 32 Q21 26 28 25" stroke="#ffcf7a" stroke-width="3.500" stroke-linecap="round" fill="none"/><circle cx="46" cy="40" r="7" fill="#ff5f6d" stroke="#5e1524" stroke-width="2.500"/><circle cx="50" cy="30" r="6.500" fill="#ffab45" stroke="#6b3d1b" stroke-width="2.500"/>
 <path d="M32 2 L34.500 9 L42 9.500 L36 14 L38 21 L32 17 L26 21 L28 14 L22 9.500 L29.500 9Z" fill="#8df5f0" stroke="#1d5b69" stroke-width="2" stroke-linejoin="round"/>''',
+	"glowcap_soup": '''
+<path d="M22 15 q-5 -5 0 -11 M34 14 q-5 -5 0 -10" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.750"/>
+<ellipse cx="32" cy="32" rx="27" ry="9.500" fill="#23a7a8" stroke="#26324a" stroke-width="3"/><ellipse cx="32" cy="32" rx="20" ry="5.500" fill="#5feadd"/><path d="M16.5 27 V34 H21.5 V27Z" fill="#f3e6ee" stroke="#0f4a55" stroke-width="1.600"/><path d="M10 28 Q10 16.6 19 16.6 Q28 16.6 28 28 Q19 32 10 28Z" fill="#5ff0dc" stroke="#0f4a55" stroke-width="2.200" stroke-linejoin="round"/><circle cx="15.8" cy="22.9" r="1.8" fill="#f0fffd"/><path d="M42.5 28 V35 H47.5 V28Z" fill="#f3e6ee" stroke="#35206b" stroke-width="1.600"/><path d="M37 29 Q37 18.8 45 18.8 Q53 18.8 53 29 Q45 33 37 29Z" fill="#b48cff" stroke="#35206b" stroke-width="2.200" stroke-linejoin="round"/><circle cx="42.2" cy="24.4" r="1.6" fill="#f0fffd"/><path d="M29.5 30 V37 H34.5 V30Z" fill="#f3e6ee" stroke="#0f4a55" stroke-width="1.600"/><path d="M22 31 Q22 18.5 32 18.5 Q42 18.5 42 31 Q32 35 22 31Z" fill="#8ffff0" stroke="#0f4a55" stroke-width="2.200" stroke-linejoin="round"/><circle cx="28.5" cy="25.5" r="2.0" fill="#f0fffd"/>
+<path d="M5 32 Q32 47 59 32 Q56 58 32 59 Q8 58 5 32Z" fill="#6f86a8" stroke="#26324a" stroke-width="3" stroke-linejoin="round"/><path d="M12 43 Q14 51 22 54" stroke="#a9bddb" stroke-width="3" stroke-linecap="round" fill="none"/>''',
+	"amber_tea": '''
+<path d="M22 15 q-5 -5 0 -11 M34 14 q-5 -5 0 -10" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.750"/>
+<path d="M45 32 Q60 29 58 42 Q55 52 42 49" stroke="#6b4a3a" stroke-width="8" fill="none"/><path d="M45 32 Q60 29 58 42 Q55 52 42 49" stroke="#fff1e0" stroke-width="3.500" fill="none"/>
+<path d="M7 26 H47 Q47 50 37 57 H17 Q7 50 7 26Z" fill="#fff1e0" stroke="#6b4a3a" stroke-width="3" stroke-linejoin="round"/><ellipse cx="27" cy="26" rx="20" ry="7" fill="#ffb02e" stroke="#6b4a3a" stroke-width="3"/>
+<g fill="#ff9cc6" stroke="#8a2a5e" stroke-width="1.600" stroke-linejoin="round"><path d="M27 25 Q14 27 13 20 Q21 16 27 25Z"/><path d="M27 25 Q19 13 28 11 Q34 16 27 25Z" fill="#ffd0e4"/><path d="M27 25 Q35 13 41 18 Q38 26 27 25Z"/><path d="M27 25 Q37 26 36 31 Q28 32 27 25Z" fill="#ffd0e4"/></g><circle cx="27" cy="25" r="3" fill="#ffd75a" stroke="#8a5a1a" stroke-width="1.300"/>
+<path d="M24 40 Q30 34 31 42 Q30 49 25 48 Q21 45 24 40Z" fill="#ffae35" stroke="#8a4a10" stroke-width="1.800"/>''',
+	"tide_broth": '''
+<path d="M22 15 q-5 -5 0 -11 M34 14 q-5 -5 0 -10" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.750"/>
+<ellipse cx="32" cy="32" rx="27" ry="9.500" fill="#3c97b8" stroke="#26324a" stroke-width="3"/><path d="M10 32 q5.500 -5 11 0 t11 0 t11 0 t11 0" stroke="#bdf3ff" stroke-width="2.600" fill="none" stroke-linecap="round"/><circle cx="22" cy="27.500" r="4.500" fill="#e8905a" stroke="#7a3414" stroke-width="1.500"/><circle cx="41" cy="35" r="4" fill="#ff6d6d" stroke="#7a1424" stroke-width="1.500"/>
+<g stroke="#4b3a78" stroke-width="2" stroke-linejoin="round"><path d="M44 30 L42 12 L47 5 L51 13 L50 30Z" fill="#ffc4ee"/><path d="M51 31 L53 17 L58 12 L60 21 L57 32Z" fill="#bfe8ff"/></g><path d="M46 12 V26" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+<path d="M5 32 Q32 47 59 32 Q56 58 32 59 Q8 58 5 32Z" fill="#6f86a8" stroke="#26324a" stroke-width="3" stroke-linejoin="round"/><path d="M12 43 Q14 51 22 54" stroke="#a9bddb" stroke-width="3" stroke-linecap="round" fill="none"/>''',
+	"glow": '''
+<path d="M32 3V11M32 53V61M3 32H11M53 32H61M11.500 11.500L17 17M47 47L52.500 52.500M52.500 11.500L47 17M17 47L11.500 52.500" stroke="#8ffff0" stroke-width="4.500" stroke-linecap="round"/><circle cx="32" cy="32" r="14.500" fill="#4fe0d0" stroke="#0f4a55" stroke-width="3.500"/><circle cx="32" cy="32" r="7.500" fill="#eafffb"/>''',
+	"fresh": '''
+<path d="M6 24 H38 Q48 24 48 15.500 Q48 8 40.500 8 Q34 8 34 14 M6 34 H52 Q60 34 60 42 Q60 50 52 50 Q45.500 50 45.500 44 M6 44 H30 Q38 44 38 51 Q38 57 31.500 57 Q26 57 26 52" stroke="#123f4a" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M6 24 H38 Q48 24 48 15.500 Q48 8 40.500 8 Q34 8 34 14 M6 34 H52 Q60 34 60 42 Q60 50 52 50 Q45.500 50 45.500 44 M6 44 H30 Q38 44 38 51 Q38 57 31.500 57 Q26 57 26 52" stroke="#c9fff0" stroke-width="4" stroke-linecap="round" fill="none"/>''',
+	"tide": '''
+<path d="M4 46 Q6 14 34 10 Q56 9 58 28 Q50 20 42 26 Q36 33 44 40 Q52 45 60 42 V56 Q32 62 4 56Z" fill="#3fa9e0" stroke="#0f2f55" stroke-width="3.500" stroke-linejoin="round"/><path d="M12 46 Q14 22 34 17 Q44 16 49 20" stroke="#c9f2ff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M10 52 q6 -5 12 0 t12 0 t12 0 t10 -1" stroke="#c9f2ff" stroke-width="3" fill="none" stroke-linecap="round"/>''',
 	"warmth": '''
 <path d="M33 4 Q53 22 51 40 Q49 59 32 60 Q14 59 13 41 Q14 30 22 22 Q23 31 28 32 Q34 20 33 4Z" fill="#ff8a3c" stroke="#5a1f0c" stroke-width="3.500" stroke-linejoin="round"/><path d="M33 28 Q43 38 41 46 Q39 54 32 54 Q24 54 23 46 Q24 41 28 38 Q31 40 33 28Z" fill="#ffd75a"/>''',
 	"vigour": '''

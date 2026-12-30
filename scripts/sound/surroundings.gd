@@ -46,7 +46,11 @@ func step(delta: float) -> void:
 		1:
 			_nearest_of("fire", _fires())
 		2:
-			_water("stream", false)
+			var fountains := _built("water")
+			if fountains.is_empty():
+				_water("stream", false)
+			else:
+				_nearest_of("stream", fountains)
 		3:
 			_water("waterfall", true)
 		4:
@@ -143,7 +147,14 @@ func _nearest_of(id: String, things: Array) -> void:
 
 
 func _fires() -> Array:
-	return _main.survival.cooking.fires.keys()
+	return _main.survival.cooking.fires.keys() + _built("fire")
+
+
+## Parts close by that burn or splash like the real thing: `eases` in data/parts.json.
+func _built(kind: String) -> Array:
+	var reach: float = _sound.rules["fire" if kind == "fire" else "stream"].distance * REACH
+	return _main.building.placed_parts().filter(func(part: Node3D) -> bool:
+		return _main.building.definition(part.get_meta("part")).get("eases", "") == kind and part.global_position.distance_to(_sound.ear()) < reach)
 
 
 ## Large islands say where their water is (land.gd). Small ones have one fall, over the shore.

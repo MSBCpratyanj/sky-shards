@@ -77,6 +77,7 @@ var healing := 1.0 ## how fast health comes back; hunger and meals change this a
 var recovery := 1.0 ## how fast breath comes back
 var comfort := 1.0 ## a home of crystal: how much faster both come back, see building_upgrade.gd
 var effort := 1.0 ## how much of it running and swimming takes
+var tide := 1.0 ## how much faster a meal makes one swim; the way costs the same breath
 var protection := 0.0 ## the share of a blow that is not felt
 var hurried := false ## ran or swam fast in this step
 var asleep := false ## does not move
@@ -298,7 +299,7 @@ func nudge(way: Vector3) -> void:
 
 ## Harm that goes on, such as poison, or roots that hold.
 func afflict(what: String) -> void:
-	if wears.has("cures"):
+	if wears.has("cures") or wears.has("no_" + what):
 		return
 	if what in ["poison", "burn", "acid", "bleed"]:
 		_harm[what] = 4.0
@@ -383,7 +384,7 @@ func _physics_process(delta: float) -> void:
 		health_changed.emit(health, 0.0)
 	_breath -= delta
 	if _breath <= 0.0 and stamina < MAX_STAMINA:
-		refresh(RECOVERY * recovery * comfort * delta * (0.5 if swimming and mount == null else 1.0))
+		refresh(RECOVERY * recovery * float(wears.get("recovery", 1.0)) * comfort * delta * (0.5 if swimming and mount == null else 1.0))
 	hurried = false
 	var typing := asleep or get_viewport().gui_get_focus_owner() is LineEdit # the name of a creature
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if not typing else Vector2.ZERO
@@ -574,7 +575,7 @@ func _dive(delta: float, speed: float) -> void:
 
 
 func _swim(delta: float) -> void:
-	var speed := (SWIM_FAST if _hurries(SWIM_COST * float(wears.get("swim_effort", 1.0)), delta) else SWIM_SPEED) * float(wears.get("swim", 1.0))
+	var speed := (SWIM_FAST if _hurries(SWIM_COST * float(wears.get("swim_effort", 1.0)) / tide, delta) else SWIM_SPEED) * float(wears.get("swim", 1.0)) * tide
 	if _harm.has("slow"):
 		speed *= 0.5
 	if _leap <= 0.0 and mount == null and (diving or _wants_down()):
@@ -672,7 +673,7 @@ func _glide(delta: float) -> void:
 	var wind: Vector3 = sky.wind_on(at, self)
 	var dive := smoothstep(0.5, 1.15, -_pivot.rotation.x)
 	var input := _direction.rotated(Vector3.UP, -_pivot.rotation.y)
-	var speed := lerpf(rule["speed"], rule["dive_speed"], dive) * (float(rule["slow"]) if input.z > 0.3 else 1.0)
+	var speed := lerpf(rule["speed"], rule["dive_speed"], dive) * (float(rule["slow"]) if input.z > 0.3 else 1.0) * float(wears.get("glide", 1.0))
 	var ahead := -Basis(Vector3.UP, _pivot.rotation.y - input.x * 0.7).z
 	_glide_way = _glide_way.slerp(ahead, 1.0 - exp(-3.5 * delta)).normalized() if _glide_way.dot(ahead) > -0.98 else ahead
 	var along := wind.dot(_glide_way) # a wing with the wind behind it takes more of it than one that cuts through it
@@ -682,11 +683,11 @@ func _glide(delta: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(wish.x, wish.z), float(rule["turn"]) * delta)
 	velocity.x = flat.x
 	velocity.z = flat.y
-	var sink := lerpf(-float(rule["sink"]), -float(rule["dive_sink"]), dive)
+	var sink := lerpf(-float(rule["sink"]) * float(wears.get("sink", 1.0)), -float(rule["dive_sink"]), dive)
 	if carried: # held up, unless one dives out of it
 		sink = flow.y + sink * dive
 	else:
-		sink += minf(tailwind * float(rule.get("rise", 0.0)), float(rule["sink"]) * 0.6) * (1.0 - dive)
+		sink += minf(tailwind * float(rule.get("rise", 0.0)), float(rule["sink"]) * float(wears.get("sink", 1.0)) * 0.6) * (1.0 - dive)
 	velocity.y = move_toward(velocity.y, sink, 45.0 * delta)
 	var turn := signf(_glide_way.cross(ahead).y) * minf(_glide_way.angle_to(ahead), 1.0)
 	_tilt = _tilt.lerp(Vector2(-0.30 - 0.45 * dive, turn * 0.8), 1.0 - exp(-5.0 * delta))
