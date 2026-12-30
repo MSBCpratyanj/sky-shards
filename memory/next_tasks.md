@@ -11,6 +11,8 @@ weapons, survival, map) round 2 (levels, creature menu, building, sky) and round
 - Round 3 (menus, sound, homes, modes, photo mode), the new weapon models and diving are done and approved.
 - **Round 4** is done: see [completed_work.md](completed_work.md).
 
+- The outer sky, dungeons and bosses are done (31 December 2026). **Next: what the user finds when playing them.**
+
 Later: balance after real play (prices, damage, knowledge, how far one walks).
 
 ## Suggestions, not requested

@@ -189,3 +189,8 @@ Two reviews of the new systems and 31 runs of `play_bot.gd` (all isles, their du
 - A picture taken during the fade left the player unable to act. The whistle called mounts into the halls that are too large.
 - Every home lacked one of the nine materials for good: it lies in the great chests now.
 - Ten tips and a guide tell of the outer sky, dungeons and rulers.
+- A cliff rock reached into the free ground at the landing of Sporewood (`tools/world/mushroom.py`; the test found it only at some turns of the isle).
+
+31 December 2026: all headless groups (`tools/test_all.py`, 165 groups, 4,641 checks) with that one fault, which is fixed and was tested 15 times;
+`test_old_home.gd` was run again on its own (42 checks). All six bosses were beaten by the scripted player in Cozy and in Hard. 31 bots with new
+seeds: no script errors, no fault; where one stood still, there was always a way on (`play_bot.gd` tries all directions now).

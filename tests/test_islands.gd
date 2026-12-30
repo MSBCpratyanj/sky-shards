@@ -188,8 +188,16 @@ func _level(island: Node3D, name_: String, wide: float) -> void:
 			ray.exclude = built
 			var hit := root.get_world_3d().direct_space_state.intersect_ray(ray)
 			if hit.is_empty() or absf(hit["position"].y - middle.y) > 0.6:
-				bad.append([island.to_local(at if hit.is_empty() else hit["position"]).snappedf(0.1), hit.get("collider")])
+				bad.append([island.to_local(at if hit.is_empty() else hit["position"]).snappedf(0.1), _who(hit.get("collider"))])
 	check(bad.is_empty(), "the %s is level and free for %.0f m %s" % [name_, wide, str(bad.slice(0, 4))])
+
+
+## So that one knows what is in the way.
+func _who(body: Variant) -> String:
+	if not body is Node:
+		return "nothing"
+	var script: Script = body.get_parent().get_script() if body.get_parent() else null
+	return "%s below %s (%s), %s" % [body.name, body.get_parent().name, script.resource_path.get_file() if script else "", str(body.get_meta_list().map(func(key: StringName) -> String: return "%s=%s" % [key, str(body.get_meta(key)).left(40)]))]
 
 
 ## What was put there later: the gate, and the way down.

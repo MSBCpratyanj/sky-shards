@@ -16,6 +16,7 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 | About 50 fps with 12 creatures close to the camera (medium, UHD 770), below the target of 60 | creatures | `docs/PERFORMANCE_BASELINE.md` |
 | High (16.5 fps) and Ultra (about 10 fps before the last change) are not playable on the UHD 770; they are for dedicated cards | presets | `docs/PERFORMANCE_BASELINE.md` |
 | Many lit parts of the far isles in one view cost about 4 ms by night on the UHD 770 (seven lights) | `outer/goods.gd` | `docs/ISLE_GOODS.md` |
+| In dense places of Thousand Petals and the jungle isle single frames are slow (lowest 1 %: 46 and 53 fps; average above 60) | `outer/` isles | `docs/PERFORMANCE_BASELINE.md` |
 
 ## Risks
 
@@ -41,6 +42,9 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 - High and Ultra on a modern graphics card; displays above 60 Hz.
 - The package on another PC. It is not signed, so Windows shows a warning.
 - Hours of real play: prices, damage, taming times, hunger and the amounts of fruit and loot may need tuning.
+- Bosses played by a person: a scripted player beats all six in Cozy, Standard and Hard (`test_bosses.gd --mode=`), which says little about how hard they feel.
+- A long-played older home. Tested: one of version 2 with houses on three islands (`test_old_home.gd`), an early real one without friends or buildings, and one made with build `8fce8b2` (`test_release_home.gd`).
+- How everything sounds: nobody has listened to it.
 - The map while the anchor pulls or while gliding.
 
 ## Outdated texts

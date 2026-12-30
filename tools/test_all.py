@@ -48,6 +48,7 @@ for p in 'sandmaw rimehorn cinderjaw'.split(): t('boss_'+p,'test_bosses.gd',f'--
 for p in 'dunes frost coral mushroom salt ember'.split(): t('du_boss_'+p,'test_dungeons.gd',f'--only=boss --isles=1,{p} --limit=1500')
 t('biomes','test_biomes.gd','--isles=1,mushroom,coral,blossom')
 t('journey','test_journey.gd')
+t('release_home','test_release_home.gd','--isles=1,dunes')
 for p in 'beaten tamed stays whistle photo images finished dying'.split(): t('mishap_'+p,'test_mishaps.gd','--isles=1,frost --only='+p)
 t('goods','test_isle_goods.gd','--isles=1')
 for p in 'dunes frost ember bones salt jungle mushroom coral blossom'.split(): t(f'near_{p}','test_islands.gd',f'--isles={p} --only={p} --near --limit=900')

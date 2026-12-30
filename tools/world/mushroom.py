@@ -118,6 +118,6 @@ I.sow("mushroom_threads", 4300, (damp + I.patch(13, 37) * wood * 0.8 + 0.05) * f
 I.sow("mushroom_cups", 1600, I.patch(7, 38, 0.1, 0.35) * free, (0.8, 1.7), I.rng, 0.8)
 I.sow("mushroom_fern", 5600, (0.12 + clumps * wood + damp * 0.4) * free, (0.9, 2.0), I.rng, 0.8)
 I.sow("pebbles", 1200, (0.05 + rock + I.gravel) * free, (0.7, 1.8), I.rng, 1.4)
-I.cliffs(190, 26, np.maximum(place < 21, at(101, 11) < 4), kind="mushroom_cliff")
+I.cliffs(190, 26, np.maximum.reduce([(place < 21) * 1.0, (field < 19) * 1.0, (at(101, 11) < 4) * 1.0]), kind="mushroom_cliff")
 I.meta["look"] = {"grass": "mycel", "grass_hue": [0.50, 0.92, 0.98], "rock_tint": [0.60, 0.62, 0.80], "earth_tint": [0.62, 0.52, 0.66]}
 I.finish(19.0, 60.0, 16)

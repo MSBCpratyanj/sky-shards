@@ -19,6 +19,8 @@ var goal_name := ""
 var since := 0.0
 var still := 0.0
 var worst_still := 0.0
+var stood := 0 ## how often it stood still without a menu
+var trapped := 0 ## how often no direction led away
 var before := Vector3.ZERO
 var buried := 0
 var home_trips := 0
@@ -51,6 +53,15 @@ func _run() -> void:
 			await _click(MOUSE_BUTTON_LEFT if rng.randf() < 0.75 else MOUSE_BUTTON_RIGHT, rng.randi_range(1, 50))
 		await physics_frame
 		seconds += 1.0 / 60.0
+		if (still >= 6.0 and paused) or still >= 12.0:
+			if paused: # a menu that it opened itself
+				_release()
+				await _press_key(KEY_ESCAPE, 2)
+				await wait(10)
+				still = 0.0
+			elif still >= 12.0 and not player.asleep and player.mount == null:
+				await _try_all_ways()
+				still = 0.0
 		if int(seconds) != second:
 			second = int(seconds)
 			_look_after()
@@ -62,6 +73,7 @@ func _run() -> void:
 	for i in 3: # out of whatever page or mode is open
 		await _press_key(KEY_ESCAPE, 2)
 	check(buried == 0, "never below the ground (%d)" % buried)
+	check(trapped == 0, "it can walk away from every place (stood still %d times, trapped %d times)" % [stood, trapped])
 	check(worst_still < 45.0, "always finds a way on (stood %.0f s)" % worst_still)
 	var now := Performance.get_monitor(Performance.OBJECT_NODE_COUNT) as int
 	check(minutes < 2.0 or now < nodes * 1.5 + 2000, "things do not pile up: %d nodes after a minute, %d at the end" % [nodes, now])
@@ -234,18 +246,34 @@ func _look_after() -> void:
 	before = at
 	if still > worst_still:
 		worst_still = still
-		if still in [20.0, 40.0]:
-			print("INFO stands for %.0f s at %s (%s), page %s, paused %s, mount %s" % [still, str(at.round()), goal_name, main.hud.tab() if main.hud.has_method("tab") else "", paused, player.riding.typing if "riding" in player else ""])
-			_release()
-			_escape.call_deferred()
-			goal = Vector3.INF
 	for island: Node3D in main.world.sky_islands:
 		if island.solid and island.global_position.distance_to(at) < 160.0:
 			visited[island.info["id"]] = true
 
 
-func _escape() -> void:
-	await _press_key(KEY_ESCAPE, 2)
+## Where it stands still, a player would turn round: is there a direction in which one gets away, walking or jumping?
+func _try_all_ways() -> void:
+	stood += 1
+	_release()
+	await wait(20)
+	var from := player.global_position
+	var best := 0.0
+	for turn in 16:
+		var way := atan2(player.global_position.x - goal.x, player.global_position.z - goal.z) + PI + TAU * (turn % 8) / 8.0
+		player._pivot.rotation.y = way
+		_hold(KEY_W, true)
+		_hold(KEY_SPACE, turn >= 8)
+		await wait(40)
+		_hold(KEY_SPACE, false)
+		best = maxf(best, Vector2(player.global_position.x - from.x, player.global_position.z - from.z).length())
+		if best > 1.5 or paused:
+			break
+	_release()
+	goal = Vector3.INF
+	if best <= 1.5 and not paused:
+		trapped += 1
+		var isle: Node3D = main.outer.isle_at(from)
+		print("INFO trapped at %s, %s of %s, floor %s, speed %s, busy %s, best %.2f m" % [from, isle.to_local(from).snappedf(0.1) if isle else from, isle.info["id"] if isle else "home", player.is_on_floor(), player.velocity.snappedf(0.1), main.building.busy, best])
 
 
 # --- Keys and mouse, as they come from Windows -----------------------------------
@@ -254,7 +282,7 @@ var _held := {}
 
 
 func _hold(key: int, down: bool) -> void:
-	if _held.get(key, false) == down:
+	if _held.get(key, false) == down and Input.is_physical_key_pressed(key as Key) == down:
 		return
 	_held[key] = down
 	var event := InputEventKey.new()

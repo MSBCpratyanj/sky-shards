@@ -2,10 +2,11 @@ extends "res://tests/expansion_test.gd"
 ## The bosses: a simple scripted player who runs, jumps, dodges and strikes with the real physics and weapons beats each
 ## of them; one who stands still loses. Also warnings, weak points, tiers, gifts, saving, fleeing, trophies, what is left
 ## afterwards. A flat court high in the air, as the dungeons have one.
-## --only=base (with a plain boss of its own) or the id of a boss; --level=, --tier=, --weapon=, --rounds=, --talk
+## --only=base (with a plain boss of its own) or the id of a boss; --level=, --tier=, --weapon=, --rounds=, --talk, --mode=cozy or hard
 
 const Rec = preload("res://scripts/creatures/record.gd")
 const Boss = preload("res://scripts/bosses/boss.gd")
+const Modes = preload("res://scripts/modes.gd")
 const RADIUS := 20.0
 const LONG := 1500.0 ## seconds of the game
 const REACTION := 0.28 ## seconds until the scripted player has seen a warning
@@ -47,7 +48,7 @@ func _initialize() -> void: # as in expansion_test.gd, but a fight is longer tha
 	create_timer(LONG).timeout.connect(func() -> void:
 		print("FAIL out of time")
 		quit(2))
-	Save.folder = "user://test_bosses" + options.get("only", "")
+	Save.folder = "user://test_bosses" + options.get("only", "") + options.get("mode", "")
 	Save.forced = true
 	Controls.forced = true
 	await process_frame
@@ -63,6 +64,10 @@ func _initialize() -> void: # as in expansion_test.gd, but a fight is longer tha
 func _run() -> void:
 	seed(int(options.get("seed", "5")))
 	_connect()
+	if options.has("mode"):
+		main.save_game.about["mode"] = options["mode"]
+		Modes.use(options["mode"])
+		check(Modes.current == options["mode"], "the mode is " + options["mode"])
 	var only: String = options.get("only", "")
 	if only == "" or only == "base":
 		bosses.rules["bosses"]["trial"] = TRIAL

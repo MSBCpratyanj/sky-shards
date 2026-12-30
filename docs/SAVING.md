@@ -88,4 +88,4 @@ that is in it twice, or of an unknown species, is left out.
 If a part is removed from `data/parts.json`, it is left out when loading, together with what stood on it.
 Gathered trees are remembered by their place, so islands with another `seed` grow new ones.
 
-Tests: `test_save.gd`, `test_homes.gd`, `test_old_home.gd`, and `test_home_life.gd -- --part=3` for creatures and old homes. Tests never touch the player's own save.
+Tests: `test_save.gd`, `test_homes.gd`, `test_old_home.gd`, `test_release_home.gd` (a home of build `8fce8b2` goes to the outer sky), and `test_home_life.gd -- --part=3` for creatures and old homes. Tests never touch the player's own save.

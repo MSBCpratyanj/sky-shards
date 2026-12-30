@@ -1,14 +1,17 @@
 # Current progress
 
-Snapshot: 29 December 2026, evening, branch `creature-updates`. Trust `git log` and the code more than this file.
+Snapshot: 31 December 2026, night, branch `creature-updates`. Trust `git log` and the code more than this file.
 
 ## Now
+
+31 December 2026: **the outer sky (nine isles), dungeons, six bosses, round 4 and uses for the materials of the isles are done** and on `main`.
+They were played by a bot and read through by two reviews; what these found is fixed, see "Found by playing and reading" in
+[completed_work.md](completed_work.md). The user has not played them yet: expect remarks on difficulty, prices and looks.
 
 The five findings of the [playtest of c281223](../docs/qa/c281223/README.md) are fixed.
 
 30 December 2026, night: **new weapon models, diving and round 3 of issue 1 are done** and put together: sound and music, several homes,
 game modes, photo mode, new menus. The user approved the look; it is merged into `main`. Nobody has listened to the sounds yet.
-The packed game in `play/` was made on 30 December 2026 from this state and tested (Vulkan and OpenGL, joined and unpacked by `PLAY.bat`).
 
 30 December 2026, evening: **round 2 of issue 1 is done**: levels, page and card of creatures, crates, rebuilding in stone, view from above,
 better gliders, grappling hook, weather that matters, charms. See [completed_work.md](completed_work.md).
