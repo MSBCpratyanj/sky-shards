@@ -245,4 +245,4 @@ func _measure(name_: String, seconds: float) -> void:
 	for t in times:
 		sum += t
 	times.sort()
-	print("BENCH %s: %.2f ms (%.0f fps), slowest 1 %% %.1f ms, gpu %.2f ms, draws %d, triangles %d" % [name_, sum / times.size(), 1000.0 * times.size() / sum, times[int(times.size() * 0.99)], gpu / times.size(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+	print("BENCH %s: %.2f ms (%.0f fps), middle %.2f ms, slowest 1 %% %.1f ms, gpu %.2f ms, draws %d, triangles %d" % [name_, sum / times.size(), 1000.0 * times.size() / sum, times[times.size() / 2], times[int(times.size() * 0.99)], gpu / times.size(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])

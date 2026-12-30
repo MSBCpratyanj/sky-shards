@@ -717,7 +717,7 @@ func _aim() -> void:
 	if weapons and Controls.active() and not _building.busy:
 		var victim := strike_at if strike_at else (target if weapon != "" and target and not target.tamed() and target.alive() and weapons.reaches(weapon, target) else null)
 		if victim and not weapons.ranged(weapon) and (victim.hostile() or weapon != ""):
-			rows.append([Keys.glyph("break_block"), "Strike the %s" % victim.info["name"], 0, "", false])
+			rows.append([Keys.glyph("break_block"), "Strike the %s" % victim.info["name"].trim_prefix("The "), 0, "", false])
 		weapons.step(strike_at, target)
 	if Controls.active() and not _building.busy:
 		if Input.is_action_just_pressed("call_creatures"):
