@@ -191,6 +191,16 @@ All pages: folder [menus_new](menus_new), taken with `tests/shot_menus.gd`, join
 These are new, so there is nothing before them; more in the folder [homes](homes). How they work:
 [HOMES_AND_MODES.md](../HOMES_AND_MODES.md), [PHOTO_MODE.md](../PHOTO_MODE.md).
 
+## The Mycel Matron, Tidecrown, Facet
+
+![The Mycel Matron](bosses/mycel_matron.jpg)
+![Tidecrown](bosses/tidecrown.jpg)
+![Facet](bosses/facet.jpg)
+![Their trophies](bosses/trophies_b.jpg)
+
+New, so there is nothing before them. Taken with `tests/shot_boss_b.gd`. How to beat them:
+[BOSSES_OF_CAP_REEF_LIGHT.md](../BOSSES_OF_CAP_REEF_LIGHT.md).
+
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 
