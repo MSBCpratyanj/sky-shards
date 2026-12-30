@@ -161,7 +161,8 @@ func _count(key: String, _amount: float) -> void:
 	if key == "dungeon " + id:
 		main.progress.note("courts reached")
 	elif key == "dungeons cleared":
-		var isle := isle_at(main.player.global_position)
+		var below: String = main.dungeons.isle if main.dungeons else "" # its halls reach out beyond the rim of the isle
+		var isle: Node3D = main.discovery.island(below) if below != "" else isle_at(main.player.global_position)
 		if isle:
 			main.progress.mark("cleared " + isle.info["id"])
 	if not (key.begins_with("visited ") or key.begins_with("survey ")) or not main.discovery.places().has(id) or id == "home" or not main.discovery.island(id).outer:
@@ -329,6 +330,10 @@ func prepare(data: Dictionary) -> void:
 				var at := Save.list(row.get("at"))
 				if at.size() >= 3:
 					places.append(Vector3(Save.number(at[0], 0.0), Save.number(at[1], 0.0), Save.number(at[2], 0.0)))
+		for row: Variant in Save.list(data["creatures"].get("eggs")):
+			var at := Save.list(row.get("at")) if row is Dictionary else []
+			if at.size() >= 3:
+				places.append(Vector3(Save.number(at[0], 0.0), Save.number(at[1], 0.0), Save.number(at[2], 0.0)))
 	for at in places:
 		var isle := isle_at(at)
 		if isle and not isle.solid:

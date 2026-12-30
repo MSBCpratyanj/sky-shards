@@ -3,6 +3,8 @@
 Each of the nine isles of the outer sky has a material of its own. This is what is made of them. Prices are in the files below;
 every material has at least two uses, and each charm needs those of two isles or more.
 
+A sky has eight of the nine isles. The material of the ninth lies in every great chest at the end of a dungeon (`far` in `data/dungeons.json`).
+
 ## Charms
 
 Made at a workbench, one of each. A new one is worn at once if a place is free. Two can be worn, like the others ([SKY_GEAR.md](SKY_GEAR.md)).

@@ -279,6 +279,10 @@ func _add_values() -> void:
 				if other != null and creatures.breed_problem(c, other) == "":
 					return 1.0
 			return 0.0),
+		"isle": func() -> float: return 1.0 if main.outer and not _in_halls() and main.outer.isle_at(player.global_position) != null else 0.0,
+		"climate": func() -> float: return 1.0 if main.outer and main.outer.climate.share > 0.6 and not main.outer.climate.rule_now().is_empty() else 0.0,
+		"door": func() -> float: return 1.0 if main.dungeons and not _in_halls() and main.dungeons.entrances.keys().any(func(id: String) -> bool: return main.dungeons.threshold(id).distance_to(player.global_position) < 16.0) else 0.0,
+		"halls": func() -> float: return 1.0 if _in_halls() else 0.0,
 		"stone_parts": func() -> float: return _parts_of("stone"),
 		"crystal_parts": func() -> float: return _parts_of("crystal"),
 	}
@@ -291,6 +295,10 @@ func _slowly(key: String, seconds: float, find: Callable) -> float:
 	if not _slow.has(key):
 		_slow[key] = [find.call(), seconds]
 	return _slow[key][0]
+
+
+func _in_halls() -> bool:
+	return main.dungeons != null and main.dungeons.inside()
 
 
 func _parts_of(style: String) -> float:

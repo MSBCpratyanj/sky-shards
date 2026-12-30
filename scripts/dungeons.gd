@@ -103,7 +103,7 @@ func today() -> float:
 
 ## Days until it can be entered again; 0 when it is open.
 func rests(id: String) -> float:
-	return maxf(float(state_of(id)["rest"]) - today(), 0.0)
+	return clampf(float(state_of(id)["rest"]) - today(), 0.0, float(rules.get("again_days", 3)))
 
 
 func tier(id: String) -> int:
@@ -248,7 +248,8 @@ func _won() -> void:
 	if run == null or run.state["beaten"]:
 		return
 	run.state["beaten"] = true
-	main.progress.note("dungeons cleared")
+	if not main.progress.has("cleared " + isle): # quests count isles, not visits
+		main.progress.note("dungeons cleared")
 	var court: Node3D = run.court()
 	if court:
 		court.fight_light(false)
@@ -369,7 +370,13 @@ func _out(walk: bool) -> void:
 	if old.rooms.has(old.here):
 		old.rooms[old.here].leave()
 	for foe: Node3D in main.creatures.all.duplicate():
-		if foe.r.island == "dungeon":
+		if foe.r.island != "dungeon":
+			continue
+		if foe.tamed(): # a guard that became a friend comes along
+			foe.r.island = "home"
+			foe.show_shield(0.0)
+			_with.append(foe.r.uid)
+		else:
 			main.creatures.gone(foe)
 	main.creatures.loot.collect_all()
 	old.entered = false
@@ -391,12 +398,18 @@ func _out(walk: bool) -> void:
 	if walk == false:
 		_curtain.visible = false
 		_curtain.modulate.a = 0.0
+	_finish(id)
+
+
+## Whoever beat the boss and opened the great chest is done with it for some days.
+func _finish(id: String) -> void:
 	var state := state_of(id)
-	if state["beaten"] and state["chest"]:
+	if state["beaten"] and state["chest"] and state["rest"] <= 0.0:
 		state["clears"] = int(state["clears"]) + 1
 		state["rest"] = today() + float(rules.get("again_days", 3))
 		main.progress.note("dungeons finished")
-	entrances[id].refresh()
+	if entrances.has(id):
+		entrances[id].refresh()
 
 
 ## Sun, sky, weather and the rest of the world are gone while one is inside.
@@ -431,7 +444,7 @@ func _take_friends() -> void:
 			_with.append(one.r.uid)
 		else:
 			_stayed[one.r.uid] = one.r.task
-			one.set_task("stay")
+			_tell(one, "stay")
 
 
 func _friends_to(room: Room) -> void:
@@ -447,12 +460,27 @@ func _friends_back(id: String) -> void:
 		var one: Node3D = main.creatures.find(_with[i])
 		if one:
 			one.appear(door.threshold() + door.global_basis * Vector3([-2.0, 2.0, 0.0][i % 3], 0.3, -1.6 * (i / 3) - 1.0))
+			if one.r.task == "stay": # out here, not where it was told so
+				one.set_nest(one.global_position)
 	_with.clear()
 	for uid: String in _stayed:
 		var one: Node3D = main.creatures.find(uid)
 		if one and one.r.task == "stay":
-			one.set_task(_stayed[uid])
+			_tell(one, _stayed[uid])
 	_stayed.clear()
+
+
+## One that is beaten has to stay so until it recovers.
+func _tell(one: Node3D, task: String) -> void:
+	if one.alive():
+		one.set_task(task)
+	else:
+		one.r.task = task
+
+
+## Whether a friend waits outside while the player is in the halls.
+func waits(uid: String) -> bool:
+	return inside() and _stayed.has(uid)
 
 
 # --- What one finds ---------------------------------------------------------
@@ -500,6 +528,9 @@ func chest_loot(id: String) -> Dictionary:
 		var more := _roll(table, much)
 		for thing: String in more:
 			things[thing] = int(things.get(thing, 0)) + int(more[thing])
+	for far: String in loot["far"]: # what grows on an isle that this sky does not have is found here only
+		if island(far) == null:
+			things[loot["far"][far]] = roundi(_rng.randi_range(int(loot["far_much"][0]), int(loot["far_much"][1])) * much)
 	for i in tier(id):
 		var more := _roll(loot["tier"])
 		for thing: String in more:
@@ -569,6 +600,8 @@ func load_data(data: Dictionary) -> void:
 				if (number is float or number is int) and number >= 0 and number < 200 and not state[key].has(int(number)):
 					state[key].append(int(number))
 		_states[id] = state
+		if state["beaten"] or state["clears"] > 0: # homes of before did not always note it
+			main.progress.mark("cleared " + id)
 	for id: String in entrances:
 		entrances[id].refresh()
 	var waiting: Variant = data.get("stayed")
@@ -600,4 +633,5 @@ func _wake_before(id: String) -> void:
 	main.player._put_back(threshold(id))
 	_hold_player(false)
 	_friends_back(id)
+	_finish(id)
 	say("You come to at the entrance. What you have solved stays solved")

@@ -82,7 +82,7 @@ func _ground(at: Vector3) -> Vector3:
 	if hit.is_empty() or hit["position"].y < LOWEST or hit["normal"].y < 0.55:
 		return Vector3.INF
 	var spot: Vector3 = hit["position"]
-	if _main.world.drifting_at(spot) != null or _main.wrecks and _main.wrecks.holds(spot):
+	if _main.world.drifting_at(spot) != null or _main.world.lava_level(spot) > spot.y or _main.wrecks and _main.wrecks.holds(spot):
 		return Vector3.INF
 	return _on_water(spot)
 

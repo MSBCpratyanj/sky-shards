@@ -416,7 +416,8 @@ func _physics_process(delta: float) -> void:
 		swung = false
 	if is_on_floor():
 		_air_time = 0.0
-		_safe = global_position
+		if world == null or not world.has_method("lava_level") or world.lava_level(global_position) < global_position.y:
+			_safe = global_position
 		if not was_on_floor and fall_speed > LANDING_SPEED:
 			_model.land(fall_speed)
 			_pivot.land(fall_speed)

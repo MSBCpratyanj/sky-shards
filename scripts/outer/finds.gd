@@ -110,7 +110,7 @@ func _best(isle: Node3D, rng: RandomNumberGenerator, taken: Array[Vector3], kept
 		if not land.inside(flat.x, flat.y, 7.0) or land.normal_at(flat.x, flat.y, 1.0).y < 0.95 or land.is_road(flat.x, flat.y):
 			continue
 		var at := Vector3(flat.x, land.height_at(flat.x, flat.y), flat.y)
-		if land.water_at(at.x, at.z) > at.y - 0.4 or _grown(land, flat, wide):
+		if land.water_at(at.x, at.z) > at.y - 0.4 or land.lava_at(at.x, at.z) > at.y - 0.4 or _grown(land, flat, wide):
 			continue
 		if taken.any(func(other: Vector3) -> bool: return other.distance_to(at) < apart) or kept.any(func(other: Vector3) -> bool: return other.distance_to(at) < float(rule["clear"])):
 			continue

@@ -1720,7 +1720,7 @@ static func task_text(c: Creature) -> String:
 func call_friends() -> void:
 	var called := 0
 	for friend in friends():
-		if not friend.alive() or friend.ridden:
+		if not friend.alive() or friend.ridden or _world.below and _world.below.waits(friend.r.uid):
 			continue
 		if friend.r.uid == last_mount and friend.r.task != "follow":
 			friend.set_task("follow")
@@ -1734,6 +1734,9 @@ func call_friends() -> void:
 
 
 func recall(c: Creature) -> void:
+	if _world.below and _world.below.waits(c.r.uid):
+		message.emit("%s waits at the entrance" % c.title())
+		return
 	c.set_task("follow")
 	if c.alive() and _player.is_on_floor():
 		c._catch_up()

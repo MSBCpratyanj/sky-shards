@@ -32,6 +32,7 @@ var show_entrance := true ## the camera turns to it while it appears; tests swit
 
 var _id := ""
 var _away := 0.0
+var _given := false # what the one that is awake leaves has been given
 var _leave_in := 0.0 # seconds until a beaten one is put away
 var _rng := RandomNumberGenerator.new()
 var _camera: Camera3D
@@ -124,6 +125,7 @@ func awaken(id: String, place: Transform3D, radius: float, level: int, tier: int
 	court.add_child(fight)
 	main.creatures.all.append(fight)
 	_away = 0.0
+	_given = false
 	if display:
 		display.begin(fight)
 	_look_at_it()
@@ -144,9 +146,22 @@ func send_away() -> void:
 	if fight == null:
 		return
 	if fight.part == "end": # it is beaten already
+		settle()
 		return
 	_lost()
 	_over(false)
+
+
+## One that turns into light is beaten: nothing of it may be lost if the home is saved or left before it is gone.
+func settle() -> void:
+	if fight == null or fight.part != "end" or _given:
+		return
+	_given = true
+	tries.erase(_id)
+	_give(_id, fight.tier, fight.r.level)
+	if display:
+		display.finish(true)
+	beaten.emit(_id, fight.tier)
 
 
 func _gentleness(id: String) -> int:
@@ -188,12 +203,8 @@ func _over(won: bool) -> void:
 	var id := _id
 	var tier := fight.tier
 	if won:
-		tries.erase(id)
-		_give(id, tier, fight.r.level)
-		if display:
-			display.finish(true)
+		settle()
 		_leave_in = 2.8 # it turns into light meanwhile
-		beaten.emit(id, tier)
 	else:
 		tries[id] = mini(int(tries.get(id, 0)) + 1, 99)
 		if display:
@@ -201,6 +212,8 @@ func _over(won: bool) -> void:
 		var easier: bool = float(tries[id]) in rules["all"]["gentle_after"]
 		main.progress.message.emit("%s withdraws and heals.%s" % [fight.title(), " It has grown careless: next time will be a little easier" if easier else ""])
 		_clear()
+		if main.tips:
+			main.tips.happened("boss withdrew")
 		withdrew.emit(id)
 
 

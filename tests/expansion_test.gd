@@ -20,7 +20,7 @@ func _initialize() -> void:
 	create_timer(maxf(maxf(LIMIT, float(options.get("limit", "0"))), float(options.get("minutes", "0")) * 180.0)).timeout.connect(func() -> void:
 		print("FAIL out of time")
 		quit(2))
-	Save.folder = "user://test_" + (get_script() as Script).resource_path.get_file().get_basename() + options.get("only", "") + options.get("ways", "").replace(",", "")
+	Save.folder = "user://test_" + (get_script() as Script).resource_path.get_file().get_basename() + options.get("only", "") + options.get("ways", "").replace(",", "") + "_%d" % str(options).hash() # so that several at once do not share one
 	Save.forced = not options.has("out")
 	Controls.forced = true
 	await process_frame

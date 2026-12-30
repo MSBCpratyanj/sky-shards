@@ -174,3 +174,18 @@ fixes. Add important ones here from now on.
   `docs/BOSSES.md`, `docs/BOSSES_OF_CAP_REEF_LIGHT.md`, `test_bosses`.
 - Joined: the court gets bright and its pillar of light goes while a boss fights (`rooms/court.gd` `fight_light`), news of the sky waits outside
   (`sky.out_of_sight()`), all weapons are drawn once out of sight at the start (`weapons.gd` `_prewarm`).
+
+## Found by playing and reading, and fixed (30 December 2026)
+
+Two reviews of the new systems and 31 runs of `play_bot.gd` (all isles, their dungeons, on mounts, at home; no script errors). Each has a test now
+(`test_mishaps.gd`, `test_outer.gd` parts `caves`, `egg`, `finds`):
+
+- A dungeon that was cleared was often not noted for its isle, as its halls reach beyond the rim. "Every isle" could be reached by one isle.
+- A friend beaten before one entered a dungeon, and a guard tamed inside, stayed invisible afterwards. One told to stay inside walked away.
+- Leaving the game while the boss turned into light lost the victory; leaving it in the treasure chamber did not finish the dungeon.
+- Facet's images stayed for ever if its phase changed while they stood there.
+- Chests and shrines of Emberfell could stand in the lava. A bag could lie in it.
+- The cave of Frostcrown was not dark for the rest of the game. An egg left on an isle moved home after loading.
+- A picture taken during the fade left the player unable to act. The whistle called mounts into the halls that are too large.
+- Every home lacked one of the nine materials for good: it lies in the great chests now.
+- Ten tips and a guide tell of the outer sky, dungeons and rulers.

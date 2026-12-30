@@ -54,7 +54,7 @@ func _run() -> void:
 		if int(seconds) != second:
 			second = int(seconds)
 			_look_after()
-			if second == 60:
+			if second >= 60 and nodes == 0:
 				nodes = Performance.get_monitor(Performance.OBJECT_NODE_COUNT) as int
 			if second % 60 == 0:
 				print("INFO minute %d at %s, health %.0f, %d nodes, %d creatures, %d parts, near %s" % [second / 60, str(player.global_position.round()), player.health, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), main.creatures.all.size(), main.building.placed_parts().size(), goal_name])
@@ -135,13 +135,19 @@ func _choose_goal() -> void:
 			for place: String in island.land.meta["places"]:
 				choices.append([island.to_global(island.place(place)), String(island.info["id"]) + " " + place])
 	if main.dungeons and main.dungeons.inside():
-		for room: Node3D in main.dungeons.run.rooms.values():
-			var there: Vector3 = room.to_global(room.start())
-			if there.distance_to(at) < 45.0:
-				choices.append([there, "a hall"])
-			for body: Node in room.find_children("*", "StaticBody3D", true, false):
-				if body.has_meta("use_text") or body.has_meta("use"):
-					choices.append([body.global_position, "something to use"])
+		var run: Node3D = main.dungeons.run
+		for number: int in [run.here - 1, run.here, run.here + 1, run.here + 1]:
+			if not run.rooms.has(number):
+				continue
+			var room: Node3D = run.rooms[number]
+			choices.append([room.to_global(room.start()), "%s %d" % [room.spec["kind"], number]])
+			if number == run.here:
+				var next: Node3D = run.rooms.get(number + 1)
+				if next: # its door is the way on
+					choices.append([next.to_global(next.start()), "the way on from %d" % number])
+				for body: Node in room.find_children("*", "CollisionObject3D", true, false):
+					if body.has_meta("use"):
+						choices.append([body.global_position, "something to use"])
 	for i in 4:
 		var way := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(8.0, 60.0)
 		choices.append([at + Vector3(way.x, 0, way.y), "a walk"])

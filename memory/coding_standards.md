@@ -75,6 +75,7 @@ they never touch the player's save or mouse. Creature tests share `tests/creatur
 | `test_bosses.gd` | `--only=base` or a boss: the whole fight is played by a simple bot | `--headless --fixed-fps 60` |
 | `test_isle_goods.gd` | charms, dishes and parts of isle materials (`--isles=1`) | `--headless --fixed-fps 60` |
 | `test_journey.gd` | one long day: gate in the saddle, knock-outs, friends in a dungeon, saving inside | `--headless --fixed-fps 60` |
+| `test_mishaps.gd` | what once went wrong around dungeons and bosses (`--isles=1,frost`, `--only=beaten,tamed,stays,whistle,photo,images,finished,dying`, one of them) | `--headless --fixed-fps 60` |
 | `play_bot.gd` | plays by itself and looks for errors, holes, places without a way out | `--headless --fixed-fps 60` |
 | `land_cost.gd` | what each part of an island costs the graphics card | `run_hidden.ps1` |
 | `test_save.gd`, `test_anchor.gd`, `test_build.gd`, `test_game.gd`, `test_settings.gd` | what the name says | `run_hidden.ps1` |

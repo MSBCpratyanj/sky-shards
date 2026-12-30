@@ -819,6 +819,7 @@ func _boss() -> void:
 	var court := await the("court")
 	check(await _fight(court), "one can go on to the treasure")
 	check(main.progress.fact("boss " + id) == 1.0 and main.progress.fact("bosses beaten") == 1.0 and main.progress.fact("dungeons cleared") == 1.0, "the facts for quests are there")
+	check(main.progress.has("cleared " + isle), "the journal knows which isle it was")
 	var trophy: String = main.bosses.rules["bosses"][id]["trophy"]
 	check(int(main.building.inventory.get(trophy, 0)) == 1 or main.creatures.loot.find_children("*", "", true, false).size() > 0, "it leaves its trophy")
 	check(main.bosses.owns(id), "and its gift")

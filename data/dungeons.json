@@ -184,6 +184,8 @@
   "seeds": {
    "seedling": [2, 4]
   },
+  "far": { "dunes": "sunglass", "frost": "rime", "ember": "emberstone", "bones": "marrowstone", "salt": "prism_salt", "jungle": "resin", "mushroom": "glowcap", "coral": "pearl", "blossom": "silkpetal" },
+  "far_much": [3, 5],
   "rare": ["charm_root", "charm_bell", "charm_pearl", "charm_needle", "charm_ring", "charm_voice", "charm_seed", "charm_spring", "charm_rain", "charm_quiet", "charm_feather"],
   "rare_chance": [0.55, 0.7, 0.85, 1.0],
   "biomes": {

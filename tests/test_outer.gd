@@ -1,13 +1,13 @@
 extends "res://tests/expansion_test.gd"
 ## The isles of the outer sky: which ones a home gets, that they stay where they are, and that one can walk on them.
 ## Then the adventure: gates and the journey, what one finds, the climate, building, coming to, map, journal and story.
-## --only=plan, files, isle, ground (lava and ice: --isles=ember), save, gates, travel, wake, base, finds, climate, story or pages
+## --only=plan, files, isle, ground (lava and ice: --isles=ember), caves (--isles=1,frost), egg, save, gates, travel, wake, base, finds, climate, story or pages
 
 const Outer = preload("res://scripts/outer.gd")
 const Biomes = preload("res://scripts/biomes.gd")
 const Modes = preload("res://scripts/modes.gd")
 const Record = preload("res://scripts/creatures/record.gd")
-const PARTS := ["plan", "files", "isle", "ground", "save", "gates", "travel", "wake", "base", "finds", "climate", "story", "pages"]
+const PARTS := ["plan", "files", "isle", "ground", "caves", "egg", "save", "gates", "travel", "wake", "base", "finds", "climate", "story", "pages"]
 
 
 func _run() -> void:
@@ -144,6 +144,44 @@ func _ground() -> void:
 			var end: Vector3 = isle.to_local(player.global_position)
 			check(player.health < player.most_health(), "lava hurts")
 			check(isle.land.lava_at(end.x, end.z) < -900.0 and isle.land.inside(end.x, end.z, 0.0), "it throws one back to the shore, at %s" % end)
+
+
+## A cave of an isle is dark for the whole world, not only the one of the Hollow.
+func _caves() -> void:
+	var seen := 0
+	for isle: Node3D in main.outer.isles():
+		if not isle.land.meta.has("dark"):
+			continue
+		var most := 0.0
+		var there := Vector3.ZERO
+		for x in range(-70, 71, 3):
+			for z in range(-140, 60, 3):
+				for y in range(-16, 24, 4):
+					if isle.land.dark_at(Vector3(x, y, z)) > most:
+						most = isle.land.dark_at(Vector3(x, y, z))
+						there = Vector3(x, y, z)
+		seen += 1
+		check(most > 0.3 and is_equal_approx(main.world.dark_at(isle.to_global(there)), most), "%s is dark inside (%.2f at %s)" % [isle.info["id"], most, there])
+	check(seen > 0, "there is a cave")
+
+
+## An egg that was left on an isle lies there after loading, also when the player is at home.
+func _egg() -> void:
+	var isle: Node3D = _first()
+	var id: String = isle.info["id"]
+	await _go_to(isle)
+	var spot: Vector3 = isle.to_global(isle.land.open_spot(RandomNumberGenerator.new(), 5.0, 60.0))
+	var record := Record.make("mossback", main.creatures.new_uid(), main.creatures._rng, 1)
+	record.tamed = true
+	main.creatures.nests.lay(record, spot, [] as Array[String])
+	await wait(40)
+	main.player._put_back(main.world.get_spawn_point() + Vector3.UP * 0.3)
+	await wait(60)
+	main.save_game.save()
+	await start()
+	await wait(90)
+	check(main.discovery.island(id).solid, "the isle of the egg is complete")
+	check(main.creatures.nests.eggs.size() == 1 and main.creatures.nests.eggs[0].global_position.distance_to(spot) < 2.0, "the egg lies where it was")
 
 
 func _save() -> void:
@@ -363,12 +401,24 @@ func _finds() -> void:
 		var all: Array = chests + [plan["camp"], plan["shrine"], plan["lookout"]]
 		var fine := true
 		for at: Transform3D in all:
-			fine = fine and isle.land.inside(at.origin.x, at.origin.z, 5.0) and not isle.land.is_road(at.origin.x, at.origin.z) and absf(isle.height_at(at.origin.x, at.origin.z) - at.origin.y) < 0.1 and isle.land.water_at(at.origin.x, at.origin.z) < at.origin.y
+			fine = fine and isle.land.inside(at.origin.x, at.origin.z, 5.0) and not isle.land.is_road(at.origin.x, at.origin.z) and absf(isle.height_at(at.origin.x, at.origin.z) - at.origin.y) < 0.1 and isle.land.water_at(at.origin.x, at.origin.z) < at.origin.y and isle.land.lava_at(at.origin.x, at.origin.z) < at.origin.y
 			for other: Transform3D in all:
 				fine = fine and (at == other or at.origin.distance_to(other.origin) > 8.0)
 		check(fine, "all on dry ground, beside the roads and apart from each other")
 		finds._plans.erase(id)
 		check(str(finds.plan(isle)) == str(plan), "the same places every time")
+		if not isle.land._hot.is_empty(): # other homes have other places
+			var dice: int = isle.info["dice"]
+			var wet := 0
+			for turn in 40:
+				isle.info["dice"] = dice + 1 + turn
+				finds._plans.erase(id)
+				var other: Dictionary = finds.plan(isle)
+				for at: Transform3D in other["chests"] + [other["camp"], other["shrine"], other["lookout"]]:
+					wet += int(isle.land.lava_at(at.origin.x, at.origin.z) > at.origin.y)
+			check(wet == 0, "in 40 homes nothing of %s stands in the lava (%d)" % [id, wet])
+			isle.info["dice"] = dice
+			finds._plans.erase(id)
 	var isle := _first()
 	var id: String = isle.info["id"]
 	await _go_to(isle)

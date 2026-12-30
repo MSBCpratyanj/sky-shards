@@ -72,6 +72,8 @@ func problem() -> String:
 		return "Not while a page is open"
 	if main.player.asleep or main.building.overview.on or get_tree().paused:
 		return "Not now"
+	if main.dungeons and main.dungeons.busy:
+		return "Not now"
 	if main.anchor and main.anchor.step != main.anchor.Step.IDLE:
 		return "Not while an island is chosen"
 	return ""

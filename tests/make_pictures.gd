@@ -14,6 +14,8 @@ const LAND := { # from and to on the island in metres, and the angle
 	"hollow": [Vector3(92, 17, 84), Vector3(40, 0, 6), 38.0], "storm": [Vector3(52, 30, 30), Vector3(0, 22, -100), 38.0],
 }
 
+const FAR := {}
+
 var _wanted := PackedStringArray()
 
 
@@ -61,8 +63,29 @@ func _run() -> void:
 			await _take("ruin_" + id, ruin.to_global(Vector3(7.5, 5.2, -21.0)), ruin.to_global(Vector3(-0.5, 2.6, 1.0)), 38.0)
 		if id != "home": # out of the way of the next one
 			land.global_position += Vector3(0, -900, 0)
+	for isle: Node3D in main.outer.isles(): # these need --isles=1,<isle>, one at a time
+		await _isle(isle)
 	if _any(["house"]): # it stands before the spire
 		await _house()
+
+
+## An isle of the outer sky, from the places in FAR; with --try from all its places, to choose one.
+func _isle(isle: Node3D) -> void:
+	var id: String = isle.info["id"]
+	if not _any([id]):
+		return
+	isle.land.finish()
+	if options.has("try"):
+		for name_: String in isle.land.meta["places"]:
+			var at: Vector3 = isle.place(name_)
+			for turn in 2:
+				var out := Vector3(at.x, 0, at.z).normalized().rotated(Vector3.UP, 0.5 if turn == 0 else 2.4)
+				var from: Vector3 = at + out * 34.0
+				from.y = maxf(isle.height_at(from.x, from.z), at.y) + 9.0
+				print("INFO %s_%s%d from %s to %s" % [id, name_, turn, from, at])
+				await _take("%s_%s%d" % [id, name_, turn], isle.to_global(from), isle.to_global(at + Vector3.UP * 4.0), 40.0)
+	elif FAR.has(id):
+		await _take(id, isle.to_global(FAR[id][0]), isle.to_global(FAR[id][1]), FAR[id][2])
 
 
 func _any(names: Array) -> bool:

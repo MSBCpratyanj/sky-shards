@@ -200,10 +200,11 @@ func _apply_quality() -> void:
 func dark_at(at: Vector3) -> float:
 	if below and below.inside():
 		return 1.0
+	var most := 0.0
 	for island in sky_islands:
 		if island.land and island.land.meta.has("dark"):
-			return island.land.dark_at(island.land.to_local(at))
-	return 0.0
+			most = maxf(most, island.land.dark_at(island.land.to_local(at)))
+	return most
 
 
 ## Crystals and the beacon light their surroundings at night only: by day the light is

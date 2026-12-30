@@ -132,6 +132,8 @@ func save() -> bool:
 		return true
 	if not _loaded:
 		return false
+	if _main.bosses:
+		_main.bosses.settle()
 	var data := {
 		"version": VERSION, "saved": Time.get_datetime_string_from_system(false, true),
 		"hour": _main.atmosphere.time_of_day if _main.atmosphere else 16.5,

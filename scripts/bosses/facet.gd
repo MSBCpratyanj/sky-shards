@@ -448,8 +448,9 @@ func _shatter(one: Node3D, angry: bool) -> void:
 
 
 func _drop_copies(angry: bool) -> void:
-	for one: Node3D in copies.duplicate():
-		_shatter(one, angry)
+	for one: Variant in copies.duplicate():
+		if is_instance_valid(one): # the court may have been cleared between two phases
+			_shatter(one, angry)
 	copies.clear()
 
 

@@ -63,7 +63,7 @@ func _watch(c: Creature, now: float) -> void:
 			known = Known.new()
 			_known[c] = known
 		known.health = c.r.health
-		known.foe = c.foe
+		known.foe = c.foe if is_instance_valid(c.foe) else null
 		known.state = c.state
 		known.at = c.global_position
 		known.next = now + randf_range(2.0, 22.0)
@@ -86,7 +86,7 @@ func _watch(c: Creature, now: float) -> void:
 	known.melted = c._motes
 	known.dashed = dashes
 	known.health = c.r.health
-	known.foe = c.foe
+	known.foe = c.foe if is_instance_valid(c.foe) else null
 	known.state = c.state
 	known.glad = c.glad
 
