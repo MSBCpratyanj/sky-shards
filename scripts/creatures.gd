@@ -17,6 +17,7 @@ signal smoke(at: Vector3)
 signal struck(at: Vector3)
 signal leaves(at: Vector3)
 signal crumbled(at: Vector3)
+signal hatched(at: Vector3) ## a young one breaks its shell
 signal powered(at: Vector3, warm: bool) ## a friend drives a machine
 
 const Gfx = preload("res://scripts/gfx.gd")
@@ -31,6 +32,7 @@ const Species = preload("res://scripts/creatures/species.gd")
 const Moves = preload("res://scripts/creatures/moves.gd")
 const Work = preload("res://scripts/creatures/work.gd")
 const Jobs = preload("res://scripts/creatures/jobs.gd")
+const Nests = preload("res://scripts/creatures/nests.gd")
 const Passing = preload("res://scripts/creatures/passing.gd")
 const Loot = preload("res://scripts/loot.gd")
 const Props = preload("res://scripts/world_props.gd")
@@ -62,6 +64,7 @@ var moves: Moves
 var passing: Passing ## what a beaten creature turns into
 var loot: Loot ## what it leaves
 var jobs := Jobs.new(self) ## crates, machines and plants for friends with a job
+var nests: Nests ## the eggs
 var last_mount := ""
 var spawning := true ## tests turn this off
 
@@ -109,6 +112,9 @@ func _ready() -> void:
 	loot = Loot.new()
 	loot.setup(_player, _building)
 	add_child(loot)
+	nests = Nests.new()
+	nests.setup(self)
+	add_child(nests)
 	_building.harvested.connect(_on_harvested)
 	_player.died.connect(func() -> void:
 		thrown_off()
@@ -241,9 +247,9 @@ func friends() -> Array[Creature]:
 	return all.filter(func(c: Creature) -> bool: return c.tamed() and not c.leaving)
 
 
-## Friends here and elsewhere.
+## Friends here and elsewhere, and those who are still in their egg.
 func family() -> int:
-	return friends().size() + absent.size()
+	return friends().size() + absent.size() + nests.eggs.size()
 
 
 func away(uid: String) -> Record:
@@ -1312,7 +1318,8 @@ func partner(c: Creature) -> Creature:
 	return best
 
 
-func breed(a: Creature, b: Creature) -> Creature:
+## They lay an egg, see creatures/nests.gd. Returns it, or null.
+func breed(a: Creature, b: Creature) -> Nests.Egg:
 	var problem := breed_problem(a, b)
 	if problem != "":
 		message.emit(problem)
@@ -1320,20 +1327,46 @@ func breed(a: Creature, b: Creature) -> Creature:
 	pay({ Species.food_of(a.info): YOUNG_PRICE })
 	var mother := a if a.r.female else b
 	var record: Record = Record.child(mother.r, (b if a.r.female else a).r, new_uid(), _rng)
-	record.name = _free_name(a.info["names"])
-	var at := mother.ground(mother.floor_point() + mother.global_basis.x * (mother.radius() + 0.7), 1.5, 2.0)
-	var young := _add(record, at if at.is_finite() else mother.floor_point())
+	var at := mother.ground(mother.floor_point() + mother.global_basis.x * (mother.radius() + 0.9), 1.5, 2.0)
+	if at.is_finite() and not mother.afloat:
+		record.place = at
+	else:
+		record.place = free_spot(mother.floor_point(), mother, mother.radius() + 1.2)
+		if not record.place.is_finite():
+			record.place = mother.floor_point()
+	var egg := nests.lay(record, record.place, [a.r.uid, b.r.uid])
 	for c: Creature in [a, b]:
 		c.r.rest = YOUNG_PAUSE
 		c.cheer(4.0)
 		loved.emit(c.middle())
-	young.cheer(3.0)
+	message.emit("%s has laid an egg. It hatches sooner beside a fire or a lamp" % mother.title())
+	changed.emit()
+	return egg
+
+
+## The young one comes out.
+func hatch(egg: Nests.Egg) -> void:
+	var record := egg.record
+	record.name = _free_name(record.info["names"])
+	record.hunger = 60.0
+	record.happiness = 80.0
+	record.task = "stay"
+	var young := _add(record, egg.global_position)
+	young._scale = 0.1 # it unfolds
+	young.face(_player.global_position)
+	young.cheer(4.0)
+	loved.emit(egg.middle())
+	leaves.emit(egg.middle())
+	hatched.emit(egg.middle())
+	for uid in egg.parents:
+		var parent := find(uid)
+		if parent and parent.alive() and parent.global_position.distance_to(egg.global_position) < 15.0:
+			parent.cheer(3.0)
 	_rider_learns(20.0)
 	var kind: String = Record.MUTATIONS[record.mutation]["name"]
-	noted.emit(young.r.species, "born")
-	message.emit("%s was born%s" % [young.title(), ", a rare %s one!" % kind.to_lower() if kind != "" else ""])
+	noted.emit(record.species, "born")
+	message.emit("%s has hatched%s" % [young.title(), ", a rare %s one!" % kind.to_lower() if kind != "" else ""])
 	changed.emit()
-	return young
 
 
 func grown_up(c: Creature) -> void:
@@ -1592,9 +1625,18 @@ func _show(delta: float) -> void:
 	elif target != null and is_instance_valid(target):
 		_card = card_of(target)
 		card_changed.emit(_card)
+	elif _egg_in_view() != null:
+		_card = nests.card_of(_egg_in_view())
+		card_changed.emit(_card)
 	elif not _card.is_empty():
 		_card = {}
 		card_changed.emit(_card)
+
+
+func _egg_in_view() -> Nests.Egg:
+	if nests.eggs.is_empty() or not Controls.active() or _building.busy or _building.wants_use():
+		return null
+	return nests.in_view(_player.get_camera(), _player.global_position + Vector3.UP * 1.1)
 
 
 ## What the card beside the crosshair says. "bars": [title, share, colour, number]; "sign": see sign_of().
@@ -1694,7 +1736,7 @@ func save_data() -> Dictionary:
 		var row := record.to_data()
 		row["away"] = true
 		rows.append(row)
-	return { "all": rows, "gear": gear, "seen": seen, "rider": rider, "last_mount": last_mount, "numbers": _numbers, "loot": loot.save_data() }
+	return { "all": rows, "gear": gear, "seen": seen, "rider": rider, "last_mount": last_mount, "numbers": _numbers, "loot": loot.save_data(), "eggs": nests.save_data() }
 
 
 ## Takes back what save_data() gave. Every creature and saddle exists only once, whatever the file says.
@@ -1751,5 +1793,6 @@ func load_data(data: Dictionary) -> void:
 		if not saddle.is_empty() and not taken.has(saddle["uid"]):
 			taken[saddle["uid"]] = true
 			gear.append(saddle)
+	nests.load_data(data.get("eggs"), taken)
 	populate()
 	changed.emit()

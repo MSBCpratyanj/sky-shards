@@ -10,6 +10,7 @@ const Record = preload("res://scripts/creatures/record.gd")
 const Rig = preload("res://scripts/creatures/rig.gd")
 const Taming = preload("res://scripts/creatures/taming.gd")
 const Work = preload("res://scripts/creatures/work.gd")
+const Egg = preload("res://scripts/creatures/egg.gd")
 
 enum Do { IDLE, WANDER, SLEEP, FLEE, EAT, FOLLOW, GO, HUNT, FIGHT, DAZED, WORK, RIDDEN, OUT }
 
@@ -1100,6 +1101,7 @@ func _have_body(distance: float) -> void:
 		rig = _m.take_rig(r.species)
 		add_child(rig)
 		rig.set_look(r.hue + Record.MUTATIONS[r.mutation].get("shift", Vector3(0, 1, 1)).x, Record.MUTATIONS[r.mutation].get("shift", Vector3(0, 1, 1)).y, r.shade * Record.MUTATIONS[r.mutation].get("shift", Vector3(0, 1, 1)).z)
+		rig.set_aura(Egg.LIGHTS.get(r.mutation, Color.BLACK))
 		rig.fade(0.0)
 		dress()
 		show_rank()
@@ -1135,10 +1137,12 @@ func show_rank() -> void:
 func _light_up() -> void:
 	if _light or not _m.has_glow():
 		return
-	if r.species == "lanternmoth" or info.get("glows", "") != "" or night_guest:
+	if r.species == "lanternmoth" or info.get("glows", "") != "" or night_guest or r.mutation != "":
 		_light = OmniLight3D.new()
 		_light.light_color = Color.html({ "lanternmoth": "ffc070" }.get(r.species, info["secondary"].get("color", info["special"].get("color", "b08cff"))))
 		_light.omni_range = 5.0 if r.species == "lanternmoth" else 3.2
+		if r.mutation != "" and r.species != "lanternmoth":
+			_light.light_color = Egg.LIGHTS[r.mutation]
 		_light.light_specular = 0.1
 		_light.visible = false
 		add_child(_light)

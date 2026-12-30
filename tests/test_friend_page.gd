@@ -257,7 +257,11 @@ func _family() -> void:
 	b.r.female = false
 	page.refresh()
 	await wait(3)
-	check(await press("Have young") and creatures.friends().size() == 3, "a pair has a young one")
+	check(await press("Have young") and creatures.nests.eggs.size() == 1, "a pair has an egg")
+	check(friend_page._side.get_node_or_null("Egg") != null, "and the page of a parent shows it")
+	creatures.nests.eggs[0].left = 0.1
+	await wait(40)
+	check(creatures.friends().size() == 3, "out of which a young one comes")
 	check(await press("Let it go") and creatures.friends().size() == 3 and button("Keep it") != null, "letting go asks again")
 	check(await press("Keep it") and button("Let it go") != null, "one can think better of it")
 	await press("Let it go")

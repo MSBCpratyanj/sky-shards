@@ -7,7 +7,7 @@ const Keys = preload("res://scripts/keys.gd")
 const Species = preload("res://scripts/creatures/species.gd")
 const Parts = preload("res://scripts/hud_creature.gd") ## itself: classes in a file cannot call its functions otherwise
 
-const COLORS := { "health": Color("ff5563"), "food": Color("ffb454"), "mood": Color("ff9ac0"), "trust": Color("7fdc9a"), "progress": Color("5fe3e6"), "effect": Color("cf93ff"), "stamina": Color("8fd45f"), "xp": Color("ffd766"), "load": Color("d9a066"), "loyalty": Color("ffd766") }
+const COLORS := { "health": Color("ff5563"), "food": Color("ffb454"), "mood": Color("ff9ac0"), "trust": Color("7fdc9a"), "progress": Color("5fe3e6"), "effect": Color("cf93ff"), "stamina": Color("8fd45f"), "xp": Color("ffd766"), "load": Color("d9a066"), "egg": Color("ffe2ac"), "warmth": Color("ff9a4a"), "loyalty": Color("ffd766") }
 const PORTRAITS := "res://assets/creatures/portraits/%s.png"
 
 ## Small signs of what a creature does, needs and can: id -> what is inside an SVG of 64 x 64.
@@ -19,6 +19,7 @@ const SIGNS := {
 	"patrol": '<path d="M32 9 A23 23 0 1 1 11 23" fill="none" stroke="#17325c" stroke-width="13" stroke-linecap="round"/><path d="M32 9 A23 23 0 1 1 11 23" fill="none" stroke="#8fd0ff" stroke-width="6.500" stroke-linecap="round"/><path d="M4 26 L22 12 L22 34Z" fill="#8fd0ff" stroke="#17325c" stroke-width="4" stroke-linejoin="round"/>',
 	"home": '<path d="M6 31 L32 8 L58 31" fill="none" stroke="#5a3115" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 30 L32 14 L50 30 V56 H14Z" fill="#f3c58d" stroke="#5a3115" stroke-width="4" stroke-linejoin="round"/><path d="M26 56 V40 H38 V56Z" fill="#8a4f33" stroke="#5a3115" stroke-width="3"/><path d="M6 31 L32 8 L58 31" fill="none" stroke="#ff8a5a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>',
 	"work": '<path d="M36 26 L14 54" stroke="#4a2413" stroke-width="12" stroke-linecap="round"/><path d="M36 26 L14 54" stroke="#d79a55" stroke-width="6" stroke-linecap="round"/><path d="M22 14 L34 5 L57 24 L47 36 L37 27 L31 27Z" fill="#c4cbe0" stroke="#2c3350" stroke-width="4.500" stroke-linejoin="round"/>',
+	"warmth": '<path d="M33 4 Q36 18 47 27 Q58 40 49 52 Q42 60 32 60 Q19 60 14 50 Q9 39 18 28 Q21 34 26 34 Q24 17 33 4Z" fill="#ff8a3d" stroke="#5e2410" stroke-width="4.500" stroke-linejoin="round"/><path d="M32 34 Q42 43 38 51 Q35 56 31 56 Q24 55 24 48 Q25 41 32 34Z" fill="#ffd75a"/>',
 	"power": '<path d="M37 4 L12 36 H29 L24 60 L53 25 H35Z" fill="#ffe27a" stroke="#6b4310" stroke-width="5" stroke-linejoin="round"/>',
 	"watch": '<path d="M32 5 L56 13 Q58 44 32 60 Q6 44 8 13Z" fill="#4b4a9c" stroke="#17325c" stroke-width="5" stroke-linejoin="round"/><path d="M29 17 A15 15 0 1 0 45 36 A13 13 0 0 1 29 17Z" fill="#ffe9a8"/>',
 	"sleep": '<path d="M26 6 A27 27 0 1 0 58 40 A22 22 0 0 1 26 6Z" fill="#cbbcff" stroke="#3a2c74" stroke-width="4.500" stroke-linejoin="round"/>',
@@ -256,7 +257,7 @@ class Card extends PanelContainer:
 
 	func _fill(card: Dictionary) -> void:
 		_name.text = card["name"]
-		_level.text = "Level %d" % card["level"]
+		_level.text = "Level %d" % card["level"] if card["level"] > 0 else "" # an egg has none
 		_kind.text = card["kind"] if card["tamed"] else ("Wild" if card["kind"] == card["name"] else "Wild %s" % card["kind"])
 		var points: int = card.get("points", 0)
 		_star.visible = points > 0

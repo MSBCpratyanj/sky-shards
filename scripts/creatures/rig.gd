@@ -168,6 +168,12 @@ func set_look(hue: float, saturation: float, brightness: float) -> void:
 		material.set_shader_parameter("tint", all)
 
 
+## Rare ones shine at night, along their edges most of all. Black = no light.
+func set_aura(color: Color) -> void:
+	for material in _materials:
+		material.set_shader_parameter("aura", color)
+
+
 ## Shows a saddle { tier } or none, and what else is worn. The meshes are only loaded when needed.
 func dress(saddle: Dictionary, worn: Dictionary) -> void:
 	var key := "%s %s" % [saddle.get("tier", -1), worn]

@@ -7,7 +7,7 @@
   "primary": { "name": "Head butt", "move": "bite", "shape": "hit", "reach": 2.4, "power": 1.0, "pause": 1.4 },
   "secondary": { "name": "Shell slam", "move": "slam", "shape": "area", "reach": 3.4, "power": 1.4, "pause": 3.0, "cost": 18, "does": "stun" },
   "special": { "name": "Bloom", "ability": "bloom", "move": "cast", "reach": 11, "pause": 45, "cost": 30, "about": "Berries around it ripen at once" },
-  "lives": { "home": 3, "marsh": 2 }, "growth": 12, "saddle": { "name": "Reinforced shell platform", "level": 2, "price": { "wood": 10, "hide": 2, "fiber": 4 } },
+  "lives": { "home": 3, "marsh": 2 }, "growth": 12, "egg": { "look": "scales", "minutes": 3.5 }, "saddle": { "name": "Reinforced shell platform", "level": 2, "price": { "wood": 10, "hide": 2, "fiber": 4 } },
   "drops": { "hide": [1, 3], "meat": [2, 4], "fiber": [0, 2], "seedling": [1, 1, 0.15] }, "colors": ["8fdc7c", "ffc6e2"], "names": ["Fern", "Boulder", "Granny", "Clover", "Tuff", "Moss", "Pebble", "Basil"] },
 
 { "id": "petalfin", "name": "Petalfin", "rarity": "uncommon", "temper": "Curious", "active": "day",
@@ -18,7 +18,7 @@
   "primary": { "name": "Fin slap", "move": "bite", "shape": "hit", "reach": 2.6, "power": 1.0, "pause": 1.0 },
   "secondary": { "name": "Petal gust", "move": "cast", "shape": "area", "reach": 4.5, "power": 0.6, "pause": 4.0, "cost": 20, "does": "knock" },
   "special": { "name": "Updraft", "ability": "updraft", "move": "cast", "pause": 14, "cost": 25, "about": "A burst of speed on a warm wind" },
-  "lives": { "grove": 2, "storm": 3 }, "growth": 14, "saddle": { "name": "Lightweight flying harness", "level": 4, "price": { "fiber": 10, "hide": 3, "crystal": 3 } },
+  "lives": { "grove": 2, "storm": 3 }, "growth": 14, "egg": { "look": "spots", "minutes": 4 }, "saddle": { "name": "Lightweight flying harness", "level": 4, "price": { "fiber": 10, "hide": 3, "crystal": 3 } },
   "drops": { "fiber": [2, 4], "meat": [1, 2], "honey": [1, 1, 0.12] }, "colors": ["f0b4e0", "58dae0"], "names": ["Petal", "Drift", "Azalea", "Breeze", "Lilac", "Halcyon", "Peony"] },
 
 { "id": "lanternmoth", "name": "Lanternmoth", "rarity": "uncommon", "temper": "Shy", "active": "night",
@@ -29,7 +29,7 @@
   "primary": { "name": "Bump", "move": "bite", "shape": "hit", "reach": 2.2, "power": 1.0, "pause": 1.0 },
   "secondary": { "name": "Dust flash", "move": "cast", "shape": "area", "reach": 4.0, "power": 0.5, "pause": 5.0, "cost": 20, "does": "stun" },
   "special": { "name": "Lantern light", "ability": "lantern", "move": "cast", "pause": 2, "cost": 5, "about": "Turns its great light on or off" },
-  "lives": { "grove": 2, "marsh": 2, "hollow": 2 }, "growth": 10, "saddle": { "name": "Thorax flying saddle", "level": 4, "price": { "fiber": 8, "hide": 3, "wood": 6 } },
+  "lives": { "grove": 2, "marsh": 2, "hollow": 2 }, "growth": 10, "egg": { "look": "spots", "minutes": 3 }, "saddle": { "name": "Thorax flying saddle", "level": 4, "price": { "fiber": 8, "hide": 3, "wood": 6 } },
   "drops": { "fiber": [2, 5], "crystal": [1, 1, 0.2] }, "colors": ["f2a898", "67e8e3"], "names": ["Glimmer", "Wick", "Luma", "Ember", "Candle", "Twilight", "Flicker"] },
 
 { "id": "bramblekin", "name": "Bramblekin", "rarity": "common", "temper": "Friendly", "active": "day",
@@ -40,7 +40,7 @@
   "primary": { "name": "Ram", "move": "bite", "shape": "hit", "reach": 2.3, "power": 1.0, "pause": 1.1, "gathers": "wood" },
   "secondary": { "name": "Bark spines", "move": "slam", "shape": "area", "reach": 3.2, "power": 1.3, "pause": 4.0, "cost": 20 },
   "special": { "name": "Timber", "ability": "timber", "move": "slam", "reach": 7, "pause": 20, "cost": 30, "about": "Fells up to five trees around it, for half as much wood again" },
-  "lives": { "home": 2, "grove": 3 }, "growth": 9, "saddle": { "name": "Utility saddle", "level": 2, "price": { "wood": 14, "hide": 2, "fiber": 2 } },
+  "lives": { "home": 2, "grove": 3 }, "growth": 9, "egg": { "look": "spots", "minutes": 2.5 }, "saddle": { "name": "Utility saddle", "level": 2, "price": { "wood": 14, "hide": 2, "fiber": 2 } },
   "drops": { "wood": [4, 8], "hide": [1, 2], "seedling": [1, 2, 0.15] }, "colors": ["9be07a", "ff9d6a"], "names": ["Bramble", "Acorn", "Thistle", "Nettle", "Hazel", "Twig", "Juniper"] },
 
 { "id": "coralstrider", "name": "Coralstrider", "rarity": "uncommon", "temper": "Proud", "active": "day",
@@ -51,7 +51,7 @@
   "primary": { "name": "Peck", "move": "bite", "shape": "hit", "reach": 2.4, "power": 1.0, "pause": 0.8 },
   "secondary": { "name": "Kick", "move": "slam", "shape": "hit", "reach": 2.6, "power": 1.9, "pause": 3.0, "cost": 16, "does": "knock" },
   "special": { "name": "Tailwind", "ability": "tailwind", "move": "cast", "pause": 25, "cost": 10, "about": "Runs without tiring, and even faster, for 8 seconds" },
-  "lives": { "grove": 1, "storm": 3 }, "growth": 11, "saddle": { "name": "Lightweight riding saddle", "level": 3, "price": { "hide": 4, "wood": 6, "fiber": 4 } },
+  "lives": { "grove": 1, "storm": 3 }, "growth": 11, "egg": { "look": "scales", "minutes": 3.5 }, "saddle": { "name": "Lightweight riding saddle", "level": 3, "price": { "hide": 4, "wood": 6, "fiber": 4 } },
   "drops": { "meat": [2, 3], "fiber": [1, 4], "crystal": [1, 1, 0.15] }, "colors": ["ff9d92", "7fe0d0"], "names": ["Coral", "Swift", "Tango", "Reef", "Skipper", "Flamenco", "Dash"] },
 
 { "id": "honeydrift", "name": "Honeydrift", "rarity": "uncommon", "temper": "Gentle", "active": "day",
@@ -62,7 +62,7 @@
   "primary": { "name": "Nudge", "move": "bite", "shape": "hit", "reach": 2.3, "power": 1.0, "pause": 1.2 },
   "secondary": { "name": "Sticky splash", "move": "slam", "shape": "area", "reach": 4.0, "power": 0.6, "pause": 5.0, "cost": 20, "does": "root" },
   "special": { "name": "Share honey", "ability": "feast", "move": "cast", "reach": 9, "pause": 40, "cost": 30, "about": "Feeds and cheers everyone around it" },
-  "lives": { "marsh": 3, "grove": 1 }, "growth": 13, "saddle": { "name": "Cargo saddle", "level": 3, "price": { "hide": 4, "wood": 8, "honey": 2 } },
+  "lives": { "marsh": 3, "grove": 1 }, "growth": 13, "egg": { "look": "spots", "minutes": 4 }, "saddle": { "name": "Cargo saddle", "level": 3, "price": { "hide": 4, "wood": 8, "honey": 2 } },
   "drops": { "honey": [1, 3], "hide": [1, 2], "fiber": [0, 2] }, "colors": ["ffc25a", "fff0b0"], "names": ["Honey", "Biscuit", "Amber", "Nectar", "Butter", "Marigold", "Toffee"] },
 
 { "id": "skyrill", "name": "Skyrill", "rarity": "common", "temper": "Playful", "active": "day",
@@ -73,7 +73,7 @@
   "primary": { "name": "Scratch", "move": "bite", "shape": "hit", "reach": 2.0, "power": 1.0, "pause": 0.7 },
   "secondary": { "name": "Tail whirl", "move": "spin", "shape": "area", "reach": 2.8, "power": 0.9, "pause": 3.0, "cost": 14, "does": "knock" },
   "special": { "name": "Wind leap", "ability": "leap", "move": "cast", "height": 9.0, "ahead": 9.0, "pause": 9, "cost": 25, "about": "A leap high enough to glide to the next island" },
-  "lives": { "home": 4, "grove": 2 }, "growth": 7, "saddle": { "name": "Aerodynamic gliding harness", "level": 2, "price": { "fiber": 8, "hide": 2, "wood": 4 } },
+  "lives": { "home": 4, "grove": 2 }, "growth": 7, "egg": { "look": "bands", "minutes": 2 }, "saddle": { "name": "Aerodynamic gliding harness", "level": 2, "price": { "fiber": 8, "hide": 2, "wood": 4 } },
   "drops": { "fiber": [1, 3], "meat": [1, 2], "honey": [1, 1, 0.1] }, "colors": ["98e0af", "ff8f6a"], "names": ["Pip", "Nimbus", "Zephyr", "Maple", "Kite", "Suki", "Pepper"] },
 
 { "id": "prismtail", "name": "Prismtail", "rarity": "uncommon", "temper": "Curious", "active": "both",
@@ -84,7 +84,7 @@
   "primary": { "name": "Snap", "move": "bite", "shape": "hit", "reach": 2.1, "power": 1.0, "pause": 0.8, "gathers": "crystal" },
   "secondary": { "name": "Prism beam", "move": "spit", "shape": "bolt", "reach": 13, "power": 1.3, "pause": 3.0, "cost": 18, "color": "c08cff" },
   "special": { "name": "Crystal sense", "ability": "sense", "move": "cast", "reach": 60, "pause": 20, "cost": 15, "about": "Shows every crystal nearby, even through rock" },
-  "lives": { "quarry": 3, "hollow": 2 }, "growth": 9, "saddle": { "name": "Flexible climbing saddle", "level": 3, "price": { "hide": 4, "fiber": 6, "crystal": 2 } },
+  "lives": { "quarry": 3, "hollow": 2 }, "growth": 9, "egg": { "look": "bands", "minutes": 2.5 }, "saddle": { "name": "Flexible climbing saddle", "level": 3, "price": { "hide": 4, "fiber": 6, "crystal": 2 } },
   "drops": { "crystal": [1, 3], "hide": [1, 1], "meat": [0, 2] }, "colors": ["bd82e0", "6fe6cf"], "names": ["Prisma", "Iris", "Quartz", "Opal", "Gecko", "Sparkle", "Beryl"] },
 
 { "id": "dewbell", "name": "Dewbell", "rarity": "rare", "temper": "Dreamy", "active": "both",
@@ -95,7 +95,7 @@
   "primary": { "name": "Sting", "move": "sting", "shape": "hit", "reach": 2.4, "power": 1.0, "pause": 1.0, "does": "poison" },
   "secondary": { "name": "Bubble", "move": "spit", "shape": "spit", "reach": 14, "power": 0.9, "pause": 3.0, "cost": 16, "does": "root", "color": "9fe8ff" },
   "special": { "name": "Healing rain", "ability": "heal", "move": "cast", "reach": 9, "pause": 30, "cost": 40, "about": "Heals you and all friends around it" },
-  "lives": { "marsh": 2 }, "growth": 15, "saddle": { "name": "Suspended riding cradle", "level": 5, "price": { "fiber": 12, "wood": 8, "crystal": 5, "hide": 2 } },
+  "lives": { "marsh": 2 }, "growth": 15, "egg": { "look": "bands", "minutes": 4.5 }, "saddle": { "name": "Suspended riding cradle", "level": 5, "price": { "fiber": 12, "wood": 8, "crystal": 5, "hide": 2 } },
   "drops": { "crystal": [1, 2], "fiber": [2, 4], "honey": [1, 2, 0.12] }, "colors": ["9994e0", "90d7e0"], "names": ["Bubbles", "Dew", "Bluebell", "Lumen", "Misty", "Pearl", "Nemi"] },
 
 { "id": "cloudbison", "name": "Cloudbison", "rarity": "uncommon", "temper": "Calm", "active": "day",
@@ -106,7 +106,7 @@
   "primary": { "name": "Horns", "move": "bite", "shape": "hit", "reach": 2.7, "power": 1.0, "pause": 1.4, "does": "knock" },
   "secondary": { "name": "Stampede", "move": "charge", "shape": "dash", "reach": 9, "power": 1.5, "pause": 6.0, "cost": 28, "does": "knock" },
   "special": { "name": "Wool guard", "ability": "guard", "move": "cast", "reach": 9, "pause": 40, "cost": 30, "about": "You and friends nearby take half the harm for 12 seconds" },
-  "lives": { "storm": 2, "quarry": 1 }, "growth": 16, "saddle": { "name": "Reinforced cargo saddle", "level": 4, "price": { "wood": 16, "hide": 5, "stone": 6, "fiber": 6 } },
+  "lives": { "storm": 2, "quarry": 1 }, "growth": 16, "egg": { "look": "bands", "minutes": 5 }, "saddle": { "name": "Reinforced cargo saddle", "level": 4, "price": { "wood": 16, "hide": 5, "stone": 6, "fiber": 6 } },
   "drops": { "fiber": [4, 8], "meat": [3, 5], "hide": [2, 4], "honey": [1, 2, 0.12] }, "colors": ["d9c6ff", "97e7e1"], "names": ["Cumulus", "Nana", "Wooly", "Lavender", "Bertha", "Cirrus", "Puff"] },
 
 { "id": "reedhopper", "name": "Reedhopper", "rarity": "common", "temper": "Friendly", "active": "both",
@@ -117,7 +117,7 @@
   "primary": { "name": "Tongue", "move": "spit", "shape": "hit", "reach": 3.8, "power": 1.0, "pause": 0.9 },
   "secondary": { "name": "Stomp", "move": "slam", "shape": "area", "reach": 3.4, "power": 1.3, "pause": 3.5, "cost": 18, "does": "stun" },
   "special": { "name": "Great leap", "ability": "leap", "move": "cast", "height": 7.0, "ahead": 13.0, "stomp": 2.0, "pause": 8, "cost": 25, "about": "Leaps far ahead and lands hard on whatever is there" },
-  "lives": { "home": 2, "marsh": 3 }, "growth": 7, "saddle": { "name": "Shock-absorbing saddle", "level": 2, "price": { "hide": 3, "wood": 4, "fiber": 4 } },
+  "lives": { "home": 2, "marsh": 3 }, "growth": 7, "egg": { "look": "spots", "minutes": 2 }, "saddle": { "name": "Shock-absorbing saddle", "level": 2, "price": { "hide": 3, "wood": 4, "fiber": 4 } },
   "drops": { "meat": [1, 2], "fiber": [1, 3], "honey": [1, 1, 0.1] }, "colors": ["7fecc4", "ffb58a"], "names": ["Lily", "Croak", "Reed", "Bibi", "Tadpole", "Momo", "Spring"] },
 
 { "id": "rootling", "name": "Rootling", "rarity": "rare", "temper": "Wise", "active": "day",
@@ -128,7 +128,7 @@
   "primary": { "name": "Branch swipe", "move": "slash", "shape": "hit", "reach": 2.5, "power": 1.0, "pause": 1.0 },
   "secondary": { "name": "Leaf storm", "move": "cast", "shape": "spit", "reach": 13, "power": 1.1, "pause": 3.0, "cost": 18, "color": "ff8a5c" },
   "special": { "name": "Harvest home", "ability": "harvest", "move": "cast", "reach": 14, "pause": 35, "cost": 35, "about": "Picks every ripe berry around it, and lets three gathered plants or stones grow back" },
-  "lives": { "grove": 2 }, "growth": 14, "saddle": { "name": "Wooden riding platform", "level": 4, "price": { "wood": 24, "fiber": 8, "hide": 2 } },
+  "lives": { "grove": 2 }, "growth": 14, "egg": { "look": "veins", "minutes": 4 }, "saddle": { "name": "Wooden riding platform", "level": 4, "price": { "wood": 24, "fiber": 8, "hide": 2 } },
   "drops": { "wood": [5, 10], "fiber": [0, 2], "seedling": [1, 2, 0.25] }, "colors": ["f2c675", "9be07a"], "names": ["Sprout", "Willow", "Alder", "Rowan", "Oakley", "Sorrel", "Birch"] },
 
 { "id": "riftclaw", "name": "Riftclaw", "rarity": "rare", "temper": "Fierce", "hostile": true, "active": "night",
@@ -139,7 +139,7 @@
   "primary": { "name": "Slash", "move": "slash", "shape": "hit", "reach": 3.0, "power": 0.7, "pause": 0.5, "wait": 0.18 },
   "secondary": { "name": "Cross cut", "move": "slash", "shape": "hit", "reach": 3.4, "power": 1.8, "pause": 3.0, "cost": 18, "does": "bleed" },
   "special": { "name": "Rift dash", "ability": "dash", "move": "slash", "shape": "dash", "reach": 11, "power": 1.6, "speed": 34, "pause": 7, "cost": 28, "color": "5ff0ee", "about": "Cuts through everything in a straight line" },
-  "lives": { "storm": 1, "grove": 1 }, "growth": 14, "saddle": { "name": "Chitin-protected combat saddle", "level": 5, "price": { "chitin": 8, "hide": 4, "crystal": 4 } },
+  "lives": { "storm": 1, "grove": 1 }, "growth": 14, "egg": { "look": "veins", "minutes": 4 }, "saddle": { "name": "Chitin-protected combat saddle", "level": 5, "price": { "chitin": 8, "hide": 4, "crystal": 4 } },
   "drops": { "chitin": [2, 4], "crystal": [0, 2], "meat": [1, 2], "honey": [1, 2, 0.1] }, "colors": ["c66ff0", "4edde0"], "names": ["Sever", "Mantis", "Scythe", "Violet", "Rift", "Edge"] },
 
 { "id": "thornmaw", "name": "Thornmaw", "rarity": "uncommon", "temper": "Grumpy", "hostile": true, "active": "both",
@@ -150,7 +150,7 @@
   "primary": { "name": "Bite", "move": "bite", "shape": "hit", "reach": 2.9, "power": 1.0, "pause": 1.2, "wait": 0.35 },
   "secondary": { "name": "Tail sweep", "move": "spin", "shape": "area", "reach": 3.8, "power": 0.9, "pause": 4.0, "cost": 20, "does": "knock" },
   "special": { "name": "Death roll", "ability": "roll", "move": "roll", "shape": "hit", "reach": 3.2, "power": 3.2, "pause": 12, "cost": 40, "does": "stun", "about": "Grabs its target and does not let go" },
-  "lives": { "marsh": 3, "quarry": 1 }, "growth": 15, "saddle": { "name": "Reinforced leather saddle", "level": 4, "price": { "hide": 9, "wood": 6, "stone": 4 } },
+  "lives": { "marsh": 3, "quarry": 1 }, "growth": 15, "egg": { "look": "scales", "minutes": 4.5 }, "saddle": { "name": "Reinforced leather saddle", "level": 4, "price": { "hide": 9, "wood": 6, "stone": 4 } },
   "drops": { "hide": [2, 4], "meat": [2, 5], "crystal": [2, 4, 0.2] }, "colors": ["b070e8", "ffb84a"], "names": ["Chomper", "Bramblejaw", "Snap", "Grendel", "Rosie", "Gator"] },
 
 { "id": "ashstalker", "name": "Ashstalker", "rarity": "uncommon", "temper": "Cunning", "hostile": true, "active": "night",
@@ -161,7 +161,7 @@
   "primary": { "name": "Snap", "move": "bite", "shape": "hit", "reach": 2.5, "power": 1.0, "pause": 0.9, "wait": 0.3 },
   "secondary": { "name": "Ember tail", "move": "sting", "shape": "spit", "reach": 13, "power": 1.0, "pause": 3.0, "cost": 16, "does": "burn", "color": "ff9a3d" },
   "special": { "name": "Ember pounce", "ability": "dash", "move": "charge", "shape": "dash", "reach": 12, "power": 1.6, "speed": 24, "pause": 8, "cost": 28, "does": "burn", "color": "ff9a3d", "about": "Pounces and sets its prey alight" },
-  "lives": { "home": 2, "storm": 1, "hollow": 1 }, "growth": 11, "saddle": { "name": "Lightweight hunting saddle", "level": 4, "price": { "hide": 6, "fiber": 4, "crystal": 2 } },
+  "lives": { "home": 2, "storm": 1, "hollow": 1 }, "growth": 11, "egg": { "look": "veins", "minutes": 3.5 }, "saddle": { "name": "Lightweight hunting saddle", "level": 4, "price": { "hide": 6, "fiber": 4, "crystal": 2 } },
   "drops": { "hide": [1, 3], "meat": [1, 2], "crystal": [1, 3, 0.2] }, "colors": ["ff9a58", "ffd35a"], "prey": ["skyrill", "reedhopper", "bramblekin"], "names": ["Cinder", "Ash", "Smoke", "Soot", "Flint", "Coal"] },
 
 { "id": "sporefang", "name": "Sporefang", "rarity": "rare", "temper": "Patient", "hostile": true, "active": "night",
@@ -172,7 +172,7 @@
   "primary": { "name": "Fangs", "move": "bite", "shape": "hit", "reach": 2.8, "power": 1.0, "pause": 1.1, "wait": 0.35, "does": "poison" },
   "secondary": { "name": "Spore shot", "move": "spit", "shape": "spit", "reach": 15, "power": 0.8, "pause": 2.5, "cost": 14, "does": "poison", "color": "c86bff" },
   "special": { "name": "Spore cloud", "ability": "cloud", "move": "cast", "reach": 5.5, "power": 0.35, "lasts": 9, "pause": 16, "cost": 35, "does": "poison", "color": "b56be0", "about": "A cloud that poisons everything in it" },
-  "lives": { "grove": 1, "marsh": 1, "hollow": 2 }, "growth": 14, "saddle": { "name": "Elevated protective saddle", "level": 5, "price": { "wood": 14, "chitin": 6, "hide": 4, "fiber": 4 } },
+  "lives": { "grove": 1, "marsh": 1, "hollow": 2 }, "growth": 14, "egg": { "look": "spots", "minutes": 4 }, "saddle": { "name": "Elevated protective saddle", "level": 5, "price": { "wood": 14, "chitin": 6, "hide": 4, "fiber": 4 } },
   "drops": { "chitin": [2, 4], "fiber": [2, 4], "honey": [1, 2, 0.15] }, "colors": ["d98cf0", "ffc46a"], "names": ["Morel", "Truffle", "Webster", "Fungi", "Amanita", "Spora"] },
 
 { "id": "shardback", "name": "Shardback", "rarity": "uncommon", "temper": "Stubborn", "hostile": true, "active": "day",
@@ -183,7 +183,7 @@
   "primary": { "name": "Tusks", "move": "bite", "shape": "hit", "reach": 2.7, "power": 1.0, "pause": 1.1, "wait": 0.35, "gathers": "stone" },
   "secondary": { "name": "Crystal burst", "move": "slam", "shape": "area", "reach": 4.2, "power": 1.2, "pause": 4.5, "cost": 22, "does": "bleed", "color": "c08cff" },
   "special": { "name": "Breaker charge", "ability": "charge", "move": "charge", "shape": "dash", "reach": 14, "power": 1.8, "speed": 19, "pause": 9, "cost": 30, "does": "knock", "mines": true, "about": "Breaks rocks and crystals in its way" },
-  "lives": { "quarry": 3, "hollow": 1 }, "growth": 14, "saddle": { "name": "Heavy armored saddle", "level": 4, "price": { "hide": 6, "stone": 12, "crystal": 3 } },
+  "lives": { "quarry": 3, "hollow": 1 }, "growth": 14, "egg": { "look": "scales", "minutes": 4 }, "saddle": { "name": "Heavy armored saddle", "level": 4, "price": { "hide": 6, "stone": 12, "crystal": 3 } },
   "drops": { "crystal": [1, 4], "hide": [1, 3], "meat": [2, 3], "chitin": [1, 2, 0.2] }, "colors": ["e07ae0", "b08cff"], "names": ["Amethyst", "Tusker", "Gravel", "Truffles", "Geode", "Bristle"] },
 
 { "id": "wyrmcoil", "name": "Wyrmcoil", "rarity": "epic", "temper": "Wild", "hostile": true, "active": "both",
@@ -194,7 +194,7 @@
   "primary": { "name": "Fangs", "move": "bite", "shape": "hit", "reach": 3.2, "power": 0.9, "pause": 1.0, "wait": 0.3 },
   "secondary": { "name": "Lightning", "move": "spit", "shape": "bolt", "reach": 22, "power": 1.2, "pause": 2.4, "cost": 18, "does": "shock", "color": "6ff4ff", "wait": 0.5 },
   "special": { "name": "Chain lightning", "ability": "chain", "move": "cast", "reach": 16, "power": 1.4, "jumps": 5, "pause": 12, "cost": 40, "does": "shock", "color": "6ff4ff", "about": "Lightning that leaps from foe to foe" },
-  "lives": { "storm": 1 }, "growth": 20, "saddle": { "name": "Segmented flying harness", "level": 7, "price": { "chitin": 8, "hide": 8, "crystal": 8, "fiber": 8 } },
+  "lives": { "storm": 1 }, "growth": 20, "egg": { "look": "veins", "minutes": 6 }, "saddle": { "name": "Segmented flying harness", "level": 7, "price": { "chitin": 8, "hide": 8, "crystal": 8, "fiber": 8 } },
   "drops": { "crystal": [2, 5], "chitin": [2, 5], "honey": [1, 3, 0.15] }, "colors": ["4edbe0", "c08cf0"], "names": ["Tempest", "Coil", "Fulmin", "Azure", "Ryujin", "Nyx"] },
 
 { "id": "tempest_kite", "name": "Tempest Kite", "rarity": "rare", "temper": "Fierce", "hostile": true, "active": "day",
@@ -205,7 +205,7 @@
   "primary": { "name": "Beak", "move": "bite", "shape": "hit", "reach": 2.7, "power": 1.0, "pause": 0.9, "wait": 0.3 },
   "secondary": { "name": "Feather blades", "move": "flap", "shape": "spit", "reach": 16, "power": 0.9, "pause": 2.6, "cost": 16, "does": "bleed", "color": "ffe45c" },
   "special": { "name": "Storm dive", "ability": "dive", "move": "dive", "reach": 5, "power": 2.4, "pause": 10, "cost": 30, "does": "stun", "color": "ffe45c", "about": "Plunges down and strikes everything where it lands" },
-  "lives": { "storm": 2 }, "growth": 15, "saddle": { "name": "Aerodynamic combat saddle", "level": 6, "price": { "hide": 7, "fiber": 10, "crystal": 5 } },
+  "lives": { "storm": 2 }, "growth": 15, "egg": { "look": "veins", "minutes": 4.5 }, "saddle": { "name": "Aerodynamic combat saddle", "level": 6, "price": { "hide": 7, "fiber": 10, "crystal": 5 } },
   "drops": { "fiber": [2, 5], "meat": [1, 3], "crystal": [1, 3, 0.25] }, "colors": ["f3c655", "8a76f0"], "prey": ["skyrill", "coralstrider"], "names": ["Gale", "Talon", "Squall", "Raptor", "Thunder", "Sable"] },
 
 { "id": "hollowjaw", "name": "Hollowjaw", "rarity": "epic", "temper": "Hungry", "hostile": true, "active": "both",
@@ -216,7 +216,7 @@
   "primary": { "name": "Swallow", "move": "bite", "shape": "hit", "reach": 3.2, "power": 1.0, "pause": 1.3, "wait": 0.45, "gathers": "stone" },
   "secondary": { "name": "Rock spit", "move": "spit", "shape": "spit", "reach": 15, "power": 1.0, "pause": 3.0, "cost": 18, "does": "knock", "color": "b08a6a" },
   "special": { "name": "Burrow", "ability": "burrow", "move": "cast", "reach": 4.5, "power": 1.8, "pause": 3, "cost": 10, "does": "stun", "about": "Dives into the ground, and bursts out again" },
-  "lives": { "hollow": 2, "quarry": 1 }, "growth": 17, "saddle": { "name": "Protective riding capsule", "level": 7, "price": { "stone": 16, "hide": 8, "crystal": 6, "chitin": 4 } },
+  "lives": { "hollow": 2, "quarry": 1 }, "growth": 17, "egg": { "look": "scales", "minutes": 5 }, "saddle": { "name": "Protective riding capsule", "level": 7, "price": { "stone": 16, "hide": 8, "crystal": 6, "chitin": 4 } },
   "drops": { "stone": [6, 14], "hide": [2, 3], "crystal": [2, 5, 0.3] }, "colors": ["cb6af5", "f0c8a0"], "names": ["Gulp", "Tunnel", "Dune", "Maw", "Digby", "Sandy"] },
 
 { "id": "obsidian_warden", "name": "Obsidian Warden", "rarity": "legendary", "temper": "Ancient", "hostile": true, "active": "both",
@@ -227,7 +227,7 @@
   "primary": { "name": "Fist", "move": "slash", "shape": "hit", "reach": 3.8, "power": 1.0, "pause": 1.5, "wait": 0.5, "gathers": "stone" },
   "secondary": { "name": "Boulder throw", "move": "slam", "shape": "spit", "reach": 18, "power": 1.1, "pause": 4.0, "cost": 24, "does": "knock", "color": "8a7a96" },
   "special": { "name": "Quake", "ability": "quake", "move": "slam", "reach": 7, "power": 1.7, "pause": 14, "cost": 40, "does": "stun", "mines": true, "color": "ff5fd0", "about": "Shakes the ground, breaking every rock around it" },
-  "lives": { "hollow": 1 }, "growth": 24, "saddle": { "name": "Reinforced pilot seat", "level": 8, "price": { "stone": 24, "wood": 16, "crystal": 10, "hide": 6 } },
+  "lives": { "hollow": 1 }, "growth": 24, "egg": { "look": "scales", "minutes": 7 }, "saddle": { "name": "Reinforced pilot seat", "level": 8, "price": { "stone": 24, "wood": 16, "crystal": 10, "hide": 6 } },
   "drops": { "stone": [12, 22], "crystal": [4, 9], "chitin": [2, 5, 0.3] }, "colors": ["e05ec8", "a678f0"], "names": ["Atlas", "Bastion", "Onyx", "Monolith", "Golem", "Citadel"] },
 
 { "id": "bloomsnare", "name": "Bloomsnare", "rarity": "rare", "temper": "Hungry", "hostile": true, "active": "day",
@@ -238,7 +238,7 @@
   "primary": { "name": "Snap", "move": "bite", "shape": "hit", "reach": 2.8, "power": 1.0, "pause": 1.1, "wait": 0.4 },
   "secondary": { "name": "Acid", "move": "spit", "shape": "spit", "reach": 14, "power": 0.8, "pause": 3.0, "cost": 16, "does": "acid", "pool": 2.4, "color": "ffc93d" },
   "special": { "name": "Root trap", "ability": "roots", "move": "slam", "reach": 7, "power": 0.6, "pause": 14, "cost": 35, "does": "root", "color": "7fbf5a", "about": "Roots hold every foe around it fast" },
-  "lives": { "grove": 1, "marsh": 2 }, "growth": 13, "saddle": { "name": "Vine-reinforced saddle", "level": 5, "price": { "wood": 10, "fiber": 12, "hide": 4 } },
+  "lives": { "grove": 1, "marsh": 2 }, "growth": 13, "egg": { "look": "spots", "minutes": 4 }, "saddle": { "name": "Vine-reinforced saddle", "level": 5, "price": { "wood": 10, "fiber": 12, "hide": 4 } },
   "drops": { "fiber": [3, 6], "wood": [2, 4], "honey": [1, 2, 0.25], "seedling": [1, 2, 0.2] }, "colors": ["ff6a7a", "4fd0a8"], "names": ["Audrey", "Rosa", "Snare", "Dahlia", "Petunia", "Venus"] },
 
 { "id": "gloomskitter", "name": "Gloomskitter", "rarity": "common", "temper": "Nervous", "hostile": true, "active": "night",
@@ -249,7 +249,7 @@
   "primary": { "name": "Mandibles", "move": "bite", "shape": "hit", "reach": 2.4, "power": 0.9, "pause": 0.9, "wait": 0.35 },
   "secondary": { "name": "Venom sting", "move": "sting", "shape": "hit", "reach": 3.0, "power": 1.1, "pause": 2.6, "cost": 16, "does": "poison", "wait": 0.4 },
   "special": { "name": "Twin sting", "ability": "twin", "move": "sting", "shape": "hit", "reach": 3.4, "power": 2.2, "pause": 10, "cost": 30, "does": "stun", "about": "Both stings at once. Whoever is hit cannot move" },
-  "lives": { "home": 3, "marsh": 1, "hollow": 1 }, "growth": 8, "saddle": { "name": "Armored combat saddle", "level": 3, "price": { "hide": 4, "chitin": 4, "wood": 4 } },
+  "lives": { "home": 3, "marsh": 1, "hollow": 1 }, "growth": 8, "egg": { "look": "spots", "minutes": 2.5 }, "saddle": { "name": "Armored combat saddle", "level": 3, "price": { "hide": 4, "chitin": 4, "wood": 4 } },
   "drops": { "chitin": [1, 3], "hide": [0, 2], "crystal": [1, 2, 0.15] }, "colors": ["a06af0", "f36655"], "names": ["Skitter", "Gloom", "Nettle", "Pinch", "Scorpio", "Vex"] },
 
 { "id": "stormshell", "name": "Stormshell", "rarity": "epic", "temper": "Slow to anger", "hostile": true, "active": "both",
@@ -260,6 +260,6 @@
   "primary": { "name": "Bite", "move": "bite", "shape": "hit", "reach": 3.0, "power": 1.0, "pause": 1.4, "wait": 0.45 },
   "secondary": { "name": "Spark", "move": "spit", "shape": "bolt", "reach": 15, "power": 1.0, "pause": 2.6, "cost": 16, "does": "shock", "color": "6ff4ff", "wait": 0.5 },
   "special": { "name": "Discharge", "ability": "discharge", "move": "shock", "shape": "area", "reach": 7, "power": 1.8, "pause": 11, "cost": 35, "does": "shock", "color": "6ff4ff", "wait": 1.0, "about": "Lightning strikes everything around it" },
-  "lives": { "storm": 1 }, "growth": 20, "saddle": { "name": "Electrically insulated saddle", "level": 6, "price": { "hide": 10, "fiber": 14, "wood": 10, "crystal": 6 } },
+  "lives": { "storm": 1 }, "growth": 20, "egg": { "look": "scales", "minutes": 6 }, "saddle": { "name": "Electrically insulated saddle", "level": 6, "price": { "hide": 10, "fiber": 14, "wood": 10, "crystal": 6 } },
   "drops": { "crystal": [2, 6], "hide": [2, 4], "stone": [2, 6], "chitin": [2, 4, 0.25] }, "colors": ["65d6ec", "b36ee0"], "names": ["Volt", "Ohm", "Thunderhead", "Spiral", "Gale", "Ampere"] }
 ]

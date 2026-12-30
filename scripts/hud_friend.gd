@@ -671,6 +671,24 @@ func _choice(icon: String, title: String, note: String, on: bool, pressed: Calla
 	return button
 
 
+## How far an egg is.
+func _egg_line(egg: Node3D) -> Control:
+	var line := HBoxContainer.new()
+	line.name = "Egg"
+	line.add_theme_constant_override("separation", 10)
+	line.add_child(Style.picture(Parts.icon("egg"), 30.0))
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = SIZE_EXPAND_FILL
+	texts.add_theme_constant_override("separation", 3)
+	line.add_child(texts)
+	texts.add_child(Style.label("An egg, hatches in about %s" % _creatures.nests.time_text(egg), Style.BODY, Style.TEXT, 700))
+	var bar := Parts.Bar.new(Parts.COLORS["egg"], 200.0)
+	bar.set_value(egg.share())
+	texts.add_child(bar)
+	texts.add_child(Style.label("Kept warm by %s" % egg.warmed_by if egg.warmed_by != "" else "It lies in the cold. A fire or lamp beside it helps", NOTE, Style.MUTED))
+	return line
+
+
 # --- Skills -------------------------------------------------------------------
 
 func _skills() -> void:
@@ -785,6 +803,9 @@ func _family() -> void:
 	var creature := _creature
 	var partner: Node3D = _creatures.partner(creature)
 	_side.add_child(Parts.heading("Young ones"))
+	for egg: Node3D in _creatures.nests.eggs:
+		if _r.uid in egg.parents:
+			_side.add_child(_egg_line(egg))
 	if partner != null:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 10)
@@ -825,7 +846,7 @@ func _family() -> void:
 	have.icon = Parts.icon("egg")
 	have.add_theme_constant_override("icon_max_width", 20)
 	_side.add_child(have)
-	var price := "Costs %d %s." % [_creatures.YOUNG_PRICE, _building.item(Species.food_of(_r.info))["name"].to_lower()]
+	var price := "Costs %d %s. The egg needs a few minutes, less where it is warm." % [_creatures.YOUNG_PRICE, _building.item(Species.food_of(_r.info))["name"].to_lower()]
 	_side.add_child(Parts.words(price if young == "" else young + ".", NOTE, Style.MUTED if young == "" else Style.DANGER.lightened(0.2)))
 
 	_side.add_child(Parts.heading("Say goodbye"))

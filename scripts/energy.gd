@@ -465,6 +465,11 @@ func helped(device: Node3D) -> bool:
 	return _state.has(device) and _state[device].has("help")
 
 
+## Whether a lamp has energy to burn, by day too.
+func burns(device: Node3D) -> bool:
+	return powered(device) and networks.any(func(net: Dictionary) -> bool: return device in net["nodes"] and _alive(net))
+
+
 ## Beds are for farmers, and lamps, benches and lifts only take what a generator gives.
 func can_be_driven(device: Node3D) -> bool:
 	return energy_of(device).has("makes") or not machine_of(device).is_empty() and machine_of(device).get("bonus") != "farm"

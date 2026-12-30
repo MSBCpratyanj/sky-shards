@@ -55,8 +55,12 @@ func _young() -> void:
 	a.r.hue = 0.04
 	b.r.hue = 0.06
 	var honey := int(building.inventory[Species.food_of(a.info)])
-	var c: Creature = creatures.breed(a, b)
-	check(c != null and c.tamed() and c.r.stage() == "Baby" and c.r.parents.size() == 2 and int(building.inventory[Species.food_of(a.info)]) == honey - 3, "a pair has a young one, for 3 pieces of food")
+	var egg: Node3D = creatures.breed(a, b)
+	check(egg != null and creatures.friends().size() == 2 and creatures.family() == 3, "a pair has an egg")
+	egg.left = 0.1
+	await wait(40)
+	var c: Creature = creatures.friends().back()
+	check(creatures.friends().size() == 3 and c.tamed() and c.r.stage() == "Baby" and c.r.parents.size() == 2 and int(building.inventory[Species.food_of(a.info)]) == honey - 3, "a young one comes out, for 3 pieces of food")
 	check(c.r.genes["speed"] > 1.0, "it takes after its parents (speed %.2f)" % c.r.genes["speed"])
 	check(creatures.breed(a, b) == null, "then they need a rest")
 	var rare := 0
