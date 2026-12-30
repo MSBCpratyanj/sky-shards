@@ -17,7 +17,7 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var pair := arg.trim_prefix("--").split("=", true, 1)
 		options[pair[0]] = pair[1] if pair.size() > 1 else ""
-	create_timer(LIMIT).timeout.connect(func() -> void:
+	create_timer(maxf(LIMIT, float(options.get("minutes", "0")) * 180.0)).timeout.connect(func() -> void:
 		print("FAIL out of time")
 		quit(2))
 	Save.folder = "user://test_" + (get_script() as Script).resource_path.get_file().get_basename() + options.get("only", "") + options.get("ways", "").replace(",", "")
