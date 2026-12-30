@@ -400,7 +400,8 @@ func _physics_process(delta: float) -> void:
 			_model.land(fall_speed)
 			_pivot.land(fall_speed)
 			landed.emit(fall_speed)
-			_fall_harm(fall_speed)
+			if not _spring():
+				_fall_harm(fall_speed)
 	else:
 		_air_time += delta
 
@@ -445,6 +446,17 @@ func _suffer(delta: float) -> void:
 			health_changed.emit(health, 0.0)
 		if _harm[what] <= 0.0:
 			_harm.erase(what)
+
+
+## Something springy throws one up again, higher with the jump key held: caps in the Sporewood, see land_field.gd.
+func _spring() -> bool:
+	for i in get_slide_collision_count():
+		var under := get_slide_collision(i)
+		if under.get_normal().y > 0.4 and under.get_collider() is Node and under.get_collider().has_meta("bounce"):
+			velocity.y = sqrt(2.0 * GRAVITY * float(under.get_collider().get_meta("bounce")) * (1.0 if Input.is_action_pressed("jump") else 0.6))
+			under.get_collider().get_meta("bounced").call()
+			return true
+	return false
 
 
 ## Nobody is hurt in the saddle, under the glider or by falling into water.

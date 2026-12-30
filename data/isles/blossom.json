@@ -1,0 +1,3 @@
+{ "id": "blossom", "biome": "blossom", "name": "Thousand Petals", "about": "Someone built a stair up here, lit lanterns beside it, and planted a tree for every step.",
+  "level": [6, 10], "wild": [4, 2], "lives": { "petalfin": 2, "mossback": 1, "honeydrift": 1, "bloomsnare": 1, "wyrmcoil": 1 },
+  "boss": "facet", "climate": "petals", "tone": "9cb868", "stone": "b4bcb0" }

@@ -352,6 +352,9 @@ func _dress() -> void:
 	if look.has("rock_tint") and id != "home":
 		var tint: Array = look["rock_tint"]
 		Props.material("terrain", "cliff" + id).set_shader_parameter("stone_tint", Vector3(tint[0] / 0.86, tint[1] / 0.82, tint[2] / 0.88))
+	if look.has("moss"): # the blades that grow in it
+		for layer: String in ["near", "far"]:
+			Props.material("grass", layer + id).set_shader_parameter("moss_albedo", Mats.texture(look["moss"], "albedo"))
 	if look.has("grass_hue"):
 		for layer: String in ["near", "far"]:
 			Props.material("grass", layer + id).set_shader_parameter("grass_hue", Vector3(look["grass_hue"][0], look["grass_hue"][1], look["grass_hue"][2]))
@@ -463,6 +466,9 @@ func _build_simple() -> void:
 
 
 func _build_water() -> void:
+	var own: Dictionary = meta.get("look", {}).get("water", {}) # an isle whose water has another colour: names as in the shader
+	for key: String in own:
+		Props.material("land_water", id).set_shader_parameter(key, Color(own[key][0], own[key][1], own[key][2]) if own[key] is Array else own[key])
 	for one: Dictionary in meta["waters"]:
 		var data := []
 		data.resize(Mesh.ARRAY_MAX)
@@ -473,7 +479,7 @@ func _build_water() -> void:
 		up.resize(data[Mesh.ARRAY_VERTEX].size())
 		up.fill(Vector3.UP)
 		data[Mesh.ARRAY_NORMAL] = up
-		_add_water(data, "land_water", "cave" if one.get("cave", false) else ("spoiled" if one.get("spoiled", false) else ""))
+		_add_water(data, "land_water", "cave" if one.get("cave", false) else ("spoiled" if one.get("spoiled", false) else (id if own else "")))
 		var box := Rect2(Vector2(data[Mesh.ARRAY_VERTEX][0].x, data[Mesh.ARRAY_VERTEX][0].z), Vector2.ZERO)
 		var level := float(one["level"])
 		if _levels.is_empty():
