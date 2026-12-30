@@ -1,7 +1,7 @@
 extends "res://tests/expansion_test.gd"
 ## The harvest tool and the fruit trees: holding the button takes time, letting go starts again, better tools are faster
 ## and stronger, bushes and fruit are picked by hand, and all of it is kept. Headless.
-## --only= tool, limits, fruit, reach or save
+## --only= tool, limits, fruit, reach, leaves or save
 
 const Crop = preload("res://scripts/fruit_crop.gd")
 
@@ -15,13 +15,42 @@ func _run() -> void:
 	g = main.gathering
 	b = main.building
 	b.message.connect(func(text: String) -> void: said.append(text))
-	for part: String in ["tool", "limits", "fruit", "reach", "save"]:
+	for part: String in ["tool", "limits", "fruit", "reach", "leaves", "save"]:
 		if options.get("only", part) == part:
 			b.select(-1)
 			for i: int in [1, 2, 3]: # each part begins with the first tool
 				b.inventory.erase("harvester_%d" % i)
 			g.tidy()
 			await call("_" + part)
+
+
+## Leaves around the camera are open, also while the tree sinks into the ground after it was gathered.
+func _leaves() -> void:
+	var player: CharacterBody3D = main.player
+	player.set_physics_process(false)
+	player.set_process(false)
+	var camera: Camera3D = player.get_camera()
+	var trees: Array = get_nodes_in_group("harvestable").filter(func(t: Node3D) -> bool:
+		return t.has_meta("made") and t.get_meta("resource") == "wood" and t.get_child(0) is MeshInstance3D and t.get_child(0).mesh.get_surface_count() == 2).slice(0, 6)
+	var shut := 0
+	var sunk := 0
+	for tree: Node3D in trees:
+		var leaves: MeshInstance3D = tree.get_child(0)
+		var points: PackedVector3Array = leaves.mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+		for n in 4:
+			camera.global_position = leaves.global_transform * points[(n * 977 + 13) % points.size()]
+			player.global_position = camera.global_position + Vector3(3, -2, 1)
+			main.world._open_leaves()
+			shut += int(leaves.get_surface_override_material(1) == null)
+		b.harvest(tree)
+		main.world._open_leaves()
+		sunk += int(leaves.get_surface_override_material(1) == null)
+	check(trees.size() == 6 and shut == 0, "leaves around the camera open (%d stayed shut)" % shut)
+	check(sunk == 0, "and stay open while the tree sinks away (%d fell shut)" % sunk)
+	player.set_physics_process(true)
+	player.set_process(true)
+	player.global_position = Vector3(4, main.world.ground_height(4, 6) + 0.1, 6)
+	await wait(60)
 
 
 # --- Helpers ----------------------------------------------------------------

@@ -2,7 +2,7 @@
 
 **Tested commit** `c281223` · Godot 4.7.2 · Windows · 30 December 2026
 
-**All five findings need verification on current HEAD.** The branch changed after this test, including large HUD layouts, survival and the map. These images show actual game frames from the earlier run. The menu concept is design art.
+**All five were reproduced after round 1 and are fixed** (see the table). The branch had changed after this test, including large HUD layouts, survival and the map. These images show actual game frames from the earlier run. The menu concept is design art.
 
 ## How to continue
 
@@ -10,11 +10,13 @@ When asked to address these findings, start with QA-01 and QA-02 together. Inspe
 
 | ID | Suggested priority | Current status | Verification commit and evidence |
 |---|---|---|---|
-| [QA-01](#qa-01) | High | Needs verification | Pending |
-| [QA-02](#qa-02) | Medium | Needs verification | Pending |
-| [QA-03](#qa-03) | Medium | Needs verification | Pending |
-| [QA-04](#qa-04) | Low | Needs verification | Pending |
-| [QA-05](#qa-05) | High | Needs verification | Pending |
+| [QA-01](#qa-01) | High | Fixed | "Fix the five findings of the playtest" · [140%](fixed/help_140.jpg) · [1024×576 tamed](fixed/help_1024.jpg), [wild](fixed/help_1024_wild.jpg). Beside the list if there is room; else the list is opaque and card and prompts wait. The list that opens by itself at the start goes when a creature is looked at |
+| [QA-02](#qa-02) | Medium | Fixed | "Fix the five findings of the playtest" · [After pause and resume](fixed/after_pause_140.jpg) · [OpenGL](fixed/opengl_140.jpg). The quest moves away while the card needs its place |
+| [QA-03](#qa-03) | Medium | Fixed | "Fix the five findings of the playtest" · [140%](fixed/gains_140.jpg) · [100%](fixed/gains_100.jpg). The gain stands in the counter instead of the name; one line for each resource above the crosshair |
+| [QA-04](#qa-04) | Low | Fixed | "Fix the five findings of the playtest" · [317 and 170 in both](fixed/page_friends.jpg). `Record.whole()` is used everywhere |
+| [QA-05](#qa-05) | High | Fixed | "Fix the five findings of the playtest" · [Same place and moment](fixed/house_on_grove.jpg). It was the tree just felled: its opened leaves closed while it sank away (20 of 20 measured, now 0) |
+
+Checked by `tests/test_inventory.gd` (no overlap at 70, 100 and 140%, wild and tamed, list open and closed) and `tests/test_gathering.gd` (leaves).
 
 ## QA-01
 

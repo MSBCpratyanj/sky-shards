@@ -827,7 +827,9 @@ func take(body: Node, at := Vector3.INF, fruit_only := false) -> Dictionary:
 	if body is Node3D:
 		if not at.is_finite():
 			at = body.global_position + Vector3.UP * 0.7
-		_animate_harvested(_detach_visuals(body))
+		var leftover := _detach_visuals(body)
+		leftover.add_to_group("sinking") # its leaves stay open around the camera, see world.gd
+		_animate_harvested(leftover)
 	else:
 		at = Vector3.ZERO
 		body.queue_free()

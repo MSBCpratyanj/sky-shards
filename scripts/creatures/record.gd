@@ -127,6 +127,11 @@ func scale() -> float:
 	return size * lerpf(0.34, 1.0, smoothstep(0.0, 1.0, growth))
 
 
+## A skill as every page shows it.
+func whole(skill: String) -> int:
+	return roundi(most(skill))
+
+
 ## The value of a skill now: base x genes x level x skill points x age x saddle and mood.
 func most(skill: String) -> float:
 	var base: float = 1.0 if skill == "speed" else float(info[skill])

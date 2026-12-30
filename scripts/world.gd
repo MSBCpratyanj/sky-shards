@@ -163,15 +163,13 @@ func _open_leaves() -> void:
 	var player: Node3D = get_node_or_null("../Player")
 	var head := player.global_position + Vector3.UP * 1.6 if player else camera.global_position
 	var now := {}
-	for tree: Node3D in get_tree().get_nodes_in_group("harvestable"):
-		var way := camera.global_position - tree.global_position
-		if absf(way.x) > 6.0 or absf(way.z) > 6.0 or way.y < 1.0 or way.y > 7.0:
+	for tree: Node3D in get_tree().get_nodes_in_group("harvestable") + get_tree().get_nodes_in_group("sinking"):
+		if tree.global_position.distance_squared_to(camera.global_position) > 144.0:
 			continue
 		for visual: Node in tree.find_children("*", "MeshInstance3D", true, false):
 			var mesh: Mesh = visual.mesh
 			if visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and mesh.get_surface_count() == 2 and Props.is_leaves(mesh.surface_get_material(1)):
-				var crown: AABB = visual.global_transform * mesh.get_aabb()
-				crown = AABB(crown.position + Vector3.UP * crown.size.y * 0.4, crown.size * Vector3(1.0, 0.6, 1.0))
+				var crown: AABB = (visual.global_transform * Props.leaf_box(mesh)).grow(0.5) # leaves beside the lens fill the picture too
 				if not crown.has_point(camera.global_position) and crown.intersects_segment(camera.global_position, head) == null:
 					continue
 				now[visual] = true

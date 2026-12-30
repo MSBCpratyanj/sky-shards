@@ -73,6 +73,17 @@ static func is_leaves(what: Material) -> bool:
 	return what == _materials.get("foliage") or what != null and what.get_meta("leaves", false)
 
 
+## The box around the leaves of a tree, without its trunk and roots.
+static func leaf_box(mesh: Mesh) -> AABB:
+	if not mesh.has_meta("leaf_box"):
+		var points: PackedVector3Array = mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+		var box := AABB(points[0], Vector3.ZERO)
+		for point in points:
+			box = box.expand(point)
+		mesh.set_meta("leaf_box", box)
+	return mesh.get_meta("leaf_box")
+
+
 static func material(shader: String, variant := "") -> ShaderMaterial:
 	var key := shader + variant
 	if _materials.has(key):

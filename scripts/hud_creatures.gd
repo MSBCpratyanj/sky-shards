@@ -205,7 +205,7 @@ func _away_page(page: Control, r: Record) -> void:
 	page.add_child(columns)
 	var left := _box(columns, "While it is away", 300)
 	left.add_child(_text("It is well looked after. It cannot be ridden, fed or given tasks until it is home again. The journal, page Companions, calls it back.", Style.BODY, Style.TEXT, 300))
-	left.add_child(_text("Health %d / %d" % [r.health, r.most("health")], Style.SMALL, Style.MUTED, 300))
+	left.add_child(_text("Health %d / %d" % [mini(ceili(r.health), r.whole("health")), r.whole("health")], Style.SMALL, Style.MUTED, 300))
 	_mastery(_box(columns, "Craft", 300), r, 300)
 
 
@@ -354,7 +354,7 @@ func _stats(parent: Control) -> void:
 	box.add_child(skills)
 	var ride: Dictionary = chosen.info["ride"]
 	var pace: float = float(ride.get("air", ride["speed"])[1]) * r.most("speed")
-	for row: Array in [["health", "Health", "%d" % r.most("health")], ["stamina", "Stamina", "%d" % r.most("stamina")], ["damage", "Damage", "%d" % r.most("damage")], ["speed", "Speed", "%.1f m/s" % pace], ["carry", "Carries", "%d" % r.most("carry")]]:
+	for row: Array in [["health", "Health", str(r.whole("health"))], ["stamina", "Stamina", str(r.whole("stamina"))], ["damage", "Damage", str(r.whole("damage"))], ["speed", "Speed", "%.1f m/s" % pace], ["carry", "Carries", str(r.whole("carry"))]]:
 		var text := Style.label(row[1], Style.BODY, Style.MUTED)
 		text.custom_minimum_size.x = 90
 		skills.add_child(text)
@@ -413,7 +413,7 @@ func _equipment(parent: Control) -> void:
 		label.size_flags_horizontal = SIZE_EXPAND_FILL
 		line.add_child(label)
 		line.add_child(_action("Take off" if on else "Put on", func() -> void: _creatures.wear(creature, thing, not on), not on and (_creatures.missing({ item: 1 }) != "" or not r.adult()), "A workbench makes it"))
-	box.add_child(_heading("Bag  %d / %d" % [r.load_weight(), r.most("carry")]))
+	box.add_child(_heading("Bag  %d / %d" % [r.load_weight(), r.whole("carry")]))
 	var goods := GridContainer.new()
 	goods.columns = 2
 	goods.add_theme_constant_override("h_separation", 6)
@@ -503,7 +503,7 @@ func _commands(parent: Control) -> void:
 
 func _update() -> void:
 	var r: Record = chosen.r
-	for row: Array in [["health", r.health, r.most("health")], ["stamina", r.stamina, r.most("stamina")], ["food", r.hunger, 100.0], ["mood", r.happiness, 100.0], ["trust", r.trust, 100.0], ["effect", r.loyalty, 100.0], ["xp", r.xp, r.needed_xp()]]:
+	for row: Array in [["health", r.health, r.whole("health")], ["stamina", r.stamina, r.whole("stamina")], ["food", r.hunger, 100.0], ["mood", r.happiness, 100.0], ["trust", r.trust, 100.0], ["effect", r.loyalty, 100.0], ["xp", r.xp, r.needed_xp()]]:
 		if _live.has(row[0]):
 			_live[row[0]][0].set_value(row[1] / maxf(row[2], 1.0))
 			_live[row[0]][1].text = "%d / %d" % [mini(ceili(row[1]), roundi(row[2])), roundi(row[2])]

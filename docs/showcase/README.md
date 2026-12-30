@@ -133,6 +133,14 @@ The button is held for three seconds; before, one click was enough.
 
 28, 29, 30, 32 and 34 show before and after. The others are new, so there is nothing before them. How it works: [SURVIVAL.md](../SURVIVAL.md).
 
+## 36. and 37. Findings of the playtest
+
+![Display at 140 %](36_display_at_140.jpg)
+![Leaves at the camera](37_leaves_at_the_camera.jpg)
+
+At 140 % the quest, the messages and the numbers of what came in no longer cover the card of a creature or each other. The leaves
+of a tree that was just gathered stay open around the camera while it sinks away.
+
 Every menu as it is now, before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 

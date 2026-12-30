@@ -9,7 +9,7 @@ The user's list is issue 1 of the repository on GitHub. Bugs, stamina, inventory
 weapons, survival, map) are done. The rest is divided into rounds; in a round each part is made in its own worktree and added one at a time:
 
 - **Round 2:** levels of the player, which give the **existing knowledge points** (decided by the user: no second kind of points);
-  creature menu like in ARK and a cleaner target card (retest [QA-01 to QA-05](../docs/qa/c281223/README.md) before changes); building (craft from crates nearby, upgrade wood to stone in place, camera from
+  creature menu like in ARK and a cleaner target card; building (craft from crates nearby, upgrade wood to stone in place, camera from
   above); sky (better glider, grappling hook, weather effects, rewards of guardians and ruins).
 - **Round 3:** new look of all menus. Pictures of every menu are in `docs/showcase/menus`. `docs/showcase/menu_concept.png` lies there
   uncommitted; ask the user whether it is their design. Sound and music (ask before downloading any file). Several homes, game modes

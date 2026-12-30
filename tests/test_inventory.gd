@@ -204,6 +204,71 @@ func display() -> void:
 	gfx.set_value("hud_less", false)
 	b.select(-1)
 	check(hud._tracker.visible == not main.progress.shown().is_empty() and hud._hotbar.visible, "all is back")
+	await no_overlap()
+	await wait(110)
+	b.inventory["stone"] += 3
+	b.inventory_changed.emit()
+	b.inventory["stone"] += 4
+	b.inventory_changed.emit()
+	var title: Label = hud._counters["stone"]["title"]
+	check(title.text == "+7", "gains are added up in the counter (%s)" % title.text)
+	await wait(110)
+	check(title.text == b.item("stone")["name"], "then its name is back")
+	for i in 2:
+		b.harvested.emit("wood", 4, Vector3.ZERO)
+		b.harvested.emit("fiber", 1, Vector3.ZERO)
+	await wait(2)
+	var lines: Array = hud._gains.get_children()
+	check(lines.size() == 2 and lines[0].get_child(1).text == "+8" and not lines[0].get_rect().intersects(lines[1].get_rect()), "one line for each resource above the crosshair")
+	await wait(100)
+	check(hud._gains.get_child_count() == 0, "and they go")
+	b.harvested.emit("wood", 1, Vector3.ZERO)
+	check(hud._gains.get_child(0).get_child(1).text == "+1", "the next one starts anew")
+
+
+## A creature in front of the player: its card, the prompts, the quest and the list of keys keep clear of each other.
+func no_overlap() -> void:
+	var hud: Node = main.hud
+	var wild := { "name": "Mossback", "kind": "Mossback", "level": 3, "stage": "Baby", "tamed": false, "rarity": "common", "hostile": false, "hint": "Walk up slowly. Do not run", "charm": 0.4,
+			"bars": [["Health", 1.0, "health"], ["Hunger", 0.4, "food"], ["Trust", 0.0, "trust"], ["Taming", 0.5, "effect"], ["Gentle hand", 1.0, "trust"]] }
+	var tame := { "name": "Rosa", "kind": "Mossback", "level": 3, "stage": "Adult", "tamed": true, "rarity": "common", "hostile": false, "hint": "Stays here",
+			"bars": [["Health", 1.0, "health"], ["Food", 0.4, "food"], ["Mood", 0.5, "mood"], ["Loyalty", 0.5, "effect"]] }
+	var rows := [["E", "Ride Rosa", 0, "", false], ["T", "Ask Rosa to come along", 0, "", false], ["F", "Give Rosa honey", 0, "", false], ["K", "Look after Rosa", 0, "", false]]
+	hud._base.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	hud._base.size = Vector2(1280, 720)
+	for size: float in [0.7, 1.0, 1.4]:
+		Gfx.instance.set_value("ui_scale", size)
+		for card: Dictionary in [wild, tame]:
+			for help: bool in [false, true]:
+				hud._set_help(help)
+				hud._creature_rows = rows if card["tamed"] else rows.slice(2, 3)
+				hud._refresh_prompt()
+				await wait(2)
+				hud._card.show_card(card)
+				hud._place_prompt()
+				var spots := {}
+				for part: Array in [["card", hud._card], ["prompts", hud._prompt], ["quest", hud._tracker], ["keys", hud._help], ["health", hud._health], ["stamina", hud._stamina], ["bar", hud._hotbar], ["clock", hud._dial_box]]:
+					var shown: bool = part[1].visible and (help if part[0] == "keys" else true) and (part[1].modulate.a > 0.5 or part[0] in ["prompts", "keys"])
+					if shown:
+						spots[part[0]] = part[1].get_rect()
+				var wrong := []
+				for a: String in spots:
+					if not Rect2(Vector2.ZERO, hud._root.size).encloses(spots[a]):
+						wrong.append("%s outside %s" % [a, spots[a]])
+					for b: String in spots:
+						if a < b and spots[a].intersects(spots[b]) and not (a == "bar" and b in ["health", "stamina"] or a == "clock" and b == "keys"): # they stand on it
+							wrong.append("%s on %s" % [a, b])
+				check(wrong.is_empty() and spots.has("card") == spots.has("prompts") and (help or spots.has("card")), "%d %%, %s, %s: everything has its place %s" % [roundi(size * 100.0), "tamed" if card["tamed"] else "wild", "keys open" if help else "keys closed", wrong])
+	hud._set_help(true)
+	hud._help_auto = true
+	hud._place_prompt()
+	check(not hud._help_open and hud._card.modulate.a == 1.0, "the list that opened by itself goes for a creature")
+	hud._card.show_card({})
+	hud._creature_rows = []
+	hud._refresh_prompt()
+	Gfx.instance.set_value("ui_scale", 1.0)
+	hud._base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await wait(2)
 
 
 func saving() -> void:

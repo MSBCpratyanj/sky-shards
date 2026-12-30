@@ -118,6 +118,7 @@ class Card extends PanelContainer:
 			_name.text = card["name"]
 			_kind.text = "Level %d %s" % [card["level"], card["kind"]] if card["tamed"] else "Wild, level %d" % card["level"]
 			for child in _tags.get_children():
+				_tags.remove_child(child) # its size counts at once
 				child.queue_free()
 			_tags.add_child(load("res://scripts/hud_creature.gd").tag(Species.title(card["rarity"]), Species.RARITY_COLOR[card["rarity"]]))
 			if card["stage"] != "Adult":
@@ -125,6 +126,7 @@ class Card extends PanelContainer:
 			if card["hostile"]:
 				_tags.add_child(load("res://scripts/hud_creature.gd").tag("Hostile", Style.DANGER))
 			for child in _bars.get_children():
+				_bars.remove_child(child) # its size counts at once
 				child.queue_free()
 			_rows.clear()
 			for row: Array in card["bars"]:
@@ -136,8 +138,14 @@ class Card extends PanelContainer:
 			if _rows.has(row[0]):
 				_rows[row[0]].set_value(row[1])
 		_hint.text = card["hint"]
-		_charm.modulate.a = 1.0 if card.has("charm") else 0.0
+		_hint.visible = card["hint"] != ""
+		_charm.visible = card.has("charm")
 		_charm.set_value(card.get("charm", 0.0))
+
+
+	## Leaves out what one can do without where there is little room.
+	func set_tight(on: bool) -> void:
+		_tags.visible = not on
 
 
 ## A move with its key, darkened while it is not ready.

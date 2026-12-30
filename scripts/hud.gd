@@ -22,6 +22,7 @@ const Story = preload("res://scripts/journal/story.gd")
 const EDGE := 18.0
 const MIN_UI_SCALE := 0.82 # small windows enlarge the interface so that text stays readable
 const HELP_SECONDS := 8.0
+const GAIN_SECONDS := 1.2 ## how long "+3" stays in a counter
 const MAX_TOASTS := 3
 const ALWAYS_SHOWN := ["wood", "stone", "crystal", "berry"] # with that setting; other things only when there are some
 const RECENT := 5000 # ms that a counter stays after it changed
@@ -73,6 +74,8 @@ var _fps: Label
 var _help: PanelContainer
 var _help_chip: PanelContainer
 var _help_open := false
+var _help_auto := false # opened by itself at the start: it makes room for a creature
+var _gains: VBoxContainer
 var choosing_island := Callable() ## whether the anchor is in use, see main.gd
 var _resume_ticket := 0
 var _build_open := false
@@ -226,6 +229,7 @@ func _ready() -> void:
 	add_child(ticker)
 	_tick()
 	_set_help(true)
+	_help_auto = true
 	get_tree().create_timer(HELP_SECONDS, false).timeout.connect(_set_help.bind(false))
 	PartIcons.render(self, _building.parts, _on_icon)
 
@@ -575,7 +579,7 @@ func show_challenge(title: String, value := 1.0, color := Style.ACCENT) -> void:
 
 func _refresh_tracker() -> void:
 	var quest: Dictionary = main.progress.shown()
-	_tracker.visible = not quest.is_empty() and not _setting("hud_less", false) and not (_help_open and _root.scale.x > 1.05) # no room for both
+	_tracker.visible = not quest.is_empty() and not _setting("hud_less", false) and not _help_reaches(_root.size.x - EDGE - 236.0) # no room for both
 	if quest.is_empty():
 		return
 	var state: String = quest["id"]
@@ -604,6 +608,7 @@ func _refresh_tracker() -> void:
 	_tracker.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
 	_tracker.offset_bottom += 84.0
 	_tracker.offset_top += 84.0
+	_place_prompt.call_deferred()
 
 
 ## A card at the left for things that matter: finished quests, technologies, recordings.
@@ -789,21 +794,27 @@ func _layout() -> void:
 	_stamina.position = Vector2(_hotbar.position.x + half + 18.0, _hotbar.position.y - 20.0).round()
 	_health.queue_redraw()
 	_stamina.queue_redraw()
-	_counter_row.size.x = maxf(area.x * 0.4, 280.0)
+	_counter_row.size.x = maxf(minf(area.x * 0.4, area.x * 0.5 - 140.0), 280.0) # the messages are in the middle
 	if _riding:
 		_place_mount()
 	_crosshair.position = area * 0.5
-	_place_prompt()
+	_gains.size = Vector2(120.0, 120.0)
+	_gains.position = area * 0.5 - Vector2(60.0, 148.0)
 	for node in _root.get_children():
 		if node.has_method("place"):
 			node.call("place", area)
-	# Lift the open help over a hotbar that reaches it.
+	# Closer together where the list would not fit, and lifted over a hotbar that reaches it.
+	var lines: GridContainer = _help.get_child(0)
+	lines.add_theme_constant_override("v_separation", 5)
+	if _help.get_combined_minimum_size().y > _hotbar.position.y - 28.0 - 64.0:
+		lines.add_theme_constant_override("v_separation", 1)
 	var help_right := EDGE + _help.get_combined_minimum_size().x + 8.0
 	_help.offset_bottom = -EDGE if _hotbar.position.x > help_right else _hotbar.position.y - area.y - 28.0
 	_help.offset_top = _help.offset_bottom
 	var chip_right := EDGE + _help_chip.get_combined_minimum_size().x + 8.0
 	_help_chip.offset_bottom = -EDGE if _hotbar.position.x > chip_right else _hotbar.position.y - area.y - 28.0
 	_help_chip.offset_top = _help_chip.offset_bottom
+	_place_prompt()
 
 
 # --- Resources --------------------------------------------------------------
@@ -835,10 +846,11 @@ func _add_counter(resource: String, amount: int) -> void:
 	line.add_child(texts)
 	var label := Style.label(str(amount), Style.LARGE, Style.TEXT, 700)
 	texts.add_child(label)
-	texts.add_child(Style.label(_building.item(resource)["name"], 12, Style.MUTED))
+	var title := Style.label(_building.item(resource)["name"], 12, Style.MUTED)
+	texts.add_child(title)
 	_counter_row.add_child(box)
 	box.visible = false
-	_counters[resource] = { "box": box, "icon": icon, "label": label, "value": amount, "shown": amount, "tween": null, "until": 0, "on": false, "fade": null }
+	_counters[resource] = { "title": title, "gain": 0, "pop": null, "box": box, "icon": icon, "label": label, "value": amount, "shown": amount, "tween": null, "until": 0, "on": false, "fade": null }
 
 
 ## By default a counter is only there for a moment after it changed, or while the part in the hands needs it.
@@ -885,7 +897,7 @@ func _on_inventory_changed() -> void:
 		counter["until"] = Time.get_ticks_msec() + RECENT
 		_animate_count(counter, amount, change)
 		if change > 0 and _setting("hud_items", "recent") != "never":
-			_pop_gain(counter["box"], change)
+			_pop_gain(resource, change)
 	_refresh_counters()
 	_refresh_counts()
 	_refresh_prompt()
@@ -906,37 +918,57 @@ func _animate_count(counter: Dictionary, amount: int, change: int) -> void:
 		tween.tween_property(counter["icon"], "scale", Vector2.ONE, 0.45).from(Vector2.ONE * 1.3).set_trans(Tween.TRANS_BACK)
 
 
-## "+3" that drops out of the counter and fades.
-func _pop_gain(box: Control, amount: int) -> void:
-	await get_tree().process_frame # a new counter has no position yet
-	var pop := Style.outline(Style.label("+%d" % amount, 22, Style.ACCENT, 700))
-	_root.add_child(pop)
-	pop.position = box.position + _counter_row.position + Vector2(box.size.x * 0.5 - 6.0, box.size.y - 6.0)
-	pop.modulate.a = 0.0
-	var tween := pop.create_tween().set_parallel()
-	tween.tween_property(pop, "position:y", pop.position.y + 12.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(pop, "modulate:a", 1.0, 0.12)
-	tween.tween_property(pop, "modulate:a", 0.0, 0.4).set_delay(1.0)
-	tween.chain().tween_callback(pop.queue_free)
+## "+3" instead of the name for a moment, so that it covers nothing. What comes in meanwhile is added.
+func _pop_gain(resource: String, amount: int) -> void:
+	var counter: Dictionary = _counters[resource]
+	var title: Label = counter["title"]
+	if counter["pop"]:
+		counter["pop"].kill()
+	counter["gain"] += amount
+	title.custom_minimum_size.x = maxf(title.custom_minimum_size.x, title.get_minimum_size().x) # the counter keeps its width
+	title.text = "+%d" % counter["gain"]
+	title.add_theme_font_override("font", Style.font(700))
+	title.add_theme_color_override("font_color", Style.ACCENT)
+	var tween := title.create_tween()
+	counter["pop"] = tween
+	tween.tween_property(title, "modulate:a", 1.0, 0.12).from(0.3)
+	tween.tween_interval(GAIN_SECONDS)
+	tween.tween_property(title, "modulate:a", 0.0, 0.15)
+	tween.tween_callback(func() -> void:
+		counter["gain"] = 0
+		title.custom_minimum_size.x = 0.0
+		title.text = _building.item(resource)["name"]
+		title.remove_theme_font_override("font")
+		title.add_theme_color_override("font_color", Style.MUTED))
+	tween.tween_property(title, "modulate:a", 1.0, 0.15)
 
 
-## The same gain near the crosshair, where the player is looking.
+## The same gain above the crosshair, where the player is looking: one line for each resource.
 func _on_harvested(resource: String, amount: int, _at: Vector3) -> void:
 	_crosshair.kick()
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 6)
-	row.add_child(Style.picture(_resource_icon(resource), 28.0))
-	row.add_child(Style.outline(Style.label("+%d" % amount, 24, Style.TEXT, 700)))
-	_root.add_child(row)
-	var start := _root.size * 0.5 - Vector2(row.get_combined_minimum_size().x * 0.5, 58.0)
-	row.position = start
-	row.modulate.a = 0.0
-	var tween := row.create_tween().set_parallel()
-	tween.tween_property(row, "position:y", start.y - 34.0, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var row: HBoxContainer = _gains.get_node_or_null(NodePath(resource))
+	if row == null:
+		row = HBoxContainer.new()
+		row.name = resource
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 6)
+		row.add_child(Style.picture(_resource_icon(resource), 28.0))
+		row.add_child(Style.outline(Style.label("", 24, Style.TEXT, 700)))
+		row.set_meta("amount", 0)
+		row.modulate.a = 0.0
+		_gains.add_child(row)
+	else:
+		row.get_meta("tween").kill()
+	row.set_meta("amount", int(row.get_meta("amount")) + amount)
+	(row.get_child(1) as Label).text = "+%d" % row.get_meta("amount")
+	var tween := row.create_tween()
+	row.set_meta("tween", tween)
 	tween.tween_property(row, "modulate:a", 1.0, 0.1)
-	tween.tween_property(row, "modulate:a", 0.0, 0.35).set_delay(0.8)
-	tween.chain().tween_callback(row.queue_free)
+	tween.tween_interval(0.8)
+	tween.tween_property(row, "modulate:a", 0.0, 0.35)
+	tween.tween_callback(row.queue_free)
+	tween.tween_callback(row.set_name.bind("gone")) # the next gain gets a line of its own
 
 
 # --- Hotbar -----------------------------------------------------------------
@@ -1069,6 +1101,11 @@ func _build_aim() -> void:
 	_root.add_child(_mount)
 	_crosshair = Widgets.Crosshair.new()
 	_root.add_child(_crosshair)
+	_gains = VBoxContainer.new()
+	_gains.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gains.alignment = BoxContainer.ALIGNMENT_END
+	_gains.add_theme_constant_override("separation", 0)
+	_root.add_child(_gains)
 
 
 func _on_aim_changed(info: Dictionary) -> void:
@@ -1156,15 +1193,61 @@ func _keep_hint(kind: String) -> bool:
 	return not _creature_rows.is_empty() or _more_rows.values().any(func(rows: Array) -> bool: return not rows.is_empty()) or _aim.get("use", "") != "" or kind == "part" and (_aim.get("door", "") != "" or _aim.get("tower", false) or _aim.get("bench", false))
 
 
+## The help list reaches further to the right than this.
+func _help_reaches(x: float) -> bool:
+	return _help_open and _help != null and EDGE + _help.get_combined_minimum_size().x + 8.0 > x
+
+
+## The card stands above the prompt, both beside the crosshair and clear of the other parts of the display. What does
+## not fit gives way: first the quest, then details of the card. Under the open help list neither is shown.
 func _place_prompt() -> void:
+	if _card == null or _help == null:
+		return # still being built
+	var area := _root.size
+	var card_shown := _card.visible
+	var gap := 90.0 if card_shown else 30.0
 	_prompt.size = Vector2.ZERO
-	_prompt.position = _root.size * 0.5 + Vector2(30, -_prompt.get_combined_minimum_size().y * 0.5)
-	if _card.visible: # the card stands above the prompt, both beside the crosshair
-		_card.size = Vector2.ZERO
-		var card := _card.get_combined_minimum_size()
-		var top := (_root.size.y - card.y - _prompt.get_combined_minimum_size().y - 8.0) * 0.5
-		_card.position = Vector2(_root.size.x * 0.5 + 90.0, top).round()
-		_prompt.position = Vector2(_card.position.x, top + card.y + 8.0).round()
+	var rows := _prompt.get_combined_minimum_size()
+	_card.set_tight(false)
+	var card := _card.get_combined_minimum_size() if card_shown else Vector2.ZERO
+	var left := area.x * 0.5 + gap
+	var width := maxf(card.x, rows.x)
+	if _help_reaches(left):
+		left = EDGE + _help.get_combined_minimum_size().x + 8.0
+		if left + width > area.x - EDGE:
+			if _help_auto and card_shown:
+				_set_help(false) # comes back here
+				return
+			_card.modulate.a = 0.0
+			_prompt.visible = false
+			return
+	_card.modulate.a = 1.0
+	_prompt.visible = true
+	if not card_shown:
+		if _tracker:
+			_tracker.modulate.a = 1.0
+		_prompt.position = Vector2(left, area.y * 0.5 - rows.y * 0.5).round()
+		return
+	var bottom: float = (_mount.position.y if _riding else _health.position.y) - 8.0
+	var top := EDGE + (_dial_box.get_combined_minimum_size().y if _dial_box else 34.0) + 8.0
+	var under := top
+	if _tracker and _tracker.visible:
+		var quest := Rect2(_tracker.position, _tracker.size)
+		if left + width > quest.position.x - 8.0:
+			under = quest.end.y + 8.0
+		var fits := card.y + 8.0 + rows.y <= bottom - under
+		_tracker.modulate.a = 1.0 if fits else 0.0
+		if fits:
+			top = under
+		else:
+			left = minf(left + 48.0, area.x - EDGE - width) # it reaches up to the messages in the middle
+	if card.y + 8.0 + rows.y > bottom - top:
+		_card.set_tight(true)
+		card = _card.get_combined_minimum_size()
+	var high := card.y + 8.0 + rows.y
+	_card.size = Vector2.ZERO
+	_card.position = Vector2(left, clampf((area.y - high) * 0.5, top, maxf(top, bottom - high))).round()
+	_prompt.position = Vector2(left, _card.position.y + card.y + 8.0).round()
 
 
 func _prompt_row(row: Array) -> Control:
@@ -1338,7 +1421,7 @@ func _build_help() -> void:
 	_help = PanelContainer.new()
 	for box: PanelContainer in [_help_chip, _help]:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_theme_stylebox_override("panel", Style.panel(Style.INK, 12, Style.EDGE, Vector2(8, 5) if box == _help_chip else Vector2(14, 11)))
+		box.add_theme_stylebox_override("panel", Style.panel(Style.INK, 12, Style.EDGE, Vector2(8, 5)) if box == _help_chip else Style.panel(Color(Style.INK, 0.95), 12, Style.EDGE, Vector2(14, 11)))
 	_fill_chip()
 
 	var grid := GridContainer.new()
@@ -1377,6 +1460,11 @@ func _fill_chip() -> void:
 
 func _set_help(open: bool) -> void:
 	_help_open = open
+	_help_auto = false
+	if open:
+		_help.move_to_front()
+	_counter_row.modulate.a = 0.0 if open and _help.get_combined_minimum_size().y > _hotbar.position.y - 28.0 - EDGE - 48.0 else 1.0
+	_place_prompt()
 	if _tracker:
 		_refresh_tracker()
 	var tween := create_tween().set_parallel()

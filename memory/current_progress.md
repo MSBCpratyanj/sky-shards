@@ -4,7 +4,7 @@ Snapshot: 29 December 2026, evening, branch `creature-updates`. Trust `git log` 
 
 ## Now
 
-For Round 2, see the [playtest handoff and screenshots](../docs/qa/c281223/README.md). The captures predate Round 1.
+The five findings of the [playtest of c281223](../docs/qa/c281223/README.md) are fixed.
 
 30 December 2026: the seven bugs of issue 1 are fixed (trees, High/Ultra, waterfalls, lake edges, swimming, fall damage, holding to
 take down, C). Stamina, the inventory, food and tools in the hotbar, the size of the display and round 1 (gathering, weapons, survival, map;
