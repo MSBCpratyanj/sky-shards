@@ -742,6 +742,7 @@ func _play() -> void:
 				var before: Dictionary = main.building.inventory.duplicate()
 				check(await act(room, "Open", Vector3.INF, false), "the great chest opens")
 				await wait(300)
+				main.creatures.loot.collect_all() # some of it rolled away
 				var got := {}
 				for thing: String in main.building.inventory:
 					var more: int = int(main.building.inventory[thing]) - int(before.get(thing, 0))

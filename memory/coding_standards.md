@@ -69,12 +69,19 @@ they never touch the player's save or mouse. Creature tests share `tests/creatur
 | `test_hook.gd` | `--only=gliders,hook,shore,limits,weather,charms,save` (one of them): gliders, hook, rain, charms | `--headless --fixed-fps 60` |
 | `test_stuck.gd` | nobody is caught between solids at the spire | `--headless --fixed-fps 60` |
 | `test_progress.gd`, `test_story.gd`, `test_restoration.gd`, `test_ruins.gd`, `test_guardians.gd`, `test_sky.gd`, `test_wrecks.gd`, `test_companions.gd`, `test_energy.gd`, `test_old_home.gd` | the systems of the expansion; most know `--only=` | `--headless --fixed-fps 60` |
+| `test_jobs.gd`, `test_eggs.gd`, `test_boosts.gd`, `test_supply.gd`, `test_tips.gd`, `test_renderer.gd` | round 4: work at home, eggs, boosts, pods, tips, remembered renderer | `--headless --fixed-fps 60` |
+| `test_outer.gd`, `test_biomes.gd` | the outer sky (`--only=`), what is special about three isles (`--isles=1,mushroom,coral,blossom`) | `--headless --fixed-fps 60` |
+| `test_dungeons.gd` | `--only=plan,light,weights,water,leaps,song,guards,play,boss,rules,save` (one of them), `--isles=1,<isle>`, `--dice=N` | `--headless --fixed-fps 60` |
+| `test_bosses.gd` | `--only=base` or a boss: the whole fight is played by a simple bot | `--headless --fixed-fps 60` |
+| `test_journey.gd` | one long day: gate in the saddle, knock-outs, friends in a dungeon, saving inside | `--headless --fixed-fps 60` |
+| `play_bot.gd` | plays by itself and looks for errors, holes, places without a way out | `--headless --fixed-fps 60` |
 | `land_cost.gd` | what each part of an island costs the graphics card | `run_hidden.ps1` |
 | `test_save.gd`, `test_anchor.gd`, `test_build.gd`, `test_game.gd`, `test_settings.gd` | what the name says | `run_hidden.ps1` |
 | `bench.gd` | frames per second; run nothing else meanwhile | `run_hidden.ps1` |
 | `creature_cost.gd` | time of the creature code | `--headless` |
 | `shot*.gd`, `make_portraits.gd` | pictures to look at | `run_hidden.ps1` |
 
+- **All of them:** `python tools/test_all.py` (30 to 60 minutes), or only some: `python tools/test_all.py boss_ du_`.
 - `run_hidden.ps1` keeps test settings in `.godot/test_user` and returns 5 if `-Limit` (60 s) is exceeded.
 - After adding or changing assets run `godot --headless --path . --import` first.
 - New behaviour gets a test in the same style; a new save field also a check in a save test.
