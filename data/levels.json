@@ -2,7 +2,7 @@
 "most": 30,
 "need": {"first": 40, "more": 15},
 "knowledge": {"each": 10, "every": 5, "extra": 10},
-"worth": {"wood": 1, "stone": 1, "fiber": 1, "berry": 0.5, "crystal": 3, "hide": 3, "chitin": 4, "meat": 2, "honey": 2},
+"worth": {"wood": 1, "stone": 1, "fiber": 1, "berry": 0.5, "crystal": 3, "hide": 3, "chitin": 4, "meat": 2, "honey": 2, "marrowstone": 4, "prism_salt": 4, "resin": 4},
 "rules": {
   "gathered": {"each": 0.5, "first": 3, "fresh": 150, "least": 0.2},
   "crafted": {"each": 0.5, "first": 8, "fresh": 4, "least": 0},

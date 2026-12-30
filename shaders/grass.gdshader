@@ -15,6 +15,7 @@ uniform sampler2D cover_map : hint_default_white, filter_linear, repeat_disable;
 uniform float map_size = 56.0;
 uniform mat4 to_island = mat4(1.0); // from the world to the island the map belongs to
 uniform float grown = 1.0;
+uniform float tallness = 1.0; // of all blades, see land.gd
 uniform vec4 pressed[6]; // creatures: place and reach
 uniform int pressed_count = 0;
 uniform sampler2D grass_albedo : source_color, filter_linear_mipmap, repeat_enable;
@@ -42,7 +43,7 @@ void vertex() {
 		float random2 = fract(random * 57.31);
 		float surface = textureLod(ground_map, (to_island * vec4(VERTEX, 1.0)).xz / map_size + 0.5, 0.0).r - to_island[3].y;
 		vec2 macro = macro_values(home);
-		float tall = (VERTEX.y - MODEL_MATRIX[3].y) * size * mix(0.55, 1.35, smoothstep(0.25, 0.75, macro.x)) * mix(1.0, 0.65, ground.b);
+		float tall = (VERTEX.y - MODEL_MATRIX[3].y) * size * mix(0.55, 1.35, smoothstep(0.25, 0.75, macro.x)) * mix(1.0, 0.65, ground.b) * tallness;
 		vec3 at = vec3(mix(root.x, VERTEX.x, size), surface - 0.03 + tall, mix(root.y, VERTEX.z, size));
 
 		// Rolling gusts, plus a small tremble.

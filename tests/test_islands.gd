@@ -2,6 +2,7 @@ extends "res://tests/expansion_test.gd"
 ## The large islands: docked at every headland without touching each other, all their roads can be walked, houses can be
 ## built in their middle, and their ruins stand free. One island per run: -- --only=grove (or --only=room), in parts
 ## with --ways=dock,ruin (the names are in "ways" and "caves" of the island's file).
+## An isle of the outer sky: -- --isles=bones --only=bones. There it looks at the places that every isle needs.
 
 const Houses := preload("res://tests/houses.gd")
 
@@ -16,6 +17,9 @@ func _run() -> void:
 		_room()
 		return
 	var island: Node3D = main.discovery.island(only)
+	if island.outer:
+		await _isle(island, only)
+		return
 	check(not island.solid and island.land != null, "%s waits as a simple version" % only)
 	check(main.creatures.all.filter(func(c: Node) -> bool: return c.get_parent() == island).is_empty(), "nobody lives there yet")
 	var angle: float = main.world.berths()[2]
@@ -71,6 +75,59 @@ func _run() -> void:
 	await wait(4)
 	var hut: Dictionary = await Houses.build(main.building, plot.translated(Vector3.UP * 0.5), "wood", Houses.cottage())
 	check(hut["refused"].is_empty(), "a house can be built in its middle %s" % str(hut["refused"]))
+
+
+## An isle of the outer sky does not dock: it is completed where it is. Its landing, gate and dungeon are level and free.
+func _isle(island: Node3D, id: String) -> void:
+	var begin := Time.get_ticks_msec()
+	island.land.finish()
+	print("INFO %s completed in %d ms" % [id, Time.get_ticks_msec() - begin])
+	await wait(20)
+	main.creatures.spawning = false
+	for creature: Node3D in main.creatures.all.duplicate():
+		main.creatures.all.erase(creature)
+		creature.queue_free()
+	await wait(3)
+	var places: Dictionary = island.land.meta["places"]
+	check(places.has_all(["landing", "gate", "dungeon"]) and places.size() >= 5, "%s has a landing, a gate, a dungeon and more to see %s" % [id, str(places.keys())])
+	if not options.has("ways"):
+		var landing: Vector3 = island.place("landing")
+		var gate: Vector3 = island.place("gate")
+		var apart := Vector2(landing.x - gate.x, landing.z - gate.z).length()
+		check(apart >= 30.0 and apart <= 60.0 and landing.z > 60.0 and island.place("dungeon").z < -60.0, "the gate is near the landing (%.0f m), the dungeon far in the north" % apart)
+		for entry: Array in [["landing", 14.0], ["gate", 8.0], ["dungeon", 15.0]]:
+			await _level(island, entry[0], entry[1])
+		var trees: Array = island.land.field.items.filter(func(item: Dictionary) -> bool:
+			var at: Vector3 = item["at"].origin
+			return Vector2(at.x - landing.x, at.z - landing.z).length() < 18.0 and not item["variant"].get("shapes", []).is_empty())
+		check(trees.is_empty(), "nothing stands within 18 m of the landing (%d)" % trees.size())
+	var ways: Dictionary = island.land.meta["ways"]
+	for name_: String in ways:
+		if not options.has("ways") or name_ in options["ways"].split(","):
+			if options.has("ways") or name_ in ["gate", "dungeon"]:
+				await _walk(island, name_, ways[name_])
+	if id == "jungle" and "stairs" in str(options.get("ways", "")).split(","): # up to the gate of the temple
+		var foot: Vector3 = island.place("temple")
+		await _walk(island, "stairs", [[foot.x, foot.z + 26.0, foot.y], [foot.x, foot.z + 20.0, foot.y], [foot.x, foot.z + 13.0, foot.y + 7.0], [foot.x, foot.z + 5.0, foot.y + 13.0], [foot.x, foot.z, foot.y + 13.0], [foot.x, foot.z - 2.0, foot.y + 13.0]])
+		check(main.player.global_position.y > island.to_global(foot).y + 11.0, "one stands on top of the temple")
+
+
+func _level(island: Node3D, name_: String, wide: float) -> void:
+	var middle: Vector3 = island.to_global(island.place(name_))
+	main.player.global_position = middle + Vector3.UP * 1.0
+	main.player.velocity = Vector3.ZERO
+	main.world.wake(middle, 30.0)
+	await wait(20)
+	var bad := []
+	for ring in 3:
+		for i in 24:
+			var at := middle + Vector3(cos(TAU * i / 24.0), 0, sin(TAU * i / 24.0)) * wide * (ring + 1) / 3.0 * 0.98
+			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 2.6, at + Vector3.DOWN * 2.0, 1)
+			ray.exclude = [main.player.get_rid()]
+			var hit := root.get_world_3d().direct_space_state.intersect_ray(ray)
+			if hit.is_empty() or absf(hit["position"].y - middle.y) > 0.6:
+				bad.append([island.to_local(at if hit.is_empty() else hit["position"]).snappedf(0.1), hit.get("collider")])
+	check(bad.is_empty(), "the %s is level and free for %.0f m %s" % [name_, wide, str(bad.slice(0, 4))])
 
 
 func _walk(island: Node3D, name_: String, points: Array) -> void:
@@ -140,7 +197,7 @@ func _caves(island: Node3D) -> void:
 func _room() -> void:
 	var anchor: Node3D = main.anchor
 	var berths: Array = main.world.berths()
-	var islands: Array = main.world.sky_islands
+	var islands: Array = main.world.sky_islands.filter(func(i: Node3D) -> bool: return not i.outer) # those never dock
 	var bad := []
 	for a: Node3D in islands:
 		for b: Node3D in islands:

@@ -353,6 +353,12 @@ func _dress() -> void:
 	if look.has("rock_tint") and id != "home":
 		var tint: Array = look["rock_tint"]
 		Props.material("terrain", "cliff" + id).set_shader_parameter("stone_tint", Vector3(tint[0] / 0.86, tint[1] / 0.82, tint[2] / 0.88))
+	if look.has("moss"):
+		for layer: String in ["near", "far"]:
+			Props.material("grass", layer + id).set_shader_parameter("moss_albedo", Mats.texture(look["moss"], "albedo"))
+	if look.has("tall"): # how much higher the grass is than usual
+		for layer: String in ["near", "far"]:
+			Props.material("grass", layer + id).set_shader_parameter("tallness", float(look["tall"]))
 	if look.has("grass_hue"):
 		for layer: String in ["near", "far"]:
 			Props.material("grass", layer + id).set_shader_parameter("grass_hue", Vector3(look["grass_hue"][0], look["grass_hue"][1], look["grass_hue"][2]))
@@ -485,7 +491,13 @@ func _build_water() -> void:
 		up.resize(data[Mesh.ARRAY_VERTEX].size())
 		up.fill(Vector3.UP)
 		data[Mesh.ARRAY_NORMAL] = up
-		_add_water(data, "land_water", "cave" if one.get("cave", false) else ("spoiled" if one.get("spoiled", false) else ""))
+		var variant := "cave" if one.get("cave", false) else ("spoiled" if one.get("spoiled", false) else "")
+		if one.has("tint"): # water of another colour: deep, middle, shore, and how much it mirrors
+			variant = id + String(one["key"])
+			for part: String in one["tint"]:
+				var value: Variant = one["tint"][part]
+				Props.material("land_water", variant).set_shader_parameter(part, Color(value[0], value[1], value[2]) if value is Array else value)
+		_add_water(data, "land_water", variant)
 		var box := Rect2(Vector2(data[Mesh.ARRAY_VERTEX][0].x, data[Mesh.ARRAY_VERTEX][0].z), Vector2.ZERO)
 		var level := float(one["level"])
 		if _levels.is_empty():

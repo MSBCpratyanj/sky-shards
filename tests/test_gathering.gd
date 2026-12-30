@@ -292,6 +292,12 @@ func _reach() -> void:
 		if row[0] != "" and row[0] != "berry":
 			titles[row[1]] = true
 			check(known.has(row[1]), "%s is in harvesters.json" % row[1])
+	for isle: Dictionary in load("res://scripts/outer.gd").read_rules()["isles"]:
+		var there: Dictionary = load("res://scripts/biomes.gd").kinds(isle["biome"], main.world)
+		for kind: String in there:
+			if there[kind][0] != "":
+				titles[there[kind][1]] = true
+				check(known.has(there[kind][1]), "%s is in harvesters.json" % there[kind][1])
 	for title: String in known:
 		check(titles.has(title), "%s exists" % title)
 	var easy := {}

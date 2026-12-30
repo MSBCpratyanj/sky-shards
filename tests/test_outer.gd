@@ -1,12 +1,13 @@
 extends "res://tests/expansion_test.gd"
 ## The isles of the outer sky: which ones a home gets, that they stay where they are, and that one can walk on them.
 ## Then the adventure: gates and the journey, what one finds, the climate, building, coming to, map, journal and story.
-## --only=plan, isle, save, gates, travel, wake, base, finds, climate, story or pages
+## --only=plan, files, isle, save, gates, travel, wake, base, finds, climate, story or pages
 
 const Outer = preload("res://scripts/outer.gd")
+const Biomes = preload("res://scripts/biomes.gd")
 const Modes = preload("res://scripts/modes.gd")
 const Record = preload("res://scripts/creatures/record.gd")
-const PARTS := ["plan", "isle", "save", "gates", "travel", "wake", "base", "finds", "climate", "story", "pages"]
+const PARTS := ["plan", "files", "isle", "save", "gates", "travel", "wake", "base", "finds", "climate", "story", "pages"]
 
 
 func _run() -> void:
@@ -39,6 +40,43 @@ func _plan() -> void:
 	check(again.size() == 1 and again[0]["position"] == [1500.0, 20.0, -300.0] and again[0]["dice"] == 7, "a saved sky stays as it is, and rubbish is left out")
 	for isle: Dictionary in pool:
 		check(isle.has_all(["id", "biome", "name", "about", "level", "wild", "lives"]), "%s has everything it needs" % isle["id"])
+
+
+## What the files of all isles hold, without building them: places, slopes of the ways, and that everything on them exists.
+func _files() -> void:
+	var taken := {}
+	for isle: Dictionary in Outer.read_rules()["isles"]:
+		var id: String = isle["id"]
+		var path := "res://assets/world/%s.land" % id
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file == null:
+			check(false, "%s has a landscape" % id)
+			continue
+		check(file.get_length() < 9 * 1024 * 1024, "%s is a small file (%.1f MB)" % [id, file.get_length() / 1048576.0])
+		file.seek(4)
+		var meta: Dictionary = JSON.parse_string(file.get_buffer(file.get_32()).get_string_from_utf8())
+		check(meta["places"].has_all(["landing", "gate", "dungeon"]) and meta["ways"].has_all(["gate", "dungeon"]), "%s has all places and ways" % id)
+		var steepest := 0.0
+		for name_: String in meta["ways"]:
+			var way: Array = meta["ways"][name_]
+			for i in way.size() - 1:
+				var long := Vector2(way[i + 1][0] - way[i][0], way[i + 1][1] - way[i][1]).length()
+				if long > 1.0:
+					steepest = maxf(steepest, absf(way[i + 1][2] - way[i][2]) / long)
+		check(steepest < tan(deg_to_rad(25.0)), "its ways are not steep (%.0f degrees)" % rad_to_deg(atan(steepest)))
+		var kinds: Dictionary = Biomes.kinds(isle["biome"], main.world)
+		var plants: Dictionary = Biomes.plants(isle["biome"])
+		var unknown: Array = meta["things"].keys().filter(func(kind: String) -> bool: return not kinds.has(kind) and not main.world._kinds.has(kind))
+		check(unknown.is_empty(), "all things on it are known %s" % str(unknown))
+		var strange := []
+		for kind: String in kinds:
+			if taken.has(kind) and taken[kind] != isle["biome"]:
+				strange.append(kind)
+			taken[kind] = isle["biome"]
+			var gives: String = kinds[kind][0]
+			if gives != "" and not main.building.items.has(gives):
+				strange.append(gives)
+		check(strange.is_empty() and not plants.is_empty(), "its names are its own, and what it gives is in items.json %s" % str(strange))
 
 
 func _isle() -> void:
