@@ -1,0 +1,7 @@
+[
+  { "id": "fist", "kind": "melee", "harm": 20, "reach": 2.6, "arc": 110, "most": 1, "pause": 0.45, "wait": 0.16, "stamina": 0, "push": 0.0, "pose": "gather" },
+  { "id": "blade", "kind": "melee", "harm": 40, "reach": 2.8, "arc": 130, "most": 3, "pause": 0.42, "wait": 0.16, "stamina": 4, "push": 1.2, "pose": "slash", "length": 0.72, "color": "6ff0ff" },
+  { "id": "star_blade", "kind": "melee", "harm": 58, "reach": 3.0, "arc": 140, "most": 4, "pause": 0.42, "wait": 0.16, "stamina": 5, "push": 1.6, "pose": "slash", "length": 0.86, "color": "ffb65c" },
+  { "id": "spear", "kind": "melee", "harm": 66, "reach": 4.2, "arc": 40, "most": 2, "pause": 0.90, "wait": 0.24, "stamina": 9, "push": 4.0, "pose": "stab", "length": 1.18, "color": "a7f7e0" },
+  { "id": "crossbow", "kind": "ranged", "harm": 38, "reach": 48, "pause": 0.80, "wait": 0.12, "stamina": 3, "push": 1.5, "pose": "shoot", "length": 0.62, "color": "8df3ff", "speed": 44, "uses": "bolt" }
+]

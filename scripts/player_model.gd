@@ -17,7 +17,8 @@ const HEEL_Z := 0.07
 const TURN_RATE := 13.0
 const IK_REACH := 0.45 ## Highest step or dip a foot follows.
 const MODEL_LAYER := 2 ## Render layer, so the contact shadow decals skip the character.
-const ACTION_TIME := { "gather": 0.42, "place": 0.36 }
+const ACTION_TIME := { "gather": 0.42, "place": 0.36, "slash": 0.42, "slash_back": 0.42, "stab": 0.62, "shoot": 0.50 }
+const FIGHTING := ["slash", "slash_back", "stab", "shoot"] ## actions with a weapon, see the section Weapons
 
 var _skeleton: Skeleton3D
 var _body: MeshInstance3D
@@ -293,7 +294,11 @@ func _chest_pose(aim_yaw: float) -> Basis:
 	pitch += _air * lerpf(-0.16, 0.05, _rise)
 	yaw += clampf(_look.x, -0.8, 0.8) * 0.3
 	if _action_weight > 0.01:
-		if _last_action == "place":
+		if _last_action in FIGHTING:
+			var turn := _fighting_chest(aim_yaw)
+			yaw = lerpf(yaw, turn.x, _action_weight)
+			pitch += turn.y * _action_weight
+		elif _last_action == "place":
 			yaw += _curve([0, 0, 0.45, 0.28, 0.75, 0.24, 1, 0]) * _action_weight
 			pitch -= _curve([0, 0, 0.45, 0.14, 0.75, 0.12, 1, 0]) * _action_weight
 		else:
@@ -472,7 +477,14 @@ func _pose_arm(i: int, aim_pitch: float) -> void:
 		elbow = lerpf(elbow, lerpf(0.55, bend, _prone), _swim)
 		inward = lerpf(inward, 0.0, _swim)
 
-	if _action_weight > 0.01:
+	if _action_weight > 0.01 and _last_action in FIGHTING:
+		var goal := _fighting_arm(i, aim_pitch)
+		pitch = lerpf(pitch, goal[0], _action_weight)
+		spread = lerpf(spread, goal[1], _action_weight)
+		inward = lerpf(inward, goal[2], _action_weight)
+		elbow = lerpf(elbow, goal[3], _action_weight)
+		wrist = lerpf(wrist, goal[4], _action_weight)
+	elif _action_weight > 0.01:
 		var w := _action_weight
 		var placing := _last_action == "place"
 		if i == 0 and placing:
@@ -495,6 +507,65 @@ func _pose_arm(i: int, aim_pitch: float) -> void:
 	_set_bone(first, _child(first, upper))
 	_set_bone(first + 1, _child(first + 1, Basis(Vector3.UP, 0.25 * side) * Basis(Vector3.RIGHT, elbow)))
 	_set_bone(first + 2, _child(first + 2, Basis.from_euler(Vector3(wrist, 0.1 * side, -0.08 * side))))
+
+
+# --- Weapons ----------------------------------------------------------------
+
+## Turn and bow of the chest while a weapon is used. It turns towards the aim also while the legs run another way.
+func _fighting_chest(aim_yaw: float) -> Vector2:
+	var to_aim := clampf(wrapf(aim_yaw - rotation.y, -PI, PI), -1.3, 1.3)
+	match _last_action:
+		"slash": # from the right to the left
+			return Vector2(to_aim * 0.8 + _curve([0, -0.2, 0.22, -0.62, 0.50, 0.55, 0.72, 0.50, 1, 0]), -_curve([0, 0, 0.22, -0.05, 0.50, 0.22, 1, 0]))
+		"slash_back":
+			return Vector2(to_aim * 0.8 + _curve([0, 0.2, 0.22, 0.50, 0.50, -0.55, 0.72, -0.48, 1, 0]), -_curve([0, 0, 0.22, 0.10, 0.50, 0.16, 1, 0]))
+		"stab":
+			return Vector2(to_aim * 0.8 + _curve([0, 0, 0.26, -0.70, 0.42, 0.45, 0.62, 0.40, 1, 0]), -_curve([0, 0, 0.26, -0.06, 0.42, 0.26, 0.62, 0.22, 1, 0]))
+	return Vector2(to_aim - 0.12, _curve([0, 0, 0.22, -0.02, 0.32, 0.10, 0.6, 0, 1, 0])) # shoot: the recoil
+
+
+## Goal for an arm while a weapon is used: pitch, spread, inward, elbow, wrist. The wrist is what is left so that the weapon
+## points where it should: with a wrist of -(pitch + elbow) it lies level.
+func _fighting_arm(i: int, aim_pitch: float) -> Array[float]:
+	const TOOL := 0.25 # how the tool lies in the hand, see hold()
+	var pitch := 0.4
+	var spread := 0.12
+	var inward := 0.0
+	var elbow := 0.9
+	var up := 0.0 # where the weapon points
+	match _last_action:
+		"slash":
+			if i == 1:
+				return [_curve([0, 0.3, 0.22, 0.75, 0.50, -0.35, 1, 0.0]), 0.35, 0.0, 1.0, 0.1]
+			pitch = _curve([0, 1.1, 0.22, 1.95, 0.50, 1.15, 0.72, 0.95, 1, 0.5]) + aim_pitch * 0.7
+			inward = _curve([0, -0.4, 0.22, -1.15, 0.50, 0.75, 0.72, 0.85, 1, 0.2])
+			elbow = _curve([0, 1.0, 0.22, 1.15, 0.42, 0.12, 0.72, 0.35, 1, 0.5])
+			up = _curve([0, 0.8, 0.22, 1.25, 0.42, 0.05, 0.60, -0.25, 1, 0.4]) + aim_pitch * 0.7
+		"slash_back":
+			if i == 1:
+				return [_curve([0, 0.2, 0.22, -0.2, 0.50, 0.6, 1, 0.0]), 0.40, 0.0, 1.1, 0.1]
+			pitch = _curve([0, 1.0, 0.22, 1.30, 0.50, 1.45, 0.72, 1.35, 1, 0.5]) + aim_pitch * 0.7
+			inward = _curve([0, 0.4, 0.22, 1.05, 0.50, -0.70, 0.72, -0.80, 1, 0.0])
+			elbow = _curve([0, 1.0, 0.22, 1.30, 0.42, 0.15, 0.72, 0.30, 1, 0.5])
+			up = _curve([0, 0.6, 0.22, 0.55, 0.42, 0.05, 0.60, 0.10, 1, 0.4]) + aim_pitch * 0.7
+		"stab":
+			if i == 1: # points ahead, then swings back
+				return [_curve([0, 0.4, 0.26, 1.35, 0.42, -0.30, 0.65, -0.35, 1, 0.0]), 0.22, 0.1, _curve([0, 0.6, 0.26, 0.25, 0.42, 0.8, 1, 0.4]), 0.0]
+			pitch = _curve([0, 0.2, 0.26, -0.55, 0.42, 1.48, 0.60, 1.40, 1, 0.3]) + aim_pitch * _curve([0, 0, 0.26, 0.2, 0.42, 1, 0.6, 1, 1, 0])
+			elbow = _curve([0, 1.0, 0.26, 1.95, 0.42, 0.06, 0.60, 0.15, 1, 0.5])
+			spread = _curve([0, 0.15, 0.26, 0.30, 0.42, 0.0, 1, 0.12])
+			inward = _curve([0, 0, 0.26, 0.05, 0.42, -0.30, 0.6, -0.26, 1, 0])
+			up = aim_pitch + 0.03
+		"shoot":
+			var kick := _curve([0, 0, 0.22, 0, 0.32, 1, 0.60, 0.1, 1, 0])
+			if i == 1: # carries the front
+				return [1.22 + aim_pitch + kick * 0.10, 0.0, 0.62, 0.42, -0.2]
+			pitch = 1.05 + aim_pitch + kick * 0.05
+			elbow = 0.42 + kick * 0.45
+			inward = 0.14
+			spread = 0.04
+			up = aim_pitch + kick * 0.22
+	return [pitch, spread, inward, elbow, clampf(up - pitch - elbow - TOOL, -2.3, 0.7)]
 
 
 ## Antenna, backpack and bedroll trail behind on springs.

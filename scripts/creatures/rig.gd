@@ -30,7 +30,9 @@ var glow := 1.0
 var look := Vector2.ZERO ## where the head turns: yaw, pitch
 var tilt := Vector2.ZERO ## pitch and roll with the ground or in a curve
 var growth := 1.0
-var dying := 0.0
+var dying := 0.0 ## 0 = stands, 1 = lies there
+var falling := 0.0 ## 1 = drops out of the air, limp
+var fall_side := 1.0 ## 1 = falls to its left side, -1 = to the right
 
 var info: Dictionary
 var skeleton: Skeleton3D
@@ -311,6 +313,19 @@ func fade(amount: float) -> void:
 		if amount >= 0.6:
 			_parts[layer].visible = false
 			_saddle_key = ""
+	if amount <= 0.0:
+		dissolve(0.0)
+
+
+## Turns into light of a colour, 1 = gone.
+func dissolve(amount: float, color := Color.WHITE) -> void:
+	for material in _materials:
+		material.set_shader_parameter("dissolve", amount)
+		material.set_shader_parameter("light_color", color)
+	if amount >= 0.35:
+		for layer: String in _parts:
+			_parts[layer].visible = false
+			_saddle_key = ""
 
 
 # --- Every frame ----------------------------------------------------------------
@@ -474,6 +489,27 @@ func _pose_body(wind: float, hit: float, t: float) -> void:
 			height -= 0.05 * tall * (wind + hit)
 		"dive":
 			pitch -= 0.75 * hit
+	# Beaten: it staggers and its knees give way. Those with legs then topple over, birds and floating ones sink down.
+	var lie := _toppled()
+	if dying > 0.0:
+		var weak := smoothstep(0.0, 0.26, dying)
+		var sway := sin(dying * 24.0) * weak * (1.0 - smoothstep(0.24, 0.42, dying))
+		if _legs.is_empty():
+			var rest: float = float(info["size"][2]) - float(info["size"][0]) * (0.62 if not _tents.is_empty() else 0.80)
+			height = lerpf(height, -maxf(rest, 0.0) if _gait != "worm" else -tall * 0.30, smoothstep(0.0, 0.75, dying) * (1.0 - falling))
+			roll += sway * 0.14
+			pitch += sway * 0.05
+		elif _is_bird():
+			height -= _hip * (0.62 * weak + 0.20 * lie) * (1.0 - falling)
+			pitch -= 0.10 * lie
+			roll += sway * 0.16
+		else:
+			height -= _hip * 0.34 * weak * (1.0 - lie)
+			roll += sway * 0.12
+			ahead -= weak * 0.10 * tall * (1.0 - lie)
+	if falling > 0.0:
+		pitch -= 0.30 * falling
+		roll += sin(_time * 5.0) * 0.18 * falling
 	_offset[body] = Vector3(0, height, -ahead)
 	_q[body] = Quaternion.from_euler(Vector3(pitch, yaw, roll))
 	# The whole model: slopes, walls, whirling, falling over.
@@ -484,11 +520,24 @@ func _pose_body(wind: float, hit: float, t: float) -> void:
 	elif _move == "roll":
 		over = TAU * 2.0 * smoothstep(0.1, 0.95, t)
 	var middle: float = info["size"][2]
-	var lie := smoothstep(0.0, 0.55, dying) * (1.35 if not _legs.is_empty() else 0.5)
+	lie *= (1.35 if not _legs.is_empty() else 0.42) if not _is_bird() else 0.10
+	if _gait == "worm":
+		lie *= 0.4
 	skeleton.transform = Transform3D.IDENTITY
-	var root := Basis.from_euler(Vector3(tilt.x + climb * PI * 0.5, turn, tilt.y + over + lie))
+	var root := Basis.from_euler(Vector3(tilt.x + climb * PI * 0.5, turn, tilt.y + over + lie * fall_side))
 	var pivot := Vector3(0, middle if (_move == "roll" or flight > 0.5) else 0.0, 0)
-	skeleton.transform = Transform3D(root, pivot - root * pivot + Vector3.UP * lie * float(info["size"][0]) * 0.55 + root * Vector3.UP * climb * 0.0)
+	skeleton.transform = Transform3D(root, pivot - root * pivot + Vector3.UP * lie * float(info["size"][0]) * (0.55 if not _legs.is_empty() and not _is_bird() else 0.0) + root * Vector3.UP * climb * 0.0)
+
+
+## Two legs and wings.
+func _is_bird() -> bool:
+	return _gait == "two" and not _wings.is_empty()
+
+
+## How far it has toppled over: faster and faster, then one small bounce.
+func _toppled() -> float:
+	var t := clampf((dying - 0.26) / 0.54, 0.0, 1.0)
+	return pow(t / 0.62, 2.0) if t < 0.62 else 1.0 - 0.09 * sin((t - 0.62) / 0.38 * PI)
 
 
 func _pose_head(wind: float, hit: float, _t: float) -> void:
@@ -518,6 +567,12 @@ func _pose_head(wind: float, hit: float, _t: float) -> void:
 			jaw += 0.25
 	pitch += _flinch * 0.35
 	jaw += _flinch * 0.3
+	if dying > 0.0: # lets the head hang
+		var limp := smoothstep(0.1, 0.8, dying)
+		yaw *= 1.0 - limp
+		roll *= 1.0 - limp
+		pitch = lerpf(pitch, -0.42, limp)
+		jaw = lerpf(jaw, 0.10, limp)
 	var count := _necks.size() + (1 if _bones.has("head") else 0)
 	if count == 0:
 		return
@@ -528,6 +583,7 @@ func _pose_head(wind: float, hit: float, _t: float) -> void:
 		if serpent: # raised neck, waves running back through the body
 			q.y += sin(_time * 2.0 + i * 0.7) * 0.10 * lerpf(1.0, 1.8, flight)
 			q.x += [0.16, 0.12, -0.04, -0.20][mini(i, 3)] * (1.0 - _run)
+			q = q.lerp(Vector3(-0.05, 0.16 * fall_side, 0.0), smoothstep(0.1, 0.8, dying))
 		elif _gait == "worm":
 			q.z += sin(_time * 1.3 + i * 0.5) * 0.05
 			q.x += sin(_time * 1.0 + i * 0.6) * 0.035 + (-0.10 * hit if _move == "bite" else 0.0)
@@ -571,6 +627,8 @@ func _pose_tails(wind: float, hit: float) -> void:
 			if serpent:
 				q = Vector3(sin(_time * 1.6 - i * 0.8) * 0.13, sin(_time * 2.0 - (i + 2) * 0.7) * lerpf(0.14, 0.24, flight), 0)
 				q.x += [0.10, 0.18, 0.26, 0.26, 0.18, -0.05, -0.22, -0.2][mini(i, 7)] * (1.0 - _run) * (1.0 - flight * 0.6)
+			if dying > 0.0: # lies in a loose curve
+				q = q.lerp(Vector3(-0.015, (0.15 if serpent else 0.07) * fall_side * (1.0 if i < 4 else -1.0), 0.0), smoothstep(0.1, 0.8, dying))
 			q.x += (sleep * 0.10 + dazed * 0.06 + _flinch * -0.10) * (1.0 if not serpent else 0.3)
 			if _move == "sting" and count >= 4:
 				q.x += (0.16 * wind - 0.30 * hit) * (1.0 if part < 0.8 else -0.4)
@@ -651,6 +709,12 @@ func _pose_wings(wind: float, hit: float) -> void:
 		elif _move in ["bite", "slam"]:
 			up[0] += (0.35 * wind) * (1.0 - flight * 0.5)
 		up[0] += joy * absf(sin(_time * 9.0)) * 0.3
+		if dying > 0.0 or falling > 0.0: # blown upwards while it falls, spread flat on the ground
+			var limp := smoothstep(0.05, 0.5, maxf(dying, falling))
+			var wave := sin(_time * 13.0 + (1.0 if second else 0.0)) * 0.10
+			for k in 3:
+				up[k] = lerpf(up[k], ([0.75, 0.30, 0.25][k] + wave) * falling + [-0.05, -0.06, -0.05][k] * (1.0 - falling), limp)
+				back[k] = lerpf(back[k], [0.18, 0.20, 0.15][k], limp)
 		for k in bones.size():
 			_q[bones[k]] = Quaternion(Vector3.UP, -s * back[k]) * Quaternion(Vector3.BACK, s * up[k])
 
@@ -672,9 +736,9 @@ func _pose_soft() -> void:
 		for i in arm.size():
 			var wave := sin(_time * 1.8 - i * 0.7 + n * 1.3)
 			var trail := Quaternion.from_euler(Vector3(-_lag.z * 0.30 + speed.z * -0.012, 0, _lag.x * 0.3))
-			_q[arm[i]] = trail * Quaternion(axis, wave * 0.10 + sting)
+			_q[arm[i]] = trail * Quaternion(axis, lerpf(wave * 0.10 + sting, -0.32, smoothstep(0.1, 0.8, dying) * (1.0 - falling)))
 	if _gait == "float" and not _tents.is_empty(): # the bell pumps
-		var pump := sin(_time * 2.2) * 0.035
+		var pump := sin(_time * 2.2) * 0.035 * (1.0 - dying) + 0.10 * smoothstep(0.2, 0.8, dying)
 		skeleton.set_bone_pose_scale(_bones["body"], Vector3(1.0 + pump, 1.0 - pump * 1.3, 1.0 + pump))
 
 
@@ -720,7 +784,13 @@ func _pose_leg(number: int, wind: float, hit: float) -> void:
 	if sleep > 0.0:
 		target.x += leg["side"] * 0.10 * reach * sleep
 	if dying > 0.0:
-		target += Vector3(0, 0.15, 0.1 if leg["pair"] > 1 else -0.1) * reach * dying
+		var give := smoothstep(0.0, 0.26, dying)
+		var lies := clampf(_toppled(), 0.0, 1.0)
+		if _is_bird():
+			target += Vector3(leg["side"] * 0.12, 0.0, 0.30) * reach * lies
+		else: # slides apart, then hangs loose
+			target += Vector3(leg["side"] * 0.12 * give * (1.0 - lies), 0.22 * lies, (0.16 if leg["pair"] > 1 else -0.16) * give) * reach
+			ankle = lerpf(ankle, -0.5, lies)
 	var parent := _g[_parent[bones[0]]]
 	var hip := parent * _rest[bones[0]]
 	var way := target - hip

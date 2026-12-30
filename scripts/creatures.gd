@@ -28,6 +28,8 @@ const Rig = preload("res://scripts/creatures/rig.gd")
 const Species = preload("res://scripts/creatures/species.gd")
 const Moves = preload("res://scripts/creatures/moves.gd")
 const Work = preload("res://scripts/creatures/work.gd")
+const Passing = preload("res://scripts/creatures/passing.gd")
+const Loot = preload("res://scripts/loot.gd")
 const Props = preload("res://scripts/world_props.gd")
 
 const REACH := 5.0
@@ -40,14 +42,11 @@ const RESPAWN := 100.0 ## seconds until an empty place is filled again
 const MOST_FRIENDS := 40
 const YOUNG_PRICE := 3 ## of its favourite food
 const YOUNG_PAUSE := 600.0
-const STRIKE_REACH := 2.6
-const STRIKE_PAUSE := 0.45
-const FIST := 20.0
-const BLADE := 40.0
 
 var all: Array[Creature] = []
 var absent: Array[Record] = [] ## friends that are on an expedition or at an outpost; they have no body here
 var companions: Node ## companions.gd: mastery and who is away; null in small tests
+var weapons: Node ## weapons.gd: what the player fights with; null in small tests
 var storm := 0.0 ## 0..1, how bad the weather is
 var gear: Array[Dictionary] = [] ## saddles that nobody wears: { uid, species, tier, wear }
 var seen := {} ## the bestiary: species -> { tamed, beaten, ridden }
@@ -55,6 +54,8 @@ var rider := { "level": 1, "xp": 0.0 }
 var target: Creature ## the one the player looks at
 var guarded := 0.0 ## seconds that the player takes half the harm
 var moves: Moves
+var passing: Passing ## what a beaten creature turns into
+var loot: Loot ## what it leaves
 var last_mount := ""
 var spawning := true ## tests turn this off
 
@@ -69,7 +70,6 @@ var _numbers := 0
 var _rigs := {} # species -> models that wait to be used again
 var _filled := {} # place -> seconds until a new one may come
 var _next_guest := 14.0
-var _pause := 0.0
 var _show_again := 0.0
 var _card := {}
 var _tool := "" # what the player shows in the hand
@@ -98,6 +98,11 @@ func _ready() -> void:
 	moves.setup(self, _player, _building, _world)
 	add_child(moves)
 	moves.struck.connect(struck.emit)
+	passing = Passing.new()
+	add_child(passing)
+	loot = Loot.new()
+	loot.setup(_player, _building)
+	add_child(loot)
 	_building.harvested.connect(_on_harvested)
 	_player.died.connect(func() -> void:
 		thrown_off()
@@ -344,7 +349,7 @@ func keep_rig(rig: Rig) -> void:
 	if waiting.size() >= 2:
 		rig.queue_free()
 		return
-	for key: String in ["flight", "buried", "climb", "kneel", "sleep", "eat", "dazed", "dying", "joy", "alert"]:
+	for key: String in ["flight", "buried", "climb", "kneel", "sleep", "eat", "dazed", "dying", "falling", "joy", "alert"]:
 		rig.set(key, 0.0)
 	waiting.append(rig)
 
@@ -373,12 +378,12 @@ func _physics_process(delta: float) -> void:
 			_refill(1.0)
 		_guests(delta, dark)
 	_discover()
-	_pause -= delta
 	_jump_off -= delta
 	if _player.mount == null:
 		_aim()
 		_make_room()
 	else:
+		_building.claimed = false
 		_in_the_saddle(delta)
 	_show(delta)
 
@@ -404,8 +409,8 @@ func _process(delta: float) -> void:
 		spots.append(Vector4(at.x, at.y, at.z, 0.35 + creature.radius() * 0.9))
 	_world.press_grass(spots)
 	var tool: String = (_building.in_use if _building.in_use != "" else _building.held_item()) if _player.mount == null else ""
-	if tool == "" and danger and _player.mount == null:
-		tool = "blade"
+	if weapons and _player.mount == null and _building.in_use == "" and weapons.held() == "" and (tool == "" or weapons.in_hand(false) != ""):
+		tool = weapons.in_hand(danger)
 	if _building.count(tool) < 1:
 		tool = ""
 	if tool != _tool:
@@ -674,11 +679,13 @@ func _aim() -> void:
 	target = null
 	var rows := []
 	var strike_at: Creature = null
+	var weapon: String = weapons.held() if weapons else ""
 	if Controls.active() and not _building.busy:
 		if not _building.wants_use():
 			target = _in_view()
-		strike_at = _in_front()
-	_building.claimed = strike_at != null
+		if weapons:
+			strike_at = _in_front(weapons.reach(weapons.ready_one()))
+	_building.claimed = strike_at != null or weapon != ""
 	if target != null:
 		rows = _choices(target)
 		if Input.is_action_just_pressed("use"):
@@ -689,10 +696,11 @@ func _aim() -> void:
 			feed(target)
 	elif before != null:
 		card_changed.emit({})
-	if strike_at:
-		rows.append([Keys.glyph("break_block"), "Strike the %s" % strike_at.info["name"], 0, "", false])
-		if _pause <= 0.0 and Input.is_action_just_pressed("break_block"):
-			strike(strike_at)
+	if weapons and Controls.active() and not _building.busy:
+		var victim := strike_at if strike_at else (target if weapon != "" and target and not target.tamed() and target.alive() and weapons.reaches(weapon, target) else null)
+		if victim and not weapons.ranged(weapon):
+			rows.append([Keys.glyph("break_block"), "Strike the %s" % victim.info["name"], 0, "", false])
+		weapons.step(strike_at, target)
 	if Controls.active() and not _building.busy:
 		if Input.is_action_just_pressed("call_creatures"):
 			call_friends()
@@ -972,6 +980,8 @@ func release(c: Creature) -> void:
 func opened(c: Creature) -> void:
 	loved.emit(c.middle())
 	message.emit("The %s is dazed. Offer it food now!" % c.info["name"])
+	if weapons:
+		weapons.spare(c)
 
 
 func _on_harvested(resource: String, amount: int, at: Vector3) -> void:
@@ -991,13 +1001,14 @@ func _on_harvested(resource: String, amount: int, at: Vector3) -> void:
 
 # --- Fighting ---------------------------------------------------------------
 
-func _in_front() -> Creature:
+## The nearest dangerous one before the player, at the distance that the weapon reaches.
+func _in_front(reach: float) -> Creature:
 	if _player.mount != null:
 		return null
 	var camera: Camera3D = _player.get_camera()
 	var way := (-camera.global_basis.z * Vector3(1, 0, 1)).normalized()
 	var best: Creature = null
-	var nearest := STRIKE_REACH + 1.2 # shown a little before it can be reached
+	var nearest := minf(reach, 4.2) + 1.2 # shown a little before it can be reached
 	for creature in all:
 		if not creature.dangerous() or creature.buried:
 			continue
@@ -1020,16 +1031,6 @@ func _far_foe() -> Creature:
 			least = to.normalized().dot(way)
 			best = creature
 	return best
-
-
-func strike(c: Creature) -> void:
-	_pause = STRIKE_PAUSE
-	_player.play_action("gather")
-	await get_tree().create_timer(0.16, false, true).timeout
-	if not is_instance_valid(c) or not c.alive() or c.global_position.distance_to(_player.global_position) - c.radius() > STRIKE_REACH:
-		return
-	struck.emit(c.middle())
-	c.hurt(BLADE if int(_building.inventory.get("blade", 0)) > 0 else FIST, _player.global_position, _player)
 
 
 ## Friends that come along attack this one.
@@ -1059,16 +1060,14 @@ func beaten(c: Creature, by: Node3D) -> void:
 			by.r.hunger = 100.0 # it has eaten
 		return
 	var noses := friends().any(func(f: Creature) -> bool: return masters(f, "tracker") and f.alive() and f.global_position.distance_to(c.global_position) < 20.0)
-	for thing: String in c.info["drops"]:
-		var amount := _rng.randi_range(int(c.info["drops"][thing][0]), int(c.info["drops"][thing][1]))
-		if by != _player and "hunt" in by.info["work"]:
-			amount += 1
+	var things := Loot.roll(c.info["drops"], _rng)
+	for thing: String in things:
+		if by != _player and "hunt" in by.info["work"] and not Loot.rare(c.info["drops"], thing):
+			things[thing] += 1
 		if noses:
-			amount *= 2
-		if amount > 0:
-			_building.inventory[thing] = int(_building.inventory.get(thing, 0)) + amount
-			message.emit("The %s left %d %s" % [c.info["name"], amount, thing])
-	_building.inventory_changed.emit()
+			things[thing] *= 2
+		message.emit("The %s left %d %s%s" % [c.info["name"], things[thing], thing, ", a rare find" if Loot.rare(c.info["drops"], thing) else ""])
+	loot.drop(things, c, Creature.MELT_AT + 0.25, by != _player or _player.mount != null)
 	_note(c.r.species, "beaten")
 	if Species.hostile(c.info):
 		_calmed(c)
@@ -1634,11 +1633,12 @@ func save_data() -> Dictionary:
 		var row := record.to_data()
 		row["away"] = true
 		rows.append(row)
-	return { "all": rows, "gear": gear, "seen": seen, "rider": rider, "last_mount": last_mount, "numbers": _numbers }
+	return { "all": rows, "gear": gear, "seen": seen, "rider": rider, "last_mount": last_mount, "numbers": _numbers, "loot": loot.save_data() }
 
 
 ## Takes back what save_data() gave. Every creature and saddle exists only once, whatever the file says.
 func load_data(data: Dictionary) -> void:
+	loot.load_data(data.get("loot"))
 	_numbers = clampi(int(Save.number(data.get("numbers"), 0)), 0, 1 << 30)
 	if data.get("rider") is Dictionary:
 		rider = { "level": clampi(int(Save.number(data["rider"].get("level"), 1)), 1, 99), "xp": clampf(Save.number(data["rider"].get("xp"), 0), 0, 1e6) }

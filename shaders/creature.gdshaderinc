@@ -10,8 +10,30 @@ uniform mat3 tint = mat3(1.0); // colour of this individual
 uniform float glow = 1.0;
 uniform vec4 flash : source_color = vec4(1.0, 0.3, 0.25, 0.0);
 uniform float fade = 0.0; // 1 = gone
+uniform float dissolve = 0.0; // 1 = turned into light, eaten away in patches with a bright edge
+uniform vec4 light_color : source_color = vec4(1.0, 0.85, 0.6, 1.0);
+
+float patch_noise(vec3 at) {
+	vec3 cell = floor(at);
+	vec3 f = fract(at);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 n = vec4(cell.x + cell.y * 57.0 + cell.z * 113.0) + vec4(0.0, 57.0, 113.0, 170.0);
+	vec4 low = fract(sin(n) * 43758.5453);
+	vec4 high = fract(sin(n + 1.0) * 43758.5453);
+	vec4 x = mix(low, high, f.x);
+	return mix(mix(x.x, x.y, f.y), mix(x.z, x.w, f.y), f.z);
+}
 
 void fragment() {
+	float ember = 0.0;
+	if (dissolve > 0.0) {
+		vec3 place = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float left = patch_noise(place * 5.0) * 0.6 + patch_noise(place * 14.0) * 0.4 - dissolve * 1.12 + 0.06;
+		if (left < 0.0) {
+			discard;
+		}
+		ember = smoothstep(0.14, 0.0, left) * min(dissolve * 6.0, 1.0);
+	}
 	if (fade > 0.0) {
 		float grain = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
 		if (grain < fade) {
@@ -33,7 +55,7 @@ void fragment() {
 	METALLIC = orm.b;
 	SPECULAR = 0.45;
 	NORMAL_MAP = texture(normal_map, UV).xyz;
-	EMISSION = color * skin.a * glow * mix(1.5, 3.2, night_amount) + flash.rgb * flash.a * 0.6 + color * edge * 0.10;
+	EMISSION = color * skin.a * glow * mix(1.5, 3.2, night_amount) + flash.rgb * flash.a * 0.6 + color * edge * 0.10 + light_color.rgb * (ember * 1.5 + dissolve * 0.22);
 #ifdef SEE_THROUGH
 	ALPHA = mix(0.70, 0.96, clamp(skin.a * 1.5 + edge * 0.5, 0.0, 1.0));
 	EMISSION += color * 0.10; // light shines through

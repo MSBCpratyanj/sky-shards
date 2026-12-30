@@ -4,7 +4,11 @@
   {"id": "armor_plates", "name": "Creature armor", "about": "A quarter less harm for the creature that wears it.", "price": {"chitin": 3, "stone": 6, "hide": 2}},
   {"id": "cargo_bags", "name": "Cargo bags", "about": "Lets a creature carry half as much again.", "price": {"hide": 3, "fiber": 4}},
   {"id": "ornaments", "name": "Ornaments", "about": "Banners and lanterns. The creature that wears them stays happy for longer.", "price": {"fiber": 3, "crystal": 2}},
-  {"id": "blade", "name": "Crystal Blade", "about": "Hits twice as hard.", "most": 1, "price": {"wood": 4, "stone": 4, "crystal": 4}},
+  {"id": "blade", "name": "Crystal Blade", "about": "A quick weapon that hits everything in front of you. 40 harm.", "most": 1, "price": {"wood": 4, "stone": 4, "crystal": 4}},
+  {"id": "spear", "name": "Crystal Spear", "about": "Slow and strong, with a long reach. It pushes creatures back. 66 harm.", "most": 1, "price": {"wood": 8, "fiber": 3, "crystal": 3}},
+  {"id": "crossbow", "name": "Crystal Crossbow", "about": "Shoots where you aim, also at what flies. 38 harm. Needs crystal bolts.", "most": 1, "price": {"wood": 8, "fiber": 4, "crystal": 4, "hide": 1}},
+  {"id": "bolt", "name": "Crystal bolts", "about": "For the crossbow. Ten at a time.", "gives": 10, "price": {"wood": 2, "crystal": 1}},
+  {"id": "star_blade", "name": "Dawn Blade", "about": "A Crystal Blade with a shell edge. 58 harm.", "most": 1, "price": {"blade": 1, "crystal": 10, "chitin": 4, "hide": 2}},
   {"id": "seedling", "name": "Seedling", "about": "A native plant for the bare places of an island.", "tech": "seeds", "price": {"berry": 1, "fiber": 1}},
   {"id": "ration", "name": "Trail ration", "about": "Heals 60. Eaten instead of a berry when you are badly hurt.", "tech": "trail_food", "price": {"berry": 3, "fiber": 1}},
   {"id": "tonic", "name": "Marsh tonic", "about": "Heals completely and ends poison and burns.", "tech": "healing", "price": {"berry": 4, "honey": 1, "crystal": 1}}
