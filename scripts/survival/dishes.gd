@@ -74,8 +74,16 @@ static func in_hand(id: String) -> Mesh:
 	match id:
 		"roast_meat":
 			_haunch(b, at, MEAT)
-			for i in 3: # where it lay over the flames
-				_bar(b, at + Vector3(-0.021, 0.028 + 0.026 * i, -0.046), at + Vector3(0.021, 0.034 + 0.026 * i, -0.046), 0.006, CRUST, CRUST, 5)
+			for i in 3: # stripes all around, where it lay over the flames
+				var points := PackedVector3Array()
+				var radii := PackedFloat32Array()
+				for k in 17:
+					var angle := TAU * k / 16.0
+					var y := -0.026 + 0.027 * i + 0.010 * sin(angle)
+					var wide := sqrt(1.0 - pow(y / 0.072, 2.0))
+					points.append(at + Vector3(0.060 * wide * cos(angle), 0.055 + y, 0.054 * wide * sin(angle)))
+					radii.append(0.0055)
+				b.tube(points, radii, 5, CRUST, CRUST)
 		"honey_roast":
 			_haunch(b, at, Color(0.86, 0.46, 0.14, 0.0))
 			_ball(b, at + Vector3(0, 0.092, 0), Vector3(0.048, 0.036, 0.044), HONEY)
