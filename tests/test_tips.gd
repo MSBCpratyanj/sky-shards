@@ -80,6 +80,9 @@ func _close() -> void:
 
 
 func _moments() -> void:
+	main.creatures.spawning = false # one that comes near would be told of first
+	for creature: Node3D in main.creatures.all.duplicate():
+		main.creatures.gone(creature)
 	main.hud._set_help(false)
 	main.player._pivot.rotation.x = 0.0
 	_pass(200.0)
