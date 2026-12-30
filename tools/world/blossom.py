@@ -70,6 +70,7 @@ for n in levels:
 I.pond(*valley, -4.2, step(1.35, 1.3, tarn), step(1.14, 1.12, tarn))
 for line, w in ((brook, 4.2), (high, 3.4)):
     I.river(line, w)
+falls = []
 for n in levels[:-1]:  # water runs from pool to pool
     for shift in (-1, 1):
         edge = (number == n + 1) & (part < 0.10) & (field < 0.72) & (np.abs(z - pz - shift * 17 - 6 * np.sin(n * 2)) < 3)
@@ -80,6 +81,7 @@ for n in levels[:-1]:  # water runs from pool to pool
         d = -np.array([gx.flat[i], gz.flat[i]]) / np.hypot(gx.flat[i], gz.flat[i])
         o = np.array([x.flat[i], z.flat[i]])
         top = (n + 1) * RISE
+        falls.append((float(o[0] + d[0] * 3), 0, float(o[1] + d[1] * 3)))
         I.river(np.array([[*(o + d * t), y] for t, y in ((-5.4, top + 0.03), (-3.0, top + 0.10), (-1.0, top + 0.46), (0.4, top + 0.50), (1.3, top + 0.2), (1.9, top - 0.9), (2.3, top - 2.1), (3.2, top - RISE + 0.05), (4.6, top - RISE + 0.03))]), 1.5)
 
 mist = deep * step(1.0, 0.7, low)
@@ -138,6 +140,16 @@ for i in range(13):
     a, r = i * 2.4, 6 + 9.5 * np.sqrt(i)
     qx, qz = valley[0] + np.cos(a) * r, valley[1] + np.sin(a) * r * 1.2
     I.things.setdefault("blossom_mist", []).append([qx, max(float(I.at(I.h, qx, qz)), -4.0) + 0.6, qz, a, 1.0 + (i % 3) * 0.2])
+# Stones and canes at the foot of the walls between the pools.
+foot = np.argwhere((part > 0.86) & (part < 0.97) & (field < 0.98) & (I.road > 5))
+dice = np.random.default_rng(SEED + 90)
+stood = []
+for row in dice.permutation(len(foot)):
+    qx, qz = float(x[tuple(foot[row])]), float(z[tuple(foot[row])])
+    if len(stood) < 46 and all(np.hypot(qx - a, qz - b) > 6.0 for a, b in stood) and all(np.hypot(qx - r[0], qz - r[2]) > 3.0 for r in falls):
+        stood.append((qx, qz))
+        cane = len(stood) % 4 == 0
+        stand("blossom_cane" if cane else "blossom_stone", qx, qz, 0.8 if cane else float(dice.uniform(1.5, 2.6)), float(dice.uniform(0, 6.2)), 0.3, 1.5)
 # Old trees of their own places.
 for qx, qz, s, t in ((-13, 92, 1.55, 0), (18, 100, 1.35, 2), (50, 66, 1.4, 1), (88, -62, 2.0, 3), (-86, 48, 1.3, 1.5), (16, -96, 1.45, 0.6), (-17, -108, 1.6, 2.6), (-98, -24, 1.4, 4), (14, 70, 1.3, 5)):
     stand("blossom_tree", qx, qz, s, t, 0.2, 3.5)

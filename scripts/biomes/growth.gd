@@ -119,8 +119,26 @@ static func cliffs(from_seed: int, look: Material) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for i in 3:
 		var mesh := in_stone(Props.cliff(from_seed + i, 4), look)
-		result.append({ "near": mesh, "distant": in_stone(Props.cliff(from_seed + i, 2), look), "shapes": [[mesh.create_convex_shape(), Vector3.ZERO]], "contact": 1.8 })
+		result.append({ "near": mesh, "distant": _far_cliff(from_seed + i, look), "shapes": [[mesh.create_convex_shape(), Vector3.ZERO]], "contact": 1.8 })
 	return result
+
+
+## The four big layers of Props.cliff() with the same dice, without what has broken off.
+static func _far_cliff(from_seed: int, look: Material) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = from_seed
+	var b := MeshBuilder.new()
+	var y := -1.6
+	var back := 0.0
+	for layer in 4:
+		var tall := rng.randf_range(0.65, 1.0)
+		var wide := rng.randf_range(2.5, 3.4) * (1.0 - layer * 0.07)
+		Props._slab(b, Vector3(rng.randf_range(-0.6, 0.6), y + tall, back + rng.randf_range(-0.3, 0.3)), Vector3(wide, tall, rng.randf_range(1.5, 2.0)), rng.randf_range(-0.12, 0.12), 2, rng)
+		y += tall * rng.randf_range(1.45, 1.7)
+		back -= rng.randf_range(0.15, 0.45)
+	var mesh := ArrayMesh.new()
+	b.add_smooth(mesh, look)
+	return mesh
 
 
 static func pillar_shape(radius: float, height: float) -> CylinderShape3D:
