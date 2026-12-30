@@ -217,7 +217,7 @@ static func _brain(detail: int, i: int) -> ArrayMesh:
 			var bent := unit * size * 0.62 + Vector3(noise.get_noise_3dv(unit * size * 1.3), noise.get_noise_3dv(unit * size * 1.3 + Vector3.ONE * 9.0), 0.0) * 0.45
 			return smoothstep(0.02, 0.24, absf(noise.get_noise_3dv(bent * 1.9)))
 		var first := b.verts.size()
-		b.cube_ball(maxi([3, 5, 10, 13][detail] - k * 2, 3), func(unit: Vector3) -> Vector3:
+		b.cube_ball(maxi([3, 5, 8, 10][detail] - k * 2, 3), func(unit: Vector3) -> Vector3:
 				var lump := 1.0 + noise.get_noise_3dv(unit * 0.9 + at) * 0.22
 				var y := unit.y * 0.80 if unit.y > 0.0 else unit.y * 0.35
 				return at + Vector3(unit.x, y, unit.z) * size * (lump + (0.06 * deep.call(unit) if detail > 1 else 0.05)), ridge)
@@ -255,7 +255,7 @@ static func _tubes(detail: int, i: int) -> ArrayMesh:
 		if detail > 0:
 			rows.append([r * 0.70, tall - r * 1.1, Growth.lit(lip.darkened(0.3), 0.55), 0.6])
 		rows.append([0.0, tall - r * (1.9 if detail > 0 else 0.1), Color(0.05, 0.02, 0.08, 0.0), 0.3])
-		Growth.lathe(b, place, rows, [4, 6, 9, 14][detail], 0.015, 3.0, k)
+		Growth.lathe(b, place, rows, [4, 6, 9, 12][detail], 0.015, 3.0, k)
 	return _grown(b)
 
 
@@ -467,10 +467,10 @@ static func _anemone(low: Color, tip: Color) -> ArrayMesh:
 	var b := MeshBuilder.new()
 	var rng := _rng(100)
 	b.tube(PackedVector3Array([Vector3(0, -0.05, 0), Vector3(0, 0.12, 0)]), PackedFloat32Array([0.13, 0.17]), 7, Growth.lit(low.darkened(0.4), 0.0), Growth.lit(low, 0.0))
-	for k in 20:
+	for k in 14:
 		var angle := k * 2.4
 		var out := Vector3(cos(angle), 0, sin(angle))
-		var away := sqrt((k + 0.5) / 20.0)
+		var away := sqrt((k + 0.5) / 14.0)
 		var from := out * away * 0.15 + Vector3.UP * 0.10
 		var way := (out * away * rng.randf_range(0.8, 1.2) + Vector3.UP * rng.randf_range(0.6, 1.0)).normalized()
 		var long := rng.randf_range(0.20, 0.32)

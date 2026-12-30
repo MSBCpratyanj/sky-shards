@@ -118,7 +118,7 @@ static func versions(make: Callable, contact: float, shapes: Array, gathered: bo
 static func cliffs(from_seed: int, look: Material) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for i in 3:
-		var mesh := in_stone(Props.cliff(from_seed + i, 5), look)
+		var mesh := in_stone(Props.cliff(from_seed + i, 4), look)
 		result.append({ "near": mesh, "distant": in_stone(Props.cliff(from_seed + i, 2), look), "shapes": [[mesh.create_convex_shape(), Vector3.ZERO]], "contact": 1.8 })
 	return result
 

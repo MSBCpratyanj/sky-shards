@@ -90,7 +90,7 @@ place, meadow = at(*dungeon[:2]), at(*landing[:2])
 I.rock = step(17, 13, place) * 0.35
 I.bare = np.maximum(I.keep, step(15, 11, place) * 0.7)
 rock = I.paint()
-I.begin_things([place < 17.5, meadow < 18.5, at(*gate[:2]) < 9.5, at(*court[:2]) < 13, at(*grove) < 9])
+I.begin_things([place < 17.5, meadow < 18.5, at(*gate[:2]) < 12.5, at(*court[:2]) < 13, at(*grove) < 9])
 
 
 def stand(kind, qx, qz, size, turn=0.0, sink=0.3, gap=4.0, high=None):
@@ -146,7 +146,7 @@ garden = off * (1 - step(0.93, 0.96, I.edge))
 groves = I.patch(32, 20, -0.12, 0.25)
 canes = step(30, 14, at(*grove) + wob * 8) + I.patch(26, 23, 0.10, 0.3) * 0.7
 I.grow("blossom_tree", 118, garden * (0.12 + groves * (1 - np.clip(canes, 0, 1)) + 0.25 * fore), 3.4, 0.7, (0.75, 1.45), 0.15)
-I.grow("blossom_cane", 130, garden * (canes * (1 - 0.7 * fore)), 2.0, 0.7, (0.75, 1.2), 0.1)
+I.grow("blossom_cane", 112, garden * (canes * (1 - 0.7 * fore)), 2.0, 0.7, (0.75, 1.2), 0.1)
 I.grow("blossom_pillar", 5, garden * step(9, 14, I.road) * (at(*gate[:2]) > 22) * (1 - fore) * (I.edge > 0.7), 10, 1.2, (0.4, 0.7), 1.0)
 I.grow("blossom_silk", 34, garden * (0.15 + groves * 0.4 + mist), 5.0, 0.6, (0.8, 1.3), 0.05)
 I.grow("blossom_stone", 74, garden * (0.12 + rock), 1.8, 1.0, (0.7, 1.6), 0.15)
@@ -154,13 +154,13 @@ I.grow("crystal", 14, rock + 0.03, 1.8, 1.3, (0.9, 1.3))
 I.grow("bush", 34, garden * 0.4, 1.5, 0.5, (0.9, 1.3))
 free = np.clip(1 - I.road_dirt, 0, 1) * (I.edge < 0.97)
 I.sow("blossom_fallen", 5200, (groves * 0.6 + fore * 0.25 + 0.05) * free * off, (0.9, 1.9), I.rng, 0.8)
-I.sow("blossom_bell", 4200, (I.patch(12, 35) * (0.2 + groves) + 0.04) * free * off, (0.8, 1.5), I.rng, 0.7)
-I.sow("blossom_fern", 5200, (I.patch(12, 36) * 0.5 + np.clip(canes, 0, 1) * 0.6 + mist * 0.8) * free * off, (0.8, 1.8), I.rng, 0.9)
+I.sow("blossom_bell", 3200, (I.patch(12, 35) * (0.2 + groves) + 0.04) * free * off, (0.8, 1.5), I.rng, 0.7)
+I.sow("blossom_fern", 4000, (I.patch(12, 36) * 0.5 + np.clip(canes, 0, 1) * 0.6 + mist * 0.8) * free * off, (0.8, 1.8), I.rng, 0.9)
 I.sow("sprout", 1600, I.patch(14, 30, -0.1) * free * off, (0.7, 1.35), I.rng)
 I.sow("pebbles", 1000, (0.05 + rock + I.gravel) * free, (0.7, 1.6), I.rng, 1.2)
 keep, I.keep = I.keep, np.zeros_like(I.keep)  # what grows in the water
 odd = np.mod(number, 3) == 1
-I.sow("blossom_rice", 6400, (pools & ~odd) * 1.0 * (step(0.2, 0.5, np.mod(slope * 3.2, 1.0))), (0.8, 1.4), I.rng, 3.0)
+I.sow("blossom_rice", 5600, (pools & ~odd) * 1.0 * (step(0.2, 0.5, np.mod(slope * 3.2, 1.0))), (0.8, 1.4), I.rng, 3.0)
 I.sow("blossom_lotus", 1500, np.clip((pools & odd) * I.patch(9, 41, -0.1, 0.2) + (tarn < 0.96) * I.patch(9, 42, 0.05, 0.25) * 0.7, 0, 1), (0.9, 2.0), I.rng, 3.0)
 rows = I.flora["blossom_lotus"]
 rows[:, 1] = np.where(np.hypot(rows[:, 0] - valley[0], rows[:, 2] - valley[1]) < 40, -4.2, I.at(floor, rows[:, 0], rows[:, 2])) + 0.03

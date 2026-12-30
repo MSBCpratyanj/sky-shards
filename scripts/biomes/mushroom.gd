@@ -167,9 +167,9 @@ static func _parasol(detail: int, i: int) -> ArrayMesh:
 		Growth.lathe(b, Transform3D(place.basis, skirt), [[0.75, 0.35, STEM.darkened(0.3), 0.7], [1.9, -0.75, Growth.lit(STEM, 0.10), 1.0], [2.05, -0.80, STEM.lightened(0.2), 1.0], [1.5, 0.0, STEM, 1.0], [0.8, 0.55, STEM, 0.9]], [0, 8, 14, 20][detail], 0.10, 4.0, i)
 		_brackets(b, points, sizes, 0.12, 0.42, [0, 3, 6, 6][detail], 1.25, (colors[1] as Color).darkened(0.25), colors[2], detail, rng)
 	var rows := _cap_rows(PARASOL, radius, colors, 0.85, radius * 0.055, detail)
-	Growth.lathe(b, place, rows, [9, 14, 34, 60][detail], 0.022, 3.0, i * 2.0)
+	Growth.lathe(b, place, rows, [9, 14, 32, 48][detail], 0.022, 3.0, i * 2.0)
 	if detail > 0:
-		_warts(b, place, radius, rows.slice(-7 if detail > 1 else -4), [0, 9, 22, 30][detail], radius * 0.075, (colors[1] as Color).lightened(0.35), detail, rng)
+		_warts(b, place, radius, rows.slice(-7 if detail > 1 else -4), [0, 9, 18, 22][detail], radius * 0.075, (colors[1] as Color).lightened(0.35), detail, rng)
 	if detail > 1: # threads that hang from the rim
 		for k in 16 if detail == 3 else 8:
 			var angle := TAU * k / (16.0 if detail == 3 else 8.0) + rng.randf_range(-0.15, 0.15)
@@ -212,7 +212,7 @@ static func _bell(detail: int, i: int) -> ArrayMesh:
 		var lean := (top - (points[1] as Vector3)).normalized()
 		var place := Transform3D(Basis(Quaternion(Vector3.UP, lean.lerp(Vector3.UP, 0.4).normalized())), top - lean * radius * 0.35)
 		var rows := _cap_rows(BELL, radius, colors, 0.8, radius * 0.07, detail)
-		Growth.lathe(b, place, rows, [7, 10, 22, 36][detail], 0.05, 4.0, k * 2.0 + i)
+		Growth.lathe(b, place, rows, [7, 10, 20, 28][detail], 0.05, 4.0, k * 2.0 + i)
 		if detail > 1: # a fringe of drops
 			for s in 12 if k == 0 else 7:
 				var turn := TAU * s / (12.0 if k == 0 else 7.0)
@@ -255,7 +255,7 @@ static func _stalks(detail: int, i: int) -> ArrayMesh:
 		var radius := (0.52 + tall * 0.27) * rng.randf_range(0.9, 1.1)
 		var place := Transform3D(Basis(Vector3(out.z, 0, -out.x).normalized(), 0.16), points[2])
 		var rows := _cap_rows(PARASOL, radius, colors, 0.6, radius * 0.07, detail)
-		Growth.lathe(b, place, rows, [6, 9, 16, 28][detail], 0.03, 3.0, k + i)
+		Growth.lathe(b, place, rows, [6, 9, 12, 24][detail], 0.03, 3.0, k + i)
 		if detail > 1:
 			_warts(b, place, radius, rows.slice(-7), 7 if detail == 3 else 5, radius * 0.11, (colors[1] as Color).lightened(0.4), detail, rng)
 	return Growth.finish(b, _skin())

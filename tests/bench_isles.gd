@@ -1,5 +1,5 @@
 extends SceneTree
-## Frames per second on isles of the outer sky (and, to compare, on the islands around home), medium preset, vsync off.
+## Frames per second (best and worst of four rounds) on isles of the outer sky (and, to compare, on the islands around home), medium preset, vsync off.
 ## tools\run_hidden.ps1 -GodotArgs "--disable-vsync --script res://tests/bench_isles.gd -- --isles=coral --only=coral"
 ## Looks from the landing along the first road, then from the places in --cams=name:x,y,z:x,y,z;... (on the isle, metres),
 ## or without it from every place towards the middle. --with=grove also measures an island of home, --without=grass,flora,
@@ -13,7 +13,7 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var pair := arg.trim_prefix("--").split("=", true, 1)
 		options[pair[0]] = pair[1] if pair.size() > 1 else ""
-	create_timer(170.0).timeout.connect(quit.bind(2))
+	create_timer(172.0).timeout.connect(quit.bind(2))
 	Save.folder = "user://bench_isles"
 	Save.forced = false
 	await process_frame
@@ -55,30 +55,33 @@ func _initialize() -> void:
 				at.y = maxf(at.y, other.height_at(at.x, at.z)) + 2.4
 				views[options["with"] + " " + name_] = [isle.to_local(other.to_global(at)), isle.to_local(other.to_global(Vector3(0, at.y, 0)))]
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
-	var order: Array = views.keys()
-	for name_: String in [order[0]] + order: # the first look is slower: shaders are made
-		camera.look_at_from_position(isle.to_global(views[name_][0]), isle.to_global(views[name_][1]))
-		main.player.global_position = isle.to_global(views[name_][0])
-		await create_timer(2.5).timeout
-		var times: Array[float] = []
-		var last := Time.get_ticks_usec()
-		var begin := last
-		var chip := 0.0
-		while last - begin < 3000000:
-			await process_frame
-			var now := Time.get_ticks_usec()
-			times.append((now - last) / 1000.0)
-			last = now
-			chip += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
-		times.sort()
-		var total := 0.0
-		for t in times:
-			total += t
-		if not options.has("warm"):
-			options["warm"] = true
-			continue
-		print("BENCH %-14s avg %5.1f fps | 1%% low %5.1f | gpu %5.2f ms | draws %d | tris %dk" % [name_, 1000.0 * times.size() / total, 1000.0 / times[int(times.size() * 0.99)], chip / times.size(),
-				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+	var results := {}
+	for round_ in 5: # again and again, because other programs may disturb; the first round is slower: shaders are made
+		for name_: String in views:
+			camera.look_at_from_position(isle.to_global(views[name_][0]), isle.to_global(views[name_][1]))
+			main.player.global_position = isle.to_global(views[name_][0])
+			await create_timer(2.0 if round_ == 0 else 0.8).timeout
+			var times: Array[float] = []
+			var last := Time.get_ticks_usec()
+			var begin := last
+			var chip := 0.0
+			while last - begin < 1800000:
+				await process_frame
+				var now := Time.get_ticks_usec()
+				times.append((now - last) / 1000.0)
+				last = now
+				chip += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
+			times.sort()
+			var total := 0.0
+			for t in times:
+				total += t
+			if round_ > 0:
+				results.get_or_add(name_, []).append([1000.0 * times.size() / total, 1000.0 / times[int(times.size() * 0.99)], chip / times.size(),
+						Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+	for name_: String in results:
+		var rounds: Array = results[name_]
+		rounds.sort_custom(func(one: Array, two: Array) -> bool: return one[0] > two[0])
+		print("BENCH %-14s best %5.1f fps, 1%% low %5.1f, gpu %5.2f ms | worst %5.1f fps | draws %d | tris %dk" % [name_, rounds[0][0], rounds[0][1], rounds[0][2], rounds[-1][0], rounds[0][3], rounds[0][4]])
 	if options.has("without"): # what each kind of thing costs: the first look again without it
 		var first: String = views.keys()[0]
 		camera.look_at_from_position(isle.to_global(views[first][0]), isle.to_global(views[first][1]))
