@@ -31,6 +31,11 @@ func _run() -> void:
 		frames += 1
 	print("INFO %s completed in %d ms and %d frames, slowest %.1f ms" % [only, Time.get_ticks_msec() - begin, frames, slowest / 1000.0])
 	check(island.solid, "it is completed step by step")
+	var apart := 0 # levels of detail whose middles differ: from some places none of them would be seen
+	for chunk: Dictionary in island.land.meta["chunks"]:
+		for node: MeshInstance3D in chunk["nodes"]:
+			apart += int(node.custom_aabb != chunk["nodes"][0].custom_aabb or not node.custom_aabb.grow(0.01).encloses(node.mesh.get_aabb()))
+	check(apart == 0, "no gap between the levels of detail (%d)" % apart)
 	await wait(20)
 	check(main.creatures.all.filter(func(c: Node) -> bool: return c.get_parent() == island).size() >= 3, "then creatures live there")
 

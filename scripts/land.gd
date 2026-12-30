@@ -388,6 +388,13 @@ func _build_chunk(chunk: Dictionary, level: int) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if level == 0 or deep and level < 3 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Gfx.instance.show_between(node, REACH[level - 1] if level > 0 else 0.0, REACH[last])
 	_near.add_child(node)
+	# Distances are measured to the middle of the bounds: with bounds of their own there would be places
+	# from where neither of two levels is seen.
+	var all: Array = chunk.get_or_add("nodes", [])
+	var bounds: AABB = mesh.get_aabb() if all.is_empty() else (all[0] as MeshInstance3D).custom_aabb.merge(mesh.get_aabb())
+	all.append(node)
+	for one: MeshInstance3D in all:
+		one.custom_aabb = bounds
 
 
 static func _colors(bytes: PackedByteArray) -> PackedColorArray:
@@ -406,6 +413,10 @@ func _build_underside(piece: int) -> void:
 		node.visibility_range_end = 150.0 if level == 0 else 0.0
 		node.visibility_range_begin = 150.0 if level == 1 else 0.0
 		_near.add_child(node)
+		if level == 1: # the same bounds for both, see _build_chunk
+			var first: MeshInstance3D = _near.get_child(-2)
+			first.custom_aabb = first.mesh.get_aabb().merge(node.mesh.get_aabb())
+			node.custom_aabb = first.custom_aabb
 
 
 func _rock_mesh(keys: Array) -> ArrayMesh:

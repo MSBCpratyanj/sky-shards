@@ -191,6 +191,10 @@ All pages: folder [menus_new](menus_new), taken with `tests/shot_menus.gd`, join
 These are new, so there is nothing before them; more in the folder [homes](homes). How they work:
 [HOMES_AND_MODES.md](../HOMES_AND_MODES.md), [PHOTO_MODE.md](../PHOTO_MODE.md).
 
+## Caves
+
+![Tunnel of the Hollow](caves/hollow_tunnel.jpg)
+
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 

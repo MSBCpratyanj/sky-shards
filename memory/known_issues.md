@@ -11,9 +11,8 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 | The light over a followed place is pale against a bright sky | `map_beam.gd` | pictures |
 | A renderer chosen in the menu lasts only until the game is closed | `hud_menu.gd` | `docs/VISUAL_OVERHAUL.md` 8 |
 | The GT 730 with OpenGL lost a quarter of its speed with the large islands (low: 37 fps) | land, trees | `docs/PERFORMANCE_BASELINE.md` |
-| One small opening in the mountain of the Hollow shows daylight inside the hall | `tools/world/hollow.py` | seen in pictures |
 | Lakes are opaque from above; the depth is only seen by diving. Mounts and friends do not dive. The pool in the cave of the Hollow is waded through | `player.gd`, `underwater.gd` | `docs/WORLD.md` |
-| The very first dive stops the picture for 0.15 s (UHD 770, Vulkan) or 1.9 s (GT 730, OpenGL), once | `underwater.gd` | test of the packed game, 30 December 2026 |
+| The very first dive has one long frame: 57 ms (UHD 770, Vulkan) or 105 ms (GT 730, OpenGL), measured on a busy PC; it was 0.15 s and 1.9 s | `underwater.gd` | `shot_water.gd --show=first`, 30 December 2026 |
 | "Too many instances" messages in the log with OpenGL on some islands, without visible effect | `berries.gdshader` | log |
 | About 50 fps with 12 creatures close to the camera (medium, UHD 770), below the target of 60 | creatures | `docs/PERFORMANCE_BASELINE.md` |
 | High (16.5 fps) and Ultra (about 10 fps before the last change) are not playable on the UHD 770; they are for dedicated cards | presets | `docs/PERFORMANCE_BASELINE.md` |
@@ -26,6 +25,9 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 
 ## Technical limits
 
+- Godot measures `visibility_range` to the middle of a mesh's bounds. Levels of detail of one thing need the same
+  `custom_aabb`, or from some places none of them is drawn (walls of the Hollow were missing at one distance).
+- Beyond the shadow distance the sun reaches the inside of closed rooms: cave shaders take it out themselves.
 - OpenGL allows about 256 per-instance shader values: add no new ones.
 - Godot can exit with 0 in spite of script errors: read the log.
 - SDFGI is off on Intel graphics (white surfaces).
