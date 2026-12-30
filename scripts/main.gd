@@ -8,7 +8,7 @@ extends Node3D
 
 const Keys = preload("res://scripts/keys.gd")
 
-const PLAYER_SYSTEMS: Array[String] = ["atlas", "gathering", "weapons", "survival"]
+const PLAYER_SYSTEMS: Array[String] = ["atlas", "gathering", "weapons", "survival", "storage", "hook", "levels"]
 
 var gfx: Node
 var atmosphere: Node3D
@@ -34,6 +34,9 @@ var gathering: Node3D ## the harvest tool
 var weapons: Node3D ## the weapons of the player
 var survival: Node3D ## hunger, cooking, sleeping, the bag after a knock-out
 var atlas: Node3D ## the map and its marks
+var storage: Node3D ## the crates
+var hook: Node3D ## the grappling hook
+var levels: Node3D ## experience and levels of the player
 var save_game: Node ## saves and loads the home; null when only some parts are created
 
 var _parts := PackedStringArray()
