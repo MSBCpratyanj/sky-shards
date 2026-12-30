@@ -30,7 +30,9 @@
 		{ "id": "charm_quiet", "from": "puzzle hollow", "gives": { "rest": 5.0 } },
 		{ "id": "charm_feather", "from": "puzzle storm", "gives": { "slow_fall": 6.5 } },
 		{ "id": "charm_dune", "from": "boss sandmaw", "gives": { "run": 1.15 } },
-		{ "id": "charm_ember", "from": "boss rimehorn", "gives": { "last_ember": 0.35 } }
+		{ "id": "charm_ember", "from": "boss rimehorn", "gives": { "last_ember": 0.35 } },
+		{ "id": "charm_gill", "from": "boss mycel_matron", "gives": { "rest": 4.0, "cures": 1 } },
+		{ "id": "charm_prism", "from": "boss facet", "gives": { "air_jumps": 1, "light": 1 } }
 	]
 }
 }

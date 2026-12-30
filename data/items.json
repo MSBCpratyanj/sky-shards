@@ -65,5 +65,10 @@
   {"id": "cinderjaw_core", "name": "Core of Cinderjaw", "group": "material", "about": "Still warm. It will be for a long time. Put it up at home as a trophy."},
   {"id": "marrowstone", "name": "Marrowstone", "group": "material", "about": "Old bone with amber inside, from the Ribs of Oru. Warm to the touch."},
   {"id": "prism_salt", "name": "Prism Salt", "group": "material", "about": "Splits light into all its colors. Grows on the Prism Flats."},
-  {"id": "resin", "name": "Sun Resin", "group": "material", "about": "Sticky gold from the trees of the Verdant Maw. It holds the light of the day."}
+  {"id": "resin", "name": "Sun Resin", "group": "material", "about": "Sticky gold from the trees of the Verdant Maw. It holds the light of the day."},
+  {"id": "matron_gill", "name": "Gill of the Matron", "group": "material", "about": "Left by the Mycel Matron. It still glows when nobody looks. Set it on a stand at home."},
+  {"id": "reef_pearl", "name": "Pearl of the Reef", "group": "material", "about": "Left by Tidecrown. Hold it to your ear and you hear a palace. Set it on a stand at home."},
+  {"id": "prism_heart", "name": "Heart of a Prism", "group": "material", "about": "Left by Facet. The pieces will not touch each other. Set it on a stand at home."},
+  {"id": "charm_gill", "name": "Dreamer's Gill", "group": "charm", "about": "Stand still for three seconds, and wounds close four times as fast. Poison, burns and roots cannot hold you."},
+  {"id": "charm_prism", "name": "Splinter of Facet", "group": "charm", "about": "Jump a second time in the air, and a clear light goes with you when it is dark."}
 ]

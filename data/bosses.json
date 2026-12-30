@@ -110,6 +110,126 @@
     "trophy": "cinderjaw_core", "drops": {"stone": [30, 42], "crystal": [18, 24], "chitin": [10, 14], "charged_crystal": [1, 2]}, "knowledge": 90,
     "unique": {"name": "Ember Edge", "about": "Your weapons were tempered in its fire: all your blows and bolts do 12 percent more harm", "harm": 0.12}, "trophy_gives": {"regrow": 0.05},
     "icons": {"cinderjaw_core": "<path d=\"M8 40 L16 19 L33 9 L50 18 L57 38 L46 55 L20 56Z\" fill=\"#3a2d33\" stroke=\"#140a0c\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M16 19 L33 9 L30 26 L20 33Z M50 18 L57 38 L44 35 L40 24Z\" fill=\"#6b5560\"/><path d=\"M30 26 L40 24 L44 35 L38 46 L25 44 L20 33Z\" fill=\"#ff7a1e\" stroke=\"#ffcf6a\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M33 30 L39 34 L34 41 L27 37Z\" fill=\"#fff0b0\"/><path d=\"M20 33 L10 39 M25 44 L21 54 M38 46 L45 53\" stroke=\"#ff7a1e\" stroke-width=\"3\" stroke-linecap=\"round\"/>"}
+  },
+  "mycel_matron": {
+    "name": "The Mycel Matron", "title": "Queen of the Sleepers", "level": 8, "health": 5600,
+    "size": [2.3, 7.5, 4.2], "gait": "six", "speed": [2.7, 5.0], "turn": 75, "keep": [4.5, 8.0], "looks": 0.6, "wake": 3.8, "dying": 3.4, "turning": 2.7,
+    "zones": [
+      { "bone": "body", "r": 1.45, "off": [0, -1.3, 0] }, { "bone": "body", "r": 2.0, "off": [0, 0.7, 0], "part": "gown", "solid": false }, { "bone": "head", "r": 1.0 },
+      { "bone": "arm_l_c", "r": 0.55, "solid": false }, { "bone": "arm_r_c", "r": 0.55, "solid": false }, { "bone": "heart", "r": 0.95, "weak": true, "part": "heart" }
+    ],
+    "weak_size": 3.4, "weak_color": "ffd27a", "stagger": 0.085, "staggered": 5.0,
+    "poses": {
+      "roar": { "body": [10, 0, 0], "head": [16, 0, 0], "arm_l_a": [60, 0, -70], "arm_r_a": [60, 0, 70], "arm_l_b": [20, 0, -20], "arm_r_b": [20, 0, 20], "@body": [0, 0.35, 0] },
+      "call": { "head": [12, 0, 0], "arm_l_a": [95, 0, -40], "arm_r_a": [95, 0, 40], "arm_l_b": [25, 0, 0], "arm_r_b": [25, 0, 0], "@body": [0, 0.25, 0] },
+      "left": { "body": [2, 24, 0], "arm_l_a": [70, 0, -75], "arm_l_b": [15, 0, -20] },
+      "left_hit": { "body": [-8, -34, 0], "arm_l_a": [55, -50, -10], "arm_l_b": [10, -15, 0] },
+      "right": { "body": [2, -24, 0], "arm_r_a": [70, 0, 75], "arm_r_b": [15, 0, 20] },
+      "right_hit": { "body": [-8, 34, 0], "arm_r_a": [55, 50, 10], "arm_r_b": [10, 15, 0] },
+      "dig": { "body": [-20, 0, 0], "head": [14, 0, 0], "arm_l_a": [48, 0, -6], "arm_r_a": [48, 0, 6], "arm_l_b": [-22, 0, 0], "arm_r_b": [-22, 0, 0], "@body": [0, -0.7, 0] },
+      "rear": { "body": [16, 0, 0], "head": [10, 0, 0], "arm_l_a": [120, 0, -45], "arm_r_a": [120, 0, 45], "@body": [0, 0.8, 0] },
+      "stamp": { "body": [-14, 0, 0], "arm_l_a": [30, 0, -35], "arm_r_a": [30, 0, 35], "@body": [0, -1.0, 0] },
+      "open": { "body": [7, 0, 0], "neck1": [6, 0, 5], "head": [-14, 0, 10], "arm_l_a": [22, 0, -62], "arm_r_a": [22, 0, 62] },
+      "stagger": { "body": [10, 0, 5], "neck1": [8, 0, -8], "head": [22, 0, -14], "arm_l_a": [-10, 0, -50], "arm_r_a": [-10, 0, 50] }
+    },
+    "attacks": {
+      "sweep": { "harm": 30, "cool": 4, "far": 9.5, "rest": 0.9, "weight": 1.3 },
+      "roots": { "harm": 30, "cool": 8, "opens": 3.4 },
+      "spores": { "harm": 24, "cool": 13, "rest": 1.0 },
+      "brood": { "harm": 0, "cool": 24, "rest": 1.0, "weight": 1.4 },
+      "stamp": { "harm": 34, "cool": 26, "opens": 4.4, "phases": [2, 3], "weight": 1.5 },
+      "sleep": { "harm": 26, "cool": 30, "opens": 3.6, "phases": [2, 3], "weight": 1.6 },
+      "waltz": { "harm": 28, "cool": 18, "opens": 4.0, "phases": [3], "weight": 1.4 }
+    },
+    "glow": [1.0, 1.35, 1.9], "mark": "e07ad0", "bar": "c86fce", "colors": ["d99bff", "ffd9a0"],
+    "say": {
+      "weak": "She lifts her gown: strike the glowing gills", "stagger": "The Matron sinks to her knees",
+      "brood": "Sporelings! Stop them before they reach her", "healed": "A sporeling has healed her", "mourns": "Her brood is gone. She falters",
+      "caps": "When the whole floor fills up, let a cap throw you into the air", "sleep": "Your eyes grow heavy ...", "dream": "One of them is a dream. Only the real one still glows",
+      "found": "You found her!", "waltz": "The Matron dances", "phase2": "The court falls asleep", "phase3": "All her lights burn"
+    },
+    "drops": { "crystal": [8, 12], "wood": [14, 22], "stone": [6, 10] }, "trophy": "matron_gill", "knowledge": 60,
+    "unique": { "item": "charm_gill", "name": "Gill of the Matron", "about": "Stand still for a moment and it heals you, fast. No poison holds." },
+    "trophy_gives": { "health": 0.04 },
+    "icons": { "matron_gill": "<path d=\"M27 30 L25 54 Q32 60 39 54 L37 30Z\" fill=\"#f3dfc2\" stroke=\"#2a1426\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M5 33 Q8 9 32 7 Q56 9 59 33 Q50 28 44 33 Q38 28 32 33 Q26 28 20 33 Q13 28 5 33Z\" fill=\"#d4785a\" stroke=\"#2a1426\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M12 25 Q18 14 32 13 Q46 14 52 25\" stroke=\"#7a3f66\" stroke-width=\"5\" fill=\"none\"/><path d=\"M20 17 Q25 11 32 10.500 Q39 11 44 17\" stroke=\"#3c9490\" stroke-width=\"5\" fill=\"none\"/><path d=\"M14 34 V40 M20 36 V44 M26 35 V42 M38 35 V42 M44 36 V44 M50 34 V40\" stroke=\"#ffc25a\" stroke-width=\"3\" stroke-linecap=\"round\"/>", "charm_gill": "<path d=\"M14 5 Q17 20 27 24 M50 5 Q47 20 37 24\" stroke=\"#4a2c1a\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M14 5 Q17 20 27 24 M50 5 Q47 20 37 24\" stroke=\"#d79a55\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"32\" cy=\"40\" r=\"20\" fill=\"#e3b45e\" stroke=\"#4a2c08\" stroke-width=\"3\"/><circle cx=\"32\" cy=\"40\" r=\"15\" fill=\"#4b2a5c\" stroke=\"#7a4f1d\" stroke-width=\"2\"/><path d=\"M17 33 Q21 25 29 23\" stroke=\"#fff3cf\" stroke-width=\"2.500\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M20 41 Q22 29 32 28 Q42 29 44 41 Q38 38 32 41 Q26 38 20 41Z\" fill=\"#d4785a\" stroke=\"#22102c\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M24 35 Q32 31 40 35\" stroke=\"#3c9490\" stroke-width=\"2.500\" fill=\"none\"/><path d=\"M29 42 L28 50 M32 43 V52 M35 42 L36 50\" stroke=\"#ffd28a\" stroke-width=\"2.500\" stroke-linecap=\"round\"/>" }
+  },
+  "tidecrown": {
+    "name": "Tidecrown", "title": "the Reef That Walks", "level": 10, "health": 7000,
+    "size": [3.4, 7.2, 3.0], "gait": "six", "speed": [3.4, 6.5], "turn": 85, "keep": [6.0, 9.0], "looks": 0.5, "wake": 3.8, "dying": 3.4, "turning": 2.7,
+    "zones": [
+      { "bone": "body", "r": 1.9, "off": [0, -0.2, 0.2] }, { "bone": "body", "r": 1.35, "off": [-2.2, 0.1, 0.1] }, { "bone": "body", "r": 1.35, "off": [2.2, 0.1, 0.1] },
+      { "bone": "crest1", "r": 2.3, "off": [0, 1.2, -2.0], "part": "shell", "solid": false }, { "bone": "head", "r": 0.75 },
+      { "bone": "arm_l_c", "r": 0.8, "off": [0.5, -0.1, -0.7], "part": "claw", "solid": false }, { "bone": "arm_r_c", "r": 1.05, "off": [-0.4, -0.1, -0.9], "part": "claw", "solid": false },
+      { "bone": "heart", "r": 1.05, "weak": true, "part": "pearl" }
+    ],
+    "weak_size": 3.6, "weak_color": "8ffcf0", "stagger": 0.085, "staggered": 5.0,
+    "poses": {
+      "roar": { "body": [12, 0, 0], "arm_l_a": [48, 28, 0], "arm_r_a": [48, -28, 0], "pinch_l": [30, 0, 0], "pinch_r": [30, 0, 0], "jaw": [-20, 0, 0], "@body": [0, 0.4, 0] },
+      "call": { "body": [6, 0, 0], "arm_l_a": [62, 20, 0], "arm_r_a": [62, -20, 0], "pinch_l": [25, 0, 0], "pinch_r": [25, 0, 0], "@body": [0, 0.35, 0] },
+      "blow": { "body": [5, 0, 0], "arm_l_a": [6, 40, 0], "arm_r_a": [6, -40, 0], "jaw": [-24, 0, 0], "@body": [0, 0.2, 0] },
+      "raise": { "body": [9, -8, 0], "arm_r_a": [70, -12, 0], "arm_r_b": [16, 0, 0], "pinch_r": [34, 0, 0], "@body": [0, 0.35, 0] },
+      "slam": { "body": [-9, 6, 0], "arm_r_a": [-26, 10, 0], "arm_r_b": [-14, 0, 0], "pinch_r": [2, 0, 0], "@body": [0, -0.25, -0.5] },
+      "stuck": { "body": [-3, 5, 4], "arm_r_a": [-20, 6, 0], "arm_r_b": [-16, 0, 0], "arm_l_a": [16, 34, 0] },
+      "right": { "body": [2, -18, 0], "arm_r_a": [16, -48, 0], "pinch_r": [28, 0, 0] },
+      "right_hit": { "body": [-3, 26, 0], "arm_r_a": [-4, 40, 0], "arm_r_b": [0, 16, 0] },
+      "left": { "body": [2, 18, 0], "arm_l_a": [16, 48, 0], "pinch_l": [28, 0, 0] },
+      "left_hit": { "body": [-3, -26, 0], "arm_l_a": [-4, -40, 0], "arm_l_b": [0, -16, 0] },
+      "brace": { "arm_l_a": [-6, -14, 0], "arm_r_a": [-6, 14, 0], "@body": [0, -0.5, 0] },
+      "open": { "body": [4, 0, 3], "arm_l_a": [-16, 34, 0], "arm_r_a": [-18, -34, 0], "jaw": [-14, 0, 0] },
+      "stagger": { "body": [6, 0, -4], "arm_l_a": [-20, 48, 0], "arm_r_a": [-22, -48, 0], "pinch_l": [20, 0, 0], "pinch_r": [20, 0, 0], "jaw": [-26, 0, 0] }
+    },
+    "attacks": {
+      "sweep": { "harm": 26, "cool": 4, "far": 10.5, "rest": 0.9, "weight": 1.2 },
+      "pin": { "harm": 27, "cool": 11, "far": 13, "opens": 4.0, "weight": 1.2 },
+      "rush": { "harm": 28, "cool": 14, "near": 4, "opens": 3.8, "weight": 1.3 },
+      "bubbles": { "harm": 22, "cool": 18, "rest": 1.2 },
+      "geysers": { "harm": 19, "cool": 16, "rest": 1.0 },
+      "tide": { "harm": 36, "cool": 30, "rest": 1.2, "phases": [2, 3], "weight": 1.5 },
+      "spin": { "harm": 28, "cool": 26, "opens": 4.6, "phases": [3], "weight": 1.5 }
+    },
+    "glow": [1.0, 1.35, 1.9], "mark": "ff7a4e", "bar": "35b8b4", "colors": ["7dfff0", "ffd9b0"],
+    "say": {
+      "weak": "The shell gapes: strike the pearl", "stagger": "Its legs give way under the reef", "stuck": "Its claw is stuck in the floor!",
+      "bubbles": "Break the bubbles before they catch you", "held": "Caught! Jump or strike to break the bubble", "tide": "Water rises. Stand where the floor stays dry",
+      "spin": "It hides in its shell. Keep moving", "closed": "Nothing gets through the closed shell", "phase2": "The sea answers it", "phase3": "The whole reef lights up"
+    },
+    "drops": { "crystal": [9, 13], "stone": [16, 24], "wood": [6, 10] }, "trophy": "reef_pearl", "knowledge": 70,
+    "unique": { "harm": 0.12, "name": "Coral Edge", "about": "Living coral grows along your weapons: every blow and every shot does 12 % more harm." },
+    "trophy_gives": { "gather": 0.05 },
+    "icons": { "reef_pearl": "<path d=\"M10 54 Q2 30 20 16 Q14 34 22 46Z\" fill=\"#c9553f\" stroke=\"#33101c\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M54 54 Q62 34 48 22 Q51 36 42 46Z\" fill=\"#e8804e\" stroke=\"#33101c\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M12 54 Q32 44 52 54 Q46 61 32 61 Q18 61 12 54Z\" fill=\"#8d3f52\" stroke=\"#33101c\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"33\" cy=\"32\" r=\"14\" fill=\"#eafcf6\" stroke=\"#1d5560\" stroke-width=\"3\"/><path d=\"M24 34 Q24 25 32 22\" stroke=\"#ffffff\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M42 36 Q40 42 34 43\" stroke=\"#ffc4b0\" stroke-width=\"3.500\" fill=\"none\" stroke-linecap=\"round\"/>" }
+  },
+  "facet": {
+    "name": "Facet", "title": "the Splitting Light", "level": 12, "health": 7600, "rig": "res://scripts/bosses/facet_rig.gd",
+    "size": [2.4, 8.6, 4.45], "gait": "none", "speed": [2.8, 5.5], "turn": 90, "keep": [5.0, 8.5], "looks": 0, "wake": 3.6, "dying": 3.4, "turning": 3.0,
+    "zones": [
+      { "bone": "body", "r": 1.2, "part": "cage" }, { "bone": "body", "r": 1.05, "weak": true, "part": "core" },
+      { "bone": "thigh_l", "r": 0.62, "solid": false }, { "bone": "thigh_r", "r": 0.62, "solid": false }, { "bone": "shin_l", "r": 0.75 }, { "bone": "shin_r", "r": 0.75 },
+      { "bone": "pelvis", "r": 0.7 }, { "bone": "shoulder_l", "r": 0.8, "solid": false }, { "bone": "shoulder_r", "r": 0.8, "solid": false }, { "bone": "fore_l", "r": 0.75, "solid": false },
+      { "bone": "fore_r", "r": 0.75, "solid": false }, { "bone": "hand_l", "r": 0.6, "solid": false }, { "bone": "hand_r", "r": 0.6, "solid": false }, { "bone": "spine", "r": 0.8, "solid": false },
+      { "bone": "crown3", "r": 0.7, "solid": false }, { "bone": "flank_l", "r": 0.6, "solid": false }, { "bone": "flank_r", "r": 0.6, "solid": false }
+    ],
+    "weak_size": 3.6, "weak_color": "ffffff", "stagger": 0.085, "staggered": 5.0,
+    "poses": { "roar": {}, "open": {}, "stagger": {} },
+    "attacks": {
+      "fist": { "harm": 30, "cool": 5, "far": 12, "rest": 0.8, "phases": [1], "weight": 1.3 },
+      "split": { "harm": 28, "cool": 15, "opens": 4.0, "weight": 1.3 },
+      "mirrors": { "harm": 30, "cool": 24, "opens": 3.0, "weight": 1.4 },
+      "rain": { "harm": 20, "cool": 14, "rest": 0.9 },
+      "copies": { "harm": 26, "cool": 32, "opens": 3.4, "phases": [2, 3], "weight": 1.5 },
+      "pounce": { "harm": 34, "cool": 12, "opens": 2.8, "phases": [2], "weight": 1.2 },
+      "wheel": { "harm": 34, "cool": 17, "opens": 4.0, "phases": [3], "weight": 1.3 }
+    },
+    "glow": [1.0, 1.4, 2.0], "mark": "7f8cff", "bar": "a99bff", "colors": ["dfe6ff", "ffd0f4"],
+    "say": {
+      "weak": "Its core lies open: strike the light", "stagger": "The prisms lose their hold", "split": "Walk between the beams, or break the prism",
+      "mirrors": "Stand behind a mirror when it aims at you", "back": "The mirror sends its light back!", "own": "The mirrors begin to shine. Break them or run",
+      "copies": "Only one of them is real: it throws a shadow and its core burns", "found": "That is the real one!", "wheel": "The ring begins to roll",
+      "phase2": "The light breaks: it takes a new shape", "phase3": "Everything turns around the core"
+    },
+    "drops": { "crystal": [14, 20], "stone": [8, 12] }, "trophy": "prism_heart", "knowledge": 80,
+    "unique": { "item": "charm_prism", "name": "Splinter of Facet", "about": "It lights your way, and you can jump once more in the air." },
+    "trophy_gives": { "energy": 0.05 },
+    "icons": { "prism_heart": "<path d=\"M20 6 L28 20 L22 44 L12 26Z\" fill=\"#8a6bff\" stroke=\"#15123a\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M46 8 L54 28 L44 46 L38 22Z\" fill=\"#ff7a6e\" stroke=\"#15123a\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M14 46 L34 50 L50 48 L34 60Z\" fill=\"#4fd0e0\" stroke=\"#15123a\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M20 6 L22 44 M46 8 L44 46 M34 50 V60\" stroke=\"#ffffff\" stroke-width=\"1.500\" opacity=\"0.700\"/><path d=\"M33 22 L36 31 L43 34 L36 37 L33 46 L30 37 L23 34 L30 31Z\" fill=\"#ffffff\" stroke=\"#5a4fb0\" stroke-width=\"1.500\" stroke-linejoin=\"round\"/>", "charm_prism": "<path d=\"M14 5 Q17 20 27 24 M50 5 Q47 20 37 24\" stroke=\"#4a2c1a\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M14 5 Q17 20 27 24 M50 5 Q47 20 37 24\" stroke=\"#d79a55\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"32\" cy=\"40\" r=\"20\" fill=\"#e3b45e\" stroke=\"#4a2c08\" stroke-width=\"3\"/><circle cx=\"32\" cy=\"40\" r=\"15\" fill=\"#231f4a\" stroke=\"#7a4f1d\" stroke-width=\"2\"/><path d=\"M17 33 Q21 25 29 23\" stroke=\"#fff3cf\" stroke-width=\"2.500\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M32 27 L42 46 H22Z\" fill=\"#eaf2ff\" stroke=\"#0e0b28\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M19 41 L28 38\" stroke=\"#ffffff\" stroke-width=\"2.500\" stroke-linecap=\"round\"/><path d=\"M36 37 L46 34\" stroke=\"#ff6a6e\" stroke-width=\"2\"/><path d=\"M37 39.500 L47 39\" stroke=\"#ffd24a\" stroke-width=\"2\"/><path d=\"M38 42 L46 44\" stroke=\"#4fc8ff\" stroke-width=\"2\"/>" }
   }
 }
 }

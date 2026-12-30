@@ -29,6 +29,7 @@ var floor_: Node3D
 var events: Array[String] = []
 var careful := true
 var still := false
+var _around := 1.0 ## which way round the boss
 var weapon := "blade"
 var bow := "crossbow"
 var report := {}
@@ -193,6 +194,14 @@ func _think(f: Node3D) -> void:
 	if still:
 		return
 	var here: Vector2 = f.court.here()
+	if careful and f.part == "attack" and [f.r.species, f.attacking] in [["tidecrown", "geysers"], ["facet", "rain"], ["mycel_matron", "spores"]]:
+		Input.action_release("jump")
+		_keep_moving(f, here)
+		return
+	if careful and has_method("_first_" + f.r.species) and call("_first_" + f.r.species, f, here):
+		if f.get("held") == null or f.held <= 0.0:
+			Input.action_release("jump")
+		return
 	var jumps := false
 	if careful:
 		var wave: float = f.court.wave_in(here)
@@ -339,6 +348,8 @@ func _boss(id: String) -> void:
 	check(main.building.count(trophy) >= 1, "it leaves %d %s" % [main.building.count(trophy), trophy])
 	check(main.progress.claimed.has("boss gift " + id), "and its gift")
 	still = true
+	for charm: String in main.hook.charms.worn.duplicate(): # one of the gifts heals whoever stands still
+		main.hook.charms.take_off(charm)
 	await enter(id, level)
 	await play(120.0)
 	say_report(id + ", standing still")
@@ -365,6 +376,132 @@ func _parts_of(id: String, info: Dictionary) -> void:
 	check(main.building.definition("trophy_" + id).size() > 0, "its trophy can be put up")
 	bosses.send_away()
 	await wait(120)
+
+
+# --- How each is played, see _think(): _first_<id>() goes before everything, _play_<id>() after getting out of the way ---
+
+## Shoots or strikes the boss itself, not the small things around it.
+func _at_boss(f: Node3D) -> void:
+	var chest: Vector3 = player.global_position + Vector3.UP
+	_face(f.near_part(chest))
+	if main.weapons._rest <= 0.0:
+		main.weapons.attack(weapon if f.near_part(chest).distance_to(chest) < main.weapons.reach(weapon) else bow)
+
+
+## The whole floor bursts: onto a cap in time. In the dream: the one that glows.
+func _first_mycel_matron(f: Node3D, here: Vector2) -> bool:
+	if f.attacking != "stamp" or f.caps.is_empty():
+		return false
+	if not player.is_on_floor():
+		Input.action_release("move_forward")
+		_at_boss(f)
+		return true
+	var left := INF
+	for mark: Dictionary in f.court.marks.circles:
+		if mark["reach"] > f.court.radius:
+			left = mark["left"]
+	var cap: Vector2 = f.caps[0]["at"]
+	for one: Dictionary in f.caps:
+		if one["at"].distance_to(here) < cap.distance_to(here):
+			cap = one["at"]
+	var way := here - cap
+	if left < 0.62 or left > 90.0 and f._attack_time > 3.5:
+		_go(f, cap, true)
+	elif absf(way.length() - 2.5) > 0.5:
+		_go(f, cap + way.normalized() * 2.5, way.length() > 5.0)
+	else:
+		Input.action_release("move_forward")
+		_at_boss(f)
+	return true
+
+
+func _play_mycel_matron(f: Node3D, _here: Vector2) -> bool:
+	if f.attacking != "sleep" or f.weak_open:
+		return false
+	Input.action_release("move_forward")
+	if not f.buried:
+		_at_boss(f)
+	return true
+
+
+var _beat := 0
+
+
+## Out of the bubble, and into the gap between the walls of water.
+## Around the boss, as long as things burst out or fall where one stands. Turns around where the way is not free.
+func _keep_moving(f: Node3D, here: Vector2) -> void:
+	var out: Vector2 = here - f.spot
+	if out.length() < 1.0:
+		out = Vector2(0, 1)
+	for i in 12: # ahead first, then more and more to both sides
+		var turn: float = PI * 0.5 * _around + (i + 1) / 2 * 0.5 * (1.0 if i % 2 == 0 else -1.0)
+		var there: Vector2 = here + out.normalized().rotated(turn) * 3.2
+		if there.length() < f.court.radius - 1.0 and f.court.safe(there, 1.6, 0.4) and there.distance_to(f.spot) > 3.5:
+			if i > 6:
+				_around = -_around
+			_go(f, there, true)
+			return
+	_go(f, here + out.normalized().rotated(PI * 0.5 * _around) * 3.0, true)
+
+
+func _first_tidecrown(f: Node3D, here: Vector2) -> bool:
+	_beat += 1
+	if f.held > 0.0:
+		report["held"] = report.get("held", 0) + 1
+		if _beat % 16 == 0:
+			Input.action_press("jump")
+		elif _beat % 16 == 8:
+			Input.action_release("jump")
+		return true
+	var way: Vector2 = f.water_near(here)
+	if f.walls.any(func(wall: Dictionary) -> bool: return wall["on"]) and way != Vector2.ZERO:
+		if way.length() > 0.5:
+			_go(f, here + way, way.length() > 1.5)
+		else:
+			Input.action_release("move_forward")
+			_at_boss(f)
+		return true
+	return false
+
+
+## Behind a mirror while it aims; along with the turning beams, or the prism is shot.
+func _first_facet(f: Node3D, here: Vector2) -> bool:
+	if f.attacking == "mirrors" and f._attack_time < 7.6 and not f.mirrors.is_empty() and not f.weak_open:
+		var best := Vector2.INF
+		for one: Dictionary in f.mirrors:
+			var behind: Vector2 = one["at"] + (one["at"] - f.spot).normalized() * 1.7
+			if behind.length() < f.court.radius and (not best.is_finite() or behind.distance_to(here) < best.distance_to(here)):
+				best = behind
+		if best.is_finite():
+			if best.distance_to(here) > 0.5:
+				_go(f, best, true)
+			else:
+				Input.action_release("move_forward")
+			return true
+	if not f.turning_beams.is_empty():
+		var b: Dictionary = f.turning_beams
+		var part := TAU / int(b["count"])
+		var own: float = (here - b["at"]).angle()
+		var off := fposmod(own - float(b["angle"]), part) - part * 0.5 # to the middle between two beams
+		var goal: Vector2 = b["at"] + Vector2.from_angle(own - off + float(b["turn"]) * 0.35) * clampf(here.distance_to(b["at"]), 3.5, 7.0)
+		if absf(off) > 0.12 or goal.distance_to(here) > 1.2:
+			_go(f, goal, true)
+		elif f._attack_time > 3.2:
+			Input.action_release("move_forward")
+			_face(f._prism.global_position)
+			if main.weapons._rest <= 0.0:
+				main.weapons.attack(bow)
+		return true
+	return false
+
+
+func _play_facet(f: Node3D, _here: Vector2) -> bool:
+	if f.attacking not in ["copies", "mirrors"] or f.weak_open:
+		return false
+	Input.action_release("move_forward")
+	if not f.buried:
+		_at_boss(f)
+	return true
 
 
 # --- What all have in common -------------------------------------------------------

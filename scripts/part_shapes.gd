@@ -7,6 +7,7 @@ extends RefCounted
 ##
 ## A new part needs a function here (see _build) and an entry in data/parts.json.
 
+const TrophiesB = preload("res://scripts/bosses/trophies_b.gd")
 const Builder = preload("res://scripts/part_builder.gd")
 const Grid = preload("res://scripts/building_grid.gd")
 const Machines = preload("res://scripts/machine_shapes.gd")
@@ -38,6 +39,9 @@ static func _build(b: Builder, shape: String, style: String) -> void:
 		return
 	if Trophies.has(shape):
 		Trophies.build(b, shape)
+		return
+	if TrophiesB.has(shape):
+		TrophiesB.build(b, shape)
 		return
 	if style == "crystal": # not preloaded, as it uses the pieces of this file
 		load("res://scripts/crystal_shapes.gd").build(b, shape)

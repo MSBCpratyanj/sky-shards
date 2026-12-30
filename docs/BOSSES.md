@@ -142,3 +142,5 @@ hit, `--trace` also what the player did in the second before, `--most=` ends the
 the player has the star blade and more health. If it cannot win, look at the trace first: it may be the player who is at fault.
 Pictures and cost: `shot_bosses.gd` (`--show=wake,phases,attacks,open,end,hud,things,speed,cost`; attacks as sheets, seen by
 the player).
+
+The other three, the Mycel Matron, Tidecrown and Facet: [BOSSES_OF_CAP_REEF_LIGHT.md](BOSSES_OF_CAP_REEF_LIGHT.md).
