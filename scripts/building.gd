@@ -847,7 +847,7 @@ func craft_problem(recipe: Dictionary) -> String:
 		return "You have one"
 	for resource: String in recipe["price"]:
 		if int(inventory.get(resource, 0)) < craft_price(recipe, resource):
-			return "Not enough " + resource
+			return "Not enough %s" % item(resource)["name"].to_lower()
 	return ""
 
 
@@ -862,9 +862,10 @@ func craft(recipe: Dictionary) -> bool:
 		return false
 	for resource: String in recipe["price"]:
 		inventory[resource] -= craft_price(recipe, resource)
-	inventory[recipe["id"]] = int(inventory.get(recipe["id"], 0)) + 1
+	var gives := maxi(int(recipe.get("gives", 1)), 1) # small things are made in bundles
+	inventory[recipe["id"]] = int(inventory.get(recipe["id"], 0)) + gives
 	inventory_changed.emit()
-	message.emit("%s made" % recipe["name"])
+	message.emit("%s made" % recipe["name"] if gives == 1 else "%d %s made" % [gives, recipe["name"].to_lower()])
 	crafted.emit(recipe["id"])
 	return true
 
@@ -1094,7 +1095,7 @@ func _physics_process(delta: float) -> void:
 		info["use"] = (target.get_meta("use_text") as Callable).call()
 	_view.show_ghost(spec, info["can_place"])
 	# Parts are only outlined when a click would do something to them.
-	var marked: Node3D = tree if tree != null else (part if not held().is_empty() or info["door"] != "" or info["tower"] or info["bench"] else null)
+	var marked: Node3D = tree if tree != null and info["kind"] == "harvestable" else (part if not held().is_empty() or info["door"] != "" or info["tower"] or info["bench"] else null)
 	_view.show_outline(marked, _outline_of(marked))
 	_set_aim(tree if tree != null else (part if part != null else (target if info["use"] != "" else null)), info)
 

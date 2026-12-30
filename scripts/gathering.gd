@@ -159,7 +159,7 @@ func work(body: Node3D, at: Vector3, delta: float, free: bool) -> void:
 		_pressed = false
 		_done = null
 	if _hud:
-		_hud.set_rows("gathering", [["", "Put the %s away to gather" % main.building.item(main.building.held_item())["name"].to_lower(), 0, "", true]] if body != null and free and _armed() else [])
+		_hud.set_rows("gathering", [["", "Put the %s away to gather" % main.building.item(main.building.held_item())["name"].to_lower(), 0, "", true]] if body != null and _armed() else [])
 	var ready: bool = free and body != null and _job.get("note", "?") == ""
 	_show_tool(ready and not _job["by_hand"], delta)
 	if not ready or body == _done or body != _body and not _pressed or body == _body and not _pressed and not _picking:

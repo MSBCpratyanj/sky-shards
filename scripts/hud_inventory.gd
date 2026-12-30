@@ -254,7 +254,7 @@ func _fill_page(rows: Array) -> void:
 		eat.pressed.connect(func() -> void: _building.consume(id))
 		_page.add_child(eat)
 	elif info.get("hand", false):
-		_page.add_child(_note(info.get("note", "Comes into the hand by itself when danger is near.")))
+		_page.add_child(_note(info.get("hint", "Comes into the hand by itself when danger is near.")))
 
 
 func _note(text: String) -> Label:

@@ -8,7 +8,7 @@ const Species = preload("res://scripts/creatures/species.gd")
 const POSES := {
 	"idle": {}, "walk": { "speed": 0, "for": 1.3 }, "walk2": { "speed": 0, "for": 1.75 }, "run": { "speed": 1, "for": 1.1 }, "run2": { "speed": 1, "for": 1.27 },
 	"wind": { "act": 1 }, "hit": { "act": 2 }, "wind2": { "act": 1, "second": true }, "hit2": { "act": 2, "second": true },
-	"sleep": { "sleep": 1.0 }, "eat": { "eat": 1.0 }, "dazed": { "dazed": 1.0 }, "kneel": { "kneel": 1.0 }, "dead": { "dying": 1.0 },
+	"sleep": { "sleep": 1.0 }, "eat": { "eat": 1.0 }, "dazed": { "dazed": 1.0 }, "kneel": { "kneel": 1.0 }, "dead": { "dying": 1.0 }, "dead1": { "dying": 0.22 }, "dead2": { "dying": 0.45 }, "drop": { "flight": 0.4, "falling": 1.0 }, "melt": { "dying": 1.0, "dissolve": 0.45 },
 	"fly": { "flight": 1.0, "speed": 2, "for": 1.2 }, "fly2": { "flight": 1.0, "speed": 2, "for": 1.5 }, "glide": { "flight": 1.0, "glide": 1.0, "speed": 2, "for": 1.2 },
 	"baby": { "growth": 0.0 }, "saddle": { "tier": 0 }, "full": { "tier": 2 }, "back": { "tier": 2, "angle": 200.0 }, "side": { "angle": -52.0 },
 }
@@ -77,9 +77,11 @@ func _run() -> void:
 
 
 func _apply(rig: Node3D, pose: Dictionary, info: Dictionary) -> void:
-	for key: String in ["sleep", "eat", "dazed", "kneel", "dying", "flight", "glide", "growth"]:
+	for key: String in ["sleep", "eat", "dazed", "kneel", "dying", "flight", "falling", "glide", "growth"]:
 		if pose.has(key):
 			rig.set(key, pose[key])
+	if pose.has("dissolve"):
+		rig.dissolve(pose["dissolve"], Color(1.0, 0.8, 0.5))
 	if pose.has("growth"):
 		rig.scale = Vector3.ONE * 0.45
 	if pose.has("tier"):

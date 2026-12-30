@@ -16,6 +16,8 @@ const CLIMB := 1.1 ## highest step
 const DROP := 1.7
 const TERRITORY := 15.0 ## a wild one does not go further from its nest than this
 const SEEN := 80.0 ## its model exists within this distance of the camera
+const MELT_AT := 1.6 ## seconds on the ground before a beaten wild one turns into light
+const MELT_TIME := 1.3
 const HARM := { "poison": 0.04, "burn": 0.05, "bleed": 0.035, "acid": 0.05, "shock": 0.02 } ## of its health per second
 
 var r: Record
@@ -65,7 +67,10 @@ var _dash_left := 0.0
 var _dash_hit := []
 var _dash_move := {}
 var _lift := 0.0 # speed upwards when thrown or leaping
-var _fallen := 0.0
+var _fallen := 0.0 # seconds since it lies on the ground
+var _drop := 0.0 # speed with which it falls out of the air
+var _out := 0.0 # seconds since it was beaten
+var _motes := false # it has begun to turn into light
 var _fade := 0.0
 var _light: OmniLight3D
 var _bar: MeshInstance3D
@@ -327,6 +332,8 @@ func hurt(amount: float, from: Vector3, by: Node3D, does := "") -> bool:
 		r.saddle["wear"] = maxf(float(r.saddle["wear"]) - amount * 0.03, 0.0)
 		if r.saddle["wear"] <= 0.0 and ridden:
 			_m.saddle_broke(self)
+	if hostile() and info["tame"]["way"] == "weaken" and r.health >= r.most("health") * 0.35 and r.health <= amount:
+		r.health = amount + r.most("health") * 0.1 # one strong blow never skips the weak moment in which it can be tamed
 	r.health -= amount
 	if rig:
 		rig.flinch(clampf(amount / r.most("health") * 6.0, 0.3, 1.0))
@@ -377,7 +384,16 @@ func _fall(by: Node3D) -> void:
 	_drop_food()
 	halt()
 	_fallen = 0.0
+	_drop = 0.0
+	_out = 0.0
+	_motes = false
+	flying = false
+	aloft = 0.0
+	_flight = {}
+	velocity = Vector3.ZERO
 	status.clear()
+	if rig and by and is_instance_valid(by): # away from the blow
+		rig.fall_side = 1.0 if global_basis.x.dot(by.global_position - global_position) >= 0.0 else -1.0
 	if ridden:
 		_m.thrown_off()
 	_m.beaten(self, by)
@@ -1023,15 +1039,51 @@ func _carry() -> void:
 	aloft = 0.0
 
 
+## What it falls on: any ground, however steep, or water.
+func _below() -> Vector3:
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.8, global_position + Vector3.DOWN * 40.0, 1, [_player.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	var surface: float = _m.water_level(global_position) - 0.25 * float(info["size"][1]) * _scale
+	if surface > global_position.y - 40.0 and surface < global_position.y + 1.5 and (hit.is_empty() or hit["position"].y < surface):
+		return Vector3(global_position.x, surface, global_position.z)
+	return hit["position"] if not hit.is_empty() else Vector3.INF
+
+
+## Beaten: drops to the ground first if it was in the air, falls over, lies for a moment. A wild one then turns into
+## light of its own colours, a friend fades and rests at home.
 func _lie(delta: float) -> void:
+	_out += delta
+	if _fallen < 9.0: # else it was loaded like this
+		var under := _below() if _fallen < 2.0 else Vector3.INF
+		if under.is_finite() and global_position.y > under.y + 0.06 and _out < 4.0:
+			_drop = minf(_drop + 17.0 * delta, 19.0)
+			global_position.y = maxf(global_position.y - _drop * delta, under.y)
+			if global_position.y > under.y + 0.06:
+				return
+			if _drop > 4.0:
+				_m.dust.emit(under, false)
+				_m.dust.emit(under + global_basis.z * radius() * 0.8, false)
+		elif under.is_finite():
+			global_position.y = under.y
+		elif _fallen < 2.0 and _out < 1.4: # nothing below: it sinks through the air and dissolves there
+			_drop = minf(_drop + 6.0 * delta, 5.0)
+			global_position.y -= _drop * delta
 	_fallen += delta
-	aloft = maxf(aloft - delta * 6.0, 0.0)
-	var under := ground(global_position, 0.6, 12.0)
-	if under.is_finite():
-		global_position.y = move_toward(global_position.y, under.y, delta * 7.0)
-	if _fallen > 2.4:
-		_fade = clampf((_fallen - 2.4) / 1.2, 0.0, 1.0)
+	if r.tamed:
+		if _fallen > 2.4:
+			if not _motes:
+				_motes = true
+				_m.dust.emit(floor_point() + Vector3.UP * 0.5, true)
+			_fade = clampf((_fallen - 2.4) / 1.2, 0.0, 1.0)
 		if _fallen > 3.7:
+			_m.gone(self)
+	elif _fallen > MELT_AT:
+		if not _motes:
+			_motes = true
+			_m.passing.turn_to_light(self)
+		if rig:
+			rig.dissolve(clampf((_fallen - MELT_AT) / MELT_TIME, 0.0, 1.0), _m.passing.color_of(self))
+		if _fallen > MELT_AT + MELT_TIME + 0.05:
 			_m.gone(self)
 
 
@@ -1106,7 +1158,8 @@ func _draw(delta: float, distance: float, night: float, shown: Vector3) -> void:
 	rig.alert = move_toward(rig.alert, 1.0 if state in [Do.FIGHT, Do.HUNT, Do.FLEE] or ridden and _player.riding.fighting > 0.0 else 0.0, delta * 3.0)
 	glad -= delta
 	rig.joy = move_toward(rig.joy, 1.0 if glad > 0.0 and velocity.length() < 0.5 else 0.0, delta * 5.0)
-	rig.dying = clampf(_fallen / 0.7, 0.0, 1.0) if state == Do.OUT else 0.0
+	rig.dying = clampf(_fallen / 1.15, 0.0, 1.0) if state == Do.OUT else 0.0
+	rig.falling = move_toward(rig.falling, 1.0 if state == Do.OUT and _drop > 1.5 and _fallen <= 0.0 else 0.0, delta * 6.0)
 	rig.glow = (1.0 + (1.8 if lantern else 0.0) + 0.2 * r.rank) * (0.5 if has("blind") else 1.0)
 	if _fade > 0.0:
 		rig.fade(minf(_fade, 1.0))
@@ -1172,6 +1225,7 @@ func wake_up(at: Vector3) -> void:
 	state = Do.IDLE
 	_fallen = 0.0
 	_fade = 0.0
+	_motes = false
 	visible = true
 	global_position = at
 	set_nest(at)
