@@ -62,3 +62,10 @@ test_islands.gd -- --isles=5,frost --only=frost --ways=lake,blue_hall,blue_stair
 test_outer.gd   -- --isles=5,ember --only=ground                   lava and ice
 shot_islands.gd -- --isles=dunes --only=dunes --preset=medium --out=DIR
 ```
+
+## Kept cheap
+
+- `scripts/land_grass.gd` leaves out pieces of the grass carpet where nothing grows (`_is_bare`). On sand, snow and ash they were drawn
+  without a single blade to be seen: about 1.5 ms of a frame on the UHD 770 in the crater of Emberfell.
+- Isles of `wilds.py` keep every triangle at the rim (`whole_rim`) and have short skirts there, because no rocks hide the edge.
+- The heaviest views are the oasis (palms and reeds) and the crater (columns, smoke and the whole isle behind). Measure these after a change.
