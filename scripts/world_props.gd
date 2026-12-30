@@ -973,8 +973,14 @@ static func blade() -> ArrayMesh:
 	return mesh
 
 
+## Systems add the models of their tools here: id -> function that returns a (kept) mesh. Handle at the origin, tip along -z.
+static var hand_models := {}
+
+
 ## What the player shows in the hand for a thing of the inventory; null for nothing.
-static func in_hand(id: String) -> ArrayMesh:
+static func in_hand(id: String) -> Mesh:
+	if hand_models.has(id):
+		return hand_models[id].call()
 	if id == "blade":
 		return blade()
 	if not id in ["berry", "honey", "ration", "tonic"]:

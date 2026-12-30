@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the display in play, the inventory, the build menu and the pause menu.
-## tools\run_hidden.ps1 -GodotArgs "--script res://tests/shot_hud.gd -- --out=C:/folder [--only=play]"
+## tools\run_hidden.ps1 -GodotArgs "--script res://tests/shot_hud.gd -- --out=C:/folder [--only=play,build]"
 
 const Controls = preload("res://scripts/controls.gd")
 const Gfx = preload("res://scripts/gfx.gd")
@@ -113,10 +113,10 @@ func _settle(frames: int) -> void:
 
 
 func _save(file: String) -> void:
-	if only != "" and only != file:
+	if only != "" and not file in only.split(","):
 		return
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join(file + ".png"))
 	print("saved ", file)
-	if only != "":
+	if only != "" and file == only.split(",")[-1]:
 		quit()

@@ -140,8 +140,14 @@ static func theme() -> Theme:
 
 # --- Icons ------------------------------------------------------------------
 
+## Systems add icons for their things here: id -> what is inside an SVG of 64 x 64.
+static var more_art := {}
+
+
 ## Icon of a resource. Unknown ones get a faceted orb in the given (or a derived) colour.
 static func resource_icon(resource: String, tint := Color.TRANSPARENT) -> Texture2D:
+	if more_art.has(resource):
+		return _icon(resource, more_art[resource])
 	if RESOURCE_ART.has(resource):
 		return _icon(resource, RESOURCE_ART[resource])
 	if tint.a == 0.0:
@@ -219,6 +225,9 @@ static func _svg(source: String, scale: float) -> Texture2D:
 
 
 const RESOURCE_ART := {
+	"hunger": '''
+<path d="M36 34 L50 48" stroke="#5a3115" stroke-width="11" stroke-linecap="round"/><path d="M36 34 L50 48" stroke="#f6ead2" stroke-width="6" stroke-linecap="round"/><circle cx="53" cy="47" r="5" fill="#f6ead2" stroke="#5a3115" stroke-width="2.5"/><circle cx="48" cy="53" r="5" fill="#f6ead2" stroke="#5a3115" stroke-width="2.5"/>
+<path d="M9 22 Q9 7 25 7 Q43 9 43 27 Q43 41 30 41 Q10 40 9 22Z" fill="#d9803a" stroke="#5a3115" stroke-width="3"/><path d="M15 20 Q17 13 25 13" stroke="#ffc889" stroke-width="4" stroke-linecap="round" fill="none"/>''',
 	"seedling": '''
 <path d="M17 40 H47 L43 58 Q32 62 21 58Z" fill="#b9794a" stroke="#5a3115" stroke-width="2.500" stroke-linejoin="round"/><path d="M15 36 H49 V43 H15Z" fill="#d79a55" stroke="#5a3115" stroke-width="2.500" stroke-linejoin="round"/>
 <path d="M32 38 Q31 26 33 17" stroke="#3f8f5c" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M32 28 Q12 28 10 11 Q29 9 32 28Z" fill="#5fd39a" stroke="#1d5b44" stroke-width="2.500"/><path d="M33 21 Q36 4 54 5 Q54 22 33 21Z" fill="#8df0b4" stroke="#1d5b44" stroke-width="2.500"/>''',

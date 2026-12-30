@@ -8,6 +8,8 @@ extends Node3D
 
 const Keys = preload("res://scripts/keys.gd")
 
+const PLAYER_SYSTEMS: Array[String] = ["atlas", "gathering", "weapons", "survival"]
+
 var gfx: Node
 var atmosphere: Node3D
 var world: Node3D
@@ -28,6 +30,10 @@ var guardians: Node3D ## the guardians of the ruins
 var ruins: Node3D ## the ruins behind the islands
 var resonance: Node3D ## what docked islands do for each other
 var spire: Node3D ## the monument at home
+var gathering: Node3D ## the harvest tool
+var weapons: Node3D ## the weapons of the player
+var survival: Node3D ## hunger, cooking, sleeping, the bag after a knock-out
+var atlas: Node3D ## the map and its marks
 var save_game: Node ## saves and loads the home; null when only some parts are created
 
 var _parts := PackedStringArray()
@@ -113,6 +119,11 @@ func _ready() -> void:
 		spire = _create("spire")
 		spire.setup(self)
 		add_child(spire)
+		for system: String in PLAYER_SYSTEMS:
+			var node := _create(system)
+			node.setup(self)
+			set(system, node)
+			add_child(node)
 	if _parts.is_empty():
 		save_game = _create("save_game")
 		save_game.setup(self)
@@ -125,6 +136,9 @@ func _ready() -> void:
 		if anchor:
 			hud.choosing_island = func() -> bool: return anchor.step != anchor.Step.IDLE
 		add_child(hud)
+		if atlas:
+			for system: String in PLAYER_SYSTEMS:
+				get(system).join(hud)
 	_connect_parts()
 	if progress and creatures:
 		_connect_progress()

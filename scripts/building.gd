@@ -57,6 +57,7 @@ var selected := -1 ## hotbar slot in the hands, -1 = none
 var style := "wood" ## material used for the next part chosen in the menu
 var buildings: Array[Building] = []
 var claimed := false ## a creature in front of the player gets the click, see foes.gd
+var in_use := "" ## the tool that a system wants to be seen in the hand; "" = what is held
 var busy := false ## the anchor is using the mouse, so building waits
 var forbidden: Callable ## (place) -> why nothing can be built there, or ""
 var cheap_bench: Callable ## whether the bench in use has energy

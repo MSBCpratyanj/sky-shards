@@ -403,7 +403,7 @@ func _process(delta: float) -> void:
 		var at := creature.global_position
 		spots.append(Vector4(at.x, at.y, at.z, 0.35 + creature.radius() * 0.9))
 	_world.press_grass(spots)
-	var tool: String = _building.held_item() if _player.mount == null else ""
+	var tool: String = (_building.in_use if _building.in_use != "" else _building.held_item()) if _player.mount == null else ""
 	if tool == "" and danger and _player.mount == null:
 		tool = "blade"
 	if _building.count(tool) < 1:

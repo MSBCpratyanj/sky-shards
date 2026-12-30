@@ -18,7 +18,7 @@ const INTERVAL := 30.0
 
 ## Systems of the expansion, in the order in which they are put back. Each has save_data() and load_data(),
 ## and copes with an empty dictionary, which is what an older home gives it.
-const SYSTEMS: Array[String] = ["discovery", "restoration", "ruins", "energy", "sky", "companions", "wrecks", "guardians", "spire"]
+const SYSTEMS: Array[String] = ["discovery", "restoration", "ruins", "energy", "sky", "companions", "wrecks", "guardians", "spire", "atlas", "gathering", "weapons", "survival"]
 
 static var folder := "user://" ## tests use another one
 static var forced := false ## tests turn this on; otherwise only real play is saved

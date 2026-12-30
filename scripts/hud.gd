@@ -79,6 +79,10 @@ var _build_open := false
 var _craft_open := false
 var _bag: Bag
 var _bag_open := false
+var _pages := {} # what systems added: name -> { page, key, covers }
+var _open_page := ""
+var _more_rows := {} # owner -> hints of a system
+var _bars: Array[Control] = [] # they share the width of the hotbar
 var _journal: Journal
 var _journal_open := false
 var _tracker: PanelContainer
@@ -269,6 +273,18 @@ func _input(event: InputEvent) -> void:
 			open_inventory()
 		get_viewport().set_input_as_handled()
 		return
+	for title: String in _pages:
+		if _pages[title]["key"] != "" and code == Keys.code(_pages[title]["key"]) and not get_viewport().gui_get_focus_owner() is LineEdit:
+			if _open_page == title:
+				close_page()
+			else:
+				open_page(title)
+			get_viewport().set_input_as_handled()
+			return
+	if _open_page != "" and code == Keys.code("use") and not get_viewport().gui_get_focus_owner() is LineEdit:
+		close_page()
+		get_viewport().set_input_as_handled()
+		return
 	if _journal and code == Keys.code("journal") and not get_viewport().gui_get_focus_owner() is LineEdit:
 		if _journal_open:
 			close_journal()
@@ -296,6 +312,8 @@ func _input(event: InputEvent) -> void:
 				close_journal()
 			elif _bag_open:
 				close_inventory()
+			elif _open_page != "":
+				close_page()
 			elif _menu_open():
 				_menu.back()
 			else:
@@ -447,6 +465,69 @@ func close_inventory() -> void:
 		Controls.capture()
 
 
+# --- What systems add -------------------------------------------------------
+
+## A page with open(), close() and `signal closed`, such as the map. With a `key` (an action of keys.gd) that key opens and
+## closes it. `covers` hides the display behind it.
+func add_page(title: String, page: Control, key := "", covers := true) -> void:
+	_pages[title] = { "page": page, "key": key, "covers": covers }
+	_base.add_child(page)
+	_base.move_child(page, _menu.get_index())
+	page.connect("closed", close_page)
+
+
+## Returns whether it could be opened.
+func open_page(title: String) -> bool:
+	if not _pages.has(title) or _covered() or Time.get_ticks_msec() - _craft_closed < 250 or choosing_island.is_valid() and choosing_island.call():
+		return false
+	_open_page = title
+	_set_help(false)
+	_clear_toasts()
+	_building.busy = true
+	_root.visible = not _pages[title]["covers"]
+	Controls.release()
+	_pages[title]["page"].open()
+	return true
+
+
+func close_page() -> void:
+	if _open_page == "":
+		return
+	var page: Control = _pages[_open_page]["page"]
+	_open_page = ""
+	_craft_closed = Time.get_ticks_msec()
+	_building.busy = _player.mount != null or choosing_island.is_valid() and choosing_island.call()
+	_root.visible = true
+	page.close()
+	if not _menu_open():
+		Controls.capture()
+
+
+## Another bar beside health and stamina.
+func add_bar(bar: Control) -> void:
+	_bars.append(bar)
+	_root.add_child(bar)
+	_root.move_child(bar, _stamina.get_index() + 1)
+	_layout()
+	_show_less()
+
+
+## Something that is seen during play. If it has place(area: Vector2), it is told how large the display is.
+func add_display(node: Control) -> void:
+	_root.add_child(node)
+	_root.move_child(node, _prompt.get_index())
+	_layout()
+
+
+## Hints of a system beside the crosshair, each [key glyph, text, amount, resource, whether it is a warning]. [] takes
+## them away.
+func set_rows(owner_name: String, rows: Array) -> void:
+	if _more_rows.get(owner_name, []) == rows:
+		return
+	_more_rows[owner_name] = rows
+	_refresh_prompt()
+
+
 # --- Quest tracker and large notices ----------------------------------------
 
 func _build_tracker() -> void:
@@ -460,7 +541,7 @@ func _build_tracker() -> void:
 
 
 func _covered() -> bool:
-	return _journal_open or _bag_open or _menu_open() or _build_open or _craft_open or _page_open
+	return _open_page != "" or _journal_open or _bag_open or _menu_open() or _build_open or _craft_open or _page_open
 
 
 ## A bar in the upper middle for races, storms and guardians. `value` from 0 to 1; "" hides it.
@@ -596,6 +677,7 @@ func open_menu() -> void:
 	close_creature_page()
 	close_journal()
 	close_inventory()
+	close_page()
 	_resume_ticket += 1 # odd while open; also cancels a resume that is still waiting
 	get_tree().paused = true
 	Controls.release()
@@ -657,6 +739,7 @@ func _on_health_changed(value: float, change: float) -> void:
 		close_creature_page()
 		close_journal()
 		close_inventory()
+		close_page()
 
 
 func _process(delta: float) -> void:
@@ -694,12 +777,16 @@ func _layout() -> void:
 	_hotbar.position = Vector2((area.x - width) * 0.5, area.y - EDGE - side - Widgets.BlockSlot.LIFT).round()
 	_part_name.position = Vector2(area.x * 0.5 - 200.0, _hotbar.position.y - 52.0)
 	_stop_hint.position = Vector2(_hotbar.position.x + width - _stop_hint.get_combined_minimum_size().x, _hotbar.position.y - 54.0).round()
-	# Health and stamina share the width of the hotbar.
-	var half := floorf((width - 18.0) * 0.5)
+	# Health, stamina and what systems added share the width of the hotbar.
+	var half := floorf((width - 18.0 * (_bars.size() + 1)) / (_bars.size() + 2))
 	_health.size.x = 250.0 if _riding else half
 	_stamina.size.x = half
+	for i in _bars.size():
+		_bars[i].size.x = half
+		_bars[i].position = Vector2(_hotbar.position.x + (half + 18.0) * (i + 2), _hotbar.position.y - 20.0).round()
+		_bars[i].queue_redraw()
 	_health.position = Vector2(_hotbar.position.x, _hotbar.position.y - 20.0).round()
-	_stamina.position = Vector2(_hotbar.position.x + width - half, _hotbar.position.y - 20.0).round()
+	_stamina.position = Vector2(_hotbar.position.x + half + 18.0, _hotbar.position.y - 20.0).round()
 	_health.queue_redraw()
 	_stamina.queue_redraw()
 	_counter_row.size.x = maxf(area.x * 0.4, 280.0)
@@ -707,6 +794,9 @@ func _layout() -> void:
 		_place_mount()
 	_crosshair.position = area * 0.5
 	_place_prompt()
+	for node in _root.get_children():
+		if node.has_method("place"):
+			node.call("place", area)
 	# Lift the open help over a hotbar that reaches it.
 	var help_right := EDGE + _help.get_combined_minimum_size().x + 8.0
 	_help.offset_bottom = -EDGE if _hotbar.position.x > help_right else _hotbar.position.y - area.y - 28.0
@@ -1029,6 +1119,8 @@ func _refresh_prompt() -> void:
 			rows.append(["mouse_right", problem, 0, problem.trim_prefix("Not enough ") if problem.begins_with("Not enough ") else "", true])
 		if kind == "part":
 			rows.append(["mouse_left", "Hold to take down %s" % _aim.get("name", ""), 0, "", false])
+	for owner_name: String in _more_rows:
+		rows.append_array(_more_rows[owner_name])
 	if _riding:
 		rows = []
 	if not _anchor_rows.is_empty():
@@ -1060,7 +1152,7 @@ func _refresh_prompt() -> void:
 
 
 func _keep_hint(kind: String) -> bool:
-	return not _creature_rows.is_empty() or _aim.get("use", "") != "" or kind == "part" and (_aim.get("door", "") != "" or _aim.get("tower", false) or _aim.get("bench", false))
+	return not _creature_rows.is_empty() or _more_rows.values().any(func(rows: Array) -> bool: return not rows.is_empty()) or _aim.get("use", "") != "" or kind == "part" and (_aim.get("door", "") != "" or _aim.get("tower", false) or _aim.get("bench", false))
 
 
 func _place_prompt() -> void:
@@ -1190,6 +1282,8 @@ func _show_less() -> void:
 	_health.visible = not less or _health.value < _health.most
 	_stamina.visible = not _riding and (not less or _stamina.value < _stamina.most)
 	_help_chip.visible = not less
+	for bar in _bars:
+		bar.visible = not _riding and (not less or not "value" in bar or bar.value < bar.most)
 	if _dial_box:
 		_dial_box.visible = not less
 
@@ -1230,7 +1324,7 @@ func _controls() -> Array:
 		[["1", "to", "8", "or", "mouse_wheel"], "Choose a part"], [["mouse_right"], "Place it, eat what you hold"],
 		[[g.call("rotate_part")], "Rotate"], [[g.call("raise_part")], "Raise a foundation, feed a friend"], [[g.call("switch_material")], "Wood or stone, stay or come along"], [[g.call("descend"), "or", g.call("empty_hands")], "Stop building"],
 		[[g.call("use")], "Use, feed, ride, get off"], [[g.call("eat")], "Eat to heal"], [[g.call("inventory"), "or", "Tab"], "Inventory"],
-		[[g.call("journal")], "Journal"], [[g.call("creature_page")], "Creatures and bestiary"], [[g.call("call_creatures")], "Call friends"], [[g.call("creature_attack")], "Friends attack"],
+		[[g.call("journal")], "Journal"], [[g.call("map")], "Map"], [[g.call("creature_page")], "Creatures and bestiary"], [[g.call("call_creatures")], "Call friends"], [[g.call("creature_attack")], "Friends attack"],
 		[["mouse_left", "mouse_right", g.call("creature_special")], "Attacks of the mount"], [[g.call("descend")], "Fly down"],
 		[["Ctrl", "+", "mouse_wheel"], "Zoom"],
 		[["F1"], "Show or hide this list"], [["F2"], "Shadows"], [["F3"], "FPS counter"],

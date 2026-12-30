@@ -233,7 +233,7 @@ func _fill_page(rows: Array) -> void:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 6)
 	_page.add_child(line)
-	for gain: Array in [["heals", "health"], ["stamina", "stamina"]]:
+	for gain: Array in [["feeds", "hunger"], ["heals", "health"], ["stamina", "stamina"]]:
 		if info.has(gain[0]):
 			line.add_child(Style.picture(Style.resource_icon(gain[1]), 20.0))
 			var amount := int(info[gain[0]])
