@@ -11,6 +11,7 @@ const Builder = preload("res://scripts/part_builder.gd")
 const Grid = preload("res://scripts/building_grid.gd")
 const Machines = preload("res://scripts/machine_shapes.gd")
 const Tower = preload("res://scripts/ancient/tower.gd")
+const Gate = preload("res://scripts/outer/gate_model.gd")
 
 const HALF := Grid.TILE * 0.5
 const WALL := Grid.STOREY - 0.02
@@ -56,6 +57,7 @@ static func _build(b: Builder, shape: String, style: String) -> void:
 		"gable_full": _gable(b, style, ROOF_RISE, ROOF_RISE)
 		"bridge": _bridge(b, style)
 		"anchor_tower": _anchor_tower(b)
+		"skygate": _skygate(b)
 		"lamp": _lamp(b)
 		"campfire": _campfire(b)
 		"crate": _crate(b)
@@ -845,6 +847,13 @@ static func _anchor_tower(b: Builder) -> void:
 	b.solid(Vector3(0, 0.28, 0), Vector3(2.1, 0.56, 2.1))
 	b.solid(Vector3(0, 2.15, 0), Vector3(1.5, 3.2, 1.5))
 	b.solid(Vector3(0, 4.4, 0), Vector3(1.0, 1.4, 1.0))
+
+
+## See outer/gate_model.gd; the light in it comes from outer/gates.gd.
+static func _skygate(b: Builder) -> void:
+	var model := Gate.get_model(Gate.HOME)
+	b.whole = model["mesh"]
+	b.solids = model["solids"]
 
 
 # --- Decoration -------------------------------------------------------------

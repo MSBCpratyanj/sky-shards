@@ -3,7 +3,11 @@ shader_type spatial;
 #include "res://shaders/foliage_wind.gdshaderinc"
 
 global uniform float night_amount;
+#ifdef GROWING
 instance uniform float ripe = 1.0;
+#else
+const float ripe = 1.0; // most are, and OpenGL has room for about 256 objects with values of their own
+#endif
 
 varying vec3 tint;
 

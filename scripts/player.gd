@@ -42,6 +42,7 @@ const BREATH := 0.7 ## seconds until it comes back
 const RESTED := 25.0 ## who has used up everything cannot run before this
 const WORLD_EDGE := 1100.0 ## how far one can fly
 const CEILING := 110.0
+const FAR_CEILING := 230.0 ## the same in the outer sky, where the isles are higher
 const LANDING_SPEED := 2.5 ## Slower touchdowns are just uneven ground.
 const HARD_LANDING := 17.0 ## faster ones hurt, that is a fall of more than 6.5 m
 const FALL_HARM := 7.0 ## for each m/s above it: 20 m can knock one out
@@ -103,6 +104,7 @@ var _tilt := Vector2.ZERO # of the glider, forwards and sideways
 var _leap := 0.0
 var _stroke := 0.0 # until the next small splash
 var _air_jumps := 0 # that are left before the ground
+var world_edge := WORLD_EDGE ## further where there is an outer sky, see outer.gd
 var swung := false ## still has the speed of the hook
 var _still := 0.0 # seconds without moving
 
@@ -295,6 +297,16 @@ func afflict(what: String) -> void:
 		_harm[what] = 4.0
 	elif what in ["root", "stun", "shock"]:
 		_harm["slow"] = 1.4
+
+
+## Out in the wide sky the high winds carry, so that a mount gets to the far isles without a rest.
+func far_effort() -> float:
+	return lerpf(1.0, 0.4, smoothstep(450.0, 700.0, Vector2(global_position.x, global_position.z).length())) if world_edge > WORLD_EDGE else 1.0
+
+
+## How high one can fly here.
+func ceiling() -> float:
+	return lerpf(CEILING, FAR_CEILING, smoothstep(WORLD_EDGE - 250.0, WORLD_EDGE + 50.0, Vector2(global_position.x, global_position.z).length())) if world_edge > WORLD_EDGE else CEILING
 
 
 func safe_place() -> Vector3:

@@ -38,6 +38,17 @@ static func open_leaves() -> ShaderMaterial:
 	return _materials["open leaves"]
 
 
+## Berries that are not ripe yet: only these have a value of their own.
+static func growing_berries() -> ShaderMaterial:
+	if not _materials.has("growing berries"):
+		var result: ShaderMaterial = material("berries").duplicate()
+		var shader := Shader.new()
+		shader.code = result.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define GROWING")
+		result.shader = shader
+		_materials["growing berries"] = result
+	return _materials["growing berries"]
+
+
 ## The same mesh with materials that are only seen between two distances and melt into the next version there. Also
 ## `base` for the mesh it was made from.
 static func melting(mesh: ArrayMesh, from: float, to: float) -> ArrayMesh:

@@ -240,9 +240,9 @@ func _fly(delta: float, input: Vector2, fast: bool) -> float:
 	wish += _air()
 	# Turn back at the edge of the world, and never below the clouds.
 	var out := Vector2(_p.global_position.x, _p.global_position.z)
-	if out.length() > _p.WORLD_EDGE and wish.dot(Vector3(out.x, 0, out.y)) > 0.0:
+	if out.length() > _p.world_edge and wish.dot(Vector3(out.x, 0, out.y)) > 0.0:
 		wish = -Vector3(out.x, 0, out.y).normalized() * 8.0
-	if _p.global_position.y > _p.CEILING:
+	if _p.global_position.y > _p.ceiling():
 		wish.y = minf(wish.y, -1.0)
 	elif _p.global_position.y < _p.FALL_LIMIT + 6.0:
 		wish.y = maxf(wish.y, 6.0)
@@ -251,7 +251,7 @@ func _fly(delta: float, input: Vector2, fast: bool) -> float:
 		_p.flying = false
 	if _p.global_position.y < _p.FALL_LIMIT + 10.0: # nothing to land on down there
 		return 0.0
-	var effort: float = _p.sky.effort(_in_current) if _p.sky else 1.0
+	var effort: float = (_p.sky.effort(_in_current) if _p.sky else 1.0) * _p.far_effort()
 	return (HURRY_COST if fast else FLY_COST) * effort if input != Vector2.ZERO or not _ride.get("hover", false) else 0.0
 
 

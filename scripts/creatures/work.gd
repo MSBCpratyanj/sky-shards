@@ -126,7 +126,7 @@ func _walk(to: Vector3, arrive: float, fast := false) -> bool:
 func _go_home() -> void:
 	if _c.r.load_weight() > 0.0 and _bring(true):
 		return
-	var base: Vector3 = _m.base()
+	var base: Vector3 = _m.base(_c)
 	if _walk(base, 4.0 + _c.radius(), true):
 		_unload()
 		_c.set_task("stay")
@@ -196,7 +196,7 @@ func _bring(fast: bool) -> bool:
 		_crate = _m.jobs.crate_for(_c)
 	if _crate == null:
 		_tell(_m.jobs.crate_trouble(_c) + ", brings it to you", true)
-		if _walk(_m.base(), 3.5 + _c.radius(), fast):
+		if _walk(_m.base(_c), 3.5 + _c.radius(), fast):
 			_unload()
 			return false
 		return true
@@ -287,7 +287,7 @@ func _nod() -> void:
 ## What its kind does by itself at the base.
 func _work(delta: float) -> void:
 	var info: Dictionary = _c.info
-	if _c.r.load_weight() >= 12.0 and _m.porter_for(_c) == null and (_far(_m.base()) < 40.0 or _m.jobs.crate_for(_c) != null):
+	if _c.r.load_weight() >= 12.0 and _m.porter_for(_c) == null and (_far(_m.base(_c)) < 40.0 or _m.jobs.crate_for(_c) != null):
 		_bring(false)
 		return
 	_made += delta * (1.0 if _c.r.happiness > 40.0 else 0.5) * (1.0 + 0.03 * _c.r.level) * _m.work_speed(_c)

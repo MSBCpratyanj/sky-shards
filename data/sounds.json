@@ -12,6 +12,7 @@
 	"splash": {"files": ["effects/splash_1", "effects/splash_2"], "volume": -7, "pitch": [0.96, 1.04], "distance": 30, "bus": "Effects", "gap": 0.15, "most": 2, "rank": 1},
 	"swim": {"files": ["effects/swim_1", "effects/swim_2", "effects/swim_3", "effects/swim_4"], "volume": -10, "pitch": [0.96, 1.04], "distance": 22, "bus": "Effects", "gap": 0.25, "most": 2, "rank": 1},
 	"beam": {"files": ["effects/beam"], "volume": -7, "pitch": [1, 1], "distance": 20, "bus": "Effects", "gap": 0.05, "most": 1, "rank": 2, "loop": true},
+	"treasure": {"files": ["effects/beam"], "volume": -17, "pitch": [1, 1], "distance": 18, "bus": "Effects", "gap": 0.05, "most": 1, "rank": 1, "loop": true},
 	"chip_wood": {"files": ["effects/chip_wood_1", "effects/chip_wood_2", "effects/chip_wood_3"], "volume": -11, "pitch": [0.93, 1.07], "distance": 24, "bus": "Effects", "gap": 0.12, "most": 2, "rank": 1},
 	"chip_stone": {"files": ["effects/chip_stone_1", "effects/chip_stone_2", "effects/chip_stone_3"], "volume": -11, "pitch": [0.93, 1.07], "distance": 24, "bus": "Effects", "gap": 0.12, "most": 2, "rank": 1},
 	"chip_crystal": {"files": ["effects/chip_crystal_1", "effects/chip_crystal_2", "effects/chip_crystal_3"], "volume": -12, "pitch": [0.93, 1.07], "distance": 24, "bus": "Effects", "gap": 0.12, "most": 2, "rank": 1},

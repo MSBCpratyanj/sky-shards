@@ -173,6 +173,7 @@ func _ready() -> void:
 		if atlas:
 			for system: String in PLAYER_SYSTEMS:
 				get(system).join(hud)
+			outer.join(hud)
 		if atmosphere:
 			photo = _create("photo_mode")
 			photo.setup(self)

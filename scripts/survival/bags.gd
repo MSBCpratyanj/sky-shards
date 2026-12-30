@@ -99,7 +99,7 @@ func _below(from: Vector3, reach: float) -> Dictionary:
 	for i in 8:
 		ray.exclude = skip
 		var hit := _main.world.get_world_3d().direct_space_state.intersect_ray(ray) as Dictionary
-		if hit.is_empty() or not (hit["collider"] is CharacterBody3D or hit["collider"] is AnimatableBody3D):
+		if hit.is_empty() or not (hit["collider"] is CharacterBody3D or hit["collider"] is AnimatableBody3D and not hit["collider"] in _main.world.sky_islands):
 			return hit
 		skip.append(hit["rid"])
 	return {}

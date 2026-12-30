@@ -317,7 +317,7 @@ func uncover_ground(key: Variant, at: Vector3, half: Vector2) -> void:
 func _refresh_covers(at: Vector3, reach: float) -> void:
 	land.refresh_covers(at, reach)
 	for island in sky_islands:
-		if island.docked and Vector2(at.x - island.position.x, at.z - island.position.z).length() < island.radius * 1.3 + 3.0:
+		if island.rests() and Vector2(at.x - island.position.x, at.z - island.position.z).length() < island.radius * 1.3 + 3.0:
 			island.refresh_covers(is_covered, at, reach)
 
 
@@ -511,7 +511,7 @@ func open_spot(rng: RandomNumberGenerator, near := false) -> Vector3:
 func press_grass(spots: PackedVector4Array) -> void:
 	var islands := ["home"]
 	for island in sky_islands:
-		if island.docked:
+		if island.rests():
 			islands.append(island.info["id"])
 	for island: String in islands:
 		var look := Props.material("grass", "near" + island)
@@ -721,7 +721,9 @@ func make_prop(resource: String, title: String, amount: int, variant: Dictionary
 		add_shape(body, entry[0], entry[1] * scaled)
 		body.get_child(-1).scale = Vector3.ONE * scaled
 	for visual: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-		visual.set_instance_shader_parameter("own_seed", rng.randf()) # keeps its look while its island moves
+		var own := rng.randf() # keeps its look while its island moves
+		if Gfx.is_forward(): # OpenGL does not use it, and has room for about 256 of them
+			visual.set_instance_shader_parameter("own_seed", own)
 	return body
 
 
@@ -947,11 +949,11 @@ func _build_sky_islands() -> void:
 		sky_islands.append(island)
 
 
-## The island still drifting at this place, or null. Nothing can stand on it yet, as it will move.
+## The island still drifting at this place, or null. Nothing can stand on it yet, as it will move. Those of the outer sky never do.
 func drifting_at(at: Vector3) -> SkyIsland:
 	for island in sky_islands:
 		var local := island.to_local(at)
-		if not island.docked and Vector2(local.x, local.z).length() < island.radius * 1.1 + 3.0 and local.y > -40.0 and local.y < 90.0:
+		if not island.docked and not island.outer and Vector2(local.x, local.z).length() < island.radius * 1.1 + 3.0 and local.y > -40.0 and local.y < 90.0:
 			return island
 	return null
 

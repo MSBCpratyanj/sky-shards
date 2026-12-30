@@ -210,6 +210,16 @@ These are new, so there is nothing before them; more in the folder [homes](homes
 
 Taken with `tests/shot_jobs.gd`, `tests/shot_eggs.gd` and `tests/shot_boosts.gd`. How they work: [CREATURES.md](../CREATURES.md).
 
+## Gates, finds and air of the outer sky
+
+![The map before and after](outer/map.jpg)
+![Gates: asleep, awake, where to, the way](outer/gates.jpg)
+![Chest, camp, shrine, lookout](outer/finds.jpg)
+![Heat, cold, ash, spores, petals, rain](outer/climates.jpg)
+
+Taken on a stand-in island with the land of Storm, before the real isles existed. How it works: [OUTER_ADVENTURE.md](../OUTER_ADVENTURE.md).
+Pictures: `tests/shot_outer.gd`.
+
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 

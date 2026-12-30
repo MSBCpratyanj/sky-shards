@@ -654,12 +654,21 @@ func nearest_harvest(at: Vector3, resource: String, reach: float, who: Creature)
 	return best
 
 
-## Where friends bring things: a workbench, or the beacon in the middle of the home island.
-func base() -> Vector3:
+## Where friends bring things: a workbench, or the beacon in the middle of the home island. For `who` works far away, on an
+## isle of the outer sky, it is the workbench there, or else the place where it was told to stay.
+func base(who: Creature = null) -> Vector3:
 	var best := Vector3(3.0, 0.1, 3.0)
+	var least := INF
 	for part: Node3D in _building.placed_parts():
 		if part.get_meta("part") == "workbench":
-			return part.global_position + part.global_basis.z * 1.6
+			var gap := part.global_position.distance_to(who.global_position) if who else 0.0
+			if gap < least:
+				least = gap
+				best = part.global_position + part.global_basis.z * 1.6
+			if who == null:
+				return best
+	if who and best.distance_to(who.global_position) > 600.0:
+		return who.nest()
 	return best
 
 

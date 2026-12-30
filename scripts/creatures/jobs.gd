@@ -41,7 +41,7 @@ func storage() -> Node3D:
 func _crates(c: Node3D) -> Array:
 	if storage() == null:
 		return []
-	var home: Vector3 = _m.base()
+	var home: Vector3 = _m.base(c)
 	return storage().crates.keys().filter(func(crate: Variant) -> bool:
 		return is_instance_valid(crate) and minf(crate.global_position.distance_to(c.nest()), crate.global_position.distance_to(home)) < CRATE)
 

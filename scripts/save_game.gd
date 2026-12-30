@@ -86,6 +86,8 @@ func restore() -> void:
 		if _small and _main.anchor:
 			load("res://scripts/save_moves.gd").move(data_read, _main.world, _main.anchor)
 		_main.world.load_data(_dictionary(data_read.get("world")))
+		if _main.outer:
+			_main.outer.prepare(data_read)
 	for i in 2: # until the physics engine knows where the islands are now
 		await get_tree().physics_frame
 	if not data_read.is_empty():
