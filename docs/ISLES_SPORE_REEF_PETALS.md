@@ -18,6 +18,9 @@ Three isles of the outer sky. What all isles have in common is in [OUTER_SKY.md]
 - On the flat caps of the great table mushrooms one can stand.
 - The road to the way down in Sporewood goes through a fallen giant.
 
+Pictures: [Sporewood](showcase/isles_b/sporewood.jpg), [by night](showcase/isles_b/sporewood_night.jpg),
+[the Risen Reef](showcase/isles_b/risen_reef.jpg), [Thousand Petals](showcase/isles_b/thousand_petals.jpg).
+
 ## For changes
 
 | What | Where |
@@ -47,3 +50,14 @@ test_biomes.gd  -- --isles=mushroom,coral,blossom                      springy c
 shot_islands.gd -- --isles=coral --only=coral --out=DIR --cams=...     pictures (window)
 bench_isles.gd  -- --isles=coral --only=coral --with=grove             speed beside an island of home (window)
 ```
+
+## Speed
+
+Medium, UHD 770, 1280x720, best of four rounds. **Other programs used the PC and the graphics chip at the same time**, so the
+grove, measured in the same run, is the scale. Needs to be measured again on a quiet PC.
+
+| Isle | Landing | Heaviest view | Grove, glade, same run |
+|---|---|---|---|
+| Sporewood | 65.0 | 56.2 (before the hollow log) | 53.7 |
+| Thousand Petals | 65.2 | 55.7 (from the plateau over the isle) | 57.2 |
+| The Risen Reef | 74.6 | 58.0 (under water), 58.4 (from the north edge) | 56.1 |
