@@ -89,6 +89,7 @@ I.mud = np.clip(pools * 1.0, 0, 1)
 place, meadow = at(*dungeon[:2]), at(*landing[:2])
 I.rock = step(17, 13, place) * 0.35
 I.bare = np.maximum(I.keep, step(15, 11, place) * 0.7)
+I.bare = np.maximum(I.bare, 0.28)  # a lawn, and blades cost time
 rock = I.paint()
 I.begin_things([place < 17.5, meadow < 18.5, at(*gate[:2]) < 12.5, at(*court[:2]) < 13, at(*grove) < 9])
 
@@ -165,7 +166,7 @@ I.sow("blossom_lotus", 1500, np.clip((pools & odd) * I.patch(9, 41, -0.1, 0.2) +
 rows = I.flora["blossom_lotus"]
 rows[:, 1] = np.where(np.hypot(rows[:, 0] - valley[0], rows[:, 2] - valley[1]) < 40, -4.2, I.at(floor, rows[:, 0], rows[:, 2])) + 0.03
 I.keep = keep
-I.cliffs(300, 20, np.maximum.reduce([(place < 20) * 1.0, (field < 1.06) * 1.0, (tarn < 1.15) * 1.0]), kind="blossom_cliff")
+I.cliffs(250, 20, np.maximum.reduce([(place < 20) * 1.0, (at(*gate[:2]) < 13) * 1.0, (field < 1.06) * 1.0, (tarn < 1.15) * 1.0]), kind="blossom_cliff")
 I.meta["look"] = {"rock": "karst", "moss": "grass", "grass_hue": [0.74, 1.16, 0.62], "rock_tint": [0.86, 0.90, 0.84], "earth_tint": [0.92, 0.88, 0.86],
                   "water": {"deep": [0.03, 0.27, 0.27], "middle": [0.12, 0.48, 0.44], "shore": [0.50, 0.72, 0.62], "murk": 1.1}}
 I.finish(20.0, 64.0, 17)

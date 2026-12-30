@@ -59,6 +59,7 @@ I.mud = np.clip(step(1.5, 1.05, lake) + hollow * 0.6 * step(0.0, 0.3, fbm(x, z, 
 I.moss = np.clip(step(-0.2, 0.25, fbm(x, z, 30, SEED + 16, 4)) + hollow * 0.6 - glade * 0.5, 0, 1)
 place, field = at(*dungeon[:2]), at(*landing[:2])
 I.bare = np.maximum(step(16, 11, place) * 0.8, I.keep)
+I.bare = np.maximum(I.bare, 0.34)  # the undergrowth covers it as well, and blades cost time
 rock = I.paint()
 I.begin_things([place < 17.5, field < 18.5, at(*gate[:2]) < 9.5, at(*ledge) < 11, at(*steps) < 9, at(101, 11) < 5])
 wood = (1 - glade) * (I.edge < 0.93)
@@ -99,7 +100,7 @@ d = way[k + 2] - way[k - 2]
 stand("mushroom_log", way[k][0], way[k][1], 1.0, float(-np.arctan2(d[1], d[0])), 1.05, way[k][2])
 
 dense = np.clip(clumps + step(0.1, 0.5, hollow) * 0.5, 0, 1)
-I.grow("mushroom_parasol", 84, wood * (1 - open_) * (0.12 + dense) * step(4.5, 8, I.road), 4.6, 0.6, (0.62, 1.10), 0.4)
+I.grow("mushroom_parasol", 78, wood * (1 - open_) * (0.12 + dense) * step(4.5, 8, I.road), 4.6, 0.6, (0.62, 1.10), 0.4)
 I.grow("mushroom_bell", 60, wood * (1 - open_) * (0.25 + hollow + clumps * 0.6) * step(4, 7, I.road), 3.6, 0.7, (0.7, 1.25), 0.3)
 I.grow("mushroom_table", 7, wood * (1 - open_) * step(8, 12, I.road), 7.0, 0.4, (0.7, 0.95), 0.3)
 I.grow("mushroom_stalks", 184, wood * (0.18 + clumps * 0.8 + 0.3 * step(20, 34, field) * glade), 2.4, 0.8, (0.7, 1.35), 0.1)
