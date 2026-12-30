@@ -1,6 +1,6 @@
 extends "res://tests/expansion_test.gd"
 ## Pictures under water. Needs a window: tools/run_hidden.ps1, `--out=` a folder, `--time=` an hour, `--preset=`.
-## `--show=` any of view,dive,up,line,night,speed. Only `view` works with versions before diving existed.
+## `--show=` any of view,dive,up,line,night,speed,first (alone: the longest frame of the first dive). Only `view` works with versions before diving existed.
 
 var player: CharacterBody3D
 var deep := Vector3.ZERO
@@ -18,6 +18,9 @@ func _run() -> void:
 			if level > -5.0 and level < 5.0 and level - land.height_at(x, z) > most:
 				most = level - land.height_at(x, z)
 				deep = Vector3(x, level, z)
+	if options.get("show") == "first":
+		await _first()
+		return
 	player.global_position = deep + Vector3.DOWN * 1.3
 	player.velocity = Vector3.ZERO
 	main.atmosphere.time_of_day = float(options.get("time", "11"))
@@ -131,3 +134,22 @@ func _speed() -> void:
 			await process_frame
 			count += 1
 		print("SPEED %s: %.1f fps, %d draw calls" % ["above" if below > 0.0 else "below", count / 4.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+
+
+## The first dive after walking up to the lake: how long the longest frame is.
+func _first() -> void:
+	player.set_physics_process(false)
+	player.global_position = deep + Vector3(0, 1.0, 0)
+	player._pivot.rotation = Vector3(-0.3, 0.6, 0)
+	player._pivot.snap()
+	await create_timer(4.0).timeout
+	player.set_physics_process(true)
+	Input.action_press("descend")
+	var longest := 0.0
+	var last := Time.get_ticks_usec()
+	for i in 200:
+		await process_frame
+		longest = maxf(longest, (Time.get_ticks_usec() - last) / 1000.0)
+		last = Time.get_ticks_usec()
+	Input.action_release("descend")
+	print("INFO first dive: longest frame %.0f ms, under water %s" % [longest, main.underwater.under])

@@ -11,6 +11,9 @@ const EDGE := 0.16 ## metres above the surface where the picture of the waterlin
 const LEAVES := [Color(0.10, 0.34, 0.16), Color(0.16, 0.40, 0.12), Color(0.07, 0.33, 0.27), Color(0.42, 0.20, 0.24), Color(0.38, 0.33, 0.10)]
 const SHOALS := 5 ## for each lake at most
 const SHOAL := 13
+const WARM := 6
+const NEAR := 26.0 ## metres to a lake at which it is filled with life
+const STEP_USEC := 1500 ## time for that in one frame
 
 var under := false ## whether the camera is in the water
 var level := -1000.0 ## of the surface above the camera
@@ -22,7 +25,10 @@ var _bubbles: GPUParticles3D
 var _specks: GPUParticles3D
 var _bubble_look: ShaderMaterial
 var _life := {} # land -> Node3D with weed and fish
-var _warm := 4 # frames at the start in which it is drawn once, so that the first dive does not stutter
+var _warm := WARM # frames at the start in which all of it is drawn once, so that the first dive does not stutter
+var _samples: Node3D # one weed and one fish for that
+var _growing: Node3D # the land whose lakes are being filled
+var _wait := 0.0
 
 
 func setup(main: Node) -> void:
@@ -40,9 +46,14 @@ func _ready() -> void:
 	_screen = _node(quad, _look)
 	_screen.custom_aabb = AABB(Vector3.ONE * -4000.0, Vector3.ONE * 8000.0) # the shader puts it over the screen
 	_build_particles()
+	_samples = Node3D.new()
+	add_child(_samples)
+	var tiny := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.01), Vector3.ZERO)
+	_samples.add_child(_crowd(_weed_mesh(), Props.material("water_weed"), [[tiny, Color.WHITE]], false))
+	_samples.add_child(_crowd(_fish_mesh(), Props.material("water_fish"), [[tiny, Color.WHITE, Color(0, 0.01, 0, 0.1)]], true))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or _main.world == null:
 		return
@@ -58,15 +69,25 @@ func _process(_delta: float) -> void:
 	for land: Node3D in _life:
 		if is_instance_valid(land):
 			_life[land].visible = shown
-	_bubbles.visible = shown
-	_specks.visible = shown
-	_bubbles.emitting = shown and player != null and player.immersed > 1.85
-	_specks.emitting = shown
+	_bubbles.visible = shown or _warm > 0
+	_specks.visible = shown or _warm > 0
+	_bubbles.emitting = _warm > 0 or shown and player != null and player.immersed > 1.85
+	_specks.emitting = shown or _warm > 0
 	if _main.effects:
 		_main.effects.dry(not under)
+	if _samples:
+		_samples.global_position = eye - camera.global_basis.z * 2.0
+		_bubbles.global_position = _samples.global_position
+		_specks.global_position = _samples.global_position
+		if _warm == 0:
+			_samples.queue_free()
+			_samples = null
+	_wait -= delta
+	if _wait <= 0.0 or shown:
+		_wait = 0.5
+		_look_for_lake(eye)
 	if not shown:
 		return
-	_grow(eye)
 	_light()
 	_specks.global_position = eye - camera.global_basis.z * 4.0
 	if player:
@@ -170,20 +191,37 @@ func _particles(amount: int, lifetime: float, process: ParticleProcessMaterial, 
 
 # --- Weed and fish ----------------------------------------------------------------
 
-## Fills the lakes of the island that the camera is at, the first time it goes into the water there.
-func _grow(eye: Vector3) -> void:
-	var land: Node3D = _main.world.lake_at(eye)
-	if land == null or _life.has(land):
+## Is there a lake close by that nobody has been in yet? Filling it takes a while, so it begins before one dives.
+func _look_for_lake(eye: Vector3) -> void:
+	if _growing != null:
 		return
+	for i in 9:
+		var land: Node3D = _main.world.lake_at(eye + (Vector3(cos(TAU * i / 8.0), 0.0, sin(TAU * i / 8.0)) * NEAR if i < 8 else Vector3.ZERO))
+		if land != null and not _life.has(land):
+			_grow(land)
+			return
+
+
+## Fills the lakes of an island, a little in every frame.
+func _grow(land: Node3D) -> void:
+	_growing = land
 	var life := Node3D.new()
 	life.name = "WaterLife"
+	life.visible = under
 	land.add_child(life)
 	_life[land] = life
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(land.get("id"))
 	var weed := []
 	var deep: Array[Vector3] = [] # on the ground, with 2 m of water above
+	var until := Time.get_ticks_usec() + STEP_USEC
 	for x in range(ceili(-land.half) + 1, floori(land.half) - 1):
+		if Time.get_ticks_usec() > until:
+			await get_tree().process_frame
+			if not is_instance_valid(life) or not is_inside_tree():
+				_growing = null
+				return
+			until = Time.get_ticks_usec() + STEP_USEC
 		for z in range(ceili(-land.half) + 1, floori(land.half) - 1):
 			var surface: float = land.surface_at(x, z)
 			if surface < -900.0:
@@ -200,6 +238,10 @@ func _grow(eye: Vector3) -> void:
 			var turn := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(lerpf(0.7, 1.15, rng.randf()) * lerpf(1.0, high, 0.35), high, lerpf(1.0, high, 0.35)))
 			var color: Color = LEAVES[int(absf(sin(x * 0.09) + cos(z * 0.11)) * 2.4 + rng.randf() * 1.2) % LEAVES.size()]
 			weed.append([Transform3D(turn, at + Vector3.DOWN * 0.04), color.lerp(Color.WHITE, rng.randf() * 0.08)])
+	await get_tree().process_frame
+	_growing = null
+	if not is_instance_valid(life):
+		return
 	if not weed.is_empty():
 		life.add_child(_crowd(_weed_mesh(), Props.material("water_weed"), weed, false))
 	var fish := []
