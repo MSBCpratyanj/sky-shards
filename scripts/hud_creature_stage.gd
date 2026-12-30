@@ -20,6 +20,7 @@ var _picture: TextureRect
 var _camera: Camera3D
 var _turntable: Node3D
 var _ground: Node3D
+var _under: Node3D # the lower part of the ground
 var _rig: Rig
 var _uid := ""
 var _creature: Node3D # the same one in the world, or null while it is away
@@ -164,6 +165,9 @@ func _build() -> void:
 ## A little piece of land to stand on, one metre in radius.
 func _islet() -> Node3D:
 	var land := Node3D.new()
+	_under = Node3D.new()
+	_under.position.y = -0.07
+	land.add_child(_under)
 	for layer: Array in [[1.0, 0.97, 0.07, 0.0, "447f3e"], [0.97, 0.80, 0.10, -0.07, "8a6a58"], [0.80, 0.30, 0.22, -0.17, "6d6689"]]:
 		var disc := CylinderMesh.new()
 		disc.top_radius = layer[0]
@@ -178,7 +182,11 @@ func _islet() -> Node3D:
 		var node := MeshInstance3D.new()
 		node.mesh = disc
 		node.position.y = float(layer[3]) - float(layer[2]) * 0.5
-		land.add_child(node)
+		if layer[3] < 0.0:
+			node.position.y += 0.07
+			_under.add_child(node)
+		else:
+			land.add_child(node)
 	var shade := MeshInstance3D.new()
 	var quad := PlaneMesh.new()
 	quad.size = Vector2(1.9, 1.9)
@@ -224,16 +232,18 @@ func _place() -> void:
 	if _camera == null or _rig == null or view == null or size.x < 2.0 or size.y < 2.0:
 		return
 	var large: float = _rig.scale.x
-	var middle := _box.get_center() * large
 	var round_it := Vector2(maxf(absf(_box.position.x), absf(_box.end.x)), maxf(absf(_box.position.z), absf(_box.end.z))).length() * large
-	var tall := _box.size.y * large
-	_ground.scale = Vector3.ONE * maxf(round_it * 0.86, 0.5)
+	var tall := _box.end.y * large # from the ground on: some hover, some stand in it
+	var wide := maxf(round_it * 0.86, 0.5)
+	_ground.scale = Vector3.ONE * wide
+	_under.scale.y = clampf((-_box.position.y * large / wide - 0.07) / 0.26, 1.0, 4.0) # hides what is in the ground
 	_ground.position.y = -0.01
+	var deeper := (_under.scale.y - 1.0) * wide * 0.13
 	var half := tan(deg_to_rad(VIEW * 0.5))
 	var aspect := size.x / maxf(size.y, 1.0)
-	var away := maxf((tall * 0.5 + round_it * 0.24) / half, round_it * 0.92 / (half * aspect)) + round_it * 0.35
+	var away := maxf((tall * 0.5 + round_it * 0.24 + deeper) / half, round_it * 0.92 / (half * aspect)) + round_it * 0.35
 	away = away * 1.04 * _zoom
-	var at := Vector3(0, middle.y - tall * 0.03, 0)
+	var at := Vector3(0, tall * 0.47 - deeper, 0)
 	var way := Vector3(0, sin(_pitch), -cos(_pitch))
 	_camera.near = maxf(away * 0.05, 0.05)
 	_camera.look_at_from_position(at + way * away, at)
