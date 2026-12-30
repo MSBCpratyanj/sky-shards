@@ -13,5 +13,9 @@
   {"id": "star_blade", "name": "Dawn Blade", "about": "A Crystal Blade with a shell edge. 58 harm.", "most": 1, "price": {"blade": 1, "crystal": 10, "chitin": 4, "hide": 2}},
   {"id": "seedling", "name": "Seedling", "about": "A native plant for the bare places of an island.", "tech": "seeds", "price": {"berry": 1, "fiber": 1}},
   {"id": "ration", "name": "Trail ration", "about": "Heals 60. Eaten instead of a berry when you are badly hurt.", "tech": "trail_food", "price": {"berry": 3, "fiber": 1}},
-  {"id": "tonic", "name": "Marsh tonic", "about": "Heals completely and ends poison and burns.", "tech": "healing", "price": {"berry": 4, "honey": 1, "crystal": 1}}
+  {"id": "tonic", "name": "Marsh tonic", "about": "Heals completely and ends poison and burns.", "tech": "healing", "price": {"berry": 4, "honey": 1, "crystal": 1}},
+  {"id": "hook_1", "name": "Grappling Hook", "about": "Look at a rock, tree, wall or cliff and press the hook key: the line pulls you there, also when you fall off an island. Jumping lets go. Reaches 18 m.", "most": 1, "price": {"wood": 6, "stone": 4, "fiber": 6, "crystal": 3}},
+  {"id": "hook_2", "name": "Storm Line", "about": "A grappling hook with lightning in its line. Reaches 30 m and pulls faster.", "most": 1, "price": {"hook_1": 1, "charged_crystal": 2, "crystal": 12, "hide": 2}},
+  {"id": "glider_2", "name": "Leaf Wing", "about": "A wider glider. Faster, sinks a quarter less, and rising air lifts it a quarter more.", "most": 1, "tech": "glider", "price": {"wood": 16, "fiber": 14, "hide": 3, "crystal": 6}},
+  {"id": "glider_3", "name": "Storm Wing", "about": "The best glider: glides more than twice as far as the first one, rides every wind, and rising air lifts it half as much again.", "most": 1, "tech": "glider", "price": {"glider_2": 1, "charged_crystal": 2, "hide": 4, "chitin": 4, "crystal": 16}}
 ]

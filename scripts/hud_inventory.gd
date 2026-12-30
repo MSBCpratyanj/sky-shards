@@ -9,12 +9,13 @@ const Style = preload("res://scripts/hud_style.gd")
 const Keys = preload("res://scripts/keys.gd")
 const Parts = preload("res://scripts/hud_creature.gd")
 const Species = preload("res://scripts/creatures/species.gd")
-const GROUPS := [["all", "All"], ["material", "Materials"], ["food", "Food"], ["gear", "Gear"]]
+const GROUPS := [["all", "All"], ["material", "Materials"], ["food", "Food"], ["gear", "Gear"], ["charm", "Charms"]]
 const EMPTY := { "all": "You carry nothing yet.", "material": "Nothing yet. Trees, rocks and crystals give materials.", "food": "No food. Glowberry bushes grow on most islands.",
-	"gear": "No gear yet. A workbench makes it." }
+	"gear": "No gear yet. A workbench makes it.", "charm": "No charms yet. Every guardian that is calmed and every ruin that is opened leaves one." }
 const COLUMNS := 6
 const CELL := 98.0
 const SLOT := 66.0
+const VIOLET := Color(0.76, 0.66, 1.0) ## of what is worn
 
 var _building: Node
 var _creatures: Node
@@ -28,12 +29,23 @@ var _page: VBoxContainer
 var _bar: HBoxContainer
 var _hint: Label
 var _tween: Tween
+var _charms: Node ## sky/charms.gd; null when only some parts are created
+var _worn: HBoxContainer
+var _centre: CenterContainer
 
 
 func setup(building: Node, creatures: Node, icons: Dictionary) -> void:
 	_building = building
 	_creatures = creatures
 	_icons = icons
+
+
+## Called by hook.gd when the interface is there.
+func wear_with(charms: Node) -> void:
+	_charms = charms
+	charms.changed.connect(func() -> void:
+		if visible:
+			refresh())
 
 
 func _ready() -> void:
@@ -47,6 +59,7 @@ func _ready() -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			closed.emit())
 	var centre := CenterContainer.new()
+	_centre = centre
 	centre.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(centre)
 	centre.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -102,9 +115,13 @@ func _ready() -> void:
 	below.add_child(_bar)
 	_hint = Style.label("", Style.SMALL, Style.MUTED)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.custom_minimum_size.x = 150
 	_hint.size_flags_horizontal = SIZE_EXPAND_FILL
 	_hint.size_flags_vertical = SIZE_SHRINK_CENTER
 	below.add_child(_hint)
+	_worn = HBoxContainer.new()
+	_worn.add_theme_constant_override("separation", 8)
+	below.add_child(_worn)
 
 
 func show_group(group: String) -> void:
@@ -165,6 +182,10 @@ func refresh() -> void:
 	_nothing.text = EMPTY[_group]
 	_fill_page(rows)
 	_fill_bar()
+	_fill_worn()
+	# Texts are very tall until they know their width, and the window must not stay where it was put for that.
+	if is_inside_tree() and not get_tree().process_frame.is_connected(_centre.queue_sort):
+		get_tree().process_frame.connect(_centre.queue_sort, CONNECT_ONE_SHOT)
 
 
 func _clear(node: Node) -> void:
@@ -185,14 +206,18 @@ func _cell(row: Array) -> Button:
 	button.pressed.connect(choose.bind(id))
 	button.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.double_click and event.button_index == MOUSE_BUTTON_LEFT:
-			_building.consume.call_deferred(id))
+			if _is_charm(id):
+				_toggle.call_deferred(id)
+			else:
+				_building.consume.call_deferred(id))
 	if _building.handy(id):
 		_make_source(button, { "id": id, "style": "item" }, row[4])
 	var picture := Style.picture(row[4], 60.0)
 	button.add_child(picture)
 	picture.position = Vector2((CELL - 60.0) * 0.5, 12)
 	picture.size = Vector2(60, 60)
-	var amount := Style.outline(Style.label(str(row[3]), 17, Style.TEXT, 700), 5)
+	var worn: bool = _is_charm(id) and id in _charms.worn
+	var amount := Style.outline(Style.label(("Worn" if worn else "") if row[2] == "charm" else str(row[3]), 15 if worn else 17, VIOLET if worn else Style.TEXT, 700), 5)
 	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	button.add_child(amount)
 	amount.position = Vector2(8, CELL - 28.0)
@@ -221,14 +246,16 @@ func _fill_page(rows: Array) -> void:
 	_page.add_child(picture)
 	var name := Style.label(row[1], 24, Style.TEXT, 700)
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name.custom_minimum_size.x = _page.custom_minimum_size.x
 	_page.add_child(name)
 	var id: String = row[0]
 	var info: Dictionary = _building.item(id)
-	var about: String = info["about"]
+	var about: String = _charms.about(id) if _is_charm(id) else info["about"]
 	if id.begins_with("saddle "):
 		about = "%s. Fits a grown up %s. Put it on in the creature page (%s)." % [Species.TIERS[int(id.get_slice(" ", 2))], Species.get_info(id.get_slice(" ", 1))["name"], Keys.glyph("creature_page")]
 	var text := Style.label(about, Style.BODY, Style.MUTED)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size.x = _page.custom_minimum_size.x
 	_page.add_child(text)
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 6)
@@ -239,28 +266,82 @@ func _fill_page(rows: Array) -> void:
 			var amount := int(info[gain[0]])
 			line.add_child(Style.label("All " if amount >= 100 else "+%d " % amount, Style.BODY, Style.TEXT, 700))
 	if info.has("verb"):
-		var eat := Button.new()
-		eat.text = "%s it" % info["verb"]
-		eat.focus_mode = FOCUS_NONE
-		eat.custom_minimum_size.y = 42
-		var main := Style.panel(Style.ACCENT, 9, Style.ACCENT, Vector2(16, 8))
-		main.shadow_size = 0
-		var bright: StyleBoxFlat = main.duplicate()
-		bright.bg_color = Style.ACCENT.lightened(0.2)
-		for state: Array in [["normal", main], ["hover", bright], ["pressed", bright]]:
-			eat.add_theme_stylebox_override(state[0], state[1])
-		for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-			eat.add_theme_color_override(state, Color(0.1, 0.07, 0.05))
-		eat.pressed.connect(func() -> void: _building.consume(id))
-		_page.add_child(eat)
+		_page.add_child(_action("%s it" % info["verb"], func() -> void: _building.consume(id)))
+	elif _is_charm(id):
+		_page.add_child(_action("Take it off" if id in _charms.worn else "Wear it", _toggle.bind(id)))
+		_page.add_child(_note("You can wear two charms at a time."))
 	elif info.get("hand", false):
 		_page.add_child(_note(info.get("hint", "Comes into the hand by itself when danger is near.")))
+
+
+func _action(text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = FOCUS_NONE
+	button.custom_minimum_size.y = 42
+	var main := Style.panel(Style.ACCENT, 9, Style.ACCENT, Vector2(16, 8))
+	main.shadow_size = 0
+	var bright: StyleBoxFlat = main.duplicate()
+	bright.bg_color = Style.ACCENT.lightened(0.2)
+	for state: Array in [["normal", main], ["hover", bright], ["pressed", bright]]:
+		button.add_theme_stylebox_override(state[0], state[1])
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(state, Color(0.1, 0.07, 0.05))
+	button.pressed.connect(action)
+	return button
 
 
 func _note(text: String) -> Label:
 	var label := Style.label(text, Style.SMALL, Style.SECOND)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = _page.custom_minimum_size.x
 	return label
+
+
+# --- Charms -------------------------------------------------------------------
+
+func _is_charm(id: String) -> bool:
+	return _charms != null and _building.item(id)["group"] == "charm"
+
+
+func _toggle(id: String) -> void:
+	if id in _charms.worn:
+		_charms.take_off(id)
+	else:
+		_charms.wear(id)
+
+
+## The two places for charms, beside the hotbar. Only there once one has a charm.
+func _fill_worn() -> void:
+	_clear(_worn)
+	_worn.visible = _charms != null and not _charms.owned().is_empty()
+	if not _worn.visible:
+		return
+	for i: int in _charms.worn.size():
+		var id: String = _charms.worn[i]
+		var button := Button.new()
+		button.focus_mode = FOCUS_NONE
+		button.custom_minimum_size = Vector2(SLOT, SLOT)
+		var frame := Style.panel(Color(VIOLET, 0.10 if id == "" else 0.20), 33, Color(VIOLET, 0.45 if id == "" else 0.95), Vector2(4, 4))
+		frame.set_border_width_all(2)
+		frame.shadow_size = 0
+		for state: String in ["normal", "hover", "pressed"]:
+			button.add_theme_stylebox_override(state, frame)
+		button.tooltip_text = "Room for a charm" if id == "" else String(_building.item(id)["name"])
+		if id != "":
+			var picture := Style.picture(Style.resource_icon(id), 50.0)
+			button.add_child(picture)
+			picture.position = Vector2.ONE * (SLOT - 50.0) * 0.5
+			picture.size = Vector2(50, 50)
+		button.pressed.connect(func() -> void:
+			if _is_charm(_chosen) and not _chosen in _charms.worn:
+				_charms.wear(_chosen, i)
+			elif id != "":
+				choose(id))
+		button.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+				_charms.wear.call_deferred("", i))
+		_worn.add_child(button)
 
 
 # --- The hotbar ---------------------------------------------------------------
