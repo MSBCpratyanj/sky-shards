@@ -56,6 +56,7 @@ var _cover: Image ## white, black under buildings
 var _cover_map: ImageTexture
 var _cover_new := false
 var done := false ## everything is there
+var pace := STEP_MSEC ## milliseconds of a frame that completing it may take; more while nobody sees it
 var _body: CollisionObject3D
 var _plants: Dictionary
 var _jobs: Array[Callable] = []
@@ -310,7 +311,7 @@ func refresh_covers(around: Vector3, reach: float) -> void:
 
 func _process(_delta: float) -> void:
 	if _working:
-		var until := Time.get_ticks_usec() + int(STEP_MSEC * 1000.0)
+		var until := Time.get_ticks_usec() + int(pace * 1000.0)
 		while not _jobs.is_empty() and Time.get_ticks_usec() < until:
 			_jobs.pop_front().call()
 		if _jobs.is_empty():

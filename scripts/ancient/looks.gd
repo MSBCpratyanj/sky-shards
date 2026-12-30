@@ -51,10 +51,11 @@ const PLACES := {
 static var _made := {}
 
 
-static func of(where: String) -> ShaderMaterial:
+## `colours`: a line like those in PLACES for a place that is not among them.
+static func of(where: String, colours: Array = []) -> ShaderMaterial:
 	if _made.has(where):
 		return _made[where]
-	var here: Array = PLACES.get(where, PLACES["home"])
+	var here: Array = colours if not colours.is_empty() else PLACES.get(where, PLACES["home"])
 	var tints := PackedColorArray()
 	var nature := PackedVector4Array()
 	for i in LOOKS.size():

@@ -156,7 +156,7 @@ func _deliver() -> void:
 	if _m.porter_for(_c) != null and _c.r.room() > 3:
 		_c.stroll(3.0)
 		return
-	if _walk(_m.base(), 3.5 + _c.radius()):
+	if _walk(_m.base(_c), 3.5 + _c.radius()):
 		_unload()
 
 
@@ -168,13 +168,13 @@ func _unload() -> void:
 
 func _transport() -> void:
 	if _c.r.load_weight() > 0.0 and (_c.r.room() < 10 or _m.fullest(_c) == null):
-		if _walk(_m.base(), 3.5 + _c.radius(), true):
+		if _walk(_m.base(_c), 3.5 + _c.radius(), true):
 			_unload()
 		return
 	var giver: Node3D = _m.fullest(_c)
 	if giver == null:
-		if _far(_m.base()) > 8.0:
-			_walk(_m.base(), 6.0)
+		if _far(_m.base(_c)) > 8.0:
+			_walk(_m.base(_c), 6.0)
 		else:
 			_c.stroll(3.0)
 		return
@@ -207,6 +207,6 @@ func _work(delta: float) -> void:
 	if "heal" in info["work"] and _wait <= 0.0:
 		_wait = 5.0 / _m.work_speed(_c)
 		_m.moves.mend_around(_c, 10.0, 0.04)
-	if _c.r.load_weight() >= 12.0 and _far(_m.base()) < 40.0 and _m.porter_for(_c) == null:
-		if _walk(_m.base(), 3.5 + _c.radius()):
+	if _c.r.load_weight() >= 12.0 and _far(_m.base(_c)) < 40.0 and _m.porter_for(_c) == null:
+		if _walk(_m.base(_c), 3.5 + _c.radius()):
 			_unload()

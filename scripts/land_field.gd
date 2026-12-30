@@ -277,7 +277,7 @@ func _make_real(number: int) -> void:
 	body.position = item["at"].origin
 	body.rotation.y = item["turn"]
 	body.set_meta("field", [self, number])
-	if not item["variant"].has("glow"): # the same shade as before; for an island at its place, see prop_stone.gdshader
+	if Gfx.is_forward() and not item["variant"].has("glow"): # the same shade as before; for an island at its place, see prop_stone.gdshader
 		for visual: Node in body.find_children("*", "MeshInstance3D", true, false):
 			visual.set_instance_shader_parameter("own_seed", -1.0)
 	add_child(body)

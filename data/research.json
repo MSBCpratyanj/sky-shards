@@ -37,6 +37,7 @@
   {"id": "anchor_reach", "category": "anchor", "name": "Longer Chains", "about": "Anchor towers reach a third further.", "cost": 20, "needs": [], "gives": {"anchor_reach": 0.33}},
   {"id": "anchor_winch", "category": "anchor", "name": "Strong Winch", "about": "Islands arrive in half the time and for a fifth less.", "cost": 40, "needs": ["anchor_reach"], "quest": "quarry_3", "gives": {"anchor_speed": 1.0, "anchor_price": 0.2}},
   {"id": "attunement", "category": "anchor", "name": "Attunement", "about": "Resonance between islands is half as strong again.", "cost": 60, "needs": ["anchor_winch"], "quest": "hollow_3", "gives": {"resonance": 0.5}},
+  {"id": "skygate", "category": "anchor", "name": "Sky Gate", "about": "A gate of the old kind for your home. It leads to the isles of the outer sky.", "cost": 25, "needs": [], "quest": "grove_3", "parts": ["skygate"]},
   {"id": "restoration", "category": "environment", "name": "Restoration", "about": "Planting and cleansing heal an island a third more.", "cost": 20, "needs": ["seeds"], "gives": {"restore": 0.33}},
   {"id": "purifier", "category": "environment", "name": "Purifier", "about": "A device that slowly heals the island it stands on.", "cost": 45, "needs": ["restoration", "sparks"], "quest": "marsh_3", "parts": ["purifier"]},
   {"id": "skyheart_lore", "category": "environment", "name": "Voices of the Heart", "about": "Everything grows back faster, and rare visitors drift by twice as often.", "cost": 80, "needs": ["attunement"], "quest": "sky_3", "gives": {"regrow": 0.33, "visitors": 1.0}}

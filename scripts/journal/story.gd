@@ -106,6 +106,8 @@ func _picture(quest: Dictionary) -> String:
 			return "ruin_" + words[1] if progress.has("puzzle " + words[1]) and words[0] != "survey" else words[1]
 		if words[0] in ["tamed", "rode", "species", "bred", "mastery", "masters", "expeditions", "outposts"]:
 			return "friends"
+		if words[0] in ["isles", "isle", "gates", "gate", "courts", "dungeon", "dungeons", "boss", "bosses", "camps", "shrines"] or goal["fact"] == "built skygate":
+			return "sky"
 		if words[0] in ["built", "powered"]:
 			return "house"
 		if words[0] in ["islands", "rings", "races", "events", "docked", "visitor", "fragments", "resonance", "guardians"]:
