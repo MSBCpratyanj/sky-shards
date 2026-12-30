@@ -46,8 +46,9 @@ static func hull(gem: String) -> ArrayMesh:
 			for y: float in [0.44, 1.23]:
 				b.stud("bronze", Transform3D(turn, turn * Vector3(0, y, HULL * 0.995)), 0.07, 0.025)
 		else:
-			b.piece("iron", turn * Vector3(0, 0.60, HULL * 0.925), Vector3(0.22, 0.24, 0.03), "rrrrnr", 0.012, turn)
-			b.piece("iron", turn * Vector3(0, 1.12, HULL * 0.925), Vector3(0.22, 0.20, 0.03), "rrrrnr", 0.012, turn)
+			for k in 3: # slits
+				b.piece("iron", turn * Vector3(0, 0.52 + 0.085 * k, HULL * 0.925), Vector3(0.22, 0.045, 0.03), "rrrrnr", 0.010, turn)
+			b.piece("gem", turn * Vector3(0, 1.12, HULL * 0.925), Vector3(0.22, 0.24, 0.05), "rrrrnr", 0.012, turn)
 	for i in 3: # legs with broad feet
 		var way := Basis(Vector3.UP, TAU * i / 3.0 + 0.4)
 		b.extrude("bronze", PackedVector2Array([Vector2(0.38, 0.40), Vector2(0.80, 0.02), Vector2(0.93, 0.02), Vector2(0.80, 0.34), Vector2(0.46, 0.86)]), 0.11, Transform3D(way, Vector3.ZERO), "rrrrr", "rr", 0.026)

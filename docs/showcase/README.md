@@ -196,6 +196,19 @@ Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd
 
 The single pictures without labels are in this folder too (`*_before.png`, `*_after.png`).
 
+## Crystal houses, supply pods and tips
+
+![Crystal](crystal_pods_tips/crystal_day.jpg)
+![By night](crystal_pods_tips/crystal_night.jpg)
+![A supply pod](crystal_pods_tips/pod_day.jpg)
+![By night](crystal_pods_tips/pod_night.jpg)
+![The four pods](crystal_pods_tips/pods.jpg)
+![Tips](crystal_pods_tips/tip.jpg)
+
+Also the [page Tips](crystal_pods_tips/tips_page.jpg) and the [picture while a home is made](crystal_pods_tips/loading.jpg). Taken with
+`shot_parts.gd -- --scene=houses --crystal`, `shot_supply.gd` and `shot_tips.gd`. How they work: [BUILDING.md](../BUILDING.md),
+[SUPPLY.md](../SUPPLY.md), [TIPS.md](../TIPS.md).
+
 ## Adding the next step
 
 Take the "before" picture **before** changing anything, then the same view afterwards, and join them:

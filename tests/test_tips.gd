@@ -313,9 +313,9 @@ func _saves() -> void:
 
 func _loading() -> void:
 	check(main.get_node_or_null("Loading") == null, "tests start without the picture")
-	var plain := 0
-	var with_picture := 0
-	for i in 2: # the first round only fills the caches
+	var plain := 1 << 30
+	var with_picture := 1 << 30
+	for i in 4: # the best of them, as other programs run as well
 		for on: bool in [false, true]:
 			Loading.forced = on
 			main.queue_free()
@@ -324,16 +324,17 @@ func _loading() -> void:
 			main = load("res://main.tscn").instantiate()
 			root.add_child(main)
 			current_scene = main
-			if on:
+			if on and i == 0:
 				var picture: CanvasLayer = main.get_node_or_null("Loading")
 				check(picture != null and main.hud == null, "it is there before the work begins")
 				check(picture != null and "SKY SHARDS" in _text_of(picture), "with name and tip: " + _text_of(picture).replace("\n", " | "))
 			while main.save_game == null or main.hud == null or main.tips == null or not main.save_game._loaded:
 				await process_frame
+			await wait(2) # the first steps of a new home belong to it
 			if on:
-				with_picture = Time.get_ticks_msec() - from
+				with_picture = mini(with_picture, Time.get_ticks_msec() - from)
 			else:
-				plain = Time.get_ticks_msec() - from
+				plain = mini(plain, Time.get_ticks_msec() - from)
 	print("INFO making the home takes %d ms without the picture and %d ms with it" % [plain, with_picture])
 	for i in 200:
 		await process_frame
@@ -341,5 +342,10 @@ func _loading() -> void:
 			break
 	check(main.get_node_or_null("Loading") == null, "and it goes away")
 	Loading.forced = false
+	var began := Time.get_ticks_usec()
+	var alone := Loading.new()
+	root.add_child(alone)
+	print("INFO the picture itself takes %.1f ms, and two frames are drawn" % ((Time.get_ticks_usec() - began) / 1000.0))
+	alone.free()
 	var first := Loading.pick()
 	check(not first.is_empty() and Loading.pick()["id"] != first["id"], "not the same tip twice in a row")

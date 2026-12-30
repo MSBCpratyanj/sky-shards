@@ -42,7 +42,7 @@ func _ready() -> void:
 	_fill(back)
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.42, 1.0])
-	fade.colors = PackedColorArray([Color(0.03, 0.05, 0.12, 0.28), Color(0.03, 0.05, 0.12, 0.42), Color(0.03, 0.05, 0.12, 0.96)])
+	fade.colors = PackedColorArray([Color(0.03, 0.05, 0.12, 0.05), Color(0.03, 0.05, 0.12, 0.16), Color(0.03, 0.05, 0.12, 0.96)])
 	var shade := GradientTexture2D.new()
 	shade.gradient = fade
 	shade.width = 4
