@@ -8,6 +8,7 @@ const Widgets = preload("res://scripts/hud_widgets.gd")
 var _survival: Node3D
 var _hud: Node
 var _health: Control
+var _help: Control # the keys in the lower left corner; with a large display they reach up to here
 var _chips := {} # effect -> { box, text }
 var _shown := ""
 
@@ -20,7 +21,7 @@ class HungerBar extends Widgets.HealthBar:
 		color = Color("ffa94d")
 		low = Color("ff7a4a")
 
-	func set_hunger(now: float, _low: float) -> void:
+	func set_hunger(now: float) -> void:
 		if absf(now - value) > 0.05:
 			value = now
 			set_process(true)
@@ -34,6 +35,7 @@ func setup(survival: Node3D, hud: Node) -> void:
 	_survival = survival
 	_hud = hud
 	_health = hud.get("_health")
+	_help = hud.get("_help_chip")
 
 
 func _ready() -> void:
@@ -86,5 +88,7 @@ func _follow() -> void:
 	if _health == null:
 		return
 	var to := _health.position + Vector2(0, -34)
+	if _help and _help.visible and Rect2(to, size).intersects(_help.get_rect()):
+		to.y = _help.position.y - size.y - 6.0
 	if position != to:
 		position = to

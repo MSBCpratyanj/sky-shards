@@ -109,10 +109,10 @@ func _tell() -> void:
 		_warned = 0
 	elif hunger <= 0.0 and _warned < 2:
 		_warned = 2
-		main.building.message.emit("Your stomach is empty. You grow weaker, but only a little")
+		main.building.message.emit("Your stomach is empty. You slowly grow weaker")
 	elif hunger < low and _warned < 1:
 		_warned = 1
-		main.building.message.emit("You are getting hungry. Until you eat, wounds do not close by themselves")
+		main.building.message.emit("You are hungry. Wounds stay open until you eat")
 
 
 ## The product of what all meals do to one number, 1 without any.
@@ -135,7 +135,8 @@ func _show() -> void:
 	for kind: String in effects:
 		player.protection = maxf(player.protection, float(rules["effects"][kind].get("protection", 0.0)))
 	if _bar:
-		_bar.set_hunger(hunger, float(rule["low"]))
+		_bar.set_hunger(hunger)
+		_bar.modulate.a = 0.0 if hunger > float(rule["well"]) and _hud._setting("hud_less", false) else 1.0 # like the full bars beside it
 		_display.refresh()
 
 

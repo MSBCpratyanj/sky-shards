@@ -1,6 +1,7 @@
 extends "res://tests/expansion_test.gd"
 ## Pictures of hunger, cooking, the bed and the bag. -- --out=C:/folder --only=display,cook,hand,bed,bag
 
+const Houses = preload("res://tests/houses.gd")
 const Gfx = preload("res://scripts/gfx.gd")
 
 var placed: Array[Node3D] = []
@@ -49,10 +50,10 @@ func _display() -> void:
 	await save("display_100")
 	s.effects = { "vigour": 214.0, "mending": 95.0, "warmth": 230.0, "content": 580.0 }
 	s.hunger = 16.0
-	Gfx.instance.choose("hud_scale", 1.4)
+	Gfx.instance.set_value("ui_scale", 1.4)
 	await frames(90)
 	await save("display_140")
-	Gfx.instance.choose("hud_scale", 1.0)
+	Gfx.instance.set_value("ui_scale", 1.0)
 	s._warned = 0
 	s.hunger = 19.0
 	await frames(60)
@@ -62,6 +63,10 @@ func _display() -> void:
 	mount.r.growth = 1.0
 	mount.r.saddle = { "uid": "s", "species": "mossback", "tier": 0, "wear": 100.0 }
 	await frames(30)
+	for spot: Vector3 in [Vector3(0, 0, 8), Vector3(-8, 0, 4), Vector3(10, 0, 10), Vector3(0, 0, 14), Vector3(-12, 0, 12)]:
+		if not main.player.has_room_on(mount):
+			mount.global_position = Vector3(spot.x, main.world.ground_height(spot.x, spot.z), spot.z)
+			await frames(5)
 	main.creatures.ride(mount)
 	await frames(150)
 	await save("display_saddle")
@@ -118,7 +123,7 @@ func _hand() -> void:
 		main.building.select(0)
 		await frames(40)
 		var player: Node3D = main.player
-		var face := Basis(Vector3.UP, player._model.rotation.y) if player._model.rotation.y != 0.0 else player._model.global_basis
+		var face := Basis(Vector3.UP, player._model.rotation.y)
 		var hand: Node3D = player._model._hand
 		view(hand.global_position + face * Vector3(0.45, 0.35, -1.0), hand.global_position, 38.0)
 		await frames(10)
@@ -126,7 +131,6 @@ func _hand() -> void:
 		main.building.select(-1)
 	main.hud.visible = true
 	own_eyes()
-	main.hud._open_inventory() if main.hud.has_method("_open_inventory") else null
 
 
 func _bed() -> void:
@@ -135,21 +139,18 @@ func _bed() -> void:
 	for style: String in ["wood", "stone"]:
 		var at := Vector3(10, 0, 12)
 		at.y = main.world.ground_height(10, 12) + 0.7
-		var floor_at := Transform3D(Basis.IDENTITY, at)
-		var first: Node3D = b._put({ "id": "foundation", "style": style, "building": null, "at": floor_at, "place": Vector4i(0, 0, 0, 0), "turn": 0 })
-		placed.append(first)
-		var home: Object = first.get_meta("building")
-		var top: float = first.global_position.y
-		var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 3, at + Vector3.DOWN * 3, 1)
-		await wait(3)
-		var hit: Dictionary = main.world.get_world_3d().direct_space_state.intersect_ray(ray)
-		if not hit.is_empty():
-			top = hit["position"].y
-		for place: Array in [[Vector4i(0, 0, 0, 2), 0], [Vector4i(0, 0, 0, 1), 0]]:
-			if place[0].w in [1, 2]:
-				b._put({ "id": "wall", "style": style, "building": home, "at": floor_at, "place": place[0], "turn": place[1] })
+		main.player.global_position = Vector3(18, main.world.ground_height(18, 6) + 0.2, 6)
+		await wait(5)
+		give({ "wood": 300, "stone": 300, "crystal": 60 })
+		var plot: Transform3D = await Houses.clear_plot(b, at, 5.0)
+		var made: Dictionary = await Houses.build(b, plot, style, [["foundation", 0, 0, 0, 0, 0], ["foundation", 1, 0, 0, 0, 0], ["wall", 0, 0, -1, 2, 0], ["window", 1, 0, -1, 2, 0], ["wall", -1, 0, 0, 1, 0]])
+		print("refused ", made["refused"])
+		placed.append_array(made["building"].bodies.values())
+		at = made["building"].bodies[Vector4i(0, 0, 0, 0)].global_position
+		var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 2, at + Vector3.DOWN * 3, 1)
+		var top: float = main.world.get_world_3d().direct_space_state.intersect_ray(ray)["position"].y
 		var bed := put("bed", Vector3(at.x, top, at.z), style)
-		main.player.global_position = Vector3(at.x + 1.0, top + 0.1, at.z + 0.9)
+		main.player.global_position = Vector3(at.x + 2.6, top + 0.1, at.z - 0.6)
 		view(bed.global_position + Vector3(2.6, 2.1, 3.1), bed.global_position + Vector3(0, 0.45, 0), 42.0)
 		await frames(120)
 		await save("bed_" + style)

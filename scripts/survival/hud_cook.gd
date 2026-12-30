@@ -11,6 +11,7 @@ var _building: Node3D
 var _rows: Array[Dictionary] = []
 var _places: Array[Dictionary] = []
 var _tween: Tween
+var _scroll: ScrollContainer
 
 
 func setup(survival: Node3D) -> void:
@@ -48,7 +49,7 @@ func _ready() -> void:
 	for i in 3:
 		top.add_child(_place())
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(760, 500)
+	_scroll = scroll
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
 	var list := VBoxContainer.new()
@@ -195,6 +196,8 @@ func _process(_delta: float) -> void:
 
 func open() -> void:
 	refresh()
+	_scroll.custom_minimum_size = Vector2(minf(760.0, size.x - 70.0), minf(558.0, size.y - 130.0))
+	_scroll.scroll_vertical = 0
 	visible = true
 	_fade(1.0)
 

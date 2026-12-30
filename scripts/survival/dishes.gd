@@ -75,7 +75,7 @@ static func in_hand(id: String) -> Mesh:
 		"roast_meat":
 			_haunch(b, at, MEAT)
 			for i in 3: # where it lay over the flames
-				_bar(b, at + Vector3(-0.034, 0.030 + 0.026 * i, -0.046), at + Vector3(0.034, 0.036 + 0.026 * i, -0.046), 0.005, CRUST, CRUST, 5)
+				_bar(b, at + Vector3(-0.021, 0.028 + 0.026 * i, -0.046), at + Vector3(0.021, 0.034 + 0.026 * i, -0.046), 0.006, CRUST, CRUST, 5)
 		"honey_roast":
 			_haunch(b, at, Color(0.86, 0.46, 0.14, 0.0))
 			_ball(b, at + Vector3(0, 0.092, 0), Vector3(0.048, 0.036, 0.044), HONEY)

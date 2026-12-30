@@ -4,15 +4,11 @@ extends Node3D
 
 const Save = preload("res://scripts/save_game.gd")
 const Cooking = preload("res://scripts/survival/cooking.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Props = preload("res://scripts/world_props.gd")
+const Builder = preload("res://scripts/part_builder.gd")
 
 const NEAR := 50.0 ## the ground under a bag is only looked at from here; further away it may not be solid now
 const LOOK := 1.5 ## seconds between two looks at the ground
 const LOWEST := -24.0 ## the player falls off the world a little below
-const CLOTH := Color(0.86, 0.45, 0.20, 0.0)
-const STRAP := Color(0.42, 0.24, 0.13, 0.0)
-const CLASP := Color(1.0, 0.80, 0.36, 0.0)
 
 static var _satchel: ArrayMesh
 static var _light: CylinderMesh
@@ -196,7 +192,7 @@ func _make(bag: Dictionary) -> StaticBody3D:
 	body.add_child(model)
 	var beam := MeshInstance3D.new()
 	beam.mesh = _beam_mesh(float(_survival.rules["bags"]["beam"]))
-	beam.position.y = beam.mesh.height * 0.5 + 0.2
+	beam.position.y = beam.mesh.height * 0.5 + 0.5
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	body.add_child(beam)
@@ -210,42 +206,34 @@ func _make(bag: Dictionary) -> StaticBody3D:
 static func _beam_mesh(high: float) -> CylinderMesh:
 	if _light == null:
 		_light = CylinderMesh.new()
-		_light.top_radius = 0.9
-		_light.bottom_radius = 0.38
+		_light.top_radius = 1.9
+		_light.bottom_radius = 0.34
 		_light.height = high
 		_light.radial_segments = 16
 		_light.rings = 1
 		_light.cap_top = false
 		_light.cap_bottom = false
 		var look := ShaderMaterial.new()
-		look.shader = preload("res://shaders/light_pillar.gdshader")
-		look.set_shader_parameter("color", Color(1.0, 0.66, 0.26))
-		look.set_shader_parameter("strength", 0.8)
+		look.shader = preload("res://shaders/bag_light.gdshader")
 		_light.material = look
 	return _light
 
 
-## A round satchel with a flap, a strap and a clasp.
+## A satchel of orange cloth with a flap, straps, and a rolled blanket on top.
 static func _bag_mesh() -> ArrayMesh:
 	if _satchel:
 		return _satchel
-	var b := MeshBuilder.new()
-	b.ball(Vector3(0, 0.23, 0), Vector3(0.31, 0.25, 0.20), 10, 16, CLOTH, CLOTH.darkened(0.35))
-	b.ball(Vector3(0, 0.315, 0.015), Vector3(0.325, 0.18, 0.215), 8, 16, CLOTH.lightened(0.22), CLOTH.darkened(0.05))
+	var b := Builder.new(5)
+	b.box("blanket", Vector3(0, 0.19, 0), Vector3(0.54, 0.37, 0.28), 0.075)
+	b.box("blanket_blue", Vector3(0, 0.31, 0.022), Vector3(0.565, 0.17, 0.295), 0.06)
 	for side: float in [-1.0, 1.0]:
-		b.ball(Vector3(0.29 * side, 0.18, 0), Vector3(0.09, 0.13, 0.12), 7, 10, CLOTH, CLOTH.darkened(0.4))
-	var points := PackedVector3Array()
-	var radii := PackedFloat32Array()
-	for i in 13:
-		var turn := PI * i / 12.0
-		points.append(Vector3(cos(turn) * 0.27, 0.36 + sin(turn) * 0.24, -0.03))
-		radii.append(0.022)
-	b.tube(points, radii, 7, STRAP, STRAP)
-	for x: float in [-0.13, 0.13]:
-		b.tube(PackedVector3Array([Vector3(x, 0.47, 0.06), Vector3(x, 0.40, 0.205), Vector3(x, 0.28, 0.235), Vector3(x, 0.16, 0.20)]), PackedFloat32Array([0.022, 0.024, 0.024, 0.018]), 6, STRAP, STRAP)
-		b.ball(Vector3(x, 0.255, 0.245), Vector3(0.036, 0.036, 0.018), 5, 8, CLASP, CLASP.darkened(0.2))
-	_satchel = ArrayMesh.new()
-	b.add_raw(_satchel, Props.material("feather"))
+		b.box("blanket", Vector3(0.29 * side, 0.13, 0), Vector3(0.12, 0.20, 0.19), 0.045)
+		b.box("wood_beam", Vector3(0.14 * side, 0.24, 0.168), Vector3(0.055, 0.26, 0.022), 0.008)
+		b.box("wood_beam", Vector3(0.14 * side, 0.40, 0.03), Vector3(0.055, 0.022, 0.27), 0.008)
+		b.box("gold", Vector3(0.14 * side, 0.215, 0.182), Vector3(0.078, 0.066, 0.020), 0.008)
+		b.tube("wood_beam", Vector3(0.19 * side - 0.025, 0.475, -0.015), Vector3(0.19 * side + 0.025, 0.475, -0.015), 0.088, 0.088, 14)
+	b.tube("linen", Vector3(-0.30, 0.475, -0.015), Vector3(0.30, 0.475, -0.015), 0.078, 0.078, 14)
+	_satchel = b.mesh()
 	return _satchel
 
 

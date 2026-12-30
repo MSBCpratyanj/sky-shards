@@ -1032,7 +1032,7 @@ func _lose_some(fell: bool) -> void:
 	inventory_changed.emit()
 	var survival: Node = _player.get("survival")
 	var where: String = survival.bags.leave(lost, fell) if survival and not lost.is_empty() else ""
-	message.emit(("You fell!" if fell else "Knocked out!") + (" Some of your things lie in a bag " + where if where != "" else ""))
+	message.emit(("You fell!" if fell else "Knocked out!") + (" Your bag lies " + where if where != "" else ""))
 
 
 # --- Aiming and input -------------------------------------------------------

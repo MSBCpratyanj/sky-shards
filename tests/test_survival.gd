@@ -310,7 +310,7 @@ func bags() -> void:
 	await wait(40)
 	check(b.count("wood") == 80 and b.count("stone") == 43 and b.count("berry") == 4 and b.count("pick") == 20 and b.count("blade") == 1, "a fifth is lost, tools never")
 	check(all.size() == 1 and all[0]["at"].distance_to(at) < 0.6 and all[0]["things"] == { "wood": 20, "stone": 10 }, "it lies in a bag where it happened: %s" % [all])
-	check(main.atlas.marks.has("bag_1") and said.any(func(t: String) -> bool: return "bag" in t), "marked, and said: %s" % [said])
+	check(main.atlas.marks.has("bag_1") and said.any(func(t: String) -> bool: return "Your bag lies" in t), "marked, and said: %s" % [said])
 	check(use_text(all[0]["node"]) == "Pick up your bag", "one can pick it up with the use key")
 	player.global_position = at + Vector3(0, 0.1, 0)
 	await wait(30)
