@@ -122,7 +122,7 @@ func _fill_saddles() -> void:
 		var ready: bool = int(_creatures.rider["level"]) >= Species.saddle_level(id, 0)
 		if not ready:
 			picture.modulate = Color(1, 1, 1, 0.35)
-		var label := Style.label(Species.get_info(id)["name"] if ready else "Level %d" % Species.saddle_level(id, 0), 12, Style.TEXT if ready else Style.MUTED, 600)
+		var label := Style.label(Species.get_info(id)["name"] if ready else "Rider level %d" % Species.saddle_level(id, 0), 12, Style.TEXT if ready else Style.MUTED, 600)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		inside.add_child(label)
 
