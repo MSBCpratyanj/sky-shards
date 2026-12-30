@@ -125,7 +125,10 @@ func _wake(id: String, phase: int) -> void:
 
 func _take(id: String, phase: int, what: String, at: float) -> void:
 	await _wake(id, phase)
-	camera.make_current() if options.get("view", "") != "player" else main.player.get_camera().make_current()
+	if options.get("view", "") == "player":
+		main.player.get_camera().make_current()
+	else:
+		camera.make_current()
 	if what != "wake":
 		for i in 6000: # through the entrance
 			if f.part != "wake":

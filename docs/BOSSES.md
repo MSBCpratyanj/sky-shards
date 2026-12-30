@@ -134,3 +134,5 @@ Every blow needs a warning of at least 0.7 s (the test measures it). `buried = t
 
 `test_bosses.gd` (`--only=base` or a boss; `--level=`, `--tier=`, `--weapon=`, `--rounds=`, `--talk` tells every hit),
 pictures and cost: `shot_bosses.gd` (`--show=wake,phases,attacks,open,end,hud,speed`; attacks as sheets, seen by the player).
+
+The other three, the Mycel Matron, Tidecrown and Facet: [BOSSES_OF_CAP_REEF_LIGHT.md](BOSSES_OF_CAP_REEF_LIGHT.md).
