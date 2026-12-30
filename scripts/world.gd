@@ -40,6 +40,7 @@ const VALLEY_CENTER := Vector2(-20.5, 14.5)
 const VALLEY_RADIUS := 13.0
 var regrow_factor := 1.0 ## see progress.gd
 var sky: Node ## rain makes things grow faster
+var below: Node3D ## dungeons.gd: while the player is in one, it knows about water and darkness there
 const MAP_SIZE := 56.0 ## metres covered by _contact
 const MAP_CELLS := 128
 const SWITCH := 13.0 ## up to here a tree near the player is drawn with all its leaves, on medium
@@ -197,6 +198,8 @@ func _apply_quality() -> void:
 
 ## How dark it is around a place because a cave is around it, 0 to 1.
 func dark_at(at: Vector3) -> float:
+	if below and below.inside():
+		return 1.0
 	for island in sky_islands:
 		if island.land and island.land.meta.has("dark"):
 			return island.land.dark_at(island.land.to_local(at))
@@ -346,6 +349,8 @@ func key_for(parent: Node, resource: String, at: Vector3) -> String:
 
 ## Height of the lake at this place, or far below where there is none. Caves under a lake are dry.
 func water_level(at: Vector3) -> float:
+	if below and below.inside():
+		return below.water_level(at)
 	var level := _water_of(land, at)
 	for island in sky_islands:
 		if island.land and level < -900.0:
@@ -355,6 +360,8 @@ func water_level(at: Vector3) -> float:
 
 ## The island whose lake is here, or null.
 func lake_at(at: Vector3) -> Node3D:
+	if below and below.inside():
+		return null
 	for ground: Land in [land] + sky_islands.map(func(island: Node3D) -> Land: return island.land):
 		if ground and _water_of(ground, at) > -900.0:
 			return ground

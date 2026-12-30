@@ -43,6 +43,7 @@ var picture_hour := -1.0 ## the hour that is shown while a picture is taken, see
 ## What the weather adds, see set_weather(). With zeros everything looks as KEYS says.
 var overcast := 0.0 ## below 0 the sky is clearer than usual
 var mist := 0.0
+var indoors := {} ## fog, density, ambient, strength of a dungeon while one is in there; {} = under the sky
 var breeze := 0.0 ## on top of the usual wind; -0.5 = still air
 var flash := 0.0 ## the light of a distant bolt
 var wind_way := Vector2(0.85, 0.53) ## where the wind blows
@@ -361,7 +362,28 @@ func _apply_time() -> void:
 	var low_sun := 1.0 - smoothstep(10.0, 45.0, sun_angle)
 	_env.volumetric_fog_density = lerpf(0.004, 0.008, low_sun) + 0.012 * mist
 
+	_env.background_mode = Environment.BG_SKY if indoors.is_empty() else Environment.BG_COLOR
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if indoors.is_empty() else Environment.AMBIENT_SOURCE_COLOR
+	if not indoors.is_empty():
+		_apply_indoors()
 	RenderingServer.global_shader_parameter_set("night_amount", night)
+
+
+## No sun, no moon and no sky in a closed place far from the world: beyond the reach of the shadows they would light its walls.
+func _apply_indoors() -> void:
+	for light: DirectionalLight3D in [_sun, _moon]:
+		light.visible = false
+		light.shadow_enabled = false
+	_env.background_color = (indoors["fog"] as Color).darkened(0.5)
+	_env.ambient_light_color = indoors["ambient"]
+	_ambient = indoors["strength"]
+	_env.ambient_light_energy = _soft_light()
+	_env.fog_light_color = indoors["fog"]
+	_env.fog_sky_affect = 1.0
+	_env.fog_sun_scatter = 0.0
+	_env.fog_density = indoors["density"]
+	_env.volumetric_fog_albedo = indoors["fog"]
+	_env.volumetric_fog_density = 0.0
 
 
 ## What reaches the water, for underwater.gd: where the light comes from, how strong it is, and the colours of the sky.

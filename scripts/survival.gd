@@ -25,6 +25,7 @@ const PECKISH := 8.0 ## the eat key does not open anything for less than this
 
 var main: Node
 var rules := {}
+var shelter := Vector3.INF ## while one is in a dungeon: where one comes to after a knock-out
 var hunger := FULL ## 100 = full, 0 = nothing left
 var effects := {} ## what meals do -> seconds left
 var cooking: Cooking
@@ -212,6 +213,8 @@ func why_no_food() -> String:
 ## Where the player comes to. Nobody has to start again with an empty stomach.
 func wake_place() -> Vector3:
 	hunger = maxf(hunger, float(rules["hunger"]["wakes_with"]))
+	if shelter.is_finite():
+		return shelter
 	return bed.wake_place()
 
 
