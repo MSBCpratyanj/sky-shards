@@ -9,7 +9,6 @@ from land import curve, erode, fbm, mix, near_line, ridged, settle, step, terrac
 SEED = 515151
 I = Design("bones", 13, SEED)
 I.set_rim(178.0, 0.13, SEED + 3)
-I.even_front()
 x, z, wob, fine, at = I.x, I.z, I.wob, I.fine, I.far
 
 LANDING = (4.0, 134.0, 10.5)
@@ -59,7 +58,7 @@ I.roads({
     "dungeon": [(4, 134), (10, 108), (20, 80), (34, 52), (36, 28), (22, 7), (9, -16), (3, -40, CAGE), (-2, -64, CAGE), (-4, -80, CAGE + 2), (-6, -100, 17.5), (-6, -112, 21.0)],
     "spine": [(48, 114), (66, 90), (78, 62), (104, 66), (130, 66), (144, 60, 9.0), *on_spine[:-1], (32, 11, 5.6)],
     "pool": [(2, 134), (-16, 118), (-30, 98), (-34, 78), (-50, 58), (-76, 46), (-96, 24), (-108, 6)],
-    "watch": [(-108, 6), (-116, -14), (-106, -40), (-104, -66), (-90, -88), (-70, -98), (-46, -98), (-26, -100), (-8, -102, 17.6)],
+    "watch": [(-108, 6), (-116, -14), (-106, -40), (-104, -66), (-90, -88), (-70, -98), (-57, -86), (-42, -76), (-24, -71), (-3, -66, CAGE)],  # between the last rib and the jaw
 }, 0.40, 1.8, -10)
 I.pond(*POOL[:2], POOL[2], step(1.35, 1.3, pool), step(1.14, 1.12, pool))
 I.tinted = {0: {"deep": [0.10, 0.24, 0.22], "middle": [0.24, 0.44, 0.36], "shore": [0.74, 0.70, 0.50]}}
@@ -111,7 +110,9 @@ for line, first, last, s0, s1 in ((tail, 3, len(tail) - 2, 0.62, 1.06), (chest, 
         s = mix(s0, s1, t) if s0 else 0.92
         q, d, _ = beside(line, t)
         ground = float(I.at(I.h, *q[:2]))
-        I.stand("bones_spine", *q[:2], float(np.arctan2(d[0], d[1])), s, 0.05 if s0 else 0.10, ground, 5.0)
+        rise = float(I.at(I.h, *(q[:2] + d * 1.5))) - float(I.at(I.h, *(q[:2] - d * 1.5)))
+        if abs(rise) < 0.55:  # on a slope they would be steps too high to walk over
+            I.stand("bones_spine", *q[:2], float(np.arctan2(d[0], d[1])), s, 0.05 if s0 else 0.10, ground, 5.0)
         i += int(round(5.0 * s)) if s0 else 8
 
 place = at(*SKULL[:2])
@@ -146,6 +147,6 @@ I.sow("bones_star", 2600, (I.patch(13, 33, 0.05, 0.3) + near_pool) * free, (0.9,
 I.sow("bones_shard", 1500, (step(20, 8, lines) + 0.03) * (I.edge < 0.97), (0.8, 2.6), rng, 1.0)
 I.sow("reed", 900, step(1.02, 1.08, pool) * step(1.3, 1.15, pool), (0.8, 1.5), rng)
 I.sow("pebbles", 2600, (0.05 + rock + I.gravel) * (I.edge < 0.97), (0.8, 2.2), rng, 1.5)
-I.cliffs(170, 10, np.maximum(step(47, 45, place) * 0, (lines < 12) * 1.0), kind="bones_cliff", size=(0.7, 1.5))
+I.cliffs(170, 10, np.maximum.reduce([step(29, 28, place), (lines < 12) * 1.0, (I.road < 8.5) * 1.0]), kind="bones_cliff", size=(0.7, 1.5))
 I.meta["look"] = {"grass": "savanna", "tall": 1.75, "moss": "savanna", "grass_hue": [1.42, 0.92, 0.27], "rock_tint": [1.02, 0.78, 0.60], "earth_tint": [1.32, 1.0, 0.70]}
 I.finish(20.0, 62.0, 15)

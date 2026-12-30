@@ -29,21 +29,21 @@ static func kinds(_world: Node3D) -> Dictionary:
 		var crown := []
 		var near := giant(n, 1.0, 1.0, crown)
 		giants.append({ "near": near, "far": giant(n, 0.40), "shadow": giant(n, 0.12, 0.94), "distant": giant(n, 0.16), "contact": 5.0, "crown": crown, "reach": 9.0,
-				"mass": Props.mass(Vector3(0, 19.0, 0), crown, _greens(n)[0], _greens(n)[1], 1.5), "shapes": Carving.solid(trunk_shape(n)) })
+				"mass": Props.mass(Vector3(0, 19.0, 0), crown, _greens(n)[0], _greens(n)[1], 1.5, false, Color(0.40, 0.34, 0.24, 0.0)), "shapes": Carving.solid(trunk_shape(n)) })
 	var stranglers: Array[Dictionary] = []
 	for i in 3:
 		var n := FIRST + 10 + i
 		var crown := []
 		var near := strangler(n, 1.0, 1.0, crown)
 		stranglers.append({ "near": near, "far": strangler(n, 0.36), "shadow": strangler(n, 0.16, 0.9), "distant": strangler(n, 0.14), "contact": 1.8, "crown": crown,
-				"mass": Props.mass(Vector3(0, 7.0, 0), crown, _greens(n)[0], _greens(n)[1], 0.5), "shapes": Carving.column(0.9, 5.0) })
+				"mass": Props.mass(Vector3(0, 7.0, 0), crown, _greens(n)[0], _greens(n)[1], 0.5, false, Color(0.40, 0.34, 0.24, 0.0)), "shapes": Carving.column(0.9, 5.0) })
 	var resins: Array[Dictionary] = []
 	for i in 2:
 		var n := FIRST + 20 + i
 		var crown := []
 		var near := resin_tree(n, 1.0, 1.0, crown)
 		resins.append({ "near": near, "far": resin_tree(n, 0.36), "shadow": resin_tree(n, 0.2, 0.9), "distant": resin_tree(n, 0.14), "contact": 1.2, "glow": Color(1.0, 0.66, 0.22),
-				"mass": Props.mass(Vector3(0, 6.6, 0), crown, Color(0.44, 0.46, 0.12), Color(0.94, 0.80, 0.30), 0.5), "shapes": Carving.column(0.6, 5.0) })
+				"mass": Props.mass(Vector3(0, 6.6, 0), crown, Color(0.44, 0.46, 0.12), Color(0.94, 0.80, 0.30), 0.5, false, Color(0.40, 0.34, 0.24, 0.0)), "shapes": Carving.column(0.6, 5.0) })
 	var ferns: Array[Dictionary] = []
 	for i in 3:
 		ferns.append({ "near": tree_fern(FIRST + 30 + i, 14), "distant": tree_fern(FIRST + 30 + i, 5), "seen": 280.0, "contact": 0.8, "shapes": Carving.column(0.3, 3.0) })
@@ -135,7 +135,6 @@ static func _giant_wood(b: MeshBuilder, n: int, near: bool, limbs: Array[Array])
 		radii.append(lerpf(1.25, 0.62, pow(t, 0.8)) + 0.5 * exp(-t * 8.0))
 	b.tube(spine, radii, 13 if near else 6, Color.WHITE, Color.WHITE, 3.0, 0.10)
 	var twist := rng.randf() * TAU
-	var lumps := Carving.noise(n, 0.5, 2)
 	for i in 6: # fins: high and thin, running out into roots
 		var angle := twist + TAU * i / 6.0 + rng.randf_range(-0.22, 0.22)
 		var out := Vector3(cos(angle), 0, sin(angle))
@@ -143,8 +142,7 @@ static func _giant_wood(b: MeshBuilder, n: int, near: bool, limbs: Array[Array])
 		var long := rng.randf_range(3.6, 5.6)
 		var tall := rng.randf_range(4.2, 6.6)
 		var sway := side * rng.randf_range(-1.1, 1.1)
-		var line := Carving.curve([out * 0.7 + Vector3.UP * tall * 0.46, out * 1.7 + Vector3.UP * tall * 0.20 + sway * 0.1, out * long * 0.62 + Vector3.UP * 0.25 + sway * 0.5, out * long + Vector3.DOWN * 0.7 + sway], 8 if near else 4)
-		Carving.loft(b, line, Carving.sizes([Vector2(tall * 0.50, 0.30), Vector2(tall * 0.36, 0.24), Vector2(0.75, 0.26), Vector2(0.22, 0.20)], 8 if near else 4), Vector3.UP, 8 if near else 5, [Color.WHITE, Color.WHITE], 0.3, lumps)
+		_fin(b, out, side, long, tall, sway, 9 if near else 4)
 	for i in 8:
 		var angle := twist + TAU * i / 8.0 * 1.0 + rng.randf_range(-0.25, 0.25)
 		var out := Vector3(cos(angle), 0, sin(angle))
@@ -153,6 +151,26 @@ static func _giant_wood(b: MeshBuilder, n: int, near: bool, limbs: Array[Array])
 		b.tube(PackedVector3Array([from + Vector3.DOWN * 0.4, from.lerp(to, 0.5) + Vector3.UP * 0.35, to]), PackedFloat32Array([0.52, 0.34, 0.14]), 7 if near else 3, Color.WHITE, Color.WHITE, 2.0, 0.05)
 		limbs.append([from, to])
 	return spine
+
+
+## A wall of root: as high as `tall` at the trunk, sinking in a hollow curve until it runs into the ground at `long`.
+static func _fin(b: MeshBuilder, out: Vector3, side: Vector3, long: float, tall: float, sway: Vector3, steps: int) -> void:
+	const ACROSS := 6
+	var previous := -1
+	for i in steps + 1:
+		var t := float(i) / steps
+		var at := out * lerpf(0.5, long, t) + sway * t * t + side * 0.22 * sin(t * 7.0 + tall)
+		var high := tall * pow(1.0 - t, 2.1) + 0.55 * (1.0 - t * t) - 0.35 * t
+		var thick := lerpf(0.30, 0.16, t)
+		var first := b.verts.size()
+		for k in ACROSS + 1: # from the foot on one side over the top to the other foot
+			var u := float(k) / ACROSS * 2.0 - 1.0
+			var wide := thick * (1.0 + 1.4 * pow(absf(u), 6.0)) * signf(u) if absf(u) > 0.01 else 0.0
+			var up := lerpf(high, -0.7, pow(absf(u), 1.6))
+			b.add(at + side * wide * minf(absf(u) * 2.2, 1.0) + Vector3.UP * up, (side * u + Vector3.UP * (1.0 - absf(u))).normalized(), Color.WHITE, Vector2(up * 0.35, t * long * 0.30))
+		if previous >= 0:
+			b.join_rows(previous, first, ACROSS)
+		previous = first
 
 
 ## The lowest part of a giant, to bump into.
@@ -540,7 +558,7 @@ static func temple(detail: int) -> ArrayMesh:
 	var rise := top - 0.1
 	if detail == 0:
 		var a := Vector3(-DOOR, 0.0, foot + 1.2)
-		var c := Vector3(-DOOR, rise, deep - 0.6)
+		var c := Vector3(-DOOR, top + 0.06, deep) # just above the edges of the steps
 		var first := b.verts.size()
 		for p: Vector3 in [a, a + Vector3.RIGHT * DOOR * 2.0, c, c + Vector3.RIGHT * DOOR * 2.0]:
 			b.add(p, Vector3.UP, STONE)

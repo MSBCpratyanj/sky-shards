@@ -32,14 +32,14 @@ static func kinds(_world: Node3D) -> Dictionary:
 		var crown := []
 		var near := acacia(n, 1.0, 1.0, crown)
 		acacias.append({ "near": near, "far": acacia(n, 0.34), "shadow": acacia(n, 0.2, 0.9), "distant": acacia(n, 0.13), "contact": 0.8, "crown": crown,
-				"mass": Props.mass(crown[0][0] - Vector3.UP * 0.5, crown, _greens(n)[0], _greens(n)[1], 0.3), "shapes": Carving.column(0.4, 4.0) })
+				"mass": Props.mass(crown[0][0] - Vector3.UP * 0.5, crown, _greens(n)[0], _greens(n)[1], 0.3, false, Color(0.44, 0.33, 0.25, 0.0)), "shapes": Carving.column(0.4, 4.0) })
 	var bottles: Array[Dictionary] = []
 	for i in 2:
 		var n := FIRST + 20 + i
 		var crown := []
 		var near := bottle(n, 1.0, 1.0, crown)
 		bottles.append({ "near": near, "far": bottle(n, 0.34), "shadow": bottle(n, 0.2, 0.9), "distant": bottle(n, 0.13), "contact": 2.0,
-				"mass": Props.mass(Vector3(0, 7.4, 0), crown, Color(0.26, 0.38, 0.16), Color(0.58, 0.68, 0.32), 1.7), "shapes": Carving.column(1.7, 8.0) })
+				"mass": Props.mass(Vector3(0, 7.4, 0), crown, Color(0.26, 0.38, 0.16), Color(0.58, 0.68, 0.32), 1.7, false, Color(0.44, 0.33, 0.25, 0.0)), "shapes": Carving.column(1.7, 8.0) })
 	var towers: Array[Dictionary] = []
 	for i in 4:
 		var n := FIRST + 30 + i

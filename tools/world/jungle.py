@@ -9,7 +9,6 @@ from land import curve, erode, fbm, mix, near_line, ridged, settle, step, terrac
 SEED = 717171
 I = Design("jungle", 13, SEED)
 I.set_rim(182.0, 0.12, SEED + 3)
-I.even_front()
 x, z, wob, fine, at = I.x, I.z, I.wob, I.fine, I.far
 
 LANDING = (0.0, 140.0, 7.0)
@@ -36,6 +35,8 @@ I.level("gate", *GATE, 11, 22)
 I.level("temple", *TEMPLE, 23, 38)
 I.level("overlook", 74, -58, 10.0, 7, 15)
 I.level("face", 122, 6, 8.0, 12, 22)
+I.level("bank", -84, 62, 9.4, 9, 30)  # the way to the temple crosses the stream from here
+del I.places["bank"]
 I.level("clearing", 60, 74, 7.0, 13, 24)  # room for a house
 
 # Where the water comes from, and where it falls.
@@ -93,7 +94,7 @@ down = [(*spot(a, LEDGE), float(ledge_height(a))) for a in np.arange(START + 14,
 way = {
     "gate": [(0, 138), (20, 128), (42, 116)],
     "dungeon": [(0, 138), (4, 112), (18, 84), (22, 56), (42, 30), (62, 4), (66, -16), (*spot(START - 4, LEDGE + 9), 9.0), *down, (-6, -98, FLOOR), (0, -84, FLOOR)],
-    "temple": [(0, 138), (-24, 120), (-44, 96), (-66, 84), (-84, 76), (-84, 40), (-90, 34), (-104, 32, 11.0)],
+    "temple": [(0, 138), (-24, 120), (-44, 96), (-62, 86), (-80, 82, 8.0), (-86, 66, 9.6), (-84, 40, 10.6), (-90, 34), (-104, 32, 11.0)],
     "overlook": [(42, 114), (74, 98), (104, 72), (116, 38), (118, 10), (108, -18), (90, -44), (74, -58)],
     "round": [(-104, 32, 11.0), (-130, 26), (-138, -10), (-134, -52), (-126, -78), (-116, -114), (-84, -138), (-40, -148), (4, -150), (48, -146), (92, -136), (116, -106), (108, -70), (92, -46)],
 }
@@ -146,6 +147,11 @@ stand("jungle_temple", TEMPLE[0], TEMPLE[1] - 1, 0.0, 1.0, 0.0, TEMPLE[2] - 0.1,
 stand("jungle_face", 126, 0, -0.5, 1.15, 0.0, 7.8, 6)
 stand("jungle_giant", 6, -134, 0.6, 2.0, 0.6, None, 13)  # the greatest of all, seen from everywhere
 for px, pz, size in ((-30, 100, 1.0), (28, 98, 1.08), (-22, 62, 1.12), (46, 52, 1.0), (-52, 22, 1.15), (22, 22, 0.95), (76, 26, 1.05), (-64, -110, 1.2), (72, -112, 1.2), (-140, 44, 1.0), (100, 104, 0.95), (134, -48, 1.1), (-76, 112, 1.0), (-60, -4, 0.9), (142, 44, 0.95), (-24, 16, 1.0), (14, 60, 0.9), (-44, 62, 0.95), (-10, 34, 1.05), (60, 0, 0.9), (88, 62, 1.1), (-98, 82, 1.05), (-134, -28, 1.1), (-100, -60, 1.1), (-36, -122, 1.0), (40, -124, 1.05), (112, -84, 1.0), (-128, 84, 0.95), (66, 122, 0.95), (24, 118, 0.85), (-20, 122, 0.9), (124, 74, 1.05)):
+    if float(I.at(I.road, px, pz)) < 6.5 * size + 1:  # its roots would lie across the way
+        near_ = float(I.at(I.road, px, pz))
+        gx, gz = (float(I.at(I.road, px + 1, pz)) - near_), (float(I.at(I.road, px, pz + 1)) - near_)
+        push = (6.5 * size + 1.5 - near_) / max(np.hypot(gx, gz), 0.3)
+        px, pz = px + gx * push, pz + gz * push
     stand("jungle_giant", px, pz, rng.uniform(0, 6.28), size, 0.3, None, 7.5 * size)
 for name, share_ in (("dungeon", 0.10), ("temple", 0.55), ("overlook", 0.34), ("round", 0.62), ("round", 0.12)):
     l = lines[name]
@@ -167,7 +173,7 @@ for k in range(26):  # and over the edge of the way down
 for px, pz in ((-116, 40), (-92, 40), (-78, 22), (-132, 12), (-84, -18), (-122, -20), (-112, 46), (-96, 47), (108, 14), (134, 14), (116, -8), (-14, -92), (15, -90), (-19, -80), (19, -77)):
     stand("jungle_pillar", px, pz, rng.uniform(0, 6.28), rng.uniform(0.8, 1.2), 0.1, None, 3)
 
-I.begin_things([step(19, 18, at(*LANDING[:2])), step(11, 10, at(*GATE[:2])), step(24, 23, place), step(13, 12, at(60, 74)), step(8, 7, at(74, -58)), step(11, 10, at(122, 8)), step(19, 18, at(HOLE[0], HOLE[1] - 23)), (deep < TOP + 2) & (deep > SHORE - 2) & (I.h > FLOOR + 1.5), I.h < LAKE + 0.4])
+I.begin_things([step(19, 18, at(*LANDING[:2])), step(11, 10, at(*GATE[:2])), step(24, 23, place), step(13, 12, at(60, 74)), step(8, 7, at(74, -58)), (np.abs(z + 58) < 9) & (x > 50) & (x < 76), step(11, 10, at(122, 8)), step(19, 18, at(HOLE[0], HOLE[1] - 23)), (deep < TOP + 2) & (deep > SHORE - 2) & (I.h > FLOOR + 1.5), I.h < LAKE + 0.4])
 bottom = (deep < TOP) * 1.0
 jungle = np.clip(0.35 + I.patch(30, 20, -0.25, 0.2), 0, 1) * (1 - bottom)
 I.grow("jungle_resin", 16, (1 - bottom) * step(4, 7, I.road), 5.0, 0.6, (0.9, 1.3), 0.1)
@@ -185,7 +191,7 @@ I.sow("jungle_torch", 1300, (I.patch(11, 34, 0.1, 0.3) + bottom * 0.2) * free, (
 I.sow("jungle_orchid", 1500, (I.patch(9, 35, 0.1, 0.3) + bottom * 0.3) * free, (0.9, 1.5), rng, 0.9)
 I.sow("jungle_cap", 900, (I.patch(9, 36, 0.1, 0.3) + bottom * 0.4) * free, (0.8, 1.8), rng, 1.0)
 I.sow("pebbles", 1600, (0.05 + rock + I.gravel) * (I.edge < 0.97), (0.8, 2.0), rng, 1.5)
-I.cliffs(330, 6, np.maximum.reduce([step(26, 25, place), (deep < SHORE + 1) * 1.0, falling]), kind="jungle_cliff", size=(0.8, 1.7))
+I.cliffs(330, 6, np.maximum.reduce([step(26, 25, place), (deep < SHORE + 1) * 1.0, falling, (np.abs(z + 58) < 15) & (x > HOLE[0] + LEDGE + 2)]), kind="jungle_cliff", size=(0.8, 1.7))
 I.meta["look"] = {"tall": 1.3, "grass_hue": [0.50, 1.06, 0.30], "rock_tint": [0.80, 0.84, 0.72], "earth_tint": [0.62, 0.52, 0.40]}
 I.bridge = "jungle_log"
 I.finish(24.0, 70.0, 16)

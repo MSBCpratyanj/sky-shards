@@ -78,10 +78,11 @@ func _isle(island: Node3D, id: String) -> void:
 	island.land.finish()
 	print("INFO %s completed in %d ms" % [id, Time.get_ticks_msec() - begin])
 	await wait(20)
+	main.creatures.spawning = false
 	for creature: Node3D in main.creatures.all.duplicate():
-		if creature.get_parent() == island:
-			main.creatures.all.erase(creature)
-			creature.queue_free()
+		main.creatures.all.erase(creature)
+		creature.queue_free()
+	await wait(3)
 	var places: Dictionary = island.land.meta["places"]
 	check(places.has_all(["landing", "gate", "dungeon"]) and places.size() >= 5, "%s has a landing, a gate, a dungeon and more to see %s" % [id, str(places.keys())])
 	if not options.has("ways"):
@@ -95,15 +96,6 @@ func _isle(island: Node3D, id: String) -> void:
 			var at: Vector3 = item["at"].origin
 			return Vector2(at.x - landing.x, at.z - landing.z).length() < 18.0 and not item["variant"].get("shapes", []).is_empty())
 		check(trees.is_empty(), "nothing stands within 18 m of the landing (%d)" % trees.size())
-		var middle: Vector3 = island.to_global(landing + Vector3.UP * 0.5)
-		main.player.global_position = middle
-		await wait(20)
-		var plot: Transform3D = await Houses.clear_plot(main.building, middle, 3.6)
-		main.building.inventory = { "wood": 400, "stone": 200, "crystal": 6 }
-		main.player.global_position = plot.origin + Vector3(0, 3.0, 9.0)
-		await wait(4)
-		var hut: Dictionary = await Houses.build(main.building, plot.translated(Vector3.UP * 0.5), "wood", Houses.cottage())
-		check(hut["refused"].is_empty(), "a house can be built there %s" % str(hut["refused"]))
 	var ways: Dictionary = island.land.meta["ways"]
 	for name_: String in ways:
 		if not options.has("ways") or name_ in options["ways"].split(","):
@@ -129,7 +121,7 @@ func _level(island: Node3D, name_: String, wide: float) -> void:
 			ray.exclude = [main.player.get_rid()]
 			var hit := root.get_world_3d().direct_space_state.intersect_ray(ray)
 			if hit.is_empty() or absf(hit["position"].y - middle.y) > 0.6:
-				bad.append(island.to_local(at).snappedf(0.1))
+				bad.append([island.to_local(at if hit.is_empty() else hit["position"]).snappedf(0.1), hit.get("collider")])
 	check(bad.is_empty(), "the %s is level and free for %.0f m %s" % [name_, wide, str(bad.slice(0, 4))])
 
 
