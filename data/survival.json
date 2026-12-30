@@ -1,0 +1,19 @@
+{
+  "hunger": {
+    "minutes": 27, "hurried": 1.5, "riding": 0.6, "wakes_with": 30,
+    "well": 70, "well_recovery": 1.25,
+    "low": 20, "low_recovery": 0.6,
+    "fades": 0.35, "fades_to": 20
+  },
+  "effects": {
+    "warmth": {"name": "Warmth", "about": "20 % less harm", "protection": 0.2},
+    "vigour": {"name": "Vigour", "about": "Running takes a third less breath", "effort": 0.65},
+    "mending": {"name": "Mending", "about": "Wounds close twice as fast", "healing": 2.0},
+    "content": {"name": "Content", "about": "Hunger comes half as fast", "hunger": 0.5}
+  },
+  "sleep": {
+    "dusk": 18.6, "dawn": 5.5, "wake": 6.5, "danger": 18,
+    "health": 0.3, "hunger": 12, "hunger_to": 10
+  },
+  "bags": {"most": 3, "reach": 1.7, "reach_riding": 3.0, "join": 3.0, "beam": 42}
+}

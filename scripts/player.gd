@@ -63,6 +63,13 @@ var gliding := 0.0 ## 1 = hangs under the open glider
 var world: Node3D ## knows where water is; null when only some parts are created
 var immersed := 0.0 ## metres of the body, or of the mount, that are under water
 var swimming := false
+var survival: Node ## hunger, meals and the bed, see survival.gd; null when only some parts are created
+var healing := 1.0 ## how fast health comes back; hunger and meals change this and the next three
+var recovery := 1.0 ## how fast breath comes back
+var effort := 1.0 ## how much of it running and swimming takes
+var protection := 0.0 ## the share of a blow that is not felt
+var hurried := false ## ran or swam fast in this step
+var asleep := false ## does not move
 
 var _pivot: PlayerCamera
 var _model: PlayerModel
@@ -141,6 +148,7 @@ func take_damage(amount: float, from: Vector3) -> bool:
 		return false
 	_shield = 0.8
 	_calm = CALM
+	amount *= 1.0 - protection
 	health = maxf(health - amount, 0.0)
 	health_changed.emit(health, -amount)
 	_pivot.shake(0.55)
@@ -171,16 +179,17 @@ func ailing() -> bool:
 
 
 func _start_again() -> void:
-	set_mount(null, spawn_point)
+	var start: Vector3 = survival.wake_place() if survival else spawn_point # beside the bed, if there is one
+	set_mount(null, start)
 	_glide_wanted = false
 	health = most_health()
 	health_changed.emit(health, 0.0)
 	_shield = 2.0
 	_harm.clear()
 	refresh(MAX_STAMINA)
-	global_position = spawn_point
+	global_position = start
 	velocity = Vector3.ZERO
-	_previous_position = spawn_point
+	_previous_position = start
 	_pivot.snap()
 
 
@@ -322,13 +331,14 @@ func _physics_process(delta: float) -> void:
 	_previous_position = global_position
 	_shield -= delta
 	_calm -= delta
-	if _calm <= 0.0 and health < most_health():
-		health = minf(health + HEALING * delta, most_health())
+	if _calm <= 0.0 and healing > 0.0 and health < most_health():
+		health = minf(health + HEALING * healing * delta, most_health())
 		health_changed.emit(health, 0.0)
 	_breath -= delta
 	if _breath <= 0.0 and stamina < MAX_STAMINA:
-		refresh(RECOVERY * delta * (0.5 if swimming and mount == null else 1.0))
-	var typing := get_viewport().gui_get_focus_owner() is LineEdit # the name of a creature
+		refresh(RECOVERY * recovery * delta * (0.5 if swimming and mount == null else 1.0))
+	hurried = false
+	var typing := asleep or get_viewport().gui_get_focus_owner() is LineEdit # the name of a creature
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if not typing else Vector2.ZERO
 	_direction = Basis(Vector3.UP, _pivot.rotation.y) * Vector3(input.x, 0.0, input.y)
 	_coyote = COYOTE_TIME if is_on_floor() else _coyote - delta
@@ -446,7 +456,8 @@ func buoyancy(delta: float) -> float:
 func _hurries(cost: float, delta: float) -> bool:
 	if tired or riding.typing or not Input.is_action_pressed("sprint") or _direction.length_squared() < 0.01:
 		return false
-	stamina = maxf(stamina - cost * delta, 0.0)
+	hurried = true
+	stamina = maxf(stamina - cost * effort * delta, 0.0)
 	tired = stamina <= 0.0
 	_breath = BREATH
 	stamina_changed.emit(stamina, tired)

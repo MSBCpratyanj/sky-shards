@@ -117,8 +117,8 @@ func _ready() -> void:
 	_view = View.new()
 	add_child(_view)
 	if _player != null and _player.has_signal("fell"):
-		_player.connect("fell", _lose_some.bind("You fell! Lost 20% of your resources."))
-		_player.connect("died", _lose_some.bind("Knocked out! Lost 20% of your resources."))
+		_player.connect("fell", _lose_some.bind(true))
+		_player.connect("died", _lose_some.bind(false))
 	var timer := Timer.new()
 	timer.wait_time = 0.5
 	timer.autostart = true
@@ -870,19 +870,17 @@ func craft(recipe: Dictionary) -> bool:
 	return true
 
 
-## The eat key: takes what fits best to get health back.
+## The eat key: takes what fits best to hunger and wounds, see survival.gd.
 func eat() -> void:
-	var lost: float = _player.most_health() - _player.health
-	if lost <= 0.0:
-		message.emit("You are not hurt")
-	elif count("tonic") > 0 and _player.health < _player.most_health() * 0.35:
-		consume("tonic")
-	elif count("ration") > 0 and (lost > 45.0 or count("berry") < 1):
-		consume("ration")
-	elif count("berry") < 1:
-		message.emit("You have no berries")
-	else:
+	var survival: Node = _player.get("survival")
+	if survival == null:
 		consume("berry")
+		return
+	var choice: String = survival.best_food()
+	if choice != "":
+		consume(choice)
+	else:
+		message.emit(survival.why_no_food())
 
 
 ## Eats or drinks one of something. Returns whether it did.
@@ -893,9 +891,10 @@ func consume(id: String) -> bool:
 	if count(id) < 1:
 		message.emit("No %s left" % thing["name"].to_lower())
 		return false
+	var survival: Node = _player.get("survival")
 	var hurt: bool = thing.has("heals") and _player.health < _player.most_health()
 	var worn: bool = thing.has("stamina") and _player.stamina < _player.MAX_STAMINA * 0.95
-	if not hurt and not worn and not (thing.has("cures") and _player.ailing()):
+	if not hurt and not worn and not (thing.has("cures") and _player.ailing()) and not (survival and survival.wants(thing)):
 		message.emit("You do not need that now")
 		return false
 	inventory[id] = count(id) - 1
@@ -905,6 +904,8 @@ func consume(id: String) -> bool:
 	if hurt:
 		_player.heal(float(thing["heals"]))
 	_player.refresh(float(thing.get("stamina", 0.0)))
+	if survival:
+		survival.eaten(thing)
 	_player.play_action("place")
 	return true
 
@@ -1035,12 +1036,19 @@ func _numbers(value: Variant) -> Array[int]:
 	return result
 
 
-func _lose_some(text: String) -> void:
+## What is lost lies in a bag that can be picked up again, see survival/bags.gd. Tools stay in the belt.
+func _lose_some(fell: bool) -> void:
 	var share := clampf(1.0 - bonus("keep"), 0.0, 1.0) / FALL_LOSS_DIVISOR
-	for key in inventory:
-		inventory[key] -= floori(inventory[key] * share + 0.0001)
+	var lost := {}
+	for key: String in inventory:
+		var some := floori(inventory[key] * share + 0.0001)
+		if some > 0 and not item(key).get("hand", false):
+			lost[key] = some
+			inventory[key] -= some
 	inventory_changed.emit()
-	message.emit(text)
+	var survival: Node = _player.get("survival")
+	var where: String = survival.bags.leave(lost, fell) if survival and not lost.is_empty() else ""
+	message.emit(("You fell!" if fell else "Knocked out!") + (" Your bag lies " + where if where != "" else ""))
 
 
 # --- Aiming and input -------------------------------------------------------
