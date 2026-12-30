@@ -10,7 +10,7 @@ const TIERS := ["Basic", "Reinforced", "Advanced"]
 const TIER_BONUS := { "speed": 0.04, "stamina": 0.15, "carry": 0.15 }
 ## What a kind is good at, in words. record.gd, work.gd and creatures.gd carry it out.
 const WORKS := {
-	"wood": "gathers wood", "stone": "gathers stone", "crystal": "gathers crystal", "farm": "tends berry bushes", "heal": "heals friends at work",
+	"wood": "gathers wood", "stone": "gathers stone", "crystal": "gathers crystal", "farm": "tends berry bushes and garden beds", "heal": "heals friends at work",
 	"make": "makes things at work", "haul": "carries half as much again when it transports", "scout": "finds things while it patrols",
 	"guard": "hits harder when it defends or patrols", "hunt": "brings home more from what it beats",
 }

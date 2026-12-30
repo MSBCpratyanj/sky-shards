@@ -22,6 +22,9 @@ const CHUNK := 0.2 ## days; outposts are worked out in steps of this
 const HELP_REACH := 20.0
 const WATCH_REACH := 36.0
 const MEND_PAUSE := 240.0
+const BED_REACH := 14.0 ## metres from its place within which a farmer looks after garden beds
+const BED_HELP := 6.0 ## seconds that a bed gains each time
+const BED_FULL := 6 ## things in it before the farmer takes them out
 const STORMY := 0.5
 const KINDS := ["plants", "crystal", "water", "damage"]
 const NUMERALS := ["", "I", "II", "III"]
@@ -330,6 +333,33 @@ func _abilities(seconds: float) -> void:
 							break
 	if _dew >= 4.0:
 		_dew = 0.0
+
+
+## A farmer at work helps the garden beds around it along, and brings home what a full one has grown.
+func tend_beds(c: Node3D) -> void:
+	var energy: Node3D = main.energy
+	if energy == null:
+		return
+	for bed: Variant in energy._state.keys():
+		if not is_instance_valid(bed) or bed.get_meta("part", "") != "garden_bed" or bed.global_position.distance_to(c.nest()) > BED_REACH:
+			continue
+		if energy.stored(bed) < BED_FULL:
+			energy._run_machine(bed, BED_HELP)
+			continue
+		var store: Dictionary = energy._state[bed]["store"]
+		for thing: String in store.keys():
+			var left: int = c.r.stow(thing, int(store[thing]))
+			var got := int(store[thing]) - left
+			if got == 0: # its bag is full
+				continue
+			c.carried += got
+			main.progress.note("gathered " + thing, got)
+			deed(c.r, "harvest " + thing, got / 4.0)
+			if left > 0:
+				store[thing] = left
+			else:
+				store.erase(thing)
+			c.cheer(1.0)
 
 
 ## Whether a friend on watch keeps this place free at night.

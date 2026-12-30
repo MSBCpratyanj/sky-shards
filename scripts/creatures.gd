@@ -31,6 +31,7 @@ const Work = preload("res://scripts/creatures/work.gd")
 const Passing = preload("res://scripts/creatures/passing.gd")
 const Loot = preload("res://scripts/loot.gd")
 const Props = preload("res://scripts/world_props.gd")
+const Style = preload("res://scripts/hud_style.gd")
 
 const REACH := 5.0
 const PRESSED := 6 ## the grass shader bends away from this many creatures
@@ -42,6 +43,7 @@ const RESPAWN := 100.0 ## seconds until an empty place is filled again
 const MOST_FRIENDS := 40
 const YOUNG_PRICE := 3 ## of its favourite food
 const YOUNG_PAUSE := 600.0
+const HUNGRY := 30.0 ## a friend with less food than this asks for some
 
 var all: Array[Creature] = []
 var absent: Array[Record] = [] ## friends that are on an expedition or at an outpost; they have no body here
@@ -698,7 +700,7 @@ func _aim() -> void:
 		card_changed.emit({})
 	if weapons and Controls.active() and not _building.busy:
 		var victim := strike_at if strike_at else (target if weapon != "" and target and not target.tamed() and target.alive() and weapons.reaches(weapon, target) else null)
-		if victim and not weapons.ranged(weapon):
+		if victim and not weapons.ranged(weapon) and (victim.hostile() or weapon != ""):
 			rows.append([Keys.glyph("break_block"), "Strike the %s" % victim.info["name"], 0, "", false])
 		weapons.step(strike_at, target)
 	if Controls.active() and not _building.busy:
@@ -707,7 +709,7 @@ func _aim() -> void:
 		if Input.is_action_just_pressed("creature_attack"):
 			command_attack(strike_at if strike_at else _far_foe())
 		if Input.is_action_just_pressed("creature_page"):
-			page_wanted.emit(target if target and target.tamed() else null)
+			page_wanted.emit(target)
 	_say(rows)
 
 
@@ -717,23 +719,21 @@ func _say(rows: Array) -> void:
 		prompt_changed.emit(rows)
 
 
-## What can be done with a creature, as prompt lines.
+## What can be done with a creature, as prompt lines. For a friend: the one thing that matters now, and its page. The keys
+## to ride, feed and wait work all the time.
 func _choices(c: Creature) -> Array:
 	var rows := []
 	var use_key := Keys.glyph("use")
 	if c.tamed():
-		var problem := c.r.ride_problem()
-		if problem == "":
-			rows.append([use_key, "Ride %s" % c.title(), 0, "", false])
-		elif c.r.adult() and c.r.saddle.is_empty() and saddle_for(c) != {}:
-			rows.append([use_key, "Put the saddle on %s" % c.title(), 0, "", false])
-		else:
-			rows.append(["", problem, 0, "saddle" if "addle" in problem or "Needs" in problem else "", true])
-		if _building.held().is_empty():
-			rows.append([Keys.glyph("switch_material"), "Ask %s to %s" % [c.title(), "stay here" if c.r.task == "follow" else "come along"], 0, "", false])
 		var food := best_food(c)
-		if food != "" and c.r.hunger < 90.0 and not _building.raises():
-			rows.append([Keys.glyph("raise_part"), "Give %s %s" % [c.title(), food], 0, "", false])
+		if c.r.hunger < HUNGRY and food != "" and not _building.raises():
+			rows.append([Keys.glyph("raise_part"), "Feed %s" % _building.item(food)["name"].to_lower(), 0, "", false])
+		elif c.r.ride_problem() == "":
+			rows.append([use_key, "Ride", 0, "", false])
+		elif c.r.adult() and c.r.saddle.is_empty() and saddle_for(c) != {}:
+			rows.append([use_key, "Put the saddle on", 0, "", false])
+		elif _building.held().is_empty():
+			rows.append([Keys.glyph("switch_material"), "Stay here" if c.r.task == "follow" else "Come along", 0, "", false])
 		rows.append([Keys.glyph("creature_page"), "Look after %s" % c.title(), 0, "", false])
 		return rows
 	if not c.alive():
@@ -746,7 +746,7 @@ func _choices(c: Creature) -> Array:
 			rows.append(["", "It would like %s" % Species.food_of(c.info), 0, Species.food_of(c.info), true])
 	elif not c.taming.gift().is_empty():
 		var short := missing(c.taming.gift())
-		rows.append([use_key, "Give %s" % _list(c.taming.gift()), 0, "", false] if short == "" else ["", "It would like %s" % _list(c.taming.gift()), 0, short, true])
+		rows.append([use_key, "Give %s" % _list(c.taming.gift()), 0, "", false] if short == "" else ["", "Not enough %s" % _building.item(short)["name"].to_lower(), 0, short, true])
 	elif c.hostile() and c.info["tame"]["way"] == "bait" and not c.eating():
 		rows.append([use_key, "Throw it some meat", 0, "", false] if int(_building.inventory.get("meat", 0)) > 0 else ["", "Needs some meat as bait", 0, "meat", true])
 	return rows
@@ -1237,8 +1237,10 @@ func hand_over(from: Creature, to: Creature) -> void:
 	_gain(to, 2.0)
 
 
-## A farmer lets the bushes around it ripen sooner, and picks ripe ones.
+## A farmer lets the bushes around it ripen sooner, and picks ripe ones. It looks after garden beds too.
 func tend(c: Creature) -> void:
+	if companions:
+		companions.tend_beds(c)
 	for bush in bushes_near(c.nest(), 14.0):
 		if bush.ripe():
 			creature_harvests(c, bush)
@@ -1566,25 +1568,52 @@ func _show(delta: float) -> void:
 	elif target != null and is_instance_valid(target):
 		_card = card_of(target)
 		card_changed.emit(_card)
+	elif not _card.is_empty():
+		_card = {}
+		card_changed.emit(_card)
 
 
-## What the card beside the crosshair says.
+## What the card beside the crosshair says. "bars": [title, share, colour, number]; "sign": see sign_of().
 func card_of(c: Creature) -> Dictionary:
 	var card := { "name": c.title(), "kind": c.r.full_name(), "level": c.r.level, "rarity": c.r.rarity(), "stage": c.r.stage(), "tamed": c.tamed(), "hostile": c.hostile(),
-			"bars": [["Health", c.r.health / c.r.most("health"), "health"]], "hint": "" }
+			"bars": [["Health", c.r.health / c.r.most("health"), "health", "%d / %d" % [mini(ceili(c.r.health), c.r.whole("health")), c.r.whole("health")]]], "hint": "" }
 	if c.tamed():
-		card["bars"].append_array([["Food", c.r.hunger / 100.0, "food"], ["Mood", c.r.happiness / 100.0, "mood"], ["Loyalty", c.r.loyalty / 100.0, "trust"]])
+		card["bars"].append(["Food", c.r.hunger / 100.0, "food", "%d / 100" % ceili(c.r.hunger)])
 		card["hint"] = task_text(c)
+		card["sign"] = sign_of(c)
+		card["points"] = c.r.points
 		if companions and c.r.rank > 0:
-			card["hint"] += "\n" + companions.rank_title(c.r)
+			card["craft"] = companions.rank_title(c.r)
+			card["hint"] += "\n" + card["craft"]
 	else:
-		card["bars"].append_array([["Hunger", 1.0 - c.r.hunger / 100.0, "food"], ["Trust", c.r.trust / 100.0, "trust"], ["Taming", c.r.progress / 100.0, "progress"], ["Gentle hand", c.r.effect / 100.0, "effect"]])
+		if c.r.progress > 0.0 or c.taming.ready():
+			card["bars"].append(["Taming", c.r.progress / 100.0, "progress"])
+		if c.r.effect < 90.0: # all food counts for less
+			card["bars"].append(["Gentle hand", c.r.effect / 100.0, "effect"])
 		card["hint"] = c.taming.hint()
 		if not c.hostile() and c.taming.charm > 0.0 and c.taming.charm < 1.0:
 			card["charm"] = c.taming.charm
 		if c.dazed():
 			card["charm"] = clampf(c.daze_left() / 14.0, 0.0, 1.0)
 	return card
+
+
+## The one sign that matters for a friend, [icon, text, colour]: what it needs, else what it does.
+static func sign_of(c: Creature) -> Array:
+	var r := c.r
+	if c.state == Creature.Do.OUT:
+		return ["sleep", "Recovers at home", Style.DANGER]
+	if r.health < r.most("health") * 0.35:
+		return ["health", "Is hurt. Food helps", Style.DANGER]
+	if r.hunger < HUNGRY:
+		return ["hunger", "Is hungry", Style.ACCENT]
+	if not r.saddle.is_empty() and float(r.saddle["wear"]) <= 0.0:
+		return ["repair_kit", "Its saddle is broken", Style.ACCENT]
+	return [task_icon(r), task_text(c), Style.SECOND]
+
+
+static func task_icon(r: Record) -> String:
+	return { "follow": "follow", "stay": "stay", "patrol": "patrol", "defend": "guard", "passive": "peace", "gather": r.gathers, "transport": "cargo_bags", "work": "work", "return": "home" }.get(r.task, "follow")
 
 
 static func task_text(c: Creature) -> String:

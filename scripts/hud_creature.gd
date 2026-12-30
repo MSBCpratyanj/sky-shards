@@ -5,11 +5,44 @@ extends RefCounted
 const Style = preload("res://scripts/hud_style.gd")
 const Keys = preload("res://scripts/keys.gd")
 const Species = preload("res://scripts/creatures/species.gd")
+const Parts = preload("res://scripts/hud_creature.gd") ## itself: classes in a file cannot call its functions otherwise
 
-const COLORS := { "health": Color("ff5563"), "food": Color("ffb454"), "mood": Color("ff9ac0"), "trust": Color("7fdc9a"), "progress": Color("5fe3e6"), "effect": Color("cf93ff"), "stamina": Color("8fd45f"), "xp": Color("ffd766") }
+const COLORS := { "health": Color("ff5563"), "food": Color("ffb454"), "mood": Color("ff9ac0"), "trust": Color("7fdc9a"), "progress": Color("5fe3e6"), "effect": Color("cf93ff"), "stamina": Color("8fd45f"), "xp": Color("ffd766"), "load": Color("d9a066"), "loyalty": Color("ffd766") }
 const PORTRAITS := "res://assets/creatures/portraits/%s.png"
 
+## Small signs of what a creature does, needs and can: id -> what is inside an SVG of 64 x 64.
+const SIGNS := {
+	"follow": '<path d="M10 32 H42" stroke="#1d5b69" stroke-width="15" stroke-linecap="round"/><path d="M32 12 L56 32 L32 52Z" fill="#5fe3e6" stroke="#1d5b69" stroke-width="5" stroke-linejoin="round"/><path d="M10 32 H40" stroke="#5fe3e6" stroke-width="8" stroke-linecap="round"/>',
+	"stay": '<path d="M16 6 V59" stroke="#5a3115" stroke-width="9" stroke-linecap="round"/><path d="M16 7 V58" stroke="#d79a55" stroke-width="4" stroke-linecap="round"/><path d="M19 9 Q32 3 41 10 T57 11 V36 Q46 42 38 35 T19 35Z" fill="#ff9e42" stroke="#5a3115" stroke-width="4" stroke-linejoin="round"/>',
+	"guard": '<path d="M32 5 L56 13 Q58 44 32 60 Q6 44 8 13Z" fill="#6fb8ff" stroke="#17325c" stroke-width="5" stroke-linejoin="round"/><path d="M32 7 L54 14 Q56 42 32 58Z" fill="#3f86d8"/><path d="M32 7 L54 14 Q56 42 32 58 Q8 42 10 14Z" fill="none" stroke="#17325c" stroke-width="2"/>',
+	"peace": '<path d="M8 44 Q30 44 30 22 Q30 8 44 8 Q50 8 52 14 L60 18 L52 22 Q52 50 28 54 Q14 56 8 44Z" fill="#f6f3ec" stroke="#3b4668" stroke-width="4.500" stroke-linejoin="round"/><circle cx="44" cy="16" r="2.800" fill="#3b4668"/><path d="M20 42 Q34 42 38 28" stroke="#b9c2da" stroke-width="4" fill="none" stroke-linecap="round"/>',
+	"patrol": '<path d="M32 9 A23 23 0 1 1 11 23" fill="none" stroke="#17325c" stroke-width="13" stroke-linecap="round"/><path d="M32 9 A23 23 0 1 1 11 23" fill="none" stroke="#8fd0ff" stroke-width="6.500" stroke-linecap="round"/><path d="M4 26 L22 12 L22 34Z" fill="#8fd0ff" stroke="#17325c" stroke-width="4" stroke-linejoin="round"/>',
+	"home": '<path d="M6 31 L32 8 L58 31" fill="none" stroke="#5a3115" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 30 L32 14 L50 30 V56 H14Z" fill="#f3c58d" stroke="#5a3115" stroke-width="4" stroke-linejoin="round"/><path d="M26 56 V40 H38 V56Z" fill="#8a4f33" stroke="#5a3115" stroke-width="3"/><path d="M6 31 L32 8 L58 31" fill="none" stroke="#ff8a5a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>',
+	"work": '<path d="M36 26 L14 54" stroke="#4a2413" stroke-width="12" stroke-linecap="round"/><path d="M36 26 L14 54" stroke="#d79a55" stroke-width="6" stroke-linecap="round"/><path d="M22 14 L34 5 L57 24 L47 36 L37 27 L31 27Z" fill="#c4cbe0" stroke="#2c3350" stroke-width="4.500" stroke-linejoin="round"/>',
+	"sleep": '<path d="M26 6 A27 27 0 1 0 58 40 A22 22 0 0 1 26 6Z" fill="#cbbcff" stroke="#3a2c74" stroke-width="4.500" stroke-linejoin="round"/>',
+	"star": '<path d="M32 4 L40 23 L60 25 L45 39 L50 59 L32 48 L14 59 L19 39 L4 25 L24 23Z" fill="#ffd75a" stroke="#6b4310" stroke-width="4.500" stroke-linejoin="round"/>',
+	"mood": '<circle cx="32" cy="32" r="25" fill="#ff9ac0" stroke="#5e1f40" stroke-width="4.500"/><circle cx="23" cy="27" r="4" fill="#5e1f40"/><circle cx="41" cy="27" r="4" fill="#5e1f40"/><path d="M19 38 Q32 52 45 38" stroke="#5e1f40" stroke-width="5" fill="none" stroke-linecap="round"/>',
+	"trust": '<path d="M32 57 C10 41 5 31 5 21 A13.500 13.500 0 0 1 32 17 A13.500 13.500 0 0 1 59 21 C59 31 54 41 32 57Z" fill="#7fdc9a" stroke="#1d5b44" stroke-width="4.500" stroke-linejoin="round"/><path d="M20 30 L29 39 L45 22" stroke="#1d5b44" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+	"loyalty": '<path d="M18 36 L12 60 L23 54 L31 61 L34 40Z M46 36 L52 60 L41 54 L33 61 L30 40Z" fill="#ff7a70" stroke="#5e1524" stroke-width="3.500" stroke-linejoin="round"/><circle cx="32" cy="24" r="19" fill="#ffd766" stroke="#6b4310" stroke-width="4.500"/><circle cx="32" cy="24" r="9" fill="#fff3c4"/>',
+	"damage": '<path d="M12 52 Q14 26 24 8 Q29 30 22 54Z M29 55 Q32 28 42 9 Q46 32 38 56Z M45 54 Q48 34 57 18 Q60 38 53 54Z" fill="#ff8b7c" stroke="#5e1524" stroke-width="3.500" stroke-linejoin="round"/>',
+	"speed": '<path d="M6 14 L28 32 L6 50 V38 L14 32 L6 26Z M30 14 L58 32 L30 50 V38 L40 32 L30 26Z" fill="#8df0b4" stroke="#1d5b44" stroke-width="4" stroke-linejoin="round"/>',
+	"danger": '<path d="M32 6 L60 56 H4Z" fill="#ff7a5a" stroke="#5e1524" stroke-width="5" stroke-linejoin="round"/><path d="M32 23 V39" stroke="#fff6e6" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="48" r="4" fill="#fff6e6"/>',
+	"egg": '<path d="M32 5 Q53 24 52 40 Q50 59 32 59 Q14 59 12 40 Q11 24 32 5Z" fill="#fff0d2" stroke="#6b4310" stroke-width="4.500"/><path d="M14 36 L23 30 L31 38 L41 30 L51 37" stroke="#ff9e42" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>',
+	"pen": '<path d="M10 54 L14 39 L43 10 Q48 6 54 12 Q58 17 54 22 L25 50Z" fill="#ffd479" stroke="#5a3115" stroke-width="4.500" stroke-linejoin="round"/><path d="M10 54 L14 39 L25 50Z" fill="#f6ead2" stroke="#5a3115" stroke-width="3.500" stroke-linejoin="round"/>',
+	"close": '<path d="M15 15 L49 49 M49 15 L15 49" stroke="#f6f3ec" stroke-width="8" stroke-linecap="round"/>',
+}
+
 static var _portraits := {}
+
+
+static func _static_init() -> void:
+	for id: String in SIGNS:
+		Style.more_art["sign_" + id] = SIGNS[id]
+
+
+## A sign from the list above, or the icon of a resource.
+static func icon(id: String) -> Texture2D:
+	return Style.resource_icon("sign_" + id if SIGNS.has(id) else id)
 
 
 static func portrait(species: String) -> Texture2D:
@@ -29,6 +62,73 @@ static func tag(text: String, color: Color) -> Control:
 	box.add_theme_stylebox_override("panel", back)
 	box.add_child(Style.label(text, Style.SMALL, color.lightened(0.25), 700))
 	return box
+
+
+# --- Small parts of the creature pages ----------------------------------------
+
+static func button(text: String, pressed: Callable, size := Style.BODY) -> Button:
+	var node := Button.new()
+	node.text = text
+	node.focus_mode = Control.FOCUS_NONE
+	node.add_theme_font_size_override("font_size", size)
+	node.pressed.connect(pressed)
+	return node
+
+
+## A button that says why it is off when the mouse is on it.
+static func action(text: String, pressed: Callable, off := false, why := "") -> Button:
+	var node := button(text, pressed, 14)
+	node.disabled = off
+	node.modulate.a = 0.42 if off else 1.0
+	node.tooltip_text = why if off else ""
+	return node
+
+
+## Fills a button with the accent colour: the one thing to do now, or what is chosen.
+static func highlight(node: Button) -> void:
+	for state: String in ["normal", "hover"]:
+		var back := Style.panel(Style.ACCENT if state == "normal" else Style.ACCENT.lightened(0.15), 9, Style.ACCENT, Vector2(12, 6))
+		back.shadow_size = 0
+		node.add_theme_stylebox_override(state, back)
+	for state: String in ["font_color", "font_hover_color", "font_focus_color"]:
+		node.add_theme_color_override(state, Color(0.1, 0.07, 0.05))
+
+
+## A button that is chosen: a soft fill with an edge, so that text and pictures on it stay readable.
+static func mark_chosen(node: Button, on: bool) -> void:
+	node.toggle_mode = true
+	node.set_pressed_no_signal(on)
+	var back := Style.panel(Color(Style.ACCENT, 0.22), 9, Style.ACCENT, Vector2(8, 4))
+	back.shadow_size = 0
+	node.add_theme_stylebox_override("pressed", back)
+	node.add_theme_stylebox_override("hover_pressed", back)
+
+
+static func words(text: String, size: int, color: Color, width := 0.0) -> Label:
+	var label := Style.label(text, size, color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = width
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return label
+
+
+static func heading(text: String) -> Label:
+	return Style.label(text, Style.SMALL, Style.ACCENT, 700)
+
+
+static func framed(inside: Control) -> PanelContainer:
+	var frame := PanelContainer.new()
+	var back := Style.panel(Color(1, 1, 1, 0.05), 12, Style.EDGE, Vector2(12, 10))
+	back.shadow_size = 0
+	frame.add_theme_stylebox_override("panel", back)
+	frame.add_child(inside)
+	return frame
+
+
+static func empty(box: Node) -> void:
+	for child in box.get_children():
+		box.remove_child(child) # its size counts at once
+		child.queue_free()
 
 
 ## A bar that glides to its value.
@@ -68,43 +168,77 @@ class Bar extends Control:
 			draw_style_box(back, Rect2(Vector2.ZERO, Vector2(maxf(size.x * _shown, size.y), size.y)))
 
 
-## Beside the crosshair: who it is, how it feels, and how it can be won over.
+## Beside the crosshair. A friend: who it is, health, food, and one sign for what it does or needs. A wild one: what one
+## must know to win it over or to run. Everything else is on the page of the creature.
 class Card extends PanelContainer:
+	const WIDTH := 232.0
+
+	var _back: StyleBoxFlat
+	var _column: VBoxContainer
 	var _name: Label
+	var _level: Label
 	var _kind: Label
+	var _star: TextureRect # points to give out
+	var _points: Label
 	var _tags: HBoxContainer
-	var _bars: GridContainer
+	var _bars: VBoxContainer
+	var _sign: HBoxContainer
 	var _hint: Label
 	var _charm: Bar
-	var _rows := {}
+	var _rows := {} # title -> [bar, number]
 	var _key := ""
+	var _tight := false
+	var _any_tags := false
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visible = false
-		add_theme_stylebox_override("panel", Style.panel(Style.INK, 14, Style.EDGE, Vector2(14, 11)))
+		_back = Style.panel(Style.INK, 14, Style.EDGE, Vector2(14, 10))
+		add_theme_stylebox_override("panel", _back)
 		var column := VBoxContainer.new()
+		_column = column
 		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		column.add_theme_constant_override("separation", 5)
-		column.custom_minimum_size.x = 250
+		column.add_theme_constant_override("separation", 6)
+		column.custom_minimum_size.x = WIDTH
 		add_child(column)
+		var head := VBoxContainer.new()
+		head.add_theme_constant_override("separation", 0)
+		column.add_child(head)
+		var top := HBoxContainer.new()
+		top.add_theme_constant_override("separation", 10)
+		head.add_child(top)
 		_name = Style.label("", Style.LARGE, Style.TEXT, 700)
-		column.add_child(_name)
+		_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_name.clip_text = true
+		_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		top.add_child(_name)
+		_level = Style.label("", Style.BODY, Style.ACCENT, 700)
+		_level.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(_level)
+		var below := HBoxContainer.new()
+		below.add_theme_constant_override("separation", 4)
+		head.add_child(below)
 		_kind = Style.label("", Style.SMALL, Style.MUTED)
-		column.add_child(_kind)
+		_kind.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		below.add_child(_kind)
+		_star = Style.picture(Parts.icon("star"), 15.0)
+		below.add_child(_star)
+		_points = Style.label("", Style.SMALL, Style.TEXT, 600)
+		below.add_child(_points)
 		_tags = HBoxContainer.new()
 		_tags.add_theme_constant_override("separation", 6)
 		column.add_child(_tags)
-		_bars = GridContainer.new()
-		_bars.columns = 2
-		_bars.add_theme_constant_override("h_separation", 10)
-		_bars.add_theme_constant_override("v_separation", 3)
+		_bars = VBoxContainer.new()
+		_bars.add_theme_constant_override("separation", 4)
 		column.add_child(_bars)
+		_sign = HBoxContainer.new()
+		_sign.add_theme_constant_override("separation", 7)
+		column.add_child(_sign)
 		_hint = Style.label("", Style.BODY, Style.SECOND, 600)
 		_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_hint.custom_minimum_size.x = 250
+		_hint.custom_minimum_size.x = WIDTH
 		column.add_child(_hint)
-		_charm = Bar.new(Style.SECOND, 250.0, 5.0)
+		_charm = Bar.new(Style.SECOND, WIDTH, 5.0)
 		column.add_child(_charm)
 
 	func show_card(card: Dictionary) -> void:
@@ -112,40 +246,75 @@ class Card extends PanelContainer:
 		if card.is_empty():
 			_key = ""
 			return
-		var key := "%s %s %s %s %s" % [card["name"], card["kind"], card["level"], card["stage"], card["tamed"]]
+		var titles: Array = card["bars"].map(func(row: Array) -> String: return row[0])
+		var key := str([card["name"], card["kind"], card["level"], card["stage"], card["tamed"], card["hostile"], card.get("craft", ""), card.get("points", 0), titles])
 		if key != _key:
 			_key = key
-			_name.text = card["name"]
-			_kind.text = "Level %d %s" % [card["level"], card["kind"]] if card["tamed"] else "Wild, level %d" % card["level"]
-			for child in _tags.get_children():
-				_tags.remove_child(child) # its size counts at once
-				child.queue_free()
-			_tags.add_child(load("res://scripts/hud_creature.gd").tag(Species.title(card["rarity"]), Species.RARITY_COLOR[card["rarity"]]))
-			if card["stage"] != "Adult":
-				_tags.add_child(load("res://scripts/hud_creature.gd").tag(card["stage"], Style.SECOND))
-			if card["hostile"]:
-				_tags.add_child(load("res://scripts/hud_creature.gd").tag("Hostile", Style.DANGER))
-			for child in _bars.get_children():
-				_bars.remove_child(child) # its size counts at once
-				child.queue_free()
-			_rows.clear()
-			for row: Array in card["bars"]:
-				_bars.add_child(Style.label(row[0], Style.SMALL, Style.MUTED))
-				var bar := Bar.new(COLORS[row[2]], 140.0)
-				_bars.add_child(bar)
-				_rows[row[0]] = bar
+			_fill(card)
 		for row: Array in card["bars"]:
-			if _rows.has(row[0]):
-				_rows[row[0]].set_value(row[1])
+			_rows[row[0]][0].set_value(row[1])
+			_rows[row[0]][1].text = row[3] if row.size() > 3 else ""
+		var says: Array = card.get("sign", [])
+		_sign.visible = not says.is_empty()
+		if not says.is_empty() and _sign.get_meta("shown", []) != says:
+			_sign.set_meta("shown", says)
+			Parts.empty(_sign)
+			_sign.add_child(Style.picture(Parts.icon(says[0]), 20.0))
+			_sign.add_child(Style.label(says[1], Style.BODY, says[2], 600))
 		_hint.text = card["hint"]
-		_hint.visible = card["hint"] != ""
+		_hint.visible = card["hint"] != "" and says.is_empty()
 		_charm.visible = card.has("charm")
 		_charm.set_value(card.get("charm", 0.0))
 
+	func _fill(card: Dictionary) -> void:
+		_name.text = card["name"]
+		_level.text = "Level %d" % card["level"]
+		_kind.text = card["kind"] if card["tamed"] else ("Wild" if card["kind"] == card["name"] else "Wild %s" % card["kind"])
+		var points: int = card.get("points", 0)
+		_star.visible = points > 0
+		_points.visible = points > 0
+		_points.text = "%d point%s" % [points, "" if points == 1 else "s"]
+		Parts.empty(_tags)
+		if card["hostile"]:
+			_tags.add_child(Parts.tag("Hostile", Style.DANGER))
+		if card["stage"] != "Adult":
+			_tags.add_child(Parts.tag(card["stage"], Style.SECOND))
+		if card.get("craft", "") != "":
+			_tags.add_child(Parts.tag(card["craft"], COLORS["xp"]))
+		if not card["tamed"] and card["rarity"] != "common":
+			_tags.add_child(Parts.tag(Species.title(card["rarity"]), Species.RARITY_COLOR[card["rarity"]]))
+		_any_tags = _tags.get_child_count() > 0
+		_tags.visible = _any_tags and not _tight
+		Parts.empty(_bars)
+		_rows.clear()
+		for row: Array in card["bars"]:
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", 8)
+			_bars.add_child(line)
+			if card["tamed"]:
+				line.add_child(Style.picture(Parts.icon({ "food": "hunger" }.get(row[2], row[2])), 18.0))
+			else:
+				var title := Style.label(row[0], Style.SMALL, Style.MUTED)
+				title.custom_minimum_size.x = 76
+				line.add_child(title)
+			var bar := Bar.new(COLORS[row[2]], 90.0)
+			line.add_child(bar)
+			var number := Style.label("", Style.SMALL, Style.TEXT, 600)
+			number.custom_minimum_size.x = 62
+			number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			line.add_child(number)
+			_rows[row[0]] = [bar, number]
 
 	## Leaves out what one can do without where there is little room.
 	func set_tight(on: bool) -> void:
-		_tags.visible = not on
+		_tags.visible = _any_tags and not on
+		if on == _tight:
+			return
+		_tight = on
+		_column.add_theme_constant_override("separation", 2 if on else 6)
+		_bars.add_theme_constant_override("separation", 0 if on else 4)
+		_back.content_margin_top = 5 if on else 10
+		_back.content_margin_bottom = 5 if on else 10
 
 
 ## A move with its key, darkened while it is not ready.
@@ -234,7 +403,7 @@ class MountPanel extends PanelContainer:
 			_help_key = ""
 			return
 		_name.text = "%s   level %d" % [info["name"], info["level"]]
-		_picture.texture = load("res://scripts/hud_creature.gd").portrait(info["species"])
+		_picture.texture = Parts.portrait(info["species"])
 		_health.set_value(info["health"])
 		_stamina.set_value(info["stamina"])
 		_wear.visible = info["wear"] < 0.15
@@ -259,7 +428,7 @@ class MountPanel extends PanelContainer:
 			rows += [["jump", "Jump"], ["move_forward", "Climb walls"]]
 		else:
 			rows += [["jump", "Jump"]]
-		rows.append(["creature_page", "Bag"])
+		rows.append(["creature_page", "Look after it"])
 		var key := str(rows)
 		if key == _help_key:
 			return
