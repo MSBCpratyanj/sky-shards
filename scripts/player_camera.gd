@@ -17,6 +17,7 @@ const PIVOT_HEIGHT := 1.6
 const SHOULDER := 0.62
 const SPRINT_FOV := 5.0
 const LOOK_AHEAD := 0.14 ## Seconds.
+const RISE := 0.4 ## Seconds to the view from above.
 
 var camera: Camera3D
 var _exclude: Array[RID] = []
@@ -41,6 +42,9 @@ var _raised := 0.0
 var _lift := 0.0 # higher and further back in the saddle
 var _lift_target := 0.0
 var _back_target := 0.0
+var _above := Transform3D.IDENTITY ## where it is in the view from above, see building_overview.gd
+var _wants_above := false
+var _risen := 0.0
 
 
 func setup(exclude: Array[RID]) -> void:
@@ -59,7 +63,7 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not Controls.active():
+	if not Controls.active() or _wants_above:
 		return
 	if event is InputEventMouseMotion:
 		var motion: Vector2 = event.screen_relative * MOUSE_SPEED * float(Gfx.instance.value("mouse_sensitivity"))
@@ -90,6 +94,16 @@ func look_from(place: Vector3) -> void:
 
 func look_from_shoulder() -> void:
 	_wants_lookout = false
+
+
+## Shows the world from there, without the player's head in between. Call it whenever the place changes.
+func look_from_above(place: Transform3D) -> void:
+	_above = place
+	_wants_above = true
+
+
+func look_from_below() -> void:
+	_wants_above = false
 
 
 func ride(lift: float, back: float) -> void:
@@ -153,7 +167,7 @@ func follow(delta: float, at: Vector3, velocity: Vector3, grounded: bool) -> voi
 	var space := clampf(_distance / 2.0, 0.0, 1.0)
 	camera.position = Vector3(_shoulder + cos(_bob_phase * 0.5) * 0.010 * _bob * space,
 		(_dip + sin(_bob_phase) * 0.013 * _bob) * space, _distance)
-	camera.rotation.z = cos(_bob_phase * 0.5) * 0.0025 * _bob
+	camera.rotation = Vector3(0.0, 0.0, cos(_bob_phase * 0.5) * 0.0025 * _bob)
 	_shake = move_toward(_shake, 0.0, delta * 1.1)
 	if _shake > 0.0:
 		var time := Time.get_ticks_msec() * 0.001
@@ -162,6 +176,9 @@ func follow(delta: float, at: Vector3, velocity: Vector3, grounded: bool) -> voi
 
 	_sprint = _damp(_sprint, smoothstep(5.5, 7.8, speed) * (1.0 + 0.6 * smoothstep(10.0, 20.0, speed)), 5.0, delta)
 	camera.fov = float(Gfx.instance.value("fov")) + SPRINT_FOV * _sprint
+	_risen = move_toward(_risen, 1.0 if _wants_above else 0.0, delta / RISE)
+	if _risen > 0.0:
+		camera.global_transform = camera.global_transform.interpolate_with(_above, smoothstep(0.0, 1.0, _risen))
 
 
 ## The camera does not dive. Call after follow().
@@ -172,7 +189,7 @@ func stay_above(water: float) -> void:
 
 ## How visible the character should be: fades out when the camera comes very near.
 func model_opacity() -> float:
-	return smoothstep(0.55, 1.25, _distance)
+	return maxf(smoothstep(0.55, 1.25, _distance), _risen)
 
 
 func _cast(shape: Shape3D, from: Vector3, motion: Vector3) -> float:

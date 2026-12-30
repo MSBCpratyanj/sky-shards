@@ -101,7 +101,9 @@ func _add_group(parent: Node, group: String) -> void:
 				chosen.emit(def["id"], card.style))
 		card.mouse_entered.connect(func() -> void:
 			_name.text = def["name"]
-			_about.text = def.get("about", "") if card.locked == "" else "Research %s in the journal first." % card.locked)
+			_about.text = def.get("about", "") if card.locked == "" else "Research %s in the journal first." % card.locked
+			if card.stored:
+				_about.text += " Paid with what lies in crates close by.")
 		line.add_child(card)
 		_cards.append(card)
 
@@ -138,6 +140,7 @@ func refresh() -> void:
 		card.style = _style if styles.has(_style) else styles.keys()[0]
 		card.locked = _building.locked(card.def)
 		card.usable = card.locked == "" and _building.affordable(card.def["id"], card.style) > 0
+		card.stored = card.usable and not _building.has_all(card.def["styles"][card.style])
 		card.queue_redraw()
 
 
@@ -145,6 +148,7 @@ class Card extends Button:
 	var def: Dictionary
 	var style := "wood"
 	var usable := true
+	var stored := false ## only crates close by have enough
 	var locked := "" ## the technology that it waits for
 	var menu: Control
 	var _box := Style.panel(Color(1, 1, 1, 0.05), 12)
@@ -171,10 +175,12 @@ class Card extends Button:
 		if locked != "":
 			draw_string(bold, Vector2(2, 89), locked, HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, 11, Color(Style.ACCENT, 0.8))
 			return
+		if stored:
+			draw_texture_rect(menu._resource_icon.call("crate"), Rect2(size.x - 25, 6, 19, 19), false)
 		var price: Dictionary = def["styles"][style]
 		var x := (size.x - price.size() * 34.0) * 0.5
 		for resource: String in price:
-			var enough: bool = menu._building.inventory.get(resource, 0) >= price[resource]
+			var enough: bool = menu._building.stock(resource) >= int(price[resource])
 			draw_texture_rect(menu._resource_icon.call(resource), Rect2(x, 76, 18, 18), false)
 			draw_string(bold, Vector2(x + 20, 90), str(int(price[resource])), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.TEXT if enough else Style.DANGER)
 			x += 34.0

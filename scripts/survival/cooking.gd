@@ -69,11 +69,30 @@ func is_fruit(id: String) -> bool:
 
 func has(what: String) -> int:
 	if what != _any:
+		return _building.stock(what)
+	var sum := 0
+	for id: String in _kinds():
+		sum += _building.stock(id) if is_fruit(id) else 0
+	return sum
+
+
+## The part of has() that is in the inventory.
+func carried(what: String) -> int:
+	if what != _any:
 		return _building.count(what)
 	var sum := 0
 	for id: String in _building.inventory:
 		sum += _building.count(id) if is_fruit(id) else 0
 	return sum
+
+
+## Everything there is, also in crates close by.
+func _kinds() -> Array:
+	var ids: Array = _building.inventory.keys()
+	for id: String in _building.storage.things() if _building.storage else []:
+		if not id in ids:
+			ids.append(id)
+	return ids
 
 
 ## What would be taken for a dish. Of fruits always the kind there is most of.
@@ -85,8 +104,8 @@ func _ingredients(dish: Dictionary) -> Dictionary:
 			continue
 		for i in int(dish["needs"][what]):
 			var best := ""
-			for id: String in _building.inventory:
-				if is_fruit(id) and (best == "" or _building.count(id) - int(used.get(id, 0)) > _building.count(best) - int(used.get(best, 0))):
+			for id: String in _kinds():
+				if is_fruit(id) and (best == "" or _building.stock(id) - int(used.get(id, 0)) > _building.stock(best) - int(used.get(best, 0))):
 					best = id
 			used[best] = int(used.get(best, 0)) + 1
 	return used
@@ -108,8 +127,7 @@ func start(dish: Dictionary, fire: Variant) -> bool:
 	if problem(dish, fire) != "":
 		return false
 	var used := _ingredients(dish)
-	for id: String in used:
-		_building.inventory[id] -= used[id]
+	_building.pay(used)
 	_building.inventory_changed.emit()
 	fires[fire].append({ "dish": dish["id"], "left": float(dish["seconds"]), "used": used })
 	_dress(fire)
