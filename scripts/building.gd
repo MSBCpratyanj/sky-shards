@@ -847,9 +847,10 @@ func craft(recipe: Dictionary) -> bool:
 		return false
 	for resource: String in recipe["price"]:
 		inventory[resource] -= craft_price(recipe, resource)
-	inventory[recipe["id"]] = int(inventory.get(recipe["id"], 0)) + 1
+	var gives := maxi(int(recipe.get("gives", 1)), 1) # small things are made in bundles
+	inventory[recipe["id"]] = int(inventory.get(recipe["id"], 0)) + gives
 	inventory_changed.emit()
-	message.emit("%s made" % recipe["name"])
+	message.emit("%s made" % recipe["name"] if gives == 1 else "%d %s made" % [gives, recipe["name"].to_lower()])
 	crafted.emit(recipe["id"])
 	return true
 
@@ -1046,7 +1047,7 @@ func _physics_process(delta: float) -> void:
 	var hit: Dictionary = ray["hit"]
 	var target: Node3D = hit["collider"] if not hit.is_empty() else null
 	var part := _part_of(target)
-	var tree: Node3D = target if target != null and target.is_in_group("harvestable") else null
+	var tree: Node3D = target if target != null and not claimed and target.is_in_group("harvestable") else null
 	var info := NO_AIM.duplicate()
 	var spec := {}
 	var trouble := ""
