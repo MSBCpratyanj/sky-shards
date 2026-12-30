@@ -356,7 +356,8 @@ func _process(delta: float) -> void:
 		_look()
 		_refresh_pictures()
 	elif _atlas.main.anchor and _atlas.main.anchor.island: # one is on its way
-		_pictures[_atlas.main.anchor.island.info["id"]].refresh([])
+		var moving: Picture = _pictures[_atlas.main.anchor.island.info["id"]]
+		moving.refresh(moving.get_meta("loose", []))
 	var share := 1.0 - exp(-GLIDE * delta)
 	_focus = _focus.lerp(_to_focus, share)
 	_spread = lerpf(_spread, _to_spread, share)

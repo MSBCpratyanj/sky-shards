@@ -250,12 +250,13 @@ func refresh(loose: Array) -> void:
 		_version = _atlas.version(id)
 		var count: int = _atlas.across(id)
 		_known.update(Image.create_from_data(count, count, false, Image.FORMAT_L8, _atlas.known(id)))
+	_mist.visible = veiled or _atlas.known(id).has(0)
 	if veiled:
 		return
 	var gone := 0
 	for item in land.field.items:
 		gone += int(item["state"] == land.field.GONE)
-	var state := "%.3f %d %d" % [rotation, gone, loose.size()]
+	var state := "%.1f %d %d" % [rotation, gone, loose.size()]
 	if state != _state:
 		_state = state
 		_plant(loose)

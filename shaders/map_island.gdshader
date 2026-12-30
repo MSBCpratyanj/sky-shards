@@ -81,6 +81,9 @@ void fragment() {
 	vec2 down = vec2(s, c); // of the screen, as seen on the island
 	vec2 to_light = vec2(-0.62 * c - 0.62 * s, 0.62 * s - 0.62 * c);
 	float shore = rim(p) - length(p);
+	if (shore < -drop * 1.7 - 20.0) {
+		discard; // open sky
+	}
 	float soft = max(pixel, 0.3);
 	float top = smoothstep(-soft, soft, shore);
 
