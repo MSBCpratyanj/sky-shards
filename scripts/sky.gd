@@ -98,7 +98,7 @@ func look() -> void:
 	if id != _now:
 		_now = id
 		weather_changed.emit(id)
-		var told: String = { "storm": "A thunderstorm comes up. Bolts look for open ground", "wind": "The wind freshens. Flying costs more now", "crystal": "Crystals fall from the sky", "celestial": "The sky begins to shine" }.get(id, "")
+		var told: String = { "storm": "A thunderstorm comes up. Bolts look for open ground", "wind": "The wind freshens. It carries a glider along, and mounts fly harder", "crystal": "Crystals fall from the sky", "celestial": "The sky begins to shine" }.get(id, "")
 		if told != "":
 			tell(told)
 	var visit := visitor()
@@ -156,6 +156,11 @@ func hold(id: String, at_once := true) -> void:
 ## 0 = clear, 1 = dark sky. For sun leaves.
 func cloud() -> float:
 	return clampf(weather.now("cloud"), 0.0, 1.0)
+
+
+## Whether rain falls on this place: there is enough of it and no roof above.
+func rains_on(at: Vector3) -> bool:
+	return weather.now("rain") > 0.3 and open_above(at)
 
 
 func thunder() -> bool:

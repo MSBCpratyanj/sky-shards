@@ -6,6 +6,8 @@ extends Node3D
 ## Rain stops at roofs: a map of 24 x 24 metres around the camera has the height of the highest
 ## thing in every square metre, and a few rays per step keep it up to date.
 
+signal struck(at: Vector3) ## a bolt came down here and no storm rod took it
+
 const Gfx = preload("res://scripts/gfx.gd")
 const Save = preload("res://scripts/save_game.gd")
 const MeshBuilder = preload("res://scripts/world_mesh.gd")
@@ -131,7 +133,8 @@ func _process(delta: float) -> void:
 	_let_fall("rain", _shown["rain"] * amount, Vector3(wind.x * 0.55, -15.0, wind.z * 0.55), delta)
 	_let_fall("glitter", _shown["glitter"] * 0.62 * amount, Vector3(0.5, -1.5, 0.3), delta)
 	var flying: bool = _main.player.flying or _main.player.gliding > 0.5
-	_let_fall("streaks", _shown["streaks"] * (0.12 if flying else 0.05) * maxf(amount, 0.5), wind * 3.0 if wind != Vector3.ZERO else Vector3(9, 0, 5), delta)
+	var carried: float = clampf(_main.player.tailwind * 0.25, 0.0, 1.0) # more of them where the wind takes one along
+	_let_fall("streaks", _shown["streaks"] * lerpf(0.12 if flying else 0.05, 0.34, carried) * maxf(amount, 0.5), wind * (3.0 + 2.0 * carried) if wind != Vector3.ZERO else Vector3(9, 0, 5), delta)
 	_show_flash(delta, camera)
 	_show_lights(delta, camera)
 
@@ -179,7 +182,7 @@ static func glow(size: float, color: Color) -> MeshInstance3D:
 	var b := MeshBuilder.new()
 	for corner: Vector2 in [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]:
 		b.add(Vector3(corner.x - 0.5, 0.5 - corner.y, 0) * size, Vector3.BACK, color, corner)
-	b.indices.append_array([0, 1, 2, 0, 2, 3])
+	b.indices.append_array([0, 2, 1, 0, 3, 2])
 	var mesh := ArrayMesh.new()
 	b.add_raw(mesh, null)
 	var look := ShaderMaterial.new()
@@ -370,6 +373,7 @@ func _strike() -> void:
 		_main.energy.strike(rod)
 		return
 	light_up(_target, 60.0, 0.6)
+	struck.emit(_target)
 	if _main.effects:
 		_main.effects.gather(_target + Vector3.UP * 0.2, "crystal")
 	var gap: float = _main.player.global_position.distance_to(_target)

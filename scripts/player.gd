@@ -48,6 +48,8 @@ const SWIM_SPEED := 3.0
 const SWIM_FAST := 4.6
 const FLOAT_DEPTH := 1.30 ## how much of a swimmer is under water
 const LEAP := 0.45 ## seconds that a jump out of the water lasts
+const REST := 3.0 ## seconds of standing still until a charm heals
+const CARRIED_DRAG := 5.0 ## how fast the speed of the hook is lost in the air, instead of AIR_ACCELERATION
 
 var spawn_point := Vector3.ZERO
 var more_health := 0.0 ## a share on top, see progress.gd
@@ -70,6 +72,9 @@ var effort := 1.0 ## how much of it running and swimming takes
 var protection := 0.0 ## the share of a blow that is not felt
 var hurried := false ## ran or swam fast in this step
 var asleep := false ## does not move
+var hook: Node3D ## the grappling hook, see hook.gd; null when only some parts are created
+var wears := {} ## what the charms that are worn do: name -> number, see sky/charms.gd; {} = nothing
+var tailwind := 0.0 ## m/s that the wind adds to the glider now
 
 var _pivot: PlayerCamera
 var _model: PlayerModel
@@ -92,6 +97,9 @@ var _glide_way := Vector3.FORWARD
 var _tilt := Vector2.ZERO # of the glider, forwards and sideways
 var _leap := 0.0
 var _stroke := 0.0 # until the next small splash
+var _air_jumps := 0 # that are left before the ground
+var swung := false ## still has the speed of the hook
+var _still := 0.0 # seconds without moving
 
 
 func _ready() -> void:
@@ -155,7 +163,7 @@ func take_damage(amount: float, from: Vector3) -> bool:
 	if health <= 0.0:
 		died.emit()
 		_start_again()
-	elif mount == null:
+	elif mount == null and not wears.has("steady"):
 		var away := (global_position - from) * Vector3(1, 0, 1)
 		velocity = away.normalized() * 6.0 + Vector3.UP * 3.5
 	return true
@@ -272,6 +280,8 @@ func nudge(way: Vector3) -> void:
 
 ## Harm that goes on, such as poison, or roots that hold.
 func afflict(what: String) -> void:
+	if wears.has("cures"):
+		return
 	if what in ["poison", "burn", "acid", "bleed"]:
 		_harm[what] = 4.0
 	elif what in ["root", "stun", "shock"]:
@@ -337,8 +347,10 @@ func _physics_process(delta: float) -> void:
 	_previous_position = global_position
 	_shield -= delta
 	_calm -= delta
-	if _calm <= 0.0 and healing > 0.0 and health < most_health():
-		health = minf(health + HEALING * healing * delta, most_health())
+	_still = _still + delta if is_on_floor() and velocity.length_squared() < 0.05 else 0.0
+	var rests := wears.has("rest") and _still > REST
+	if (_calm <= 0.0 or rests) and healing > 0.0 and health < most_health():
+		health = minf(health + HEALING * healing * delta * (float(wears["rest"]) if rests else 1.0), most_health())
 		health_changed.emit(health, 0.0)
 	_breath -= delta
 	if _breath <= 0.0 and stamina < MAX_STAMINA:
@@ -355,6 +367,11 @@ func _physics_process(delta: float) -> void:
 	_feel_water(delta)
 	if mount:
 		riding.step(delta, input, _direction)
+	elif hook and hook.holds():
+		_close_wing()
+		velocity = hook.pull(velocity, _direction, delta)
+		if not hook.holds(): # let go in this step
+			_buffer = 0.0
 	else:
 		_walk(delta)
 
@@ -364,6 +381,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_get_free(from, delta)
 
+	if is_on_floor() or swimming or mount:
+		_air_jumps = int(wears.get("air_jumps", 0))
+		swung = false
 	if is_on_floor():
 		_air_time = 0.0
 		_safe = global_position
@@ -376,8 +396,23 @@ func _physics_process(delta: float) -> void:
 		_air_time += delta
 
 	if global_position.y < FALL_LIMIT:
+		var back: Vector3 = hook.charms.catch_fall() if hook and mount == null else Vector3.INF
+		if back.is_finite():
+			_put_back(back)
+			return
 		_start_again()
 		fell.emit()
+
+
+## A charm ends a fall where it began, and nothing is lost.
+func _put_back(place: Vector3) -> void:
+	hook.let_go()
+	_glide_wanted = false
+	_shield = 2.0
+	global_position = place + Vector3.UP * 0.1
+	velocity = Vector3.ZERO
+	_previous_position = global_position
+	_pivot.snap()
 
 
 ## In a narrow corner between two solids the body can end up a little inside both of them. Then it has speed, but stays
@@ -407,7 +442,7 @@ func _suffer(delta: float) -> void:
 func _fall_harm(speed: float) -> void:
 	if mount or gliding > 0.5 or speed <= HARD_LANDING or immersed > 0.8 or _shield > 1.0:
 		return
-	var harm := (speed - HARD_LANDING) * FALL_HARM
+	var harm := (speed - HARD_LANDING) * FALL_HARM * float(wears.get("fall_harm", 1.0))
 	health = maxf(health - harm, 0.0)
 	_calm = CALM
 	health_changed.emit(health, -harm)
@@ -471,7 +506,7 @@ func _hurries(cost: float, delta: float) -> bool:
 
 
 func _swim(delta: float) -> void:
-	var speed := SWIM_FAST if _hurries(SWIM_COST, delta) else SWIM_SPEED
+	var speed := (SWIM_FAST if _hurries(SWIM_COST * float(wears.get("swim_effort", 1.0)), delta) else SWIM_SPEED) * float(wears.get("swim", 1.0))
 	if _harm.has("slow"):
 		speed *= 0.5
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(_direction.x, _direction.z) * speed, 14.0 * delta)
@@ -498,15 +533,22 @@ func _walk(delta: float) -> void:
 		_glide_wanted = false
 		_swim(delta)
 		return
+	if _air_jumps > 0 and _buffer == JUMP_BUFFER and _coyote <= 0.0 and not is_on_floor() and not _glide_wanted and not (hook and hook.from_above()) and _room_below(0.9):
+		_air_jumps -= 1
+		_jump()
+		if hook:
+			hook.puff(global_position)
 	_glide_wanted = _wants_glider()
 	if _glide_wanted:
 		_glide(delta)
 		return
-	var speed := SPRINT_SPEED if _hurries(SPRINT_COST, delta) else WALK_SPEED
+	var speed := SPRINT_SPEED if _hurries(SPRINT_COST * float(wears.get("run_effort", 1.0)), delta) else WALK_SPEED
 	if _harm.has("slow"):
 		speed *= 0.4
 	speed *= 1.0 - 0.45 * clampf(immersed / FLOAT_DEPTH, 0.0, 1.0) # wading
 	var acceleration := ACCELERATION if is_on_floor() else AIR_ACCELERATION
+	if swung and Vector2(velocity.x, velocity.z).length() > speed:
+		acceleration = CARRIED_DRAG
 	var flat := Vector2(velocity.x, velocity.z).move_toward(
 		Vector2(_direction.x, _direction.z) * speed, acceleration * delta)
 	velocity.x = flat.x
@@ -514,13 +556,25 @@ func _walk(delta: float) -> void:
 
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
+		if wears.has("slow_fall") and not Input.is_action_pressed("descend"):
+			velocity.y = maxf(velocity.y, move_toward(velocity.y, -float(wears["slow_fall"]), 60.0 * delta))
 	if _buffer > 0.0 and _coyote > 0.0:
-		velocity.y = sqrt(2.0 * GRAVITY * JUMP_HEIGHT)
-		_buffer = 0.0
-		_coyote = 0.0
-		_air_time = 1.0
-		_model.jump()
-		jumped.emit()
+		_jump()
+
+
+func _jump() -> void:
+	velocity.y = sqrt(2.0 * GRAVITY * JUMP_HEIGHT * float(wears.get("jump", 1.0)))
+	_buffer = 0.0
+	_coyote = 0.0
+	_air_time = 1.0
+	_model.jump()
+	jumped.emit()
+
+
+## Whether the ground is further away than this.
+func _room_below(room: float) -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.1, global_position + Vector3.DOWN * room, 1, [get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
 # --- Gliding on foot ----------------------------------------------------------
@@ -535,16 +589,14 @@ func _wants_glider() -> bool:
 	var lift: float = sky.flow(global_position + Vector3.UP).y
 	if velocity.y > 1.0 and lift < 0.5:
 		return false
-	var room: float = sky.rules["glider"]["room"]
-	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.1, global_position + Vector3.DOWN * room, 1, [get_rid()])
-	return lift > 0.5 or get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+	return lift > 0.5 or _room_below(float(sky.rules["glider"]["room"]))
 
 
 ## Slower than a creature and always sinking, but it goes where one looks. Looking down is faster.
 func _glide(delta: float) -> void:
-	var rule: Dictionary = sky.rules["glider"]
+	var rule: Dictionary = hook.glider if hook else sky.rules["glider"]
 	var at := global_position + Vector3.UP
-	var flow: Vector3 = sky.flow(at)
+	var flow: Vector3 = sky.flow(at) * float(rule.get("lift", 1.0))
 	var carried := flow.length_squared() > 1.0
 	var wind: Vector3 = sky.wind_on(at, self)
 	var dive := smoothstep(0.5, 1.15, -_pivot.rotation.x)
@@ -552,6 +604,9 @@ func _glide(delta: float) -> void:
 	var speed := lerpf(rule["speed"], rule["dive_speed"], dive) * (float(rule["slow"]) if input.z > 0.3 else 1.0)
 	var ahead := -Basis(Vector3.UP, _pivot.rotation.y - input.x * 0.7).z
 	_glide_way = _glide_way.slerp(ahead, 1.0 - exp(-3.5 * delta)).normalized() if _glide_way.dot(ahead) > -0.98 else ahead
+	var along := wind.dot(_glide_way) # a wing with the wind behind it takes more of it than one that cuts through it
+	wind += _glide_way * along * (float(rule.get("along" if along > 0.0 else "against", 1.0)) - 1.0)
+	tailwind = maxf(wind.dot(_glide_way), 0.0)
 	var wish := _glide_way * speed * (0.7 if carried else 1.0) + (flow + wind) * Vector3(1, 0, 1)
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(wish.x, wish.z), float(rule["turn"]) * delta)
 	velocity.x = flat.x
@@ -559,13 +614,21 @@ func _glide(delta: float) -> void:
 	var sink := lerpf(-float(rule["sink"]), -float(rule["dive_sink"]), dive)
 	if carried: # held up, unless one dives out of it
 		sink = flow.y + sink * dive
+	else:
+		sink += minf(tailwind * float(rule.get("rise", 0.0)), float(rule["sink"]) * 0.6) * (1.0 - dive)
 	velocity.y = move_toward(velocity.y, sink, 45.0 * delta)
 	var turn := signf(_glide_way.cross(ahead).y) * minf(_glide_way.angle_to(ahead), 1.0)
 	_tilt = _tilt.lerp(Vector2(-0.30 - 0.45 * dive, turn * 0.8), 1.0 - exp(-5.0 * delta))
 
 
+## The hook needs both hands.
+func _close_wing() -> void:
+	_glide_wanted = false
+
+
 func _close_glider() -> void:
 	_glide_wanted = false
+	tailwind = 0.0
 	if gliding > 0.0:
 		gliding = 0.0
 		_model.ride(mount != null)
@@ -584,10 +647,13 @@ func _show_glider(delta: float, at: Vector3) -> void:
 	elif gliding <= 0.0 and before > 0.0:
 		_model.ride(false)
 		_pivot.ride(0.35 if swimming else 0.0, 0.4 if swimming else 0.0)
+	if not _glide_wanted:
+		tailwind = 0.0
 	_glider.show_open(1.0 if _glide_wanted else 0.0, delta)
 	if gliding <= 0.0:
 		return
-	var sway := sin(Time.get_ticks_msec() * 0.0023) * 0.04
+	var gust := clampf(tailwind * 0.12, 0.0, 1.0) # one feels the wind in the frame
+	var sway := sin(Time.get_ticks_msec() * 0.0023) * 0.04 + sin(Time.get_ticks_msec() * 0.0113) * 0.035 * gust + sin(Time.get_ticks_msec() * 0.0291) * 0.012 * gust
 	var facing := Basis(Vector3.UP, atan2(-_glide_way.x, -_glide_way.z))
 	var wing := facing * Basis(Vector3.BACK, _tilt.y + sway) * Basis(Vector3.RIGHT, _tilt.x * 0.45)
 	var hang := facing * Basis(Vector3.BACK, _tilt.y * 0.6 + sway) * Basis(Vector3.RIGHT, _tilt.x)

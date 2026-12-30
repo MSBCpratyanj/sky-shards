@@ -34,5 +34,21 @@
   {"id": "honey_roast", "name": "Honey Roast", "group": "food", "dish": true, "verb": "Eat", "feeds": 60, "heals": 50, "stamina": 40, "worth": 8, "effects": {"mending": 360}, "about": "Meat with a shiny crust. Wounds close twice as fast for 6 minutes."},
   {"id": "hearty_stew", "name": "Hearty Stew", "group": "food", "dish": true, "verb": "Eat", "feeds": 80, "heals": 50, "stamina": 40, "worth": 8, "effects": {"content": 600}, "about": "A full bowl from the pot. Hunger comes half as fast for 10 minutes."},
   {"id": "berry_tea", "name": "Meadow Tea", "group": "food", "dish": true, "verb": "Drink", "feeds": 10, "heals": 35, "stamina": 60, "worth": 5, "effects": {"mending": 180}, "about": "Fruit and herbs in hot water. Wounds close twice as fast for 3 minutes."},
-  {"id": "sky_feast", "name": "Sky Feast", "group": "food", "dish": true, "verb": "Eat", "feeds": 100, "heals": 100, "stamina": 100, "worth": 20, "effects": {"warmth": 480, "vigour": 480}, "about": "Everything the islands give, on one plate. Warmth and vigour for 8 minutes."}
+  {"id": "sky_feast", "name": "Sky Feast", "group": "food", "dish": true, "verb": "Eat", "feeds": 100, "heals": 100, "stamina": 100, "worth": 20, "effects": {"warmth": 480, "vigour": 480}, "about": "Everything the islands give, on one plate. Warmth and vigour for 8 minutes."},
+  {"id": "hook_1", "group": "gear"},
+  {"id": "hook_2", "group": "gear"},
+  {"id": "glider_2", "group": "gear"},
+  {"id": "glider_3", "group": "gear"},
+  {"id": "charged_crystal", "name": "Charged Crystal", "group": "material", "about": "Lightning that did not leave. It hums, and your hair stands up. Look for them where bolts came down; they fade within a day."},
+  {"id": "charm_root", "name": "Warden's Patience", "group": "charm", "about": "Running takes hardly more than half the breath. The Root Warden never hurried, and never tired."},
+  {"id": "charm_bell", "name": "Bearer's Bell", "group": "charm", "about": "Blows no longer push you around, and a hard landing hurts only half as much."},
+  {"id": "charm_pearl", "name": "Keeper's Pearl", "group": "charm", "about": "Poison, burns and roots cannot hold you. It is always as warm as your hand."},
+  {"id": "charm_needle", "name": "Counter's Needle", "group": "charm", "about": "Shows the nearest marker stone that you have not read, on the compass and on the map."},
+  {"id": "charm_ring", "name": "Ring of the Bird", "group": "charm", "about": "Jump a second time in the air."},
+  {"id": "charm_voice", "name": "The Fifth Voice", "group": "charm", "about": "Once a day it catches you when you fall off an island, and puts you back where you stood. Your bag stays full."},
+  {"id": "charm_seed", "name": "Glowing Seed", "group": "charm", "about": "A warm, soft light goes with you when it is dark."},
+  {"id": "charm_spring", "name": "Builder's Spring", "group": "charm", "about": "You jump almost twice as high."},
+  {"id": "charm_rain", "name": "Drop of the First Rain", "group": "charm", "about": "You swim nearly twice as fast, and it takes no breath."},
+  {"id": "charm_quiet", "name": "Quiet Stone", "group": "charm", "about": "Stand still for three seconds, and wounds close five times as fast, even right after a fight."},
+  {"id": "charm_feather", "name": "Feather of the Storm", "group": "charm", "about": "You fall slowly and land softly. Hold %s to fall as usual."}
 ]

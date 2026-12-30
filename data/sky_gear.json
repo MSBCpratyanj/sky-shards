@@ -1,0 +1,34 @@
+{
+"gliders": [
+	{ "id": "", "wing": 1, "lift": 1.0, "along": 1.35, "against": 0.75, "rise": 0.12 },
+	{ "id": "glider_2", "wing": 2, "speed": 10.5, "dive_speed": 16.0, "sink": 1.7, "dive_sink": 7.5, "turn": 16.0, "lift": 1.25, "along": 1.5, "against": 0.65, "rise": 0.14 },
+	{ "id": "glider_3", "wing": 3, "speed": 12.5, "dive_speed": 19.0, "sink": 1.2, "dive_sink": 8.0, "turn": 19.0, "lift": 1.5, "along": 1.7, "against": 0.5, "rise": 0.16 }
+],
+"hook": {
+	"nearest": 2.5, "flight": 65.0, "stamina": 14.0, "pause": 0.7, "pause_hanging": 0.35, "extra_rope": 8.0,
+	"grip": 85.0, "down": 12.0, "sway": 9.0, "hang": 4.0, "lower": 5.0, "ledge": 12.0, "useful_height": 2.2, "useful_gap": 7.0,
+	"tiers": [
+		{ "id": "hook_1", "reach": 18.0, "speed": 16.0 },
+		{ "id": "hook_2", "reach": 30.0, "speed": 21.0 }
+	]
+},
+"charged": { "item": "charged_crystal", "most": 4, "days": 0.9, "far": [16.0, 55.0], "far_every": [22.0, 45.0], "gives": 1 },
+"charms": {
+	"slots": 2,
+	"light": { "color": "ffe6a8", "energy": 3.2, "range": 14.0 },
+	"rest_after": 3.0,
+	"list": [
+		{ "id": "charm_root", "from": "guardian grove", "gives": { "run_effort": 0.55 } },
+		{ "id": "charm_bell", "from": "guardian quarry", "gives": { "steady": 1, "fall_harm": 0.5 } },
+		{ "id": "charm_pearl", "from": "guardian marsh", "gives": { "cures": 1 } },
+		{ "id": "charm_needle", "from": "guardian hollow", "gives": { "needle": 1 } },
+		{ "id": "charm_ring", "from": "guardian storm", "gives": { "air_jumps": 1 } },
+		{ "id": "charm_voice", "from": "guardian skyheart", "gives": { "catch": 1 } },
+		{ "id": "charm_seed", "from": "puzzle grove", "gives": { "light": 1 } },
+		{ "id": "charm_spring", "from": "puzzle quarry", "gives": { "jump": 1.9 } },
+		{ "id": "charm_rain", "from": "puzzle marsh", "gives": { "swim": 1.7, "swim_effort": 0.0 } },
+		{ "id": "charm_quiet", "from": "puzzle hollow", "gives": { "rest": 5.0 } },
+		{ "id": "charm_feather", "from": "puzzle storm", "gives": { "slow_fall": 6.5 } }
+	]
+}
+}

@@ -296,7 +296,7 @@ func works(device: Node3D) -> bool:
 func _show(net: Dictionary, device: Node3D) -> void:
 	var part: String = device.get_meta("part")
 	var info := machine_of(device)
-	var power := float(_state[device]["on"] and _alive(net))
+	var power := float(_state[device]["on"] and (_alive(net) or rained_on(device)))
 	var full := level(device) / float(LEVELS)
 	var work := power > 0.0
 	match part:
@@ -345,7 +345,14 @@ func uses(device: Node3D) -> float:
 	var amount := float(energy_of(device).get("uses", 0.0))
 	if device.get_meta("part") == "energy_lamp" and _atmosphere and _atmosphere.night_amount() < 0.05:
 		return 0.0
+	if rained_on(device):
+		return 0.0
 	return amount
+
+
+## A garden bed in the rain has all the water it needs, with or without energy.
+func rained_on(device: Node3D) -> bool:
+	return _state.has(device) and _state[device].get("wet", false)
 
 
 func powered(device: Node3D) -> bool:
@@ -395,6 +402,8 @@ func _run_network(net: Dictionary, seconds: float) -> void:
 	var room := 0.0
 	var cells: Array[Node3D] = []
 	for device: Node3D in net["nodes"]:
+		if machine_of(device).get("bonus") == "farm":
+			_state[device]["wet"] = sky != null and sky.has_method("rains_on") and sky.rains_on(device.global_position + Vector3.UP * 0.9)
 		supply += makes(device)
 		wanted += uses(device)
 		var stores := capacity(device)
@@ -413,7 +422,7 @@ func _run_network(net: Dictionary, seconds: float) -> void:
 		var on := spent + need <= budget + 0.001 and energy_of(device).has("uses")
 		if on:
 			spent += need
-			net["powered"] += 1
+			net["powered"] += 0 if rained_on(device) else 1 # that is no energy
 		_switch(device, on)
 	# What the spire would take besides everything else.
 	net["spire"] = supply - spent >= SPIRE_USES - 0.001 and net["nodes"].any(func(d: Node3D) -> bool: return d.global_position.distance_to(_world.get_node("Beacon").global_position) < SPIRE_REACH)
