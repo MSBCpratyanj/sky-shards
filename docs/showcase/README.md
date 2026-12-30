@@ -121,6 +121,18 @@ The button is held for three seconds; before, one click was enough.
 ![Inventory](26_inventory.jpg)
 ![Size](27_display_size.jpg)
 
+## 28. to 35. Tools, weapons, food and the map
+![Harvester](28_harvester.jpg)
+![Fruit trees](29_fruit_trees.jpg)
+![A beaten creature](30_beaten_creature.jpg)
+![Weapons and loot](31_weapons.jpg)
+![Hunger in the display](32_display.jpg)
+![Campfire, bed and bag](33_fire_bed_bag.jpg)
+![Compass](34_compass.jpg)
+![Map](35_map.jpg)
+
+28, 29, 30, 32 and 34 show before and after. The others are new, so there is nothing before them. How it works: [SURVIVAL.md](../SURVIVAL.md).
+
 Every menu as it is now, before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 

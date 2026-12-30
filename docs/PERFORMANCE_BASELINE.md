@@ -48,3 +48,16 @@ other programs open on the PC, High 16.5 (its better trees reach further now). N
 inventory and the stamina bar: medium 58.8 and 57.5.
 
 12 creatures close to the camera stay below 60, as before. High and Ultra still need a dedicated graphics card.
+
+## After round 1 of issue 1 (30 December 2026)
+
+`bench.gd` with medium on the UHD 770, two launches of each version one after the other; each launch measures twice:
+
+| | First measurement | Second measurement |
+|---|---|---|
+| before | 61.8 and 60.4 fps | 62.1 and 60.9 fps |
+| after | 58.1 and 57.6 fps | 60.8 and 61.0 fps |
+
+The first seconds after the start are about 3 fps slower, the reason was not looked for. Later there is no clear difference. Switched off one at a
+time in the running game, the compass, the fruit, the hunger bar and the new systems each make less than 0.3 ms of a frame of 16 ms, which is no more
+than two equal measurements differ.

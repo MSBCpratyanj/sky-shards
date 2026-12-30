@@ -58,6 +58,20 @@ work is in the linked documents.
 | Hotbar for food and tools (GENRE-06) | right button eats; seen in the hand | `building.gd` `assign()`, `consume()` |
 | Size of the display, hiding (FEAT-09) | Graphics > Interface: 70 to 140 %, counters, "Show less" | `hud.gd` `_fit()`, `_show_less()` |
 
+## Wishes of issue 1, round 1 (30 December 2026)
+
+Everything is explained in `docs/SURVIVAL.md`.
+
+| Wish | Done |
+|---|---|
+| Harvest tool | three harvesters, holding to gather, stronger things need better ones |
+| Fruit trees | four fruits with different uses, picked without felling |
+| Weapons | Crystal Blade, Dawn Blade, spear, crossbow with bolts; a blow takes stamina and pauses its recovery |
+| Death of creatures, loot | a fall, turning into light, things on the ground with random amounts and rare finds |
+| Hunger and cooking | third bar, seven dishes with effects, campfire |
+| Bed, death bag | place to wake up, sleeping through the night; what is lost can be fetched |
+| Map | page on M, mist, pins, following, compass |
+
 ## Details worth knowing
 
 - The interface has no scenes or image files of its own: icons are SVG texts in `hud_style.gd`, pictures of parts are
@@ -67,6 +81,12 @@ work is in the linked documents.
 - A docked island cannot be moved again.
 
 ## Test results
+
+30 December 2026, round 1 with all four parts together, all with 0 failed: gathering 75, weapons 146 in three parts, survival 129 in two,
+map 67, inventory 52, grid 20, seams 10, stuck 3, water 20, old home 42, story 12, progress 41, ruins 71, restoration 31, energy 81,
+companions 115, home life 56, guardians 107 in eight parts, sky 119 in six, wrecks 351 in nine, islands (all six), taming 24 of 24,
+riding 178, save 26, build 29, game 7, anchor 19, settings. Looked at with Vulkan and OpenGL.
+**Needs verification:** hours of play (balance), and all of this on the RTX 4060 of the user.
 
 30 December 2026: all tests of the list below again with 0 failed (build has 30 checks now), and the new `test_water` with 20. After the inventory: `test_inventory` 52, riding, taming, build, save, game, settings and most
 others again with 0 failed. Looked at
