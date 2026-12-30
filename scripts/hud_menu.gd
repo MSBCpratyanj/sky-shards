@@ -439,6 +439,11 @@ func _build_graphics() -> Control:
 	_stepper(list, "fps_limit", "Frame rate limit", [[30, "30"], [45, "45"], [60, "60"], [90, "90"], [120, "120"], [144, "144"], [0, "No limit"]])
 	_toggle(list, "show_fps", "Show FPS")
 
+	_section(list, "Interface")
+	_slider(list, "ui_scale", "Size of the display", 0.7, 1.4, 0.05, percent)
+	_stepper(list, "hud_items", "Counters of things", [["recent", "When they change"], ["always", "Always"], ["never", "Never"]])
+	_toggle(list, "hud_less", "Show less", "", "Hides the clock, the quest, and bars and slots that are not needed")
+
 	_section(list, "View")
 	_slider(list, "fov", "Field of view", 55.0, 100.0, 1.0, func(v: float) -> String: return "%d°" % roundi(v), 0.05)
 	_slider(list, "mouse_sensitivity", "Mouse sensitivity", 0.2, 3.0, 0.1, func(v: float) -> String: return "%.1fx" % v)

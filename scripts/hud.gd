@@ -16,13 +16,15 @@ const Keys = preload("res://scripts/keys.gd")
 const CreatureParts = preload("res://scripts/hud_creature.gd")
 const CreaturePage = preload("res://scripts/hud_creatures.gd")
 const Journal = preload("res://scripts/hud_journal.gd")
+const Bag = preload("res://scripts/hud_inventory.gd")
 const Story = preload("res://scripts/journal/story.gd")
 
 const EDGE := 18.0
 const MIN_UI_SCALE := 0.82 # small windows enlarge the interface so that text stays readable
 const HELP_SECONDS := 8.0
 const MAX_TOASTS := 3
-const ALWAYS_SHOWN := ["wood", "stone", "crystal", "berry"] # other things only when there are some
+const ALWAYS_SHOWN := ["wood", "stone", "crystal", "berry"] # with that setting; other things only when there are some
+const RECENT := 5000 # ms that a counter stays after it changed
 
 var main: Node ## for the pages of the journal
 
@@ -33,16 +35,18 @@ var _anchor: Node
 var _saver: Node
 var _creatures: Node
 
+var _base: Control # as large as the window
 var _root: Control # hidden while the menu is open
 var _overlay: Control # toasts and FPS, above everything
 var _menu: Menu
 var _build: BuildMenu
 var _craft: CraftMenu
 var _health: Widgets.HealthBar
+var _stamina: Widgets.StaminaBar
 var _hurt: ColorRect
 var _hurt_flash := 0.0
 var _crosshair: Widgets.Crosshair
-var _counters := {} # resource -> { box, icon, label, value, shown, tween }
+var _counters := {} # resource -> { box, icon, label, value, shown, tween, until, on, fade }
 var _counter_row: HFlowContainer
 var _slots: Array[Widgets.BlockSlot] = []
 var _hotbar: HBoxContainer
@@ -73,6 +77,8 @@ var choosing_island := Callable() ## whether the anchor is in use, see main.gd
 var _resume_ticket := 0
 var _build_open := false
 var _craft_open := false
+var _bag: Bag
+var _bag_open := false
 var _journal: Journal
 var _journal_open := false
 var _tracker: PanelContainer
@@ -97,6 +103,7 @@ func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var base := Control.new()
+	_base = base
 	base.theme = Style.theme()
 	base.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -129,6 +136,10 @@ func _ready() -> void:
 	base.add_child(_craft)
 	_craft.closed.connect(close_craft_menu)
 	_building.bench_used.connect(open_craft_menu)
+	_bag = Bag.new()
+	_bag.setup(_building, _creatures, _build.icons)
+	base.add_child(_bag)
+	_bag.closed.connect(close_inventory)
 	if _creatures:
 		_page = CreaturePage.new()
 		_page.setup(_creatures, _building)
@@ -188,11 +199,16 @@ func _ready() -> void:
 				open_creature_page(creature))
 	_player.health_changed.connect(_on_health_changed)
 	_on_health_changed(_player.health, 0.0)
+	_player.stamina_changed.connect(_stamina.set_stamina)
+	_stamina.most = _player.MAX_STAMINA
+	_stamina.set_stamina(_player.stamina, _player.tired)
 	if Gfx.instance:
 		Gfx.instance.changed.connect(_on_gfx_changed)
 	get_window().size_changed.connect(_update_scale)
+	base.resized.connect(_fit)
 	_root.resized.connect(_layout)
 	_update_scale()
+	_fit()
 	_layout()
 	_on_inventory_changed()
 	_on_gfx_changed()
@@ -214,8 +230,20 @@ func _layer(parent: Control) -> Control:
 	var node := Control.new()
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(node)
-	node.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	return node
+	return node # _fit() gives it its size
+
+
+## The player can make everything that is shown during play smaller or larger. Pages keep their size.
+func _fit() -> void:
+	var share := clampf(float(_setting("ui_scale", 1.0)), 0.5, 2.0)
+	for layer: Control in [_root, _overlay]:
+		layer.scale = Vector2.ONE * share
+		layer.size = _base.size / share
+	Style.sharpen(get_viewport().get_oversampling() * share if share > 1.0 else 0.0)
+
+
+func _setting(key: String, fallback: Variant) -> Variant:
+	return Gfx.instance.value(key) if Gfx.instance else fallback
 
 
 # --- Keys, pause ------------------------------------------------------------
@@ -230,8 +258,15 @@ func _input(event: InputEvent) -> void:
 	if code == Keys.code("build_menu") and not get_viewport().gui_get_focus_owner() is LineEdit:
 		if _build_open:
 			close_build_menu()
-		elif not _menu_open() and not _craft_open and not _page_open and not _journal_open and not _riding:
+		elif not _covered() and not _riding:
 			open_build_menu()
+		get_viewport().set_input_as_handled()
+		return
+	if (code == Keys.code("inventory") or code == KEY_TAB) and (_bag_open or not _covered()):
+		if _bag_open:
+			close_inventory()
+		else:
+			open_inventory()
 		get_viewport().set_input_as_handled()
 		return
 	if _journal and code == Keys.code("journal") and not get_viewport().gui_get_focus_owner() is LineEdit:
@@ -259,6 +294,8 @@ func _input(event: InputEvent) -> void:
 				close_creature_page()
 			elif _journal_open:
 				close_journal()
+			elif _bag_open:
+				close_inventory()
 			elif _menu_open():
 				_menu.back()
 			else:
@@ -309,7 +346,7 @@ func close_build_menu() -> void:
 
 
 func open_craft_menu() -> void:
-	if _craft_open or _journal_open or _menu_open() or Time.get_ticks_msec() - _craft_closed < 250:
+	if _craft_open or _bag_open or _journal_open or _menu_open() or Time.get_ticks_msec() - _craft_closed < 250:
 		return
 	_craft_open = true
 	_set_help(false)
@@ -331,7 +368,7 @@ func close_craft_menu() -> void:
 
 
 func open_creature_page(creature: Node3D = null) -> void:
-	if _page_open or _journal_open or _menu_open() or _craft_open or _build_open or Time.get_ticks_msec() - _craft_closed < 250:
+	if _covered() or Time.get_ticks_msec() - _craft_closed < 250:
 		return
 	_page_open = true
 	_set_help(false)
@@ -359,7 +396,7 @@ func close_creature_page() -> void:
 
 
 func open_journal(tab := "") -> void:
-	if _journal == null or _journal_open or _page_open or _menu_open() or _craft_open or _build_open or choosing_island.is_valid() and choosing_island.call():
+	if _journal == null or _covered() or choosing_island.is_valid() and choosing_island.call():
 		return
 	_journal_open = true
 	_notices.clear()
@@ -386,6 +423,30 @@ func close_journal() -> void:
 		Controls.capture()
 
 
+func open_inventory() -> void:
+	if _covered() or choosing_island.is_valid() and choosing_island.call():
+		return
+	_bag_open = true
+	_set_help(false)
+	_clear_toasts()
+	_building.busy = true
+	_root.visible = false
+	Controls.release()
+	_bag.open()
+
+
+func close_inventory() -> void:
+	if not _bag_open:
+		return
+	_bag_open = false
+	_craft_closed = Time.get_ticks_msec()
+	_building.busy = _player.mount != null or choosing_island.is_valid() and choosing_island.call()
+	_root.visible = true
+	_bag.close()
+	if not _menu_open():
+		Controls.capture()
+
+
 # --- Quest tracker and large notices ----------------------------------------
 
 func _build_tracker() -> void:
@@ -399,7 +460,7 @@ func _build_tracker() -> void:
 
 
 func _covered() -> bool:
-	return _journal_open or _menu_open() or _build_open or _craft_open or _page_open
+	return _journal_open or _bag_open or _menu_open() or _build_open or _craft_open or _page_open
 
 
 ## A bar in the upper middle for races, storms and guardians. `value` from 0 to 1; "" hides it.
@@ -433,7 +494,7 @@ func show_challenge(title: String, value := 1.0, color := Style.ACCENT) -> void:
 
 func _refresh_tracker() -> void:
 	var quest: Dictionary = main.progress.shown()
-	_tracker.visible = not quest.is_empty()
+	_tracker.visible = not quest.is_empty() and not _setting("hud_less", false) and not (_help_open and _root.scale.x > 1.05) # no room for both
 	if quest.is_empty():
 		return
 	var state: String = quest["id"]
@@ -512,7 +573,7 @@ func _on_mount(info: Dictionary) -> void:
 	_mount.show_mount(info)
 	if _riding == info.is_empty():
 		_riding = not info.is_empty()
-		_hotbar.visible = not _riding
+		_show_less()
 		_part_name.visible = not _riding
 		_stop_hint.visible = not _riding and _building.selected >= 0
 		_layout()
@@ -524,7 +585,7 @@ func _place_mount() -> void:
 	_mount.size = Vector2.ZERO
 	var need := _mount.get_combined_minimum_size()
 	_mount.position = Vector2((_root.size.x - need.x) * 0.5, _root.size.y - EDGE - need.y).round()
-	_health.position.y = _mount.position.y - 34.0
+	_health.position = Vector2((_root.size.x - _health.size.x - Widgets.HealthBar.HEART) * 0.5, _mount.position.y - 34.0).round()
 
 
 func open_menu() -> void:
@@ -534,6 +595,7 @@ func open_menu() -> void:
 	close_craft_menu()
 	close_creature_page()
 	close_journal()
+	close_inventory()
 	_resume_ticket += 1 # odd while open; also cancels a resume that is still waiting
 	get_tree().paused = true
 	Controls.release()
@@ -552,6 +614,7 @@ func close_menu() -> void:
 	_menu.close()
 	_tick()
 	create_tween().tween_property(_root, "modulate:a", 1.0, 0.16)
+	_fill_chip() # the keys may be others now
 	Controls.capture()
 	# Unpause only once the click that closed the menu is over, so it never breaks a block.
 	await get_tree().physics_frame
@@ -593,6 +656,7 @@ func _on_health_changed(value: float, change: float) -> void:
 		close_craft_menu()
 		close_creature_page()
 		close_journal()
+		close_inventory()
 
 
 func _process(delta: float) -> void:
@@ -628,9 +692,16 @@ func _layout() -> void:
 	var width := side * count + gap * (count - 1)
 	_hotbar.size = Vector2(width, side + Widgets.BlockSlot.LIFT)
 	_hotbar.position = Vector2((area.x - width) * 0.5, area.y - EDGE - side - Widgets.BlockSlot.LIFT).round()
-	_part_name.position = Vector2(area.x * 0.5 - 200.0, _hotbar.position.y - 50.0)
-	_stop_hint.position = Vector2(_hotbar.position.x + width - _stop_hint.get_combined_minimum_size().x, _hotbar.position.y - 32.0).round()
-	_health.position = Vector2((area.x - _health.size.x) * 0.5 - Widgets.HealthBar.HEART * 0.5, _hotbar.position.y - 20.0).round()
+	_part_name.position = Vector2(area.x * 0.5 - 200.0, _hotbar.position.y - 52.0)
+	_stop_hint.position = Vector2(_hotbar.position.x + width - _stop_hint.get_combined_minimum_size().x, _hotbar.position.y - 54.0).round()
+	# Health and stamina share the width of the hotbar.
+	var half := floorf((width - 18.0) * 0.5)
+	_health.size.x = 250.0 if _riding else half
+	_stamina.size.x = half
+	_health.position = Vector2(_hotbar.position.x, _hotbar.position.y - 20.0).round()
+	_stamina.position = Vector2(_hotbar.position.x + width - half, _hotbar.position.y - 20.0).round()
+	_health.queue_redraw()
+	_stamina.queue_redraw()
 	_counter_row.size.x = maxf(area.x * 0.4, 280.0)
 	if _riding:
 		_place_mount()
@@ -638,8 +709,11 @@ func _layout() -> void:
 	_place_prompt()
 	# Lift the open help over a hotbar that reaches it.
 	var help_right := EDGE + _help.get_combined_minimum_size().x + 8.0
-	_help.offset_bottom = -EDGE if _hotbar.position.x > help_right else _hotbar.position.y - area.y - 12.0
+	_help.offset_bottom = -EDGE if _hotbar.position.x > help_right else _hotbar.position.y - area.y - 28.0
 	_help.offset_top = _help.offset_bottom
+	var chip_right := EDGE + _help_chip.get_combined_minimum_size().x + 8.0
+	_help_chip.offset_bottom = -EDGE if _hotbar.position.x > chip_right else _hotbar.position.y - area.y - 28.0
+	_help_chip.offset_top = _help_chip.offset_bottom
 
 
 # --- Resources --------------------------------------------------------------
@@ -671,9 +745,35 @@ func _add_counter(resource: String, amount: int) -> void:
 	line.add_child(texts)
 	var label := Style.label(str(amount), Style.LARGE, Style.TEXT, 700)
 	texts.add_child(label)
-	texts.add_child(Style.label(resource.capitalize(), 12, Style.MUTED))
+	texts.add_child(Style.label(_building.item(resource)["name"], 12, Style.MUTED))
 	_counter_row.add_child(box)
-	_counters[resource] = { "box": box, "icon": icon, "label": label, "value": amount, "shown": amount, "tween": null }
+	box.visible = false
+	_counters[resource] = { "box": box, "icon": icon, "label": label, "value": amount, "shown": amount, "tween": null, "until": 0, "on": false, "fade": null }
+
+
+## By default a counter is only there for a moment after it changed, or while the part in the hands needs it.
+func _refresh_counters() -> void:
+	var mode: String = _setting("hud_items", "recent")
+	var held: Dictionary = _building.held()
+	var needed: Dictionary = {} if held.is_empty() else _building.cost(held["id"], held["style"])
+	var now := Time.get_ticks_msec()
+	for resource: String in _counters:
+		var counter: Dictionary = _counters[resource]
+		var on: bool = mode == "always" and (counter["value"] > 0 or resource in ALWAYS_SHOWN) or mode == "recent" and (needed.has(resource) or now < counter["until"])
+		if on == counter["on"]:
+			continue
+		counter["on"] = on
+		var box: Control = counter["box"]
+		if counter["fade"]:
+			counter["fade"].kill()
+		counter["fade"] = create_tween()
+		if on:
+			box.modulate.a = box.modulate.a if box.visible else 0.0
+			box.visible = true
+			counter["fade"].tween_property(box, "modulate:a", 1.0, 0.12)
+		else:
+			counter["fade"].tween_property(box, "modulate:a", 0.0, 0.3)
+			counter["fade"].tween_callback(box.hide)
 
 
 func _resource_icon(resource: String) -> Texture2D:
@@ -684,18 +784,19 @@ func _on_inventory_changed() -> void:
 	for resource: String in _building.inventory:
 		var amount := int(_building.inventory[resource])
 		if not _counters.has(resource):
-			_add_counter(resource, amount)
-			_counters[resource]["box"].visible = amount > 0 or resource in ALWAYS_SHOWN
-			continue
+			_add_counter(resource, 0 if is_node_ready() else amount)
+			if not is_node_ready():
+				continue
 		var counter: Dictionary = _counters[resource]
 		var change: int = amount - counter["value"]
 		if change == 0:
 			continue
 		counter["value"] = amount
-		counter["box"].visible = amount > 0 or resource in ALWAYS_SHOWN
+		counter["until"] = Time.get_ticks_msec() + RECENT
 		_animate_count(counter, amount, change)
-		if change > 0:
+		if change > 0 and _setting("hud_items", "recent") != "never":
 			_pop_gain(counter["box"], change)
+	_refresh_counters()
 	_refresh_counts()
 	_refresh_prompt()
 
@@ -763,6 +864,8 @@ func _build_hotbar() -> void:
 		_slots.append(slot)
 	_health = Widgets.HealthBar.new()
 	_root.add_child(_health)
+	_stamina = Widgets.StaminaBar.new()
+	_root.add_child(_stamina)
 	_part_name = Style.outline(Style.label("", 18, Style.TEXT, 600))
 	_part_name.size = Vector2(400, 26)
 	_part_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -782,8 +885,14 @@ func _on_icon(key: String, icon: Texture2D) -> void:
 func _show_slot_icons() -> void:
 	for i in _slots.size():
 		var entry: Dictionary = _building.hotbar[i]
-		_slots[i].icon = _build.icons.get(entry["id"] + "/" + entry["style"])
+		_slots[i].icon = slot_icon(entry, _build.icons)
 		_slots[i].queue_redraw()
+
+
+static func slot_icon(entry: Dictionary, icons: Dictionary) -> Texture2D:
+	if entry.is_empty():
+		return null
+	return Style.resource_icon(entry["id"]) if entry["style"] == "item" else icons.get(entry["id"] + "/" + entry["style"])
 
 
 func _refresh_counts() -> void:
@@ -793,6 +902,8 @@ func _refresh_counts() -> void:
 		_build.refresh()
 	if _craft_open:
 		_craft.refresh()
+	if _bag_open:
+		_bag.refresh()
 
 
 func _on_hotbar_changed() -> void:
@@ -800,24 +911,33 @@ func _on_hotbar_changed() -> void:
 	_refresh_counts()
 
 
-## How often the part in a slot can be built.
+## How often the part in a slot can be built, or how much food there is. -1 for no number.
 func _stock(index: int) -> int:
 	var entry: Dictionary = _building.hotbar[index]
+	if entry.is_empty():
+		return -1
+	if entry["style"] == "item":
+		var amount: int = _building.count(entry["id"])
+		return -1 if amount > 0 and _building.item(entry["id"])["group"] == "gear" else amount
 	return _building.affordable(entry["id"], entry["style"])
 
 
 func _held_name() -> String:
 	var held: Dictionary = _building.held()
+	if _building.held_item() != "":
+		return _building.item(_building.held_item())["name"]
 	return "" if held.is_empty() else _building.definition(held["id"])["name"]
 
 
 func _on_selection_changed(index: int) -> void:
 	_select_slot(index, true)
+	_refresh_counters()
 	_refresh_prompt()
 
 
 func _select_slot(index: int, animate: bool) -> void:
 	_stop_hint.visible = index >= 0 and not _riding
+	_show_less()
 	for i in _slots.size():
 		if animate or i == index:
 			_slots[i].set_selected(i == index, animate)
@@ -827,7 +947,8 @@ func _select_slot(index: int, animate: bool) -> void:
 			_name_tween.kill()
 		return
 	var held: Dictionary = _building.held()
-	var plural: bool = _building.definition(held["id"])["styles"].size() > 1
+	(_stop_hint.find_child("Text", true, false) as Label).text = "Put away" if held.is_empty() else "Stop building"
+	var plural: bool = not held.is_empty() and _building.definition(held["id"])["styles"].size() > 1
 	_part_name.text = _held_name() + (" (%s)" % held["style"].capitalize() if plural else "")
 	if _name_tween:
 		_name_tween.kill()
@@ -839,7 +960,7 @@ func _select_slot(index: int, animate: bool) -> void:
 
 func _on_part_placed(_at: Vector3, _kind: String) -> void:
 	_crosshair.kick()
-	if _building.selected >= 0:
+	if _building.selected >= 0 and _building.selected < _slots.size():
 		_slots[_building.selected].bump()
 
 
@@ -893,6 +1014,9 @@ func _refresh_prompt() -> void:
 	if use != "":
 		state = "gather"
 		rows.append(["" if use.begins_with("!") else Keys.glyph("use"), use.trim_prefix("!"), 0, "", use.begins_with("!")])
+	var thing: String = _building.held_item()
+	if thing != "" and _building.item(thing).has("verb") and _building.count(thing) > 0:
+		rows.append(["mouse_right", "%s %s" % [_building.item(thing)["verb"], _held_name()], 0, "", false])
 	if building:
 		if can_place:
 			state = "place" if kind != "harvestable" else state
@@ -964,7 +1088,9 @@ func _prompt_row(row: Array) -> Control:
 		line.add_child(Style.picture(_resource_icon(row[3]) if row[3] != "" else Style.blocked_icon(), 20.0))
 	else:
 		line.add_child(Style.glyph(row[0], 20.0))
-	line.add_child(Style.label(row[1], Style.BODY, Style.DANGER.lightened(0.2) if row[4] else Style.TEXT))
+	var text := Style.label(row[1], Style.BODY, Style.DANGER.lightened(0.2) if row[4] else Style.TEXT)
+	text.name = "Text"
+	line.add_child(text)
 	if row[2] > 0:
 		line.add_child(Style.label("+%d" % row[2], Style.BODY, Style.ACCENT, 700))
 		line.add_child(Style.picture(_resource_icon(row[3]), 20.0))
@@ -1031,6 +1157,8 @@ func _tick() -> void:
 	var rate := "%d fps" % roundi(Engine.get_frames_per_second()) if shown else ""
 	_fps.text = rate
 	_fps_box.visible = shown and not _menu_open()
+	_refresh_counters()
+	_show_less()
 	if _journal:
 		if _notice:
 			_notice.visible = not _covered()
@@ -1049,7 +1177,21 @@ func _tick() -> void:
 
 
 func _on_gfx_changed() -> void:
+	_fit()
 	_tick()
+	if _tracker:
+		_refresh_tracker()
+
+
+## Leaves out what is not needed, if the player wants that.
+func _show_less() -> void:
+	var less: bool = _setting("hud_less", false)
+	_hotbar.visible = not _riding and (not less or _building.selected >= 0)
+	_health.visible = not less or _health.value < _health.most
+	_stamina.visible = not _riding and (not less or _stamina.value < _stamina.most)
+	_help_chip.visible = not less
+	if _dial_box:
+		_dial_box.visible = not less
 
 
 func show_toast(text: String) -> void:
@@ -1085,9 +1227,9 @@ func _controls() -> Array:
 	return [
 		[[g.call("move_forward"), g.call("move_left"), g.call("move_back"), g.call("move_right")], "Move"], [[g.call("sprint")], "Sprint"], [[g.call("jump")], "Jump, fly up, glide"],
 		[["mouse_left"], "Gather, strike, hold to take a part down"], [[g.call("build_menu")], "Build menu"],
-		[["1", "to", "8", "or", "mouse_wheel"], "Choose a part"], [["mouse_right"], "Place it"],
+		[["1", "to", "8", "or", "mouse_wheel"], "Choose a part"], [["mouse_right"], "Place it, eat what you hold"],
 		[[g.call("rotate_part")], "Rotate"], [[g.call("raise_part")], "Raise a foundation, feed a friend"], [[g.call("switch_material")], "Wood or stone, stay or come along"], [[g.call("descend"), "or", g.call("empty_hands")], "Stop building"],
-		[[g.call("use")], "Use, feed, ride, get off"], [[g.call("eat")], "Eat a berry to heal"],
+		[[g.call("use")], "Use, feed, ride, get off"], [[g.call("eat")], "Eat to heal"], [[g.call("inventory"), "or", "Tab"], "Inventory"],
 		[[g.call("journal")], "Journal"], [[g.call("creature_page")], "Creatures and bestiary"], [[g.call("call_creatures")], "Call friends"], [[g.call("creature_attack")], "Friends attack"],
 		[["mouse_left", "mouse_right", g.call("creature_special")], "Attacks of the mount"], [[g.call("descend")], "Fly down"],
 		[["Ctrl", "+", "mouse_wheel"], "Zoom"],
@@ -1102,12 +1244,7 @@ func _build_help() -> void:
 	for box: PanelContainer in [_help_chip, _help]:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_theme_stylebox_override("panel", Style.panel(Style.INK, 12, Style.EDGE, Vector2(8, 5) if box == _help_chip else Vector2(14, 11)))
-	var line := HBoxContainer.new()
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_theme_constant_override("separation", 7)
-	line.add_child(Style.glyph("F1"))
-	line.add_child(Style.label("Controls", 14))
-	_help_chip.add_child(line)
+	_fill_chip()
 
 	var grid := GridContainer.new()
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1125,8 +1262,28 @@ func _build_help() -> void:
 		box.modulate.a = 0.0
 
 
+## The keys that one should not have to look for, in the corner.
+func _fill_chip() -> void:
+	for child in _help_chip.get_children():
+		_help_chip.remove_child(child)
+		child.queue_free()
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", 7)
+	for entry: Array in [["F1", "Controls"], [Keys.glyph("inventory"), "Inventory"]]:
+		if line.get_child_count() > 0:
+			var gap := Control.new()
+			gap.custom_minimum_size.x = 6
+			line.add_child(gap)
+		line.add_child(Style.glyph(entry[0]))
+		line.add_child(Style.label(entry[1], 14))
+	_help_chip.add_child(line)
+
+
 func _set_help(open: bool) -> void:
 	_help_open = open
+	if _tracker:
+		_refresh_tracker()
 	var tween := create_tween().set_parallel()
 	tween.tween_property(_help, "modulate:a", 1.0 if open else 0.0, 0.2)
 	tween.tween_property(_help_chip, "modulate:a", 0.0 if open else 1.0, 0.2)

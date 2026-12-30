@@ -59,7 +59,7 @@ Options after `--`: `--parts=a,b` (create only these; then there is no saving), 
 | `creatures/species.gd` | reads `data/species.json` |
 | `creatures/taming.gd`, `moves.gd`, `work.gd`, `rig.gd` | taming, attacks and abilities, tasks, model and poses |
 | `effects.gd` | particles from pools |
-| `hud.gd` | all interface and the pause; pages in `hud_build.gd`, `hud_craft.gd`, `hud_creatures.gd`, `hud_menu.gd` |
+| `hud.gd` | all interface and the pause; pages in `hud_build.gd`, `hud_craft.gd`, `hud_inventory.gd`, `hud_creatures.gd`, `hud_menu.gd` |
 | `hud_style.gd`, `hud_widgets.gd`, `hud_creature.gd`, `hud_part_icons.gd` | look, widgets, creature card, part pictures |
 | `keys.gd`, `controls.gd` | keys, and whether the mouse is captured |
 | `save_game.gd` | the save file, migration, backup |

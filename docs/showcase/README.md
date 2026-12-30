@@ -116,6 +116,14 @@ Before, one walked on the ground of the lake, under the water.
 
 The button is held for three seconds; before, one click was enough.
 
+## 25. to 27. The display and the inventory
+![Display](25_display.jpg)
+![Inventory](26_inventory.jpg)
+![Size](27_display_size.jpg)
+
+Every menu as it is now, before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
+`shot_journal.gd` in `tests/`.
+
 The single pictures without labels are in this folder too (`*_before.png`, `*_after.png`).
 
 ## Adding the next step

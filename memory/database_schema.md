@@ -12,6 +12,7 @@ save. "Foreign keys" are ids that must exist in another file.
 | `islands.json` | an island that can be pulled (5) | `docs/ISLANDS.md` | `world.gd` |
 | `parts.json` | a building part (17) | `docs/BUILDING.md` | `building.gd` |
 | `recipes.json` | something a workbench makes (6): `id`, `name`, `about`, `price`, optional `most` | here | `building.gd` |
+| `items.json` | a thing of the inventory (18): group, text, what food gives | `docs/BUILDING.md` | `building.gd` |
 | `quests.json` | a quest (58) - expansion | below | `progress.gd` |
 | `research.json` | `categories` (9) and `techs` (36) - expansion | below | `progress.gd` |
 | `records.json` | a story text (38): `id`, `kind`, `place`, `title`, `text`, `knowledge` - expansion | here | `progress.gd` |
@@ -50,8 +51,8 @@ islands, so `restore()` lets `scripts/save_moves.gd` do it before anything is pu
 | Key | Content | Written by |
 |---|---|---|
 | `version`, `saved`, `hour` | format, time of saving, clock in the game | `save_game.gd` |
-| `player` | `at` [x, y, z, turn], `look`, `health` | `player.gd` |
-| `building` | `inventory`, `hotbar`, `style`, `buildings`, `things` | `building.gd` |
+| `player` | `at` [x, y, z, turn], `look`, `health`, `stamina` (missing = full) | `player.gd` |
+| `building` | `inventory`, `hotbar` (`{id, style}`; style `item` = food or tool; `{}` = empty), `style`, `buildings`, `things` | `building.gd` |
 | `world` | `docked` (island -> place), `gathered` (thing -> seconds left), `growing` (bushes) | `world.gd` |
 | `creatures` | `all`, `gear`, `seen`, `rider`, `last_mount`, `numbers` | `creatures.gd` |
 | `progress` (3) | `facts`, `done`, `techs`, `claimed`, `knowledge`, `tracked` | `progress.gd` |

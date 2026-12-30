@@ -5,7 +5,7 @@ closed. The next start goes on from there.
 
 **Saved:**
 
-- resources, hotbar, health, time of day, where you stand
+- resources, hotbar, health, stamina, time of day, where you stand
 - everything built (also open doors), and pulled islands
 - what has been gathered, and how long it takes until it grows back
 - all creatures, wild and tamed: level, looks, values, saddle, equipment, bag, task and place. Not the hostile ones that visit at night

@@ -9,6 +9,7 @@ signal footstep(at: Vector3)
 signal jumped
 signal landed(speed: float)
 signal health_changed(value: float, change: float)
+signal stamina_changed(value: float, tired: bool)
 signal died
 signal splashed(at: Vector3, strength: float)
 signal fell_hard(harm: float)
@@ -32,6 +33,12 @@ const FALL_LIMIT := -25.0
 const MAX_HEALTH := 100.0
 const HEALING := 3.0 ## per second, after some time without being hurt
 const CALM := 8.0
+const MAX_STAMINA := 100.0
+const SPRINT_COST := 8.0 ## stamina per second: about 100 m at a run
+const SWIM_COST := 9.0
+const RECOVERY := 24.0 ## per second, half of it in the water
+const BREATH := 0.7 ## seconds until it comes back
+const RESTED := 25.0 ## who has used up everything cannot run before this
 const WORLD_EDGE := 1100.0 ## how far one can fly
 const CEILING := 110.0
 const LANDING_SPEED := 2.5 ## Slower touchdowns are just uneven ground.
@@ -45,6 +52,8 @@ const LEAP := 0.45 ## seconds that a jump out of the water lasts
 var spawn_point := Vector3.ZERO
 var more_health := 0.0 ## a share on top, see progress.gd
 var health := MAX_HEALTH
+var stamina := MAX_STAMINA
+var tired := false ## used up; walks until there is some again
 var mount: Node3D ## the creature under the saddle, see creatures.gd
 var flying := false
 var shown_at := Vector3.ZERO ## the smoothed place that is drawn
@@ -66,6 +75,7 @@ var _previous_position := Vector3.ZERO
 var _recapture_pending := false
 var _shape := CollisionShape3D.new()
 var _calm := 0.0
+var _breath := 0.0
 var _shield := 0.0 # cannot be hurt again for a moment
 var _harm := {} # poison and the like -> seconds left
 var _safe := Vector3.INF # where the player last stood
@@ -148,6 +158,18 @@ func heal(amount: float) -> void:
 	health_changed.emit(health, amount)
 
 
+## Gives back stamina, for example from food.
+func refresh(amount: float) -> void:
+	stamina = clampf(stamina + amount, 0.0, MAX_STAMINA)
+	tired = tired and stamina < RESTED
+	stamina_changed.emit(stamina, tired)
+
+
+## Whether poison or the like is at work.
+func ailing() -> bool:
+	return not _harm.is_empty()
+
+
 func _start_again() -> void:
 	set_mount(null, spawn_point)
 	_glide_wanted = false
@@ -155,6 +177,7 @@ func _start_again() -> void:
 	health_changed.emit(health, 0.0)
 	_shield = 2.0
 	_harm.clear()
+	refresh(MAX_STAMINA)
 	global_position = spawn_point
 	velocity = Vector3.ZERO
 	_previous_position = spawn_point
@@ -246,13 +269,15 @@ func safe_place() -> Vector3:
 
 func save_data() -> Dictionary:
 	var at := _safe if _safe.is_finite() else spawn_point
-	return { "at": Save.from_place(Transform3D(Basis(Vector3.UP, _pivot.rotation.y), at)), "look": _pivot.rotation.x, "health": health }
+	return { "at": Save.from_place(Transform3D(Basis(Vector3.UP, _pivot.rotation.y), at)), "look": _pivot.rotation.x, "health": health, "stamina": stamina }
 
 
 ## Stands where the player stood, or at the start if there is no ground any more.
 func load_data(data: Dictionary) -> void:
 	health = clampf(Save.number(data.get("health"), most_health()), 1.0, most_health())
 	health_changed.emit(health, 0.0)
+	stamina = clampf(Save.number(data.get("stamina"), MAX_STAMINA), 0.0, MAX_STAMINA)
+	refresh(0.0)
 	var at: Variant = Save.to_place(data.get("at"))
 	if at == null:
 		return
@@ -300,6 +325,9 @@ func _physics_process(delta: float) -> void:
 	if _calm <= 0.0 and health < most_health():
 		health = minf(health + HEALING * delta, most_health())
 		health_changed.emit(health, 0.0)
+	_breath -= delta
+	if _breath <= 0.0 and stamina < MAX_STAMINA:
+		refresh(RECOVERY * delta * (0.5 if swimming and mount == null else 1.0))
 	var typing := get_viewport().gui_get_focus_owner() is LineEdit # the name of a creature
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if not typing else Vector2.ZERO
 	_direction = Basis(Vector3.UP, _pivot.rotation.y) * Vector3(input.x, 0.0, input.y)
@@ -414,8 +442,19 @@ func buoyancy(delta: float) -> float:
 	return move_toward(velocity.y, wish, 70.0 * delta if velocity.y < -4.0 else 30.0 * delta)
 
 
+## Whether the player runs or swims fast, which takes `cost` stamina per second.
+func _hurries(cost: float, delta: float) -> bool:
+	if tired or riding.typing or not Input.is_action_pressed("sprint") or _direction.length_squared() < 0.01:
+		return false
+	stamina = maxf(stamina - cost * delta, 0.0)
+	tired = stamina <= 0.0
+	_breath = BREATH
+	stamina_changed.emit(stamina, tired)
+	return true
+
+
 func _swim(delta: float) -> void:
-	var speed := SWIM_FAST if Input.is_action_pressed("sprint") and not riding.typing else SWIM_SPEED
+	var speed := SWIM_FAST if _hurries(SWIM_COST, delta) else SWIM_SPEED
 	if _harm.has("slow"):
 		speed *= 0.5
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(_direction.x, _direction.z) * speed, 14.0 * delta)
@@ -446,7 +485,7 @@ func _walk(delta: float) -> void:
 	if _glide_wanted:
 		_glide(delta)
 		return
-	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED
+	var speed := SPRINT_SPEED if _hurries(SPRINT_COST, delta) else WALK_SPEED
 	if _harm.has("slow"):
 		speed *= 0.4
 	speed *= 1.0 - 0.45 * clampf(immersed / FLOAT_DEPTH, 0.0, 1.0) # wading

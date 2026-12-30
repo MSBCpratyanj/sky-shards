@@ -45,6 +45,7 @@ const PRESETS := {
 }
 ## Settings that are not part of a preset.
 const OTHER := { "fov": 72.0, "mouse_sensitivity": 1.0, "vsync": true, "fps_limit": 0, "fullscreen": false, "show_fps": true,
+	"ui_scale": 1.0, "hud_items": "recent", "hud_less": false, # see hud.gd
 	"manual_scale": false } # manual_scale: the player picked render_scale, so use it exactly
 const FORWARD_ONLY: Array[String] = ["ssil", "ssr", "sdfgi", "volumetric_fog", "contact_shadows"]
 

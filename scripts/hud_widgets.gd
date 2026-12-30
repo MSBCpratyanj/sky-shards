@@ -145,6 +145,9 @@ class HealthBar extends Control:
 	var _trail := 100.0
 	var _wait := 0.0
 	var _beat := 0.0
+	var art := "health"
+	var color := Color(1.0, 0.36, 0.42)
+	var low := Color(1.0, 0.22, 0.25) ## below three tenths
 
 	func _init() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
@@ -181,16 +184,33 @@ class HealthBar extends Control:
 				box.bg_color = color
 				draw_style_box(box, Rect2(bar.position, Vector2(width, bar.size.y)))
 		inner.call(_trail, Color(1.0, 0.86, 0.80, 0.85))
-		inner.call(_shown, Color(1.0, 0.36, 0.42) if value > most * 0.3 else Color(1.0, 0.22, 0.25))
+		inner.call(_shown, color if value > most * 0.3 else low)
 		var side := HEART * (1.0 + 0.35 * _beat)
-		draw_texture_rect(Style.resource_icon("health"), Rect2(Vector2(HEART, 22.0) * 0.5 - Vector2.ONE * side * 0.5, Vector2.ONE * side), false)
+		draw_texture_rect(Style.resource_icon(art), Rect2(Vector2(HEART, 22.0) * 0.5 - Vector2.ONE * side * 0.5, Vector2.ONE * side), false)
+
+
+## The same for what is left of the player's breath. It turns red while there is not enough to run.
+class StaminaBar extends HealthBar:
+	func _init() -> void:
+		super()
+		art = "stamina"
+		color = Color("8fd45f")
+
+	func set_stamina(now: float, tired: bool) -> void:
+		var wish := Color("ff8a5c") if tired else Color("8fd45f")
+		if tired and wish != color:
+			_beat = 1.0
+		color = wish
+		low = wish if tired else Color("e6c84f")
+		value = now
+		set_process(true)
 
 
 ## One hotbar slot. LIFT pixels at the top are kept free for the selected state.
 class BlockSlot extends Control:
 	const LIFT := 8.0
 	var key_text := ""
-	var count := 0
+	var count := 0 ## -1 shows no number
 	var icon: Texture2D
 	var side := 64.0
 	var _on := 0.0
@@ -241,7 +261,7 @@ class BlockSlot extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		var usable := count > 0
+		var usable := count != 0
 		var rect := Rect2(0.0, LIFT * (1.0 - _on), side, side)
 		var mix := clampf(_on, 0.0, 1.0)
 		_box.bg_color = Style.INK.lerp(Color(0.13, 0.14, 0.22, 0.86), mix)
@@ -260,6 +280,8 @@ class BlockSlot extends Control:
 				Style.MUTED.lerp(Style.ACCENT, mix))
 		var number_size := maxi(12, roundi(side * 0.235))
 		var number_color := Style.TEXT if usable else Style.DANGER
+		if count < 0:
+			return
 		var at := Vector2(rect.position.x, rect.end.y - 7)
 		draw_string_outline(bold, at, str(count), HORIZONTAL_ALIGNMENT_RIGHT, side - 7, number_size, 5, Color(0.04, 0.05, 0.1, 0.8))
 		draw_string(bold, at, str(count), HORIZONTAL_ALIGNMENT_RIGHT, side - 7, number_size, number_color)

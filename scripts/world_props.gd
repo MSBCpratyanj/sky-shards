@@ -973,6 +973,46 @@ static func blade() -> ArrayMesh:
 	return mesh
 
 
+## What the player shows in the hand for a thing of the inventory; null for nothing.
+static func in_hand(id: String) -> ArrayMesh:
+	if id == "blade":
+		return blade()
+	if not id in ["berry", "honey", "ration", "tonic"]:
+		return null
+	if _materials.has("held " + id):
+		return _materials["held " + id]
+	var b := MeshBuilder.new()
+	var at := Vector3(0, -0.075, -0.075) # in the palm; up is up the arm
+	# A round body from a profile of [height, radius].
+	var turned := func(profile: Array, low: Color, high: Color) -> void:
+		var points := PackedVector3Array()
+		var radii := PackedFloat32Array()
+		for step: Array in profile:
+			points.append(at + Vector3.UP * float(step[0]))
+			radii.append(step[1])
+		b.tube(points, radii, 14, low, high)
+	var cork := Color(0.73, 0.48, 0.29, 0.0)
+	match id:
+		"berry":
+			for spot: Vector3 in [Vector3(-0.035, 0, 0), Vector3(0.035, 0.008, 0.01), Vector3(0, 0.006, -0.045), Vector3(0, 0.05, -0.015)]:
+				b.ball(at + spot, Vector3.ONE * 0.039, 6, 10, Color(1.0, 0.36, 0.40, 0.0), Color(0.72, 0.13, 0.30, 0.0))
+			b.blade(at + Vector3(0, 0.08, -0.015), Vector3(0.6, 0.5, 0.2).normalized(), Vector3.UP, 0.10, 0.055, Color(0.36, 0.78, 0.50, 0.0), Vector3.UP, 0.0, 1.0)
+		"honey":
+			turned.call([[-0.055, 0.0], [-0.054, 0.045], [-0.035, 0.060], [0.030, 0.060], [0.048, 0.046]], Color(0.93, 0.46, 0.05, 0.0), Color(1.0, 0.72, 0.22, 0.0))
+			turned.call([[0.046, 0.050], [0.050, 0.055], [0.070, 0.055], [0.074, 0.048], [0.075, 0.0]], cork, cork.lightened(0.2))
+		"ration":
+			turned.call([[-0.045, 0.0], [-0.044, 0.050], [0.012, 0.072], [0.020, 0.066], [0.012, 0.0]], Color(0.66, 0.42, 0.22, 0.0), Color(0.93, 0.74, 0.46, 0.0))
+			for spot: Vector3 in [Vector3(-0.03, 0.022, 0.01), Vector3(0.028, 0.024, 0.018), Vector3(0.004, 0.026, -0.034)]:
+				b.ball(at + spot, Vector3.ONE * 0.027, 5, 9, Color(1.0, 0.45, 0.40, 0.0), Color(0.80, 0.20, 0.32, 0.0))
+		"tonic":
+			turned.call([[-0.060, 0.0], [-0.059, 0.042], [-0.040, 0.058], [-0.005, 0.054], [0.028, 0.022], [0.062, 0.019]], Color(0.12, 0.66, 0.62, 0.0), Color(0.72, 0.97, 0.94, 0.0))
+			turned.call([[0.058, 0.021], [0.064, 0.024], [0.084, 0.024], [0.086, 0.0]], cork, cork.lightened(0.2))
+	var mesh := ArrayMesh.new()
+	b.add_raw(mesh, material("feather"))
+	_materials["held " + id] = mesh
+	return mesh
+
+
 static func _plant(b: MeshBuilder) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	b.add_raw(mesh, material("foliage", "small"))

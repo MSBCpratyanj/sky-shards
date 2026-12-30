@@ -49,6 +49,15 @@ work is in the linked documents.
 | One click took a part down | 3 s of holding, with a ring at the crosshair | `building.gd` `_loosen()` |
 | No key to stop building | C (the key for flying down) and Q, with a hint above the hotbar | `building.gd`, `hud.gd` |
 
+## Wishes of issue 1, first part (30 December 2026)
+
+| Wish | Done | Where |
+|---|---|---|
+| Stamina (FEAT-01) | 100; running takes 8 per second, swimming fast 9; comes back after 0.7 s; whoever has none left walks until 25. Bar beside health | `player.gd` `_hurries()` |
+| Inventory (FEAT-08) | page on I or Tab with groups, text, eating and the hotbar; saddles are shown too. Counters appear for 5 s after a change and while the part in the hands needs them | `hud_inventory.gd`, `hud.gd` `_refresh_counters()` |
+| Hotbar for food and tools (GENRE-06) | right button eats; seen in the hand | `building.gd` `assign()`, `consume()` |
+| Size of the display, hiding (FEAT-09) | Graphics > Interface: 70 to 140 %, counters, "Show less" | `hud.gd` `_fit()`, `_show_less()` |
+
 ## Details worth knowing
 
 - The interface has no scenes or image files of its own: icons are SVG texts in `hud_style.gd`, pictures of parts are
@@ -59,7 +68,8 @@ work is in the linked documents.
 
 ## Test results
 
-30 December 2026: all tests of the list below again with 0 failed (build has 30 checks now), and the new `test_water` with 20. Looked at
+30 December 2026: all tests of the list below again with 0 failed (build has 30 checks now), and the new `test_water` with 20. After the inventory: `test_inventory` 52, riding, taming, build, save, game, settings and most
+others again with 0 failed. Looked at
 with Vulkan on low to ultra and with OpenGL. **Needs verification:** High and Ultra on the RTX 4060 of the user.
 
 29 December 2026, after the last change, all with 0 failed: `check_scripts`, grid 20, seams 10, build 25, anchor 19, stuck 3, game 7,

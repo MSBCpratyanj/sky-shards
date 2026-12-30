@@ -10,8 +10,9 @@ the menu shows them with its name.
 | Key | Action |
 |---|---|
 | B | Build menu |
-| 1 to 8, mouse wheel | Choose a part from the hotbar |
-| Right mouse button | Place it |
+| 1 to 8, mouse wheel | Choose from the hotbar: parts, food or tools |
+| Right mouse button | Place the part, or eat what is in the hand |
+| I or Tab | Inventory. Drag food and tools into the hotbar, or press the number of the slot. A right click empties it |
 | R / T / F | Rotate / wood or stone / raise a new foundation (up to 1 m) |
 | Left mouse button, held for 3 s | Take a part down, only while holding a part. Letting go stops it. Everything is paid back |
 | C or Q | Stop building (empty hands) |
@@ -66,6 +67,13 @@ in the shader. Each model has a plain version for the distance and for shadows.
 
 Test: `test_energy.gd`. Pictures and cost: `shot_new_parts.gd` (`--show=energy,machines,off,close,net,cost,live,menu`).
 On the Intel UHD 770 (Medium, 1280x720) 60 devices in one picture take about 1.8 ms of graphics time.
+
+## Add a thing to the inventory
+
+`data/items.json`: `id`, `name`, `group` (`material`, `food`, `gear`), `about`. Food has `verb` ("Eat", "Drink"), `heals`,
+`stamina` and optional `cures`. `hand` lets a tool into the hotbar. Things from the workbench take name and text from
+`data/recipes.json`. The icon is a drawing in `scripts/hud_style.gd` (`RESOURCE_ART`), what is seen in the hand comes from
+`in_hand()` in `scripts/world_props.gd`. Test: `test_inventory.gd`.
 
 ## Add your own part
 

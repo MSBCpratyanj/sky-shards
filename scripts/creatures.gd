@@ -72,7 +72,7 @@ var _next_guest := 14.0
 var _pause := 0.0
 var _show_again := 0.0
 var _card := {}
-var _armed := false
+var _tool := "" # what the player shows in the hand
 var _warned := false
 var _jump_off := 0.0
 var _riding := false
@@ -403,10 +403,14 @@ func _process(delta: float) -> void:
 		var at := creature.global_position
 		spots.append(Vector4(at.x, at.y, at.z, 0.35 + creature.radius() * 0.9))
 	_world.press_grass(spots)
-	var armed := danger and int(_building.inventory.get("blade", 0)) > 0 and _player.mount == null
-	if armed != _armed:
-		_armed = armed
-		_player.hold(Props.blade() if armed else null)
+	var tool: String = _building.held_item() if _player.mount == null else ""
+	if tool == "" and danger and _player.mount == null:
+		tool = "blade"
+	if _building.count(tool) < 1:
+		tool = ""
+	if tool != _tool:
+		_tool = tool
+		_player.hold(Props.in_hand(tool))
 
 
 var _until_refill := 0.0

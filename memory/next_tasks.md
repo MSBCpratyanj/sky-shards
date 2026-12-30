@@ -5,14 +5,15 @@ Everything in `docs/reference/EXPANSION_SPEC.md` and `docs/reference/OVERHAUL_SP
 
 ## Next
 
-The user's list is issue 1 of the repository on GitHub. Its seven bugs are fixed. Agreed order for the rest:
+The user's list is issue 1 of the repository on GitHub. Its seven bugs are fixed, and stamina,
+inventory, hotbar and size of the display are done. Agreed order for the rest:
 
-1. Stamina, inventory page, hotbar for tools and food, size of the interface.
-2. Harvest tool with tiers, weapons, loot with ranges and death animation, fruit trees, hunger and cooking.
-3. Levels of the player, paid with the **existing knowledge points** (decided by the user: no second kind of points); map (M),
+1. Harvest tool with tiers, weapons, loot with ranges and death animation, fruit trees, hunger and cooking.
+2. Levels of the player, paid with the **existing knowledge points** (decided by the user: no second kind of points); map (M),
    compass, creature menu, bed, death bag.
-4. New look of all menus: the user wants pictures of every menu first, to design icons elsewhere.
-5. Sound and music (ask before downloading any file), then the suggestions of the issue.
+3. New look of all menus. Pictures of every menu for the user are in `docs/showcase/menus`. `docs/showcase/menu_concept.png` lies
+   there uncommitted; ask the user whether it is their design.
+4. Sound and music (ask before downloading any file), then the suggestions of the issue.
 
 Later: balance after real play (prices, damage, knowledge, how far one walks).
 

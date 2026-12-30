@@ -34,8 +34,8 @@ const Save = preload("res://scripts/save_game.gd")
 
 const PARTS_PATH := "res://data/parts.json"
 const RECIPES_PATH := "res://data/recipes.json"
-const BERRY_HEALS := 25.0
-const RATION_HEALS := 60.0
+const ITEMS_PATH := "res://data/items.json"
+const ITEM := "item" ## the style of hotbar entries that are not parts
 const REACH := 8.0
 const RAY_LENGTH := 60.0 # from the camera, so it has to cover the third person boom too
 const SNAP_DISTANCE := 1.7 # how far from the crosshair a free place may be
@@ -51,7 +51,8 @@ var _loose_for := 0.0
 var inventory: Dictionary = { "wood": 60, "stone": 40, "crystal": 12, "berry": 0 }
 var parts: Array = [] ## the definitions from parts.json
 var recipes: Array = [] ## what a workbench makes, from recipes.json
-var hotbar: Array[Dictionary] = [] ## { id, style }
+var items := {} ## id -> what items.json says, with name and text of its recipe
+var hotbar: Array[Dictionary] = [] ## { id, style }, style "item" for food and tools; {} for an empty slot
 var selected := -1 ## hotbar slot in the hands, -1 = none
 var style := "wood" ## material used for the next part chosen in the menu
 var buildings: Array[Building] = []
@@ -96,6 +97,15 @@ func setup(player: CharacterBody3D, world: Node3D) -> void:
 		recipes = made
 	else:
 		push_error("Building: cannot read " + RECIPES_PATH)
+	var things: Variant = JSON.parse_string(FileAccess.get_file_as_string(ITEMS_PATH))
+	if things is Array:
+		for thing: Dictionary in things:
+			items[thing["id"]] = thing
+	else:
+		push_error("Building: cannot read " + ITEMS_PATH)
+	for recipe: Dictionary in recipes:
+		if items.has(recipe["id"]):
+			items[recipe["id"]].merge({ "name": recipe["name"], "about": recipe.get("about", "") })
 	for id: String in ["foundation", "wall", "doorway", "window", "floor", "roof", "stairs", "lamp"]:
 		if _defs.has(id):
 			hotbar.append({ "id": id, "style": _style_for(id, "wood") })
@@ -139,7 +149,28 @@ static func make_usable(body: CollisionObject3D, text: Callable, action: Callabl
 
 ## The part in the hands as { id, style }, or empty.
 func held() -> Dictionary:
-	return hotbar[selected] if selected >= 0 and selected < hotbar.size() else {}
+	var entry: Dictionary = hotbar[selected] if selected >= 0 and selected < hotbar.size() else {}
+	return {} if entry.get("style") == ITEM else entry
+
+
+## The food or tool in the hands, or "".
+func held_item() -> String:
+	var entry: Dictionary = hotbar[selected] if selected >= 0 and selected < hotbar.size() else {}
+	return entry["id"] if entry.get("style") == ITEM else ""
+
+
+func count(id: String) -> int:
+	return int(inventory.get(id, 0))
+
+
+## What is known about a thing in the inventory: name, group, about, heals ...
+func item(id: String) -> Dictionary:
+	return items.get(id, { "id": id, "name": id.capitalize(), "group": "material", "about": "" })
+
+
+## Whether it can be taken in the hands.
+func handy(id: String) -> bool:
+	return items.has(id) and (items[id].has("verb") or items[id].get("hand", false))
 
 
 func cost(id: String, part_style: String) -> Dictionary:
@@ -157,6 +188,9 @@ func affordable(id: String, part_style: String) -> int:
 
 ## Takes a hotbar slot into the hands. -1, or the slot already held, empties them.
 func select(index: int) -> void:
+	if index >= 0 and index < hotbar.size() and hotbar[index].is_empty():
+		_last_slot = index # the next part from the menu goes there
+		index = -1
 	if index < 0 or index >= hotbar.size() or index == selected:
 		index = -1
 	if index == selected:
@@ -175,10 +209,44 @@ func choose(id: String, part_style: String) -> void:
 	var slot := hotbar.find(entry)
 	if slot < 0:
 		slot = selected if selected >= 0 else _last_slot
+		if hotbar[slot].get("style") == ITEM: # food and tools keep their place if possible
+			for i in hotbar.size():
+				if hotbar[i].get("style") != ITEM and (hotbar[slot].get("style") == ITEM or hotbar[i].is_empty()):
+					slot = i
 		hotbar[slot] = entry
 		hotbar_changed.emit()
 	selected = -1
 	select(slot)
+
+
+## Puts food, a tool or a part into a slot. If it was in another one, the two change places.
+func assign(slot: int, id: String, part_style := ITEM) -> void:
+	if slot < 0 or slot >= hotbar.size() or not _is_entry(id, part_style):
+		return
+	var entry := { "id": id, "style": part_style }
+	var before := hotbar.find(entry)
+	if before == slot:
+		return
+	if before >= 0:
+		hotbar[before] = hotbar[slot]
+	hotbar[slot] = entry
+	_hotbar_moved()
+
+
+func clear_slot(slot: int) -> void:
+	if slot >= 0 and slot < hotbar.size() and not hotbar[slot].is_empty():
+		hotbar[slot] = {}
+		_hotbar_moved()
+
+
+## The hands are empty afterwards, or they would hold something else than before.
+func _hotbar_moved() -> void:
+	select(-1)
+	hotbar_changed.emit()
+
+
+func _is_entry(id: Variant, part_style: Variant) -> bool:
+	return id is String and handy(id) if part_style is String and part_style == ITEM else _is_part(id, part_style)
 
 
 func switch_style() -> void:
@@ -785,25 +853,43 @@ func craft(recipe: Dictionary) -> bool:
 	return true
 
 
-## Eats a berry to get health back.
+## The eat key: takes what fits best to get health back.
 func eat() -> void:
-	if _player.health >= _player.most_health():
-		message.emit("You are not hungry")
-	elif int(inventory.get("tonic", 0)) > 0 and _player.health < _player.most_health() * 0.35:
-		inventory["tonic"] -= 1
-		inventory_changed.emit()
-		_player.cure()
-		_player.heal(1000.0)
-	elif int(inventory.get("ration", 0)) > 0 and (_player.most_health() - _player.health > 45.0 or int(inventory.get("berry", 0)) < 1):
-		inventory["ration"] -= 1
-		inventory_changed.emit()
-		_player.heal(RATION_HEALS)
-	elif int(inventory.get("berry", 0)) < 1:
+	var lost: float = _player.most_health() - _player.health
+	if lost <= 0.0:
+		message.emit("You are not hurt")
+	elif count("tonic") > 0 and _player.health < _player.most_health() * 0.35:
+		consume("tonic")
+	elif count("ration") > 0 and (lost > 45.0 or count("berry") < 1):
+		consume("ration")
+	elif count("berry") < 1:
 		message.emit("You have no berries")
 	else:
-		inventory["berry"] -= 1
-		inventory_changed.emit()
-		_player.heal(BERRY_HEALS)
+		consume("berry")
+
+
+## Eats or drinks one of something. Returns whether it did.
+func consume(id: String) -> bool:
+	var thing := item(id)
+	if not thing.has("verb"):
+		return false
+	if count(id) < 1:
+		message.emit("No %s left" % thing["name"].to_lower())
+		return false
+	var hurt: bool = thing.has("heals") and _player.health < _player.most_health()
+	var worn: bool = thing.has("stamina") and _player.stamina < _player.MAX_STAMINA * 0.95
+	if not hurt and not worn and not (thing.has("cures") and _player.ailing()):
+		message.emit("You do not need that now")
+		return false
+	inventory[id] = count(id) - 1
+	inventory_changed.emit()
+	if thing.has("cures"):
+		_player.cure()
+	if hurt:
+		_player.heal(float(thing["heals"]))
+	_player.refresh(float(thing.get("stamina", 0.0)))
+	_player.play_action("place")
+	return true
 
 
 ## Whether a lamp or fire shines on this place. Night creatures keep out of the light.
@@ -849,7 +935,9 @@ func load_belongings(data: Dictionary) -> void:
 			inventory[resource] = clampi(int(Save.number(saved[resource], 0.0)), 0, 999999)
 	var slots := Save.list(data.get("hotbar"))
 	for i in mini(slots.size(), hotbar.size()):
-		if slots[i] is Dictionary and _is_part(slots[i].get("id"), slots[i].get("style")):
+		if slots[i] is Dictionary and slots[i].is_empty():
+			hotbar[i] = {}
+		elif slots[i] is Dictionary and _is_entry(slots[i].get("id"), slots[i].get("style")):
 			hotbar[i] = { "id": slots[i]["id"], "style": slots[i]["style"] }
 
 
@@ -1016,6 +1104,8 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed("place_block") and not held().is_empty():
 		if spec.is_empty() or not place(spec):
 			message.emit(trouble)
+	elif Input.is_action_just_pressed("place_block") and held_item() != "":
+		consume(held_item())
 
 
 ## Taking a part down needs the button held for a while. Letting go or looking away starts again.
@@ -1098,7 +1188,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and Controls.active() and not busy and not hotbar.is_empty():
 		var step := int(event.button_index == MOUSE_BUTTON_WHEEL_DOWN) - int(event.button_index == MOUSE_BUTTON_WHEEL_UP)
 		if step != 0:
-			select(posmod(selected + step, hotbar.size()) if selected >= 0 else _last_slot)
+			var next := posmod(selected + step, hotbar.size()) if selected >= 0 else _last_slot
+			for i in hotbar.size(): # past empty slots
+				if not hotbar[next].is_empty():
+					break
+				next = posmod(next + step, hotbar.size())
+			if next != selected:
+				select(next)
 
 
 # --- Animations -------------------------------------------------------------

@@ -1,0 +1,20 @@
+[
+  {"id": "wood", "name": "Wood", "group": "material", "about": "From trees. Most of what you build starts with it."},
+  {"id": "stone", "name": "Stone", "group": "material", "about": "From rocks. For parts that should last."},
+  {"id": "crystal", "name": "Crystal", "group": "material", "about": "Grows out of the ground. Lamps, windows and machines need it."},
+  {"id": "fiber", "name": "Fiber", "group": "material", "about": "From plants and soft creatures. Holds things together."},
+  {"id": "hide", "name": "Hide", "group": "material", "about": "From wild creatures. For saddles and bags."},
+  {"id": "chitin", "name": "Chitin", "group": "material", "about": "Hard shell of some creatures. For armor."},
+  {"id": "meat", "name": "Meat", "group": "material", "about": "Bait and food for creatures that hunt. Nothing to eat raw."},
+  {"id": "berry", "name": "Glowberry", "group": "food", "verb": "Eat", "heals": 25, "stamina": 15, "about": "Sweet and a little bright. Many creatures like it too."},
+  {"id": "honey", "name": "Honey", "group": "food", "verb": "Eat", "heals": 10, "stamina": 60, "about": "Gives new breath. A treat for friends as well."},
+  {"id": "ration", "group": "food", "verb": "Eat", "heals": 60, "stamina": 40},
+  {"id": "tonic", "group": "food", "verb": "Drink", "heals": 1000, "stamina": 100, "cures": true},
+  {"id": "blade", "group": "gear", "hand": true},
+  {"id": "balm", "group": "gear"},
+  {"id": "repair_kit", "group": "gear"},
+  {"id": "armor_plates", "group": "gear"},
+  {"id": "cargo_bags", "group": "gear"},
+  {"id": "ornaments", "group": "gear"},
+  {"id": "seedling", "group": "gear"}
+]

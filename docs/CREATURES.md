@@ -67,7 +67,7 @@ You can have 40 friends.
 
 - **Left mouse button** strikes: 20 damage, or 40 with a Crystal Blade.
 - Before an attack a hostile one stops for a moment. A coloured circle on the ground shows where a wide attack will hit.
-- Your health comes back 8 seconds after the last blow. **H** eats a berry for 25 health.
+- Your health comes back 8 seconds after the last blow. **H** eats what fits best, a berry gives 25 health.
 - Knocked out or fallen: you wake up at home and lose 20% of what you carry. Friends and their bags are not touched.
 - A creature that you or a friend beat leaves things behind: hide, meat, chitin, crystals and others.
 - A friend that is beaten is not lost. It comes back at home after 45 seconds, with half its health and in a worse mood.
@@ -212,7 +212,7 @@ They can be changed in the pause menu, on the page Controls.
 | X | | Special ability |
 | Left / right mouse button | Strike / | First / second attack |
 | Shift, Space, C | Sprint, jump | Faster, jump or fly up, fly down |
-| H | Eat a berry | |
+| H | Eat to heal | |
 
 ## All species
 

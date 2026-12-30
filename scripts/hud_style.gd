@@ -22,6 +22,7 @@ const ICON_PIXELS := 160.0
 static var _fonts := {}
 static var _icons := {}
 static var _theme: Theme
+static var _sharp := 0.0
 
 
 static func font(weight := 500) -> Font:
@@ -30,8 +31,17 @@ static func font(weight := 500) -> Font:
 		system.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Roboto", "Noto Sans", "Helvetica Neue", "sans-serif"])
 		system.font_weight = weight
 		system.hinting = TextServer.HINTING_LIGHT
+		system.oversampling = _sharp
 		_fonts[weight] = system
 	return _fonts[weight]
+
+
+## Draws the letters with more points, for text that is shown enlarged. 0 = as the window needs it.
+static func sharpen(factor: float) -> void:
+	_sharp = factor
+	for font: SystemFont in _fonts.values():
+		if not is_equal_approx(font.oversampling, factor):
+			font.oversampling = factor
 
 
 static func panel(color := INK, radius := 12, edge := EDGE, pad := Vector2(12, 8)) -> StyleBoxFlat:
@@ -222,6 +232,8 @@ const RESOURCE_ART := {
 <defs><radialGradient id="h" cx="0.34" cy="0.30" r="0.85"><stop offset="0" stop-color="#ffb3a8"/><stop offset="0.4" stop-color="#ff5563"/><stop offset="1" stop-color="#b81c4a"/></radialGradient></defs>
 <path d="M32 57 C10 41 5 31 5 21 A13.500 13.500 0 0 1 32 17 A13.500 13.500 0 0 1 59 21 C59 31 54 41 32 57Z" fill="url(#h)" stroke="#2a0a1c" stroke-width="3" stroke-linejoin="round"/>
 <ellipse cx="18" cy="19" rx="6" ry="4" transform="rotate(-35 18 19)" fill="#fff3ee" opacity="0.850"/>''',
+	"stamina": '''
+<path d="M38 3 L12 36 H28 L23 61 L52 25 H35 Z" fill="#ffd75a" stroke="#4a2c08" stroke-width="4" stroke-linejoin="round"/><path d="M35 11 L20 32 H31" stroke="#fff6cf" stroke-width="3.500" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.900"/>''',
 	"hide": '''
 <path d="M14 8 Q22 14 32 13 Q42 14 50 8 L59 16 Q52 24 53 33 Q54 44 60 50 L49 58 Q41 50 32 51 Q23 50 15 58 L4 50 Q10 44 11 33 Q12 24 5 16Z" fill="#5b4596" stroke="#2c1d55" stroke-width="2.500" stroke-linejoin="round"/>
 <path d="M20 19 Q32 23 44 19 Q42 32 45 43 Q32 39 19 43 Q22 32 20 19Z" fill="#8a70c8"/>
