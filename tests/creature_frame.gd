@@ -3,7 +3,7 @@ extends "res://tests/creature_test.gd"
 ## tools\run_hidden.ps1 -Limit 110 -GodotArgs "--disable-vsync --script res://tests/creature_frame.gd -- --preset=medium"
 ## Every state is measured several times in turn, as the computer is never quite free. Milliseconds: the graphics card,
 ## the renderer, and the scripts of the creatures.
-## --states=nobody,creatures,no shadows,... to measure only some.
+## --states=nobody,creatures,as_it_was,no_shadows to measure only some.
 
 const Rig = preload("res://scripts/creatures/rig.gd")
 
@@ -43,14 +43,14 @@ func _run() -> void:
 		"nobody": [func() -> void: _seen(false), func() -> void: _seen(true)],
 		"no shadows": [func() -> void: each(func(m: MeshInstance3D) -> void: m.set_meta("shadow", m.cast_shadow); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF),
 				func() -> void: each(func(m: MeshInstance3D) -> void: m.cast_shadow = m.get_meta("shadow"))],
-		"lod 0.5": [func() -> void: each(func(m: MeshInstance3D) -> void: m.lod_bias = 0.5), func() -> void: each(func(m: MeshInstance3D) -> void: m.lod_bias = 1.0)],
-		"lod 0.25": [func() -> void: each(func(m: MeshInstance3D) -> void: m.lod_bias = 0.25), func() -> void: each(func(m: MeshInstance3D) -> void: m.lod_bias = 1.0)],
+		"lod 1.0": [func() -> void: each(func(m: MeshInstance3D) -> void: m.lod_bias = 1.0), func() -> void: each(func(m: MeshInstance3D) -> void: m.lod_bias = Rig.DETAIL)],
+		"lod 0.25": [func() -> void: each(func(m: MeshInstance3D) -> void: m.lod_bias = 0.25), func() -> void: each(func(m: MeshInstance3D) -> void: m.lod_bias = Rig.DETAIL)],
 		"cull back": [func() -> void: _shader("cull_disabled", "cull_back"), _own_shader],
 		"fading": [func() -> void: _shader("res://shaders/creature.gdshader\"", "", "res://shaders/creature_fading.gdshader"), _own_shader],
 		"no poses": [func() -> void: creatures.set_process(false), func() -> void: creatures.set_process(true)],
 		"no saddles": [func() -> void: for c in list: c.rig.dress({}, {}), func() -> void: for c in list: c.dress()],
 	}
-	var chosen: PackedStringArray = options.get("states", ",".join(states.keys())).split(",")
+	var chosen: PackedStringArray = options.get("states", ",".join(states.keys())).replace("_", " ").split(",")
 	for turn in ROUNDS:
 		for state in chosen:
 			(states[state][0] as Callable).call()

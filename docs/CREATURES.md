@@ -212,7 +212,7 @@ What they bring home goes into the nearest **crate with room**, up to 32 m from 
 | Light | Lanternmoth |
 
 A machine within 18 m that a friend drives needs no energy from the net and works half as fast again. A generator gives 3 more energy. Both
-are a little more with each level of the creature. It costs stamina: when a friend is tired it rests.
+are a little more with each level of the creature. It costs no stamina, and the friend learns a little by it.
 
 | Work | What happens |
 |---|---|
@@ -438,13 +438,16 @@ All of them use their own save folder and never touch the player's save.
 
 ## Test results and limits
 
-Last full run: 29 December 2026.
+Last full run: 30 December 2026.
 
 | Test | Result |
 |---|---|
 | Taming, all 24 species | 24 of 24 won over |
 | Riding, all 24 species | 178 checks passed, 0 failed |
-| Home life, parts 1, 2, 3 | 28, 17 and 10 passed, 0 failed |
+| Home life, parts 1, 2, 3 | 29, 18 and 10 passed, 0 failed |
+| Page of a friend, parts 1, 2, 3 | 60, 22 and 7 passed, 0 failed |
+| Jobs; eggs | 43; 35 passed, 0 failed |
+| Boosts, parts 1 and 2 | 29 and 56 passed, 0 failed |
 | Saving, also of old saves | 26 passed, 0 failed |
 | Islands, building, grid, seams, game, settings | 0 failed |
 
@@ -457,6 +460,18 @@ Speed, average frames per second. "12 creatures" is twelve grown up creatures wi
 | Intel UHD 770 (Vulkan) | high | 22 | not measured |
 | GeForce GT 730 (OpenGL) | low | 56 | 34 |
 | GeForce GT 730 (OpenGL) | medium | 32 | 22 |
+
+The table is from before the creatures were made cheaper. Since then calm and far ones are posed 25 times a second instead of in every frame,
+simpler meshes come sooner, and only a creature that fades has the skin that can leave out pixels. `creature_frame.gd` switches between
+both in the same run. Intel UHD 770, medium, twelve creatures, while other programs were using the computer, so only the difference counts:
+
+| Run | Before | Now | No creatures |
+|---|---|---|---|
+| 1 | 34.3 ms (graphics card 26.6) | 28.1 ms (24.7) | 21.2 ms (19.3) |
+| 2, computer very busy | 78.2 ms (39.4) | 73.3 ms (39.8) | 34.8 ms (31.4) |
+| 3 | 25.8 ms (24.1) | 24.3 ms (22.6) | 19.1 ms (17.8) |
+
+Their scripts take 1.0 to 1.3 ms instead of 1.7 to 2.2 ms. Frames per second on a quiet computer: needs verification.
 
 Pictures of every species without saddle, with saddle and ridden: `docs/showcase/creatures`, joined in `docs/showcase/7_*.jpg`.
 

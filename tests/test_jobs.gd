@@ -87,7 +87,7 @@ func _haul() -> void:
 
 func _crates() -> void:
 	var c := worker("coralstrider", "transport")
-	await wait(30)
+	await until(func() -> bool: return c.work.says != "", 2.0) # it decides for the first time within a second
 	check(c.work.says == "No crate nearby" and c.work.trouble, "without a crate it says so: %s" % c.work.says)
 	var sign: Array = creatures.sign_of(c)
 	check(sign[0] == "danger" and sign[1] == "No crate nearby", "and the card shows it as trouble %s" % [sign])
