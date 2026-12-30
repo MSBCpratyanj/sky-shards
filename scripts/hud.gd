@@ -625,13 +625,13 @@ func _next_notice() -> void:
 	var box := PanelContainer.new()
 	_notice = box
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var color: Color = { "quest": Style.ACCENT, "tech": Style.SECOND, "record": Color("b9a7ff"), "fragment": Color("8dfff2"), "island": Color("9fe8a0") }.get(entry[0], Style.ACCENT)
+	var color: Color = { "quest": Style.ACCENT, "tech": Style.SECOND, "record": Color("b9a7ff"), "fragment": Color("8dfff2"), "island": Color("9fe8a0"), "level": Style.SECOND }.get(entry[0], Style.ACCENT)
 	box.add_theme_stylebox_override("panel", Style.panel(Style.INK_SOLID, 14, Color(color, 0.7), Vector2(22, 12)))
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", 2)
 	box.add_child(column)
-	var small := Style.label({ "quest": "Finished", "tech": "New technology", "record": "Record found", "fragment": "Fragment of the Skyheart", "island": "Island" }.get(entry[0], ""), Style.SMALL, color, 600)
+	var small := Style.label({ "quest": "Finished", "tech": "New technology", "record": "Record found", "fragment": "Fragment of the Skyheart", "island": "Island", "level": "New level" }.get(entry[0], ""), Style.SMALL, color, 600)
 	column.add_child(small)
 	var large := Style.label(entry[1], 22, Style.TEXT, 700)
 	column.add_child(large)

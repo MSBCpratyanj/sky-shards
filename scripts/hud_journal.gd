@@ -110,6 +110,11 @@ func show_page(id: String) -> void:
 func refresh() -> void:
 	_dirty = false
 	_title.text = "%d knowledge" % _progress.knowledge
+	if _main.get("levels"):
+		_title.text = "Level %d  ·  %s" % [_main.levels.level, _title.text]
+	# How many things can be unlocked now stands on the tab.
+	var choice: int = _progress.within_reach().size() if _progress.has("journal") else 0
+	_tabs["research"].text = "Research" + (" (%d)" % choice if choice > 0 else "")
 	_pages[_tab].refresh()
 
 
