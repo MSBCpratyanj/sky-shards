@@ -167,6 +167,8 @@ func cooking() -> void:
 				and style.more_art.has(dish["id"]) and mesh != null and mesh.get_aabb().get_longest_axis_size() < 0.4 and b.handy(dish["id"]), "%s is complete" % thing["name"])
 		for what: String in dish["needs"]:
 			check(what == "any fruit" or b.items.has(what), "%s needs %s, which exists" % [thing["name"], what])
+	for id: String in ["sunplum", "emberfig", "mistpear", "duskmelon"]:
+		check(c.is_fruit(id), "%s from the trees is fruit" % id)
 	check(c.is_fruit("berry") and not c.is_fruit("honey") and not c.is_fruit("ration") and not c.is_fruit("tonic") and not c.is_fruit("roast_meat") and not c.is_fruit("meat"), "berries are fruit, prepared food is not")
 	state(100.0, 100.0, { "meat": 3, "berry": 2, "honey": 1 })
 	b.items["moonpear"] = { "id": "moonpear", "name": "Moonpear", "group": "food", "verb": "Eat", "feeds": 18, "about": "" }
@@ -262,7 +264,10 @@ func bed() -> void:
 	# Hungry people, wounds and wild ones.
 	main.sky.day = 6.0 + 22.0 / 24.0
 	state(4.0, 100.0)
+	var trees := get_nodes_in_group("harvestable").filter(func(body: Node3D) -> bool: return body.has_meta("fruit"))
+	trees.map(func(body: Node3D) -> void: body.get_meta("fruit").pick())
 	s.bed.pass_night()
+	check(not trees.is_empty() and trees.all(func(body: Node3D) -> bool: return body.get_meta("fruit").ripe()), "%d picked fruit trees bear again in the morning" % trees.size())
 	check(s.hunger == 4.0 and main.sky.day > 7.0, "nobody starves in bed")
 	main.sky.day = 7.0 + 22.0 / 24.0
 	var wild: Node3D = main.creatures.add_wild("riftclaw", "home", player.global_position + Vector3(6, 0, 0), 2)
