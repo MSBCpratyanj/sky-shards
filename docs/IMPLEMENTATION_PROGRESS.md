@@ -45,3 +45,13 @@
 
 - The game is made in code; models are simpler than the concept pictures.
 - See "Limits" in the documents above and `memory/known_issues.md`.
+
+## 3. Issue 1 of the repository
+
+| Part | State | Tests |
+|---|---|---|
+| Seven bugs | done | `test_water`, `test_build` and others |
+| Stamina, inventory, hotbar, size of the display | done | `test_inventory` |
+| Round 1: gathering, weapons and loot, hunger and cooking, bed and bag, map | done, [SURVIVAL.md](SURVIVAL.md) | `test_gathering`, `test_weapons`, `test_survival`, `test_map` |
+| Round 2: levels, creature menu, building, sky | not begun | |
+| Round 3: new menus, sound, several homes, game modes, photo mode | not begun | |

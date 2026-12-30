@@ -49,7 +49,44 @@ comes by itself when a dangerous creature is in front of you.
 A beaten wild creature falls, dissolves into light and leaves things on the ground. They fly to you within 3 m, and come by themselves
 after 26 s, or after 1.5 s when a friend won or you ride. The amounts are random, with a small chance of a rare find.
 
-<!-- SURVIVAL -->
+A blow or shot stops stamina from coming back for 0.7 s, so one can strike about 25 times in a row.
+
+## Hunger and cooking
+
+A full stomach lasts about 27 minutes, less when running and more in the saddle. It stands still while a page is open.
+
+| Hunger | What happens |
+|---|---|
+| above 70 | stamina comes back a quarter faster |
+| below 20 | wounds do not close by themselves, stamina comes back slower |
+| 0 | health sinks slowly, but never below 20 |
+
+Hunger never kills. **H** eats what fits best and keeps rare food; the inventory and the hotbar let you choose.
+
+Look at a **campfire** and press **E** to cook. Three dishes fit on a fire, and they go on cooking while you are away. "Any fruit" takes
+the kind you have most of. Nothing burns, and a fire that is taken down gives back what lay on it.
+
+| Dish | Needs | Hunger | Does |
+|---|---|---|---|
+| Roast Meat | 1 meat | 40 | Warmth 4 min: a fifth less harm |
+| Fruit Skewer | 3 fruit | 35 | Vigour 4 min: running and swimming take a third less stamina |
+| Meadow Tea | 2 fruit, 1 fiber | 10 | Mending 3 min: wounds close twice as fast |
+| Baked Honey Fruit | 3 fruit, 1 honey | 45 | Vigour 7 min |
+| Honey Roast | 1 meat, 1 honey | 60 | Mending 6 min |
+| Hearty Stew | 2 meat, 3 fruit | 80 | Content 10 min: hunger comes half as fast |
+| Sky Feast | 2 meat, 4 fruit, 2 honey | 100 | Warmth and Vigour 8 min |
+
+## Bed
+
+Build menu, Home: 6 wood and 4 fiber, or 5 stone, 2 wood and 4 fiber. **E** by day chooses it as the place where you wake up after a fall or
+a knock-out. **E** at night (18:36 to 5:30) sleeps until 6:30: machines, plants, fires and friends all get those hours. It is not possible
+with a dangerous creature within 18 m or a guardian awake.
+
+## Your bag
+
+A fall or a knock-out costs 20 % of what you carry (less with a vault). It now lies in a bag under an orange light, marked on the map
+and the compass, until you walk over it. Tools and weapons are never lost. There are at most 3 bags; a fourth takes the things of the
+oldest with it. If the place cannot be reached, the bag lies at the shore of home.
 
 ## Map and compass
 
@@ -68,6 +105,10 @@ and height, and a light stands over the place. The list at the right hides kinds
 | `data/fruits.json`, `scripts/fruit_crop.gd`, `fruit_shapes.gd` | which trees bear what on which island, growing back, models |
 | `data/weapons.json`, `scripts/weapons.gd`, `weapon_models.gd` | numbers of each weapon, attacks and shots, models and icons |
 | `data/species.json` `drops`, `colors`; `scripts/loot.gd`, `creatures/passing.gd` | loot `[least, most]` or `[least, most, chance]`; things on the ground; turning into light |
+| `data/survival.json`, `scripts/survival.gd` | numbers of hunger, meals, sleep and bags; hunger itself |
+| `data/cooking.json`, `scripts/survival/cooking.gd`, `dishes.gd`, `hud_cook.gd` | dishes; fires, models and icons, page |
+| `scripts/survival/bed.gd`, `hud_sleep.gd`, `bags.gd`, `hud_meals.gd` | bed and night, bag, bar and effects in the display |
+| `data/items.json` | what food gives: `feeds`, `heals`, `stamina`, `cures`, `effects`; `worth` = how much **H** saves it |
 | `scripts/atlas.gd` | what is known, pins, places, `mark()` and `unmark()` for other systems |
 | `scripts/hud_map.gd`, `hud_compass.gd`, `map_picture.gd`, `map_beam.gd`, `map_icons.gd` | page, compass, painted islands, light, icons |
 
@@ -75,6 +116,7 @@ and height, and a light stands over the place. The list at the right hides kinds
 - An own icon: put a PNG with the id as its name into `assets/icons` (`sunplum.png`), run `--import`.
 - A new weapon: an entry in `weapons.json`, `items.json` (`hand: true`) and `recipes.json`, a model and an icon in `weapon_models.gd`.
 - Creatures, machines and tests gather with `building.harvest()` or `take()`, which act at once.
+- A new dish: an entry in `cooking.json` and `items.json` (`dish: true`), a model and an icon in `dishes.gd`.
 - North is -z. The picture of an island is painted once from its land when the map needs it.
 
 Tests: `test_gathering.gd`, `test_weapons.gd` (`--part=1`, `2`, `3`), `test_map.gd`, `test_survival.gd`. Pictures: `shot_gathering.gd`,

@@ -10,9 +10,14 @@ save. "Foreign keys" are ids that must exist in another file.
 | `assets/world/<id>.land` | the land of an island, made by `tools/world/<id>.py` | `docs/WORLD.md` | `land.gd` |
 | `species.json` | a species (24) | `docs/CREATURES.md`, part 2 | `creatures/species.gd` |
 | `islands.json` | an island that can be pulled (5) | `docs/ISLANDS.md` | `world.gd` |
-| `parts.json` | a building part (17) | `docs/BUILDING.md` | `building.gd` |
-| `recipes.json` | something a workbench makes (6): `id`, `name`, `about`, `price`, optional `most` | here | `building.gd` |
-| `items.json` | a thing of the inventory (18): group, text, what food gives | `docs/BUILDING.md` | `building.gd` |
+| `parts.json` | a building part (35) | `docs/BUILDING.md` | `building.gd` |
+| `recipes.json` | something a workbench makes (15): `id`, `name`, `about`, `price`, optional `most`, `gives` (how many at once) | here | `building.gd` |
+| `items.json` | a thing of the inventory (36): group, text, what food gives | `docs/BUILDING.md` | `building.gd` |
+| `harvesters.json` | `tools` (3 harvesters) and what each kind of thing takes | `docs/SURVIVAL.md` | `gathering.gd` |
+| `fruits.json` | a fruit, and on which trees and islands it grows | same | `gathering.gd` |
+| `weapons.json` | a weapon, and `fist` | same | `weapons.gd` |
+| `survival.json` | numbers of hunger, meals, sleep, bags | same | `survival.gd` |
+| `cooking.json` | a dish (7) | same | `survival/cooking.gd` |
 | `quests.json` | a quest (58) - expansion | below | `progress.gd` |
 | `research.json` | `categories` (9) and `techs` (36) - expansion | below | `progress.gd` |
 | `records.json` | a story text (38): `id`, `kind`, `place`, `title`, `text`, `knowledge` - expansion | here | `progress.gd` |
@@ -53,9 +58,11 @@ islands, so `restore()` lets `scripts/save_moves.gd` do it before anything is pu
 | `version`, `saved`, `hour` | format, time of saving, clock in the game | `save_game.gd` |
 | `player` | `at` [x, y, z, turn], `look`, `health`, `stamina` (missing = full) | `player.gd` |
 | `building` | `inventory`, `hotbar` (`{id, style}`; style `item` = food or tool; `{}` = empty), `style`, `buildings`, `things` | `building.gd` |
-| `world` | `docked` (island -> place), `gathered` (thing -> seconds left), `growing` (bushes) | `world.gd` |
-| `creatures` | `all`, `gear`, `seen`, `rider`, `last_mount`, `numbers` | `creatures.gd` |
+| `world` | `docked` (island -> place), `gathered` (thing -> seconds left), `growing` (bushes and fruit trees) | `world.gd` |
+| `creatures` | `all`, `gear`, `seen`, `rider`, `last_mount`, `numbers`, `loot` (things on the ground) | `creatures.gd` |
 | `progress` (3) | `facts`, `done`, `techs`, `claimed`, `knowledge`, `tracked` | `progress.gd` |
+| `atlas` | `pins`, `followed`, `hidden`, `known` (island -> bits of what was seen) | `atlas.gd` |
+| `survival` | `hunger`, `effects`, `bed`, `bags`, `cooking` | `survival.gd` |
 | `discovery`, `spire`, ... (3) | one key for each system named in `SYSTEMS` | the system |
 
 From version 3 a new system adds its name to `SYSTEMS` in `save_game.gd`; its `load_data()` must cope with `{}`, which is
@@ -75,7 +82,7 @@ what an older home gives it.
 - Limits: 40 friends, level 30, tier 2, inventory 999999 of a thing.
 - A saddle only fits its species, and only friends wear one.
 - Unknown parts, styles or species are left out on loading, with what stood on them.
-- Falling or being knocked out costs 20% of **every** inventory entry, so things of the story must not be kept there.
+- Falling or being knocked out costs 20% of every inventory entry except things for the hand (`hand` in `items.json`). It lies in a bag, but still things of the story must not be kept there.
 - Raising `VERSION` needs a step in `_migrate()`. An older game puts a newer save aside as unreadable.
 
 ## Settings

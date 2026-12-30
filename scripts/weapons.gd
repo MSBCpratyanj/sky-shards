@@ -208,7 +208,7 @@ func attack(id: String, meant: Creature = null) -> void:
 	var price := float(rule["stamina"])
 	var strength := 1.0 if _player.stamina >= price else TIRED
 	if price > 0.0:
-		_player.refresh(-minf(price, _player.stamina))
+		_player.spend(price)
 	drawn = id if id != "fist" else ""
 	_shown_for = 1.2 if id != "fist" else 0.0
 	var pose: String = rule["pose"]

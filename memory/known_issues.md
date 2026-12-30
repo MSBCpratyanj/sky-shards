@@ -8,6 +8,8 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 |---|---|---|
 | The crate has no function | `data/parts.json` | `docs/BUILDING.md` |
 | A very fast camera swing past a corner can jump up to 1 m | `player_camera.gd` | `docs/VISUAL_OVERHAUL.md` 5 |
+| A pin can cover the name of an island on the map of the whole sky | `hud_map.gd` | pictures |
+| The light over a followed place is pale against a bright sky | `map_beam.gd` | pictures |
 | A renderer chosen in the menu lasts only until the game is closed | `hud_menu.gd` | `docs/VISUAL_OVERHAUL.md` 8 |
 | The GT 730 with OpenGL lost a quarter of its speed with the large islands (low: 37 fps) | land, trees | `docs/PERFORMANCE_BASELINE.md` |
 | One small opening in the mountain of the Hollow shows daylight inside the hall | `tools/world/hollow.py` | seen in pictures |
@@ -19,7 +21,7 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 ## Risks
 
 - A home of save version 4 cannot be opened by an older package. The old file stays as `home_version_<number>.json`.
-- Falling costs 20% of every inventory entry, also of things added later.
+- Falling puts 20% of every inventory entry into a bag, also of things added later, except things for the hand.
 - Changing `seed`, `grows` or the order of random calls of an island moves its props: gathered things are remembered by place.
 
 ## Technical limits
@@ -36,14 +38,14 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 
 - High and Ultra on a modern graphics card; displays above 60 Hz.
 - The package on another PC. It is not signed, so Windows shows a warning.
-- Hours of real play: prices, damage and taming times may need tuning.
+- Hours of real play: prices, damage, taming times, hunger and the amounts of fruit and loot may need tuning.
+- The map while the anchor pulls or while gliding.
 
 ## Outdated texts
 
 | Text | Correct |
 |---|---|
 | `docs/VISUAL_OVERHAUL.md` 4: `building.gd` and `block_*` | marked there as old; see `docs/BUILDING.md` |
-| `scripts/building.gd`, comment at `claimed`: "see foes.gd" | that file does not exist; `creatures.gd` sets it |
 | `docs/reference/EXPANSION_SPEC.md`: 68 and 47 fps | measured baseline: 72 and 49.7 (`docs/PERFORMANCE_BASELINE.md`) |
 
 ## Technical improvements that nobody has planned

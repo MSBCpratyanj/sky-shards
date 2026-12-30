@@ -13,6 +13,8 @@ closed. The next start goes on from there.
 - the journal: quests, knowledge, technologies, recordings, bonuses
 - islands: what was surveyed, healed and planted; ruins, puzzles, fragments, guardians, the spire
 - energy: charge and level of each device, goods in the machines
+- hunger and meals, what cooks, your bed and lost bags, things on the ground, fruit that was picked
+- the map: what you have seen, pins and what you follow
 - the calendar with its weather and events, expeditions and outposts
 
 **New game** in the pause menu starts over. The old home stays as a file.

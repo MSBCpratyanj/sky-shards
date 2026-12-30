@@ -24,6 +24,11 @@ New entries: decision, reason, alternatives (only if known), source. "Not docume
 | Swimming only on the surface | the water shader is opaque, that is its look and it is cheap | see-through water with a view from below | `player.gd` |
 | C stops building without an action of its own | it is "fly down" in the air, and nobody builds while flying | a new key | `building.gd` `_read_keys()` |
 | Levels of the player will use knowledge points | decided by the user | separate points | user |
+| Hunger never kills and is slow | the game is calm by day; meals should be worth it and not a duty | hunger that kills | `survival.gd` |
+| Only the player holds to gather; creatures, machines and tests take at once | jobs and saves stay as they were | one way for all | `gathering.gd` |
+| Which tree bears fruit follows from its name in the saves | no random call of an island changes, homes stay | new trees | `gathering.gd` |
+| Guardians cannot be hit | they are puzzles | - | `weapons.gd` |
+| Large features are made in several git worktrees and merged one at a time by one session | the user wants speed without chaos; shared files are only changed by that session | all in one folder | user |
 | The player frees themself when wedged between two solids | such corners cannot all be found by hand | - | `player.gd` `_get_free()` |
 | The packed game is in git, in pieces, in `play/` | the user wants to fetch it at home from the branch; `gh` is not installed | release page, LFS, USB | user |
 

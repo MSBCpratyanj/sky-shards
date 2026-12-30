@@ -50,6 +50,10 @@ Options after `--`: `--parts=a,b` (create only these; then there is no saving), 
 | `player.gd`, `player_camera.gd`, `player_model.gd`, `player_mesh.gd` | movement, health, camera, body |
 | `riding.gd` | the player in the saddle: walk, fly, glide, climb, burrow |
 | `building.gd` | placing parts, aiming, **inventory**, gathering, crafting |
+| `gathering.gd`, `harvest_*.gd`, `fruit_*.gd` | harvester, holding to gather, fruit on trees, see `docs/SURVIVAL.md` |
+| `weapons.gd`, `weapon_models.gd`, `loot.gd`, `creatures/passing.gd` | weapons, things on the ground, how a beaten creature ends |
+| `survival.gd`, `survival/*` | hunger, cooking, bed, lost bags |
+| `atlas.gd`, `hud_map.gd`, `hud_compass.gd`, `map_*.gd` | map, pins, compass, light over a place |
 | `building_grid.gd` | rules for what fits where and what falls; no nodes |
 | `building_view.gd`, `part_shapes.gd`, `part_builder.gd`, `part_materials.gd` | hologram and models of parts |
 | `anchor.gd`, `anchor_view.gd` | choosing, placing and pulling an island |
@@ -80,6 +84,12 @@ Large files, so search before reading: `creatures.gd` (1500 lines), `creature.gd
   closing. Loading order matters: belongings and clock -> world -> 2 physics frames -> buildings -> 2 frames ->
   player -> creatures.
 - **Shader globals:** `night_amount`, `wind` and `sky_clock` from `atmosphere.gd`, `player_position` from `main.gd`.
+
+## Systems around the player
+
+`main.gd` `PLAYER_SYSTEMS` creates `atlas`, `gathering`, `weapons` and `survival`, and gives each `setup(main)`; `join(hud)` comes when the
+interface exists. There they use `add_page()`, `add_bar()`, `add_display()` and `set_rows()` of `hud.gd`. Marks on the map come from
+`atlas.mark()`. A new system of this kind is a script and one name in that list.
 
 ## Patterns
 

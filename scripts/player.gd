@@ -173,6 +173,12 @@ func refresh(amount: float) -> void:
 	stamina_changed.emit(stamina, tired)
 
 
+## A blow or a shot: what it takes comes back only after a moment, as after running.
+func spend(amount: float) -> void:
+	_breath = BREATH
+	refresh(-minf(amount, stamina))
+
+
 ## Whether poison or the like is at work.
 func ailing() -> bool:
 	return not _harm.is_empty()
