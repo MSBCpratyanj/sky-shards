@@ -123,7 +123,7 @@ func work() -> void:
 	_m.split = true
 	build(_m)
 	Dressing.dress(_m, w, d, h, _keep, spec.get("much", 1.0))
-	_m.bake(Color(theme["ambient"]).lerp(Color(0.36, 0.46, 0.72), 0.4) * 0.20)
+	_m.bake(Color(theme["ambient"]).lerp(Color(0.36, 0.46, 0.72), 0.4) * 0.26)
 	_meshes = [_m.mesh(), _m.detail()]
 
 

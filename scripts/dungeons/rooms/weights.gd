@@ -8,6 +8,7 @@ const HIGH := 4.2 ## of the gallery
 const EDGE := 20.5 ## where it begins
 const LIFT := Vector3(0, 0, 18.75)
 const PAN := Vector3(5.6, 0, 16.4)
+const LEVEL := -0.13 ## of the lift, so that one can walk onto it
 const PLATE_Z := 9.0
 
 const STAND := 0 ## a stone is at: its stand, on a plate (1 + plate), on the pan, carried
@@ -107,7 +108,7 @@ func _plate_at(k: int) -> Vector3:
 
 
 func build(m: Mason) -> void:
-	m.hall(w, d, h, { "doors": [["front", 0.0, 0.0], ["back", 0.0, HIGH]], "niches": ["none", "fire", "none", "none"], "path": false, "rise": 4.4,
+	m.hall(w, d, h, { "doors": [["front", 0.0, 0.0], ["back", 0.0, HIGH]], "niches": ["fire", "none", "fire", "none"], "path": false, "rise": 4.4,
 			"floors": [[-w * 0.5, w * 0.5, 0.0, EDGE, 0.0], [-w * 0.5, w * 0.5, EDGE, d, HIGH]] })
 	# The wall below the gallery, its edge, and a parapet with an opening at the lift.
 	for s: float in [-1.0, 1.0]:
@@ -118,6 +119,7 @@ func build(m: Mason) -> void:
 		m.box(m.BRONZE, Vector3(s * (w * 0.25 + 0.85), HIGH + 0.94, EDGE + 0.3), Vector3(w * 0.5 - 1.7, 0.12, 0.62), 0.03)
 		m.solid(Vector3(s * (w * 0.25 + 0.85), HIGH * 0.5 + 0.5, EDGE + 0.45), Vector3(w * 0.5 - 1.7, HIGH + 1.0, 0.9))
 		m.brazier(Vector3(s * 4.6, HIGH, d - 3.0), 1.2, 0.55, true, 11.0)
+		m.lamp(Vector3(s * 6.0, 4.6, 15.0), m.fire, 12.0, 0.9)
 		# The frame of the lift.
 		m.pillar(Vector3(s * 2.35, 0, LIFT.z - 1.0), 7.4, 0.85, PI, { "faces": [0.0, PI] })
 		m.box(m.BRONZE, Vector3(s * 1.72, HIGH * 0.5 + 0.2, LIFT.z), Vector3(0.12, HIGH + 0.4, 0.2), 0.02)
@@ -195,6 +197,13 @@ func furnish() -> void:
 		plate.position = _plate_at(k) + Vector3.UP * 0.08
 		add_child(plate)
 		var body := _touch(_plate_at(k) + Vector3(0, 0.12, 0), Vector3(1.8, 0.24, 1.8), _plate_text.bind(k), _use_plate.bind(k))
+		var high := CollisionShape3D.new()
+		var tall := BoxShape3D.new()
+		tall.size = Vector3(1.0, 1.0, 1.0)
+		high.shape = tall
+		high.position.y = 0.6
+		high.disabled = true
+		body.add_child(high)
 		var bars := StaticBody3D.new()
 		bars.set_meta(DEVICE, true)
 		var shape := CollisionShape3D.new()
@@ -214,7 +223,7 @@ func furnish() -> void:
 			, "bars", _stand_at(data["caged"].find_key(k)) + Vector3.UP))
 		bars.position = _stand_at(data["caged"].find_key(k))
 		add_child(bars)
-		_plates.append({ "node": plate, "body": body, "bars": bars, "shape": shape, "down": 0.0, "stone": -1, "open": false })
+		_plates.append({ "node": plate, "high": high, "bars": bars, "shape": shape, "down": 0.0, "stone": -1, "open": false })
 	# The lift.
 	_plate = AnimatableBody3D.new()
 	_plate.sync_to_physics = false
@@ -223,7 +232,7 @@ func furnish() -> void:
 	var slab := BoxShape3D.new()
 	slab.size = Vector3(3.3, 0.36, 3.3)
 	form.shape = slab
-	form.position.y = -0.02
+	form.position.y = -0.02 # its top is 3 cm above the floor
 	_plate.add_child(form)
 	_plate.add_child(piece(func(m: Mason) -> void:
 		m.tile(Vector3(0, 0.16, 0), 3.3)
@@ -232,7 +241,7 @@ func furnish() -> void:
 			for z: float in [-1.0, 1.0]:
 				m.box(m.BRONZE, Vector3(x * 1.5, 0.3, z * 1.5), Vector3(0.24, 0.42, 0.24), 0.03)
 		, "lift", LIFT + Vector3.UP))
-	_plate.position = LIFT + Vector3.UP * 0.16
+	_plate.position = LIFT + Vector3.UP * LEVEL
 	add_child(_plate)
 	var ropes := piece(func(m: Mason) -> void:
 		for x: float in [-1.0, 1.0]:
@@ -383,8 +392,7 @@ func _put(i: int, to: int) -> void:
 	if to > STAND and to < ON_PAN:
 		_plates[to - 1]["stone"] = i
 	for plate in _plates: # a stone on it is in the way, and easier to aim at
-		var box := (plate["body"] as Node).get_child(0) as CollisionShape3D
-		(box.shape as BoxShape3D).size = Vector3(1.0, 1.6, 1.0) if plate["stone"] >= 0 else Vector3(1.8, 0.24, 1.8)
+		(plate["high"] as CollisionShape3D).disabled = plate["stone"] < 0
 	run.sound("place_stone" if to != CARRIED else "chip_crystal", _nodes[i].global_position, 2.0, 0.7)
 	_show()
 
@@ -443,7 +451,7 @@ func step(delta: float) -> void:
 	if not (below and not up):
 		_y = move_toward(_y, to, delta * 1.5)
 	_shudder = maxf(_shudder - delta, 0.0)
-	_plate.position.y = 0.16 + _y + (0.05 * sin(_shudder * 60.0) * _shudder if _shudder > 0.0 else 0.0)
+	_plate.position.y = LEVEL + _y + (0.05 * sin(_shudder * 60.0) * _shudder if _shudder > 0.0 else 0.0)
 	_pan.position.y = PAN.y + 1.1 - 0.85 * _y / HIGH
 	if _y > 0.0 or _shudder > 0.0:
 		for i in _on_pan():

@@ -27,11 +27,11 @@ func _run() -> void:
 	player = main.player
 	isle = String(options.get("isles", "")).split(",")[-1]
 	_shape.radius = 0.42
-	_shape.height = 1.5
+	_shape.height = 1.6
 	physics_frame.connect(func() -> void:
-		if immortal and player.health < 60.0:
+		if immortal and is_instance_valid(player) and player.health < 60.0:
 			player.health = player.most_health()
-		if dungeons.inside():
+		if is_instance_valid(dungeons) and dungeons.inside():
 			lowest = minf(lowest, player.global_position.y))
 	var only: String = options.get("only", "plan")
 	if only != "plan" and dungeons.island(isle) == null:
@@ -216,6 +216,11 @@ func walk(room: Node3D, to: Vector3, near := 0.4, limit := 12.0, fast := false) 
 			return true
 		look_to(room, to)
 		await physics_frame
+	if is_instance_valid(room) and OS.get_cmdline_user_args().has("--map"):
+		print("INFO stuck at %s on the way to %s, tired %s, slow %s" % [at(room), to, player.tired, player.velocity])
+		for i in player.get_slide_collision_count():
+			var hit := player.get_slide_collision(i)
+			print("INFO   against %s at %s, normal %s" % [hit.get_collider(), room.to_local(hit.get_position()), hit.get_normal()])
 	still()
 	return false
 
@@ -225,7 +230,7 @@ func _free(room: Node3D, spot: Vector3) -> bool:
 	query.shape = _shape
 	query.collision_mask = 1
 	query.exclude = [player.get_rid()]
-	query.transform = Transform3D(Basis.IDENTITY, room.to_global(spot + Vector3.UP * 1.05))
+	query.transform = Transform3D(Basis.IDENTITY, room.to_global(spot + Vector3.UP * 1.0))
 	return player.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
@@ -297,8 +302,8 @@ func act(room: Node3D, word: String, spot := Vector3.INF, walk_there := true) ->
 	await wait(4)
 	var middle := body.global_position
 	for shape: Node in body.get_children():
-		if shape is CollisionShape3D:
-			middle = shape.global_position + Vector3.UP * (0.8 if shape.shape is ConvexPolygonShape3D else 0.0)
+		if shape is CollisionShape3D and not shape.disabled:
+			middle = shape.global_transform * shape.shape.get_debug_mesh().get_aabb().get_center()
 	var eye := player.global_position + Vector3.UP * 1.5
 	var query := PhysicsRayQueryParameters3D.create(eye, eye + (middle - eye) * 1.2, 1, [player.get_rid()])
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
@@ -423,11 +428,16 @@ func play_weights(room: Node3D) -> bool:
 		if not await _carry(room, step[1], room._plate_at(step[0])):
 			return false
 		await wait(110)
-		if not await act(room, "Take", room._stands[step[2]]) or not await act(room, "Put", room._stands[step[2]]):
+		if not await _carry(room, step[2], Weights.PAN): # away from the bars, for this plate may be empty again soon
 			print("INFO the stone behind the bars is out of reach")
 			return false
+	while room._on_pan().any(func(i: int) -> bool: return not way["pan"].has(i)): # what is too much goes back
+		if not await act(room, "Take", Weights.PAN):
+			return false
+		if not await act(room, "Put", room._stands[room.carried]):
+			return false
 	for i: int in way["pan"]:
-		if not await _carry(room, i, Weights.PAN):
+		if room.where[i] != Weights.ON_PAN and not await _carry(room, i, Weights.PAN):
 			return false
 	if room.weight() != int(room.data["aim"]):
 		print("INFO %d on the pan, wanted %d" % [room.weight(), room.data["aim"]])
@@ -492,6 +502,7 @@ func play_water(room: Node3D) -> bool:
 
 
 func _wheel(room: Node3D, i: int) -> bool:
+	await go(room, room._wheel_at(i) - Vector3(0, 0, 1.5), 0.4)
 	if not await act(room, "Turn the wheel", room._wheel_at(i)):
 		return false
 	await wait(int(absf(room.data["wheels"][i]) / 0.9 * 60.0) + 20)
@@ -645,10 +656,13 @@ func _secret(way: Node3D) -> bool:
 	var chamber := await ready_room(100 + int(way.spec["index"]))
 	var side := -1.0 if way.data["secret"] == "left" else 1.0
 	await walk(way, Vector3(0, 0, way.d * 0.5), 0.4)
+	if int(way.data["sign"]) == 1:
+		await walk(way, Vector3(0, 0, way.d * 0.5 - 2.3), 0.3)
 	for i in 3:
 		if not way.secret_open and not await act(way, "Push the loose stone" if int(way.data["sign"]) == 1 else "Strike the cracked wall", Vector3.INF, false):
 			return false
 	await wait(200)
+	await walk(way, Vector3(0, 0, way.d * 0.5), 0.3)
 	await walk(way, Vector3(side * (way.w * 0.5 + 2.0), 0, way.d * 0.5), 0.5)
 	await walk(chamber, Vector3(0, 0, 2.6), 0.4)
 	var ok: bool = run.here == int(chamber.spec["index"]) and await act(chamber, "Open", Vector3.INF, false)
@@ -717,9 +731,10 @@ func _play() -> void:
 					if more > 0:
 						got[thing] = more
 				check(got.size() >= 4, "there is something in it %s" % got)
-				await go(room, room.to_local(things(room, "Go", at(room))[0].global_position), 2.0)
-				check(await act(room, "Go", Vector3.INF, false), "a light brings one back up")
+				await go(room, room.to_local(things(room, "Rise", at(room))[0].global_position), 2.0)
+				check(await act(room, "Rise", Vector3.INF, false), "a light brings one back up")
 			_:
+				await walk(room, Vector3(0, 0, 1.6), 0.4)
 				ok = await call("play_" + String(cell["kind"]), room)
 				check(ok, "%s is solved (%d s)" % [cell["kind"], room.tried])
 				await wait(150)
@@ -786,7 +801,6 @@ func _rules() -> void:
 	for i in 5:
 		var record: RefCounted = load("res://scripts/creatures/record.gd").make("puffling" if not Species.get_info("puffling").is_empty() else "mossback", creatures.new_uid(), creatures._rng, 3)
 		record.task = "follow"
-		record.named = "Friend %d" % i if "named" in record else ""
 		creatures._add(record, player.global_position + Vector3(i - 2, 0.5, -2))
 		friends.append(creatures.all[-1])
 	await wait(30)
@@ -886,7 +900,7 @@ func _save() -> void:
 	check(dungeons.state_of(isle)["solved"] == [0] and dungeons.state_of(isle)["secrets"] == [3], "the solved rooms are known")
 	check(player.is_physics_processing() and not main.building.busy, "and one can move")
 	dungeons.load_data({})
-	check(dungeons._states.is_empty(), "a home without dungeons loads")
+	check(dungeons.save_data()["isles"].is_empty(), "a home without dungeons loads")
 	dungeons.load_data({ "isles": { isle: { "clears": "x", "solved": [1, 1, "a", -4, 2.0], "rest": -3, "chest": 5 }, "nowhere": 7 }, "inside": 12, "with": "x", "stayed": [1] })
 	var state: Dictionary = dungeons.state_of(isle)
 	check(state["solved"] == [1, 2] and state["clears"] == 0 and state["rest"] == 0.0 and not state["chest"], "rubbish in a save is left out")

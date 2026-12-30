@@ -1,6 +1,6 @@
 extends "res://tests/expansion_test.gd"
 ## Pictures of the dungeons, and how long a frame takes in them:
-##   --script res://tests/shot_dungeons.gd -- --out=DIR --isles=1,<isle> --biome=frost --rooms=light,water [--entrance] [--court] [--bench] [--player]
+##   --script res://tests/shot_dungeons.gd -- --out=DIR --isles=1,<isle> --biome=frost --rooms=light,water [--entrance] [--court] [--before] [--bench] [--player]
 ## `--biome` gives the isle another biome for the pictures. Without `--isles` nothing of the outer sky is there.
 
 var isle := ""
@@ -122,5 +122,9 @@ func _entrance() -> void:
 		await save("%s_entrance_player" % tag)
 	await _shoot(door, "entrance_a", Vector3(8, 3.2, -19), Vector3(-0.5, 4.8, 2), 60.0)
 	await _bench("entrance a")
+	if options.has("before"): # the same place without it
+		door.visible = false
+		await _shoot(door, "entrance_before", Vector3(8, 3.2, -19), Vector3(-0.5, 4.8, 2), 60.0)
+		door.visible = true
 	await _shoot(door, "entrance_b", Vector3(-0.6, 4.6, -6.4), Vector3(0.2, 2.4, 4), 70.0)
 	await _shoot(door, "entrance_c", Vector3(-21, 9.0, -9), Vector3(0, 3.6, 2), 60.0)

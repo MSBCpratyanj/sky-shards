@@ -62,7 +62,7 @@ func setup(game: Node, of: Node, what: Dictionary, of_biome: String, how_strong:
 	_hero.light_energy = 0.0
 	_hero.omni_attenuation = 1.3
 	_hero.light_specular = 0.3
-	_hero.light_color = Color(theme["ambient"]).lightened(0.55)
+	_hero.light_color = Color(theme["ambient"]).lightened(0.75)
 	add_child(_hero)
 	for i in LIGHTS:
 		var light := OmniLight3D.new()
@@ -274,7 +274,7 @@ func _shine(delta: float) -> void:
 	var camera: Camera3D = player._pivot.camera
 	var back := (camera.global_position - eye) * Vector3(1, 0, 1)
 	_hero.global_position = eye + Vector3.UP * 1.5 + back.limit_length(1.6) + camera.global_basis.x * 0.9
-	_hero.light_energy = move_toward(_hero.light_energy, 1.6, delta * 2.0)
+	_hero.light_energy = move_toward(_hero.light_energy, 3.0, delta * 2.0)
 	var near := _lamps.duplicate()
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["at"] as Vector3).distance_squared_to(eye) < (b["at"] as Vector3).distance_squared_to(eye))
 	near.resize(mini(near.size(), LIGHTS))

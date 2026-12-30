@@ -12,7 +12,7 @@ const TOP := 5
 const LOWEST := -5.35 ## the water at mark 0
 const WELL := Rect2(5.6, 10.0, 5.4, 7.0) ## with its walls, x and z
 const PASS_Z := 12.4
-const PASS := Vector2(1.9, 2.1)
+const PASS := Vector2(2.2, 3.0) ## a swimmer is as tall as somebody who stands
 
 var level := 0
 var pulled := false
@@ -200,7 +200,7 @@ func furnish() -> void:
 		add_child(wheel)
 		_wheels.append(wheel)
 		device(_wheel_at(i) + Vector3(0, 0, 0.05), 0.55, 1.6, func() -> String:
-			return "" if solved else "Turn the wheel: the water %s by %d mark%s" % ["rises" if by > 0 else "falls", absi(by), "" if absi(by) == 1 else "s"], turn_wheel.bind(i))
+			return "" if _is_done() else "Turn the wheel: the water %s by %d mark%s" % ["rises" if by > 0 else "falls", absi(by), "" if absi(by) == 1 else "s"], turn_wheel.bind(i))
 	_grating = StaticBody3D.new()
 	_grating.set_meta(DEVICE, true)
 	var shape := CollisionShape3D.new()
@@ -212,7 +212,7 @@ func furnish() -> void:
 	_grating.add_child(piece(func(m: Mason) -> void:
 		for k in 5:
 			m.pipe(m.IRON, PackedVector3Array([Vector3(0, 0, (k - 2) * 0.4), Vector3(0, PASS.y, (k - 2) * 0.4)]), PackedFloat32Array([0.05, 0.05]), 5)
-		for y: float in [0.5, 1.5]:
+		for y: float in [0.5, 1.5, 2.5]:
 			m.box(m.IRON, Vector3(0, y, 0), Vector3(0.07, 0.12, PASS.x), 0.01)
 		, "grating", Vector3(5, FLOOR + 1.5, PASS_Z)))
 	_grating.position = Vector3(WELL.position.x + 0.4, FLOOR, PASS_Z)
@@ -226,8 +226,13 @@ func _is_open() -> bool:
 	return pulled or solved or level == int(data["mark"])
 
 
+## The way is open and the water stands so high that one can swim over; it stays like that.
+func _is_done() -> bool:
+	return solved and level == TOP
+
+
 func turn_wheel(i: int) -> void:
-	if solved:
+	if _is_done():
 		return
 	if absf(_y - height(level)) > 0.4:
 		return
@@ -293,4 +298,6 @@ func clue() -> String:
 	if not pulled and level != int(data["mark"]):
 		var way: Variant = path(data["wheels"], level, data["mark"])
 		return "The grating down there opens at mark %d. %s" % [int(data["mark"]) + 1, "Try the %s wheel first" % ["right", "middle", "left"][way[0] + (0 if data["wheels"].size() == 3 or way[0] == 0 else 1)]]
+	if pulled:
+		return "The way out is open. Let the water rise to the highest mark and swim over"
 	return "The passage at the bottom of the tower is open. Dive with %s" % preload("res://scripts/keys.gd").glyph("descend")

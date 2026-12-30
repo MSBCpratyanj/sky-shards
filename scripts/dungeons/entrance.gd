@@ -81,6 +81,9 @@ func _build(m: Mason) -> void:
 		var r := 11.0 - i * 1.4
 		m.tier(C, r, -2.4 if i == 0 else TOP / 3.0 * i - 0.1, TOP / 3.0 * (i + 1), 8, { "inner": r - 2.2 if i < 2 else 3.7, "carve": m.PANEL if i % 2 == 0 else m.SIGN, "per": 2 })
 	m.stairs(Vector3(0, 0, -7.95), 0.0, 5.0, 8, 0.45, TOP / 8.0)
+	for i in 4: # and further down, where the ground lies lower
+		m.box(m.STONE if i % 2 == 0 else m.PALE, Vector3(0, -0.15 - i * 0.3, -8.17 - i * 0.45), Vector3(5.0, 0.36, 0.5), 0.03, 0.0, m.DOWN | m.BACK)
+	m.solid_wedge(PackedVector3Array([Vector3(-2.6, -2.6, -10.7), Vector3(2.6, -2.6, -10.7), Vector3(2.6, -2.6, -8.3), Vector3(-2.6, -2.6, -8.3), Vector3(-2.6, -1.5, -10.7), Vector3(2.6, -1.5, -10.7), Vector3(2.6, 0.09, -8.3), Vector3(-2.6, 0.09, -8.3)]))
 	for turn in 4: # what one stands on around the way down
 		for i in 3:
 			var half := (11.0 - i * 1.4) * cos(PI / 8.0)

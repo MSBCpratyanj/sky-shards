@@ -63,7 +63,10 @@ func setup(game: Node) -> void:
 
 func _ready() -> void:
 	main.world.below = self
-	main.player.died.connect(func() -> void: _knocked = run != null)
+	main.player.died.connect(func() -> void:
+		_knocked = run != null
+		if run:
+			run.entered = false) # else it takes him for somebody who fell out of the walls, and puts him back
 	var before: Callable = main.building.forbidden
 	main.building.forbidden = func(at: Vector3) -> String:
 		if inside():
@@ -361,7 +364,7 @@ func _out(walk: bool) -> void:
 		_page.queue_free()
 	_page = null
 	_indoors(false)
-	if walk:
+	if walk or main.player.global_position.y > ABOVE - 200.0: # never left behind where the rooms were
 		main.player._put_back(threshold(id))
 		var door: Node3D = entrances[id]
 		main.player._pivot.rotation = Vector3(-0.1, door.global_rotation.y, 0.0)
@@ -386,7 +389,7 @@ func _indoors(on: bool) -> void:
 	var look := {}
 	if on:
 		var theme: Dictionary = run.theme
-		look = { "fog": Color(theme["fog"]), "density": float(theme["density"]), "ambient": Color(theme["ambient"]), "strength": 0.62 }
+		look = { "fog": Color(theme["fog"]), "density": float(theme["density"]), "ambient": Color(theme["ambient"]), "strength": 0.9 }
 	main.atmosphere.indoors = look
 	main.atmosphere._apply_time()
 	main.world.visible = not on
@@ -545,7 +548,7 @@ func load_data(data: Dictionary) -> void:
 		state["clears"] = clampi(int(Save.number(row.get("clears"), 0.0)), 0, 9999)
 		state["rest"] = maxf(Save.number(row.get("rest"), 0.0), 0.0)
 		for key: String in ["court", "beaten", "chest"]:
-			state[key] = row.get(key) == true
+			state[key] = row.get(key) is bool and row[key]
 		for key: String in ["solved", "secrets", "taken"]:
 			for number: Variant in Save.list(row.get(key)):
 				if (number is float or number is int) and number >= 0 and number < 200 and not state[key].has(int(number)):

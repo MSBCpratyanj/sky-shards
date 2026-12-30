@@ -96,7 +96,7 @@ func build(m: Mason) -> void:
 			m.cluster(c + way * 22.2 + Vector3.UP * 1.4, 1.2, m.CYAN, true, 9.0)
 	for i in 8: # what the fires around throw onto the floor
 		var a := TAU * (i + 0.5) / 8.0
-		m.lamps.append({ "at": c + Vector3(cos(a) * 13.0, 6.5, sin(a) * 13.0), "color": m.fire if i % 2 == 0 else m.energy.lerp(m.fire, 0.5), "reach": 15.0, "power": 0.75, "flicker": false, "still": true })
+		m.lamps.append({ "at": c + Vector3(cos(a) * 13.0, 6.5, sin(a) * 13.0), "color": m.fire if i % 2 == 0 else m.energy.lerp(m.fire, 0.5), "reach": 15.0, "power": 1.05, "flicker": false, "still": true })
 	var y0 := 11.0
 	var rise := 8.6
 	var levels := 6

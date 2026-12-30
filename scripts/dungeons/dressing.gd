@@ -131,10 +131,11 @@ static func _prism(m: Mason, look: int, at: Vector3, high: float, thick: float, 
 		var a := TAU * i / 3.0
 		var c := PackedVector3Array()
 		for y: float in [0.0, high]:
-			c.append(Vector3(0, y + (thick * 0.9 if y > 0.0 else 0.0), 0))
+			var slim := 1.0 if y == 0.0 else 0.68
+			c.append(Vector3(0, y + (thick * 1.7 if y > 0.0 else 0.0), 0))
 			for k in 3:
 				var b := a + TAU * k / 6.0
-				c.append(Vector3(cos(b) * thick * (1.0 if y == 0.0 else 0.92), y + (thick * (0.5 * sin(b * 1.0 + 0.6)) if y > 0.0 else 0.0), sin(b) * thick * (1.0 if y == 0.0 else 0.92)))
+				c.append(Vector3(cos(b) * thick * slim, y + (thick * (0.5 * sin(b * 1.0 + 0.6)) if y > 0.0 else 0.0), sin(b) * thick * slim))
 		m.block(look, c, 0.0, m.DOWN)
 	m.place = before
 
@@ -468,8 +469,6 @@ static func outside(m: Mason, top: float) -> void:
 			for s: float in sides:
 				for i in 10:
 					_prism(m, GROWTH if i % 4 != 0 else GLOW, Vector3(s * m.random(8.4, 11.6), 0, m.random(-6.4, -3.0)), m.random(1.0, 4.6), m.random(0.4, 0.6), Vector3(s, 0, 0), 0.06)
-			m.place = before * Transform3D(Basis.IDENTITY, Vector3(0, 0, -16.0))
-			_cracks(m, 17.0, 9.0, 8, 3.4)
 		"mushroom":
 			for s: float in sides:
 				var tall := 6.4 if s > 0.0 else 4.6

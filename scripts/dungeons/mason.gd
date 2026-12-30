@@ -323,6 +323,20 @@ func paving(x0: float, x1: float, z0: float, z1: float, y := 0.0, how := {}) -> 
 	solid(Vector3((x0 + x1) * 0.5, y - 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0 + 0.4, 1.0, z1 - z0 + 0.4))
 
 
+## The same steps, but the feet follow their edges: the slope begins one step earlier and is level with the floor above before
+## that begins. Otherwise the edge of the floor stops who walks up.
+func stairs(at: Vector3, turn: float, width: float, count: int, deep: float, rise: float, cheeks := true) -> void:
+	super(at, turn, width, count, deep, rise, cheeks)
+	var before := enter(at, turn)
+	var w := width * 0.5
+	var high := rise * count
+	var from := -deep * 1.1
+	var to := deep * (count - 1.1)
+	solid_wedge(PackedVector3Array([Vector3(-w, -0.3, from), Vector3(w, -0.3, from), Vector3(w, -0.3, deep * count + 0.1), Vector3(-w, -0.3, deep * count + 0.1),
+			Vector3(-w, 0, from), Vector3(w, 0, from), Vector3(w, high, to), Vector3(-w, high, to), Vector3(w, high, deep * count + 0.1), Vector3(-w, high, deep * count + 0.1)]))
+	leave(before)
+
+
 # --- Lamps ------------------------------------------------------------------
 
 func lamp(at: Vector3, color: Color, reach: float, strength := 1.0, flicker := false) -> void:
@@ -477,10 +491,13 @@ func limb(look: int, points: PackedVector3Array, radii: PackedFloat32Array, side
 
 # --- Light in the mesh ------------------------------------------------------
 
+const BRIGHT := 1.15 ## light above this is held back
+
+
 ## Works out what all lamps give at each point. Comes last, before the meshes are made.
 func bake(ambient := Color(0, 0, 0)) -> void:
 	var stone: Color = Looks.PLACES[biome][0] if Looks.PLACES.has(biome) else Color.WHITE
-	var gain := 2.7 / clampf(stone.get_luminance(), 0.45, 1.1) # dark stone needs more light
+	var gain := 3.3 / pow(clampf(stone.get_luminance(), 0.45, 1.1), 1.4) # dark stone needs more light
 	for h: Heap in [_bulk, _small]:
 		var lights := PackedFloat32Array()
 		lights.resize(h.points.size() * 3)
@@ -492,7 +509,7 @@ func bake(ambient := Color(0, 0, 0)) -> void:
 			reach.append(one["reach"])
 			var c: Color = one["color"]
 			var tone := Vector3(c.r * c.r, c.g * c.g, c.b * c.b) # squared: about linear
-			tints.append(tone.lerp(Vector3.ONE * (tone.x + tone.y + tone.z) / 3.0, 0.30) * float(one["power"]) * gain)
+			tints.append(tone.lerp(Vector3.ONE * (tone.x + tone.y + tone.z) / 3.0, 0.42) * float(one["power"]) * gain)
 		var count := fresh.size()
 		var last := Vector3.INF
 		var last_up := Vector3.ZERO
@@ -516,9 +533,11 @@ func bake(ambient := Color(0, 0, 0)) -> void:
 					var facing := (way.dot(up) / sqrt(far + 0.04)) * 0.8 + 0.2
 					if facing > 0.0:
 						sum += tints[k] * (fade * fade * facing / (0.55 + far * 0.05))
-			lights[i * 3] = sum.x
-			lights[i * 3 + 1] = sum.y
-			lights[i * 3 + 2] = sum.z
+			var most := maxf(sum.x, maxf(sum.y, sum.z))
+			var soft := (BRIGHT + (most - BRIGHT) * 0.28) / most if most > BRIGHT else 1.0 # nothing beside a lamp turns white
+			lights[i * 3] = sum.x * soft
+			lights[i * 3 + 1] = sum.y * soft
+			lights[i * 3 + 2] = sum.z * soft
 		h.lights = lights
 
 
