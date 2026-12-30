@@ -196,6 +196,14 @@ Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd
 
 The single pictures without labels are in this folder too (`*_before.png`, `*_after.png`).
 
+## Isles of the outer sky
+
+New places, so there is no "before". What they are: [ISLES_BONES_SALT_JUNGLE.md](../ISLES_BONES_SALT_JUNGLE.md).
+
+![The Ribs of Oru](outer_isles/ribs_of_oru.jpg)
+![Prism Flats](outer_isles/prism_flats.jpg)
+![Verdant Maw](outer_isles/verdant_maw.jpg)
+
 ## Adding the next step
 
 Take the "before" picture **before** changing anything, then the same view afterwards, and join them:

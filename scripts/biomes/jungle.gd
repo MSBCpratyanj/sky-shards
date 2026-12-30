@@ -28,14 +28,14 @@ static func kinds(_world: Node3D) -> Dictionary:
 		var n := FIRST + i
 		var crown := []
 		var near := giant(n, 1.0, 1.0, crown)
-		giants.append({ "near": near, "far": giant(n, 0.40), "shadow": giant(n, 0.12, 0.94), "distant": giant(n, 0.16), "contact": 5.0, "crown": crown, "reach": 9.0,
+		giants.append({ "near": near, "full": 50.0, "outline": 140.0, "far": giant(n, 0.34), "shadow": giant(n, 0.12, 0.94), "distant": giant(n, 0.16), "contact": 5.0, "crown": crown, "reach": 9.0,
 				"mass": Props.mass(Vector3(0, 19.0, 0), crown, _greens(n)[0], _greens(n)[1], 1.5, false, Color(0.40, 0.34, 0.24, 0.0)), "shapes": Carving.solid(trunk_shape(n)) })
 	var stranglers: Array[Dictionary] = []
 	for i in 3:
 		var n := FIRST + 10 + i
 		var crown := []
 		var near := strangler(n, 1.0, 1.0, crown)
-		stranglers.append({ "near": near, "far": strangler(n, 0.36), "shadow": strangler(n, 0.16, 0.9), "distant": strangler(n, 0.14), "contact": 1.8, "crown": crown,
+		stranglers.append({ "near": near, "full": 46.0, "outline": 105.0, "far": strangler(n, 0.32), "shadow": strangler(n, 0.16, 0.9), "distant": strangler(n, 0.11), "contact": 1.8, "crown": crown,
 				"mass": Props.mass(Vector3(0, 7.0, 0), crown, _greens(n)[0], _greens(n)[1], 0.5, false, Color(0.40, 0.34, 0.24, 0.0)), "shapes": Carving.column(0.9, 5.0) })
 	var resins: Array[Dictionary] = []
 	for i in 2:
@@ -46,10 +46,10 @@ static func kinds(_world: Node3D) -> Dictionary:
 				"mass": Props.mass(Vector3(0, 6.6, 0), crown, Color(0.44, 0.46, 0.12), Color(0.94, 0.80, 0.30), 0.5, false, Color(0.40, 0.34, 0.24, 0.0)), "shapes": Carving.column(0.6, 5.0) })
 	var ferns: Array[Dictionary] = []
 	for i in 3:
-		ferns.append({ "near": tree_fern(FIRST + 30 + i, 14), "distant": tree_fern(FIRST + 30 + i, 5), "seen": 280.0, "contact": 0.8, "shapes": Carving.column(0.3, 3.0) })
+		ferns.append({ "near": tree_fern(FIRST + 30 + i, 14), "distant": tree_fern(FIRST + 30 + i, 5), "full": 46.0, "seen": 220.0, "contact": 0.8, "shapes": Carving.column(0.3, 3.0) })
 	var leaves: Array[Dictionary] = []
 	for i in 3:
-		leaves.append({ "near": great_leaves(FIRST + 40 + i, true), "distant": great_leaves(FIRST + 40 + i, false), "seen": 200.0, "contact": 0.9, "shapes": [] })
+		leaves.append({ "near": great_leaves(FIRST + 40 + i, true), "distant": great_leaves(FIRST + 40 + i, false), "full": 44.0, "seen": 150.0, "contact": 0.9, "shapes": [] })
 	var rock := _rock()
 	var rocks: Array[Dictionary] = []
 	for i in 3:
@@ -59,10 +59,10 @@ static func kinds(_world: Node3D) -> Dictionary:
 	var cliffs: Array[Dictionary] = []
 	for i in 3:
 		var mesh := Carving.dressed(Props.cliff(FIRST + 60 + i, 7), rock)
-		cliffs.append({ "near": mesh, "distant": Carving.dressed(Props.cliff(FIRST + 60 + i, 3), rock), "contact": 1.8, "shapes": [[mesh.create_convex_shape(), Vector3.ZERO]] })
+		cliffs.append({ "near": mesh, "distant": Carving.dressed(Props.cliff(FIRST + 60 + i, 3), rock), "full": 46.0, "contact": 1.8, "shapes": [[mesh.create_convex_shape(), Vector3.ZERO]] })
 	var hangers: Array[Dictionary] = []
 	for i in 3:
-		hangers.append({ "near": lianas(FIRST + 70 + i, 9, true), "distant": lianas(FIRST + 70 + i, 5, false), "seen": 190.0, "contact": 0.0, "shapes": [] })
+		hangers.append({ "near": lianas(FIRST + 70 + i, 9, true), "distant": lianas(FIRST + 70 + i, 5, false), "full": 46.0, "seen": 150.0, "contact": 0.0, "shapes": [] })
 	var roots: Array[Dictionary] = []
 	for i in 2:
 		roots.append({ "near": root_gate(FIRST + 80 + i, 24, 9), "distant": root_gate(FIRST + 80 + i, 12, 5), "mass": root_gate(FIRST + 80 + i, 8, 4), "shadow": root_gate(FIRST + 80 + i, 9, 4),
@@ -261,7 +261,7 @@ static func strangler(n: int, detail: float, inset := 1.0, outline: Array = []) 
 	var tints := _greens(n)
 	for pad in pads:
 		pad[1] *= inset
-		Props._leaf_pad(leaves, pad, pads, (tints[0] as Color).darkened(0.4), tints[0], tints[1], detail * 0.36, rng)
+		Props._leaf_pad(leaves, pad, pads, (tints[0] as Color).darkened(0.4), tints[0], tints[1], detail * 0.30, rng)
 	var mesh := ArrayMesh.new()
 	wood.add_smooth(mesh, _bark(), true)
 	leaves.add_raw(mesh, Props.material("foliage"))

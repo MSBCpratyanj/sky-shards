@@ -7,6 +7,7 @@ extends Node3D
 ## For what is much larger than a tree (isles of the outer sky) a variant may also have
 ##   reach     metres it extends from its foot: it is not left out too early and becomes real from further away
 ##   full      metres up to which the better model is used, instead of FULL
+##   outline   from here on only "mass" is drawn, instead of from MID
 ##   landmark  true = its "mass" is seen from everywhere
 ##   shadow    also for things that only stand there: what casts the shadow close by
 
@@ -91,7 +92,7 @@ func build() -> void:
 		var ends := [full, minf(FAR, float(variant.get("seen", FAR)))]
 		if variant.has("mass"):
 			meshes.append(variant["mass"])
-			ends = [full, maxf(MID, full + 40.0), HORIZON]
+			ends = [full, maxf(variant.get("outline", MID), full + 40.0), HORIZON]
 		group["sets"] = []
 		var low := Vector3.INF
 		var high := -Vector3.INF

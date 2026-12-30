@@ -177,21 +177,21 @@ I.begin_things([step(19, 18, at(*LANDING[:2])), step(11, 10, at(*GATE[:2])), ste
 bottom = (deep < TOP) * 1.0
 jungle = np.clip(0.35 + I.patch(30, 20, -0.25, 0.2), 0, 1) * (1 - bottom)
 I.grow("jungle_resin", 16, (1 - bottom) * step(4, 7, I.road), 5.0, 0.6, (0.9, 1.3), 0.1)
-I.grow("jungle_tree", 330, jungle * step(3.2, 4.8, I.road), 3.7, 0.8, (0.75, 1.45), 0.1)
+I.grow("jungle_tree", 290, jungle * step(3.2, 4.8, I.road), 3.7, 0.8, (0.75, 1.45), 0.1)
 I.grow("jungle_fern", 190, jungle * step(3.2, 4.6, I.road) + bottom * 0.5, 2.6, 0.9, (0.7, 1.35), 0.1)
 I.grow("jungle_rock", 70, 0.1 + rock + bottom, 2.6, 1.1, (0.6, 1.5), 0.2)
-I.grow("jungle_leaves", 640, np.clip(jungle + 0.2, 0, 1) * step(2.7, 3.6, I.road) + bottom * 0.7, 1.5, 0.9, (0.65, 1.35), 0.03)
+I.grow("jungle_leaves", 500, np.clip(jungle + 0.2, 0, 1) * step(2.7, 3.6, I.road) + bottom * 0.7, 1.5, 0.9, (0.65, 1.35), 0.03)
 I.grow("bush", 34, jungle, 2.0, 0.6, (0.9, 1.4))
 free = np.clip(1 - I.road_dirt, 0, 1) * (I.edge < 0.97)
-I.sow("jungle_grass", 7500, (0.3 + I.patch(18, 30)) * free, (0.8, 1.7), rng, 0.9)
-I.sow("jungle_broad", 6500, (0.2 + I.patch(12, 31)) * free, (0.8, 2.0), rng, 1.0)
-I.sow("jungle_fernlet", 6500, (0.2 + I.patch(14, 32) + wall) * free, (0.9, 2.2), rng, 1.2)
+I.sow("jungle_grass", 5600, (0.3 + I.patch(18, 30)) * free, (0.8, 1.7), rng, 0.9)
+I.sow("jungle_broad", 3800, (0.2 + I.patch(12, 31)) * free, (0.8, 2.0), rng, 1.0)
+I.sow("jungle_fernlet", 3900, (0.2 + I.patch(14, 32) + wall) * free, (0.9, 2.2), rng, 1.2)
 I.sow("jungle_painted", 1900, I.patch(10, 33, 0.05, 0.3) * free, (0.9, 1.8), rng, 0.8)
 I.sow("jungle_torch", 1300, (I.patch(11, 34, 0.1, 0.3) + bottom * 0.2) * free, (0.9, 1.6), rng, 0.8)
 I.sow("jungle_orchid", 1500, (I.patch(9, 35, 0.1, 0.3) + bottom * 0.3) * free, (0.9, 1.5), rng, 0.9)
 I.sow("jungle_cap", 900, (I.patch(9, 36, 0.1, 0.3) + bottom * 0.4) * free, (0.8, 1.8), rng, 1.0)
 I.sow("pebbles", 1600, (0.05 + rock + I.gravel) * (I.edge < 0.97), (0.8, 2.0), rng, 1.5)
 I.cliffs(330, 6, np.maximum.reduce([step(26, 25, place), (deep < SHORE + 1) * 1.0, falling, (np.abs(z + 58) < 15) & (x > HOLE[0] + LEDGE + 2)]), kind="jungle_cliff", size=(0.8, 1.7))
-I.meta["look"] = {"tall": 1.3, "grass_hue": [0.50, 1.06, 0.30], "rock_tint": [0.80, 0.84, 0.72], "earth_tint": [0.62, 0.52, 0.40]}
+I.meta["look"] = {"tall": 1.12, "grass_hue": [0.50, 1.06, 0.30], "rock_tint": [0.80, 0.84, 0.72], "earth_tint": [0.62, 0.52, 0.40]}
 I.bridge = "jungle_log"
 I.finish(24.0, 70.0, 16)

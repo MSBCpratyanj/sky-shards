@@ -192,7 +192,7 @@ func _caves(island: Node3D) -> void:
 func _room() -> void:
 	var anchor: Node3D = main.anchor
 	var berths: Array = main.world.berths()
-	var islands: Array = main.world.sky_islands
+	var islands: Array = main.world.sky_islands.filter(func(i: Node3D) -> bool: return not i.outer) # those never dock
 	var bad := []
 	for a: Node3D in islands:
 		for b: Node3D in islands:
