@@ -1413,7 +1413,7 @@ func show_toast(text: String) -> void:
 func _controls() -> Array:
 	var g := Keys.glyph
 	return [
-		[[g.call("move_forward"), g.call("move_left"), g.call("move_back"), g.call("move_right")], "Move"], [[g.call("sprint")], "Sprint"], [[g.call("jump")], "Jump, fly up, glide"],
+		[[g.call("move_forward"), g.call("move_left"), g.call("move_back"), g.call("move_right")], "Move"], [[g.call("sprint")], "Sprint"], [[g.call("jump")], "Jump, fly up, glide, let go"],
 		[["mouse_left"], "Hold to gather or take down, pick, strike"], [[g.call("build_menu")], "Build menu"],
 		[["1", "to", "8", "or", "mouse_wheel"], "Choose from the bar"], [["mouse_right"], "Place or eat what you hold"],
 		[[g.call("rotate_part")], "Rotate"], [[g.call("raise_part")], "Raise a foundation, feed a friend"], [[g.call("switch_material")], "Material, hold to rebuild; stay or come"], [[g.call("descend"), "or", g.call("empty_hands")], "Stop building, fly down"],

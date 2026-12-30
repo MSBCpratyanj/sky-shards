@@ -44,7 +44,7 @@ func _make(number: int) -> StaticBody3D:
 	gem.mesh = Models.charged()
 	gem.visibility_range_end = 90.0
 	body.add_child(gem)
-	var light: MeshInstance3D = Weather.glow(3.4, Color(0.66, 0.48, 1.0, 0.15))
+	var light: MeshInstance3D = Weather.glow(3.4, Color(0.62, 0.36, 1.0, 0.8))
 	light.position.y = 0.45
 	light.visibility_range_end = 140.0
 	body.add_child(light)

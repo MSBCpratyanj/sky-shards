@@ -351,6 +351,21 @@ func above() -> void:
 	var camera: Camera3D = player.get_camera()
 	check(o.on and camera.global_position.y > player.global_position.y + 9.0 and camera.global_basis.z.y > 0.8, "N looks from above (%.1f m up)" % (camera.global_position.y - player.global_position.y))
 	check(main.hud._root.get_children().any(func(n: Node) -> bool: return n is Control and n.has_method("refresh") and n.get("_overview") == o and n.visible), "the keys are shown")
+	# The hook and the second jump of a charm do nothing there: Space means a floor up.
+	own({ "wood": 500, "stone": 500, "crystal": 60, "hook_1": 1, "charm_ring": 1 })
+	main.hook.charms.wear("charm_ring")
+	var height := player.global_position.y
+	var floor_before: int = o.level
+	await tap("hook")
+	await tap("jump")
+	await tap("jump")
+	await wait(20)
+	check(main.hook.problem() == "-" and main.hook.state == main.hook.State.IDLE and absf(player.global_position.y - height) < 0.05, "no hook and no jump from above")
+	while o.level > floor_before:
+		await tap("sprint")
+	check(o.level == floor_before, "Space went up instead, Shift goes down again")
+	own({ "wood": 500, "stone": 500, "crystal": 60 })
+	await wait(20)
 	# Placing, raising, rotating.
 	await over(plot.origin)
 	var level: float = b._view._ghost_goal.origin.y

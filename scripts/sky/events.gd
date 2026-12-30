@@ -433,7 +433,7 @@ func _dress() -> void:
 		if point.has_node("Glow"):
 			point.get_node("Glow").free()
 		if id != "migration" and id != "find":
-			var glow := Weather.glow(1.7, Color(color, 0.42))
+			var glow := Weather.glow(1.7, Color(color, 0.8))
 			glow.name = "Glow"
 			glow.position.y = 1.3 if id in ["wisp", "anchor"] else 0.4
 			point.add_child(glow)

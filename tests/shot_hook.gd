@@ -162,6 +162,8 @@ func _crystals() -> void:
 	await save("charged_day")
 	main.sky.hold("crystal")
 	main.sky.weather.snap()
+	for c: Node3D in main.creatures.all.duplicate(): # none in front of the picture
+		c.visible = false
 	var shard: Node3D = main.sky.weather.drop_shard()
 	if shard:
 		view(shard.global_position + Vector3(-1.8, 1.2, 2.4), shard.global_position + Vector3.UP * 0.4, 55.0)

@@ -187,6 +187,7 @@ static func glow(size: float, color: Color) -> MeshInstance3D:
 	b.add_raw(mesh, null)
 	var look := ShaderMaterial.new()
 	look.shader = load("res://shaders/fx_glow.gdshader")
+	look.set_shader_parameter("core", 0.0)
 	return _far_mesh(mesh, look)
 
 
@@ -462,7 +463,7 @@ func _make_shard(number: int) -> StaticBody3D:
 	gem.mesh = Ruin.gem(0.34, 0.12, Color(0.45, 1.0, 0.95) if number % 2 == 0 else Color(1.0, 0.55, 0.95))
 	gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gem.rotation.z = 0.25
-	for part: MeshInstance3D in [gem, glow(1.3, Color(0.45, 0.95, 0.95, 0.45) if number % 2 == 0 else Color(1.0, 0.55, 0.95, 0.45))]:
+	for part: MeshInstance3D in [gem, glow(1.3, Color(0.45, 0.95, 0.95, 0.8) if number % 2 == 0 else Color(1.0, 0.55, 0.95, 0.8))]:
 		part.position.y = 0.42
 		part.visibility_range_end = 80.0
 		body.add_child(part)
