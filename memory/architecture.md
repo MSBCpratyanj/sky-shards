@@ -54,6 +54,8 @@ Options after `--`: `--parts=a,b` (create only these; then there is no saving), 
 | `weapons.gd`, `weapon_models.gd`, `loot.gd`, `creatures/passing.gd` | weapons, things on the ground, how a beaten creature ends |
 | `survival.gd`, `survival/*` | hunger, cooking, bed, lost bags |
 | `atlas.gd`, `hud_map.gd`, `hud_compass.gd`, `map_*.gd` | map, pins, compass, light over a place |
+| `levels.gd`, `hud_level.gd` | experience and levels of the player, the badge |
+| `storage.gd`, `hud_crate.gd`, `building_upgrade.gd`, `building_overview.gd` | crates, rebuilding in stone, view from above |
 | `building_grid.gd` | rules for what fits where and what falls; no nodes |
 | `building_view.gd`, `part_shapes.gd`, `part_builder.gd`, `part_materials.gd` | hologram and models of parts |
 | `anchor.gd`, `anchor_view.gd` | choosing, placing and pulling an island |
@@ -77,8 +79,8 @@ Large files, so search before reading: `creatures.gd` (1500 lines), `creature.gd
   takes the key for a creature.
 - **Results** are told by signals (`harvested`, `part_placed`, `docked`, `bonded`...). `main.gd` passes them to effects
   and the player's animation; `hud.gd` listens and asks for nothing per frame.
-- **Resources** all live in `building.inventory` (name -> amount). Paying means checking and lowering it there and
-  emitting `inventory_changed`.
+- **Resources** live in `building.inventory` (name -> amount) and in crates. Prices are only checked and paid through
+  `building.missing()` and `building.pay()`, which also use crates nearby.
 - **Pages:** `hud.gd` opens one page at a time, sets `building.busy` and releases the mouse. Esc pauses the tree.
 - **Saving:** `save_game.gd` asks each system for `save_data()` every 30 s, on pause, when an island arrives and on
   closing. Loading order matters: belongings and clock -> world -> 2 physics frames -> buildings -> 2 frames ->

@@ -171,7 +171,7 @@ Set them on the page of a friend.
 
 | Work | What happens |
 |---|---|
-| Farm | Bushes within 14 m ripen sooner, and ripe ones are picked |
+| Farm | Bushes within 14 m ripen sooner, and ripe ones are picked. Garden beds there grow 6 s faster with each visit and are emptied from 6 things on |
 | Make | Honeydrift: 1 honey in 75 seconds. Cloudbison: 2 fiber in 60 seconds |
 | Heal | Dewbell: heals friends within 10 m |
 | Wood, stone, crystal | Can be told to gather it |
@@ -184,11 +184,16 @@ Set them on the page of a friend.
 
 ## Creature screen and rider level
 
-**K** opens the screen.
+**K** opens the screen, at the creature one looks at; at a wild one its page in the bestiary.
 
 | Page | Content |
 |---|---|
-| Friends | Values, skills, name (click it), equipment, bag, tasks, Ride, Feed, Call here, Have young, Let it go |
+| Friends | All friends on the left, the living creature in the middle (drag turns it, the wheel zooms) with its name, Ride, Feed, Stay or Follow and Call. On the right: |
+| ... Stats | Level, values with what it was born with, points to give out, food, mood, trust, loyalty |
+| ... Bag and gear | Saddle, mending, armor, bags, ornaments; a click moves 10 things, with Shift all |
+| ... Orders | The tasks above |
+| ... Skills | Its moves with their keys, its craft, what is known about its species |
+| ... Family | Parents, colour, comparison with a partner, Have young, Let it go |
 | Saddle store | Saddles that nobody wears |
 | Bestiary | All species. Those you have not met are dark, but it says where they live |
 
@@ -205,7 +210,7 @@ They can be changed in the pause menu, on the page Controls.
 | Key | On foot | In the saddle |
 |---|---|---|
 | E | Ride, put on a saddle, offer food, give a gift | Get off |
-| F | Feed | |
+| F | Feed (the card names it only when it is hungry) | |
 | T | Stay or come along (with empty hands) | |
 | G | Call everyone who comes along, and the last mount | |
 | V | Friends attack the hostile one you look at | The same |
@@ -267,6 +272,7 @@ The first 12 are friendly, the last 12 hostile. Hostile ones come to the home is
 | `scripts/riding.gd` | How each kind of mount moves, and where the rider sits |
 | `scripts/keys.gd` | Keys |
 | `scripts/hud_creature.gd`, `hud_creatures.gd`, `hud_craft.gd` | Card and mount panel, creature screen, workbench |
+| `scripts/hud_friend.gd`, `hud_creature_stage.gd` | The page of one friend, and the living creature on it |
 | `tools/creatures` | Makes the models with Blender |
 | `assets/creatures` | Models, textures and `portraits` |
 
@@ -283,7 +289,7 @@ The first 12 are friendly, the last 12 hostile. Hostile ones come to the home is
 | `gait` | `two`, `four`, `six`, `eight`, `hop`, `float`, `serpent` or `worm` |
 | `hover` | Always a little above the ground |
 | `speed` | Walking and running by itself, in m/s |
-| `ride` | `mode` (`walk`, `fly`, `glide`, `climb`, `burrow`), `speed` (normal, fast), and `jump` (m), `air` (normal, fast), `glide` or `climb` (m/s), `hover` |
+| `ride` | `mode` (`walk`, `fly`, `glide`, `climb`, `burrow`), `speed` (normal, fast), and `jump` (m), `air` (normal, fast), `glide` or `climb` (m/s), `hover`, `swim` (share of the speed in water, 0.62 if missing) |
 | `health`, `stamina`, `damage`, `carry` | At level 1 |
 | `food` | What it eats, and how much it counts. The highest is its favourite (not `balm`) |
 | `tame` | `way`, `count` (pieces of food of value 1 at level 1), and `gift` or `tries` |
@@ -353,6 +359,7 @@ godot --headless --fixed-fps 60 --path . --script res://tests/test_home_life.gd 
 |---|---|
 | `test_taming.gd` | Every species is won over in its own way, and not without it |
 | `test_riding.gd` | Every saddle, seat, way to move and move; and who cannot be ridden |
+| `test_friend_page.gd` | Every button on the page of a friend, and the card |
 | `test_home_life.gd` | `--part=1`: growing up, young ones, equipment, tasks. `--part=2`: fights, night visitors. `--part=3`: saving, old saves |
 
 Options after `--`: `--only=mossback,riftclaw` for some species (taming, riding, pictures), `--limit=400` for more time than 240 seconds.

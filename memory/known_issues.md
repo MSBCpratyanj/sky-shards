@@ -6,7 +6,6 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 
 | Problem | Where | Source |
 |---|---|---|
-| The crate has no function | `data/parts.json` | `docs/BUILDING.md` |
 | A very fast camera swing past a corner can jump up to 1 m | `player_camera.gd` | `docs/VISUAL_OVERHAUL.md` 5 |
 | A pin can cover the name of an island on the map of the whole sky | `hud_map.gd` | pictures |
 | The light over a followed place is pale against a bright sky | `map_beam.gd` | pictures |

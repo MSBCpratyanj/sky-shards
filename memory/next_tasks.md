@@ -22,7 +22,6 @@ Later: balance after real play (prices, damage, knowledge, how far one walks).
 
 | Task | Why |
 |---|---|
-| Give the crate a function, or remove it from the menu | it does nothing; round 2 can use it as storage |
 | More wild creatures on the large islands | numbers are as before, for speed |
 | Make 12 creatures at once faster | 49 fps, below 60 |
 | Host packages outside git (release page, shared drive) | each one adds about 260 MB for good |

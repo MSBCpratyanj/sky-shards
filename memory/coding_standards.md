@@ -61,6 +61,7 @@ they never touch the player's save or mouse. Creature tests share `tests/creatur
 | `test_gathering.gd`, `test_map.gd` | harvesters and fruit; map, pins, compass | `--headless --fixed-fps 60` |
 | `test_weapons.gd` | `--part=1`, `2` or `3`: weapons, beaten creatures and loot | `--headless --fixed-fps 60` |
 | `test_survival.gd` | `--only=hunger,cooking,bed,bags,saving` | `--headless --fixed-fps 60` |
+| `test_levels.gd`, `test_storage.gd`, `test_friend_page.gd` | levels; crates, rebuilding, view from above; page of a friend and card | `--headless --fixed-fps 60` |
 | `test_stuck.gd` | nobody is caught between solids at the spire | `--headless --fixed-fps 60` |
 | `test_progress.gd`, `test_story.gd`, `test_restoration.gd`, `test_ruins.gd`, `test_guardians.gd`, `test_sky.gd`, `test_wrecks.gd`, `test_companions.gd`, `test_energy.gd`, `test_old_home.gd` | the systems of the expansion; most know `--only=` | `--headless --fixed-fps 60` |
 | `land_cost.gd` | what each part of an island costs the graphics card | `run_hidden.ps1` |

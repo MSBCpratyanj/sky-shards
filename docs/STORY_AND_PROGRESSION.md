@@ -25,6 +25,23 @@ be met in any order and in old saves.
 | `resonance any`, `resonant <island>`, `powered any`, `powered most` | connections and energy |
 | `rings`, `races`, `events`, `wrecks`, `visitor boarded`, `expeditions`, `outposts`, `mastery`, `masters` | the rest |
 
+## Levels
+
+Almost everything one does gives experience: gathering, crafting, cooking, building, exploring, puzzles, guardians, restoring, taming, riding,
+beating hostile creatures, quests, events and wrecks. The badge at the bottom right shows the level and what came in.
+
+- There are 30 levels. From level L to the next it takes 40 + 15 x (L - 1) points: 40 for level 2, 900 in all for level 10, 7250 for level 30.
+- Each level gives 10 **knowledge**, each fifth one 20: 350 in all. All technologies cost about 1330, quests give 1500.
+  There is no second kind of points; one chooses on the Research page, which lists what can be unlocked now.
+- The first of a kind gives more, repeats give less and less. A part counts only beyond the most that ever stood. What machines and
+  creatures gather by themselves gives nothing.
+- A home from before gets its level from what was done in it, once. Each level is paid once (`progress.claimed`, "level 7").
+- The **rider level** of the creatures is something else: it only decides which saddles can be made.
+
+All numbers are in `data/levels.json`: `each` for one thing, `first` more for the first of its kind, `fresh` = after so many a repeat is worth
+half, down to the share `least`. A rule `docked *` fits every fact that begins with that word. Code: `scripts/levels.gd`; other systems
+can call `main.levels.earn(kind, amount)`. Test: `test_levels.gd`, pictures: `shot_levels.gd`.
+
 ## Changing it
 
 `python tools/data/make_story.py` and `make_research.py` write `data/quests.json`, `records.json` and `research.json`

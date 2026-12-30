@@ -14,9 +14,11 @@ the menu shows them with its name.
 | Right mouse button | Place the part, or eat what is in the hand |
 | I or Tab | Inventory. Drag food and tools into the hotbar, or press the number of the slot. A right click empties it |
 | R / T / F | Rotate / wood or stone / raise a new foundation (up to 1 m) |
+| T, held on a wooden part | Rebuild it in stone. Keep holding and sweep over a wall for more |
+| N | View from above and back |
 | Left mouse button, held for 3 s | Take a part down, only while holding a part. Letting go stops it. Everything is paid back |
 | C or Q | Stop building (empty hands) |
-| E | Open or close a door, or use an anchor tower (see [ISLANDS.md](ISLANDS.md)) |
+| E | Open or close a door, open a crate, or use an anchor tower (see [ISLANDS.md](ISLANDS.md)) |
 
 ## Rules
 
@@ -26,6 +28,30 @@ the menu shows them with its name.
 - Bridges need no support from below, so they can reach over the edge.
 - When a part goes, everything that only stood because of it comes down too and is paid back.
 - Corner posts, gable walls and ridge caps are added by the game and cost nothing.
+
+## Crates
+
+E opens a crate: what is in it on the left, what one has on the right. Buttons move 1, 10 or all; a double click or dragging moves
+all, a right click one; "Put away what is in here already" does what it says. A crate holds 500 things; a filled one is tied with a
+rope. A knock-out does not touch it. If it is taken down or falls, everything in it comes back into the inventory.
+
+**Building, workbenches, saddles and cooking also pay from crates** within 20 m of the open bench or fire, otherwise of the player. The
+inventory pays first, then the nearest crate. Prices show both together, and with a small crate how much of it lies in crates.
+Research, machines and quests use the inventory only.
+
+In code: `building.stock()`, `missing()` and `pay()` are the only places that count; `storage.gd` looks for crates twice a second.
+
+## Rebuilding in stone
+
+It costs the stone and gives the wood back, the same as taking the part down and building it anew. Place, neighbours, what stands on
+it, doors, gardens and the chosen bed stay as they are, and it does not count as built for quests. There is no way back to wood: one
+sweep could undo a house. Parts with both materials can do it (`building_upgrade.gd`).
+
+## View from above
+
+The mouse or WASD moves the view (up to 22 m from the player), Ctrl with the mouse turns it, Ctrl with the wheel zooms (7 to 26 m), Space
+and Shift go a floor up or down. Higher floors and roofs are hidden. Everything else works as always, at the crosshair. N, C or being
+hurt goes back (`building_overview.gd`).
 
 ## Energy
 
@@ -113,6 +139,9 @@ them look the same. The board along a gable covers the ends of the tiles.
 | `scripts/part_shapes.gd`, `part_builder.gd` | The models |
 | `scripts/materials.gd`, `part_materials.gd` | Looks of the wood and stone parts; the other materials |
 | `scripts/hud_build.gd`, `hud_part_icons.gd` | Menu and pictures |
+| `scripts/storage.gd`, `hud_crate.gd`, `hud_stock.gd` | Crates, their page, the small crate at prices |
+| `scripts/building_upgrade.gd` | Rebuilding in stone |
+| `scripts/building_overview.gd`, `hud_overview.gd` | View from above |
 
 Every building is one node with its own grid.
 
@@ -124,6 +153,7 @@ They run on a hidden Windows desktop: nothing appears on the screen or takes the
 powershell -ExecutionPolicy Bypass -File tools\run_hidden.ps1 -GodotArgs "--script res://tests/test_build.gd"
 ```
 
+`test_storage.gd` (headless, `--fixed-fps 60`) checks crates, paying, rebuilding and the view from above; `shot_storage.gd` takes its pictures.
 Also `test_save.gd`, `test_anchor.gd`, `test_game.gd`, `test_settings.gd`, `test_grid.gd`, `test_seams.gd` and `check_scripts.gd` (the last three work with
 `--headless`), and `bench.gd -- --bench --village`. `shot_parts.gd` takes pictures (`--scene=studio`, `parts`, `houses` or `yard`); `studio` also counts
 triangles and finds faces that are turned the wrong way.
@@ -133,4 +163,4 @@ Measured on the Intel UHD 770, Medium, 1280x720: 73 fps on the empty island, 61 
 ## Not there yet
 
 The workbench opens the crafting menu (`data/recipes.json`, see [CREATURES.md](CREATURES.md)). Lamps and campfires keep
-night creatures away. The crate has no function.
+night creatures away.

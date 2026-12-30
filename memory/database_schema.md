@@ -18,6 +18,7 @@ save. "Foreign keys" are ids that must exist in another file.
 | `weapons.json` | a weapon, and `fist` | same | `weapons.gd` |
 | `survival.json` | numbers of hunger, meals, sleep, bags | same | `survival.gd` |
 | `cooking.json` | a dish (7) | same | `survival/cooking.gd` |
+| `levels.json` | highest level, points for each, knowledge, rules for experience | `docs/STORY_AND_PROGRESSION.md` | `levels.gd` |
 | `quests.json` | a quest (58) - expansion | below | `progress.gd` |
 | `research.json` | `categories` (9) and `techs` (36) - expansion | below | `progress.gd` |
 | `records.json` | a story text (38): `id`, `kind`, `place`, `title`, `text`, `knowledge` - expansion | here | `progress.gd` |
@@ -63,6 +64,8 @@ islands, so `restore()` lets `scripts/save_moves.gd` do it before anything is pu
 | `progress` (3) | `facts`, `done`, `techs`, `claimed`, `knowledge`, `tracked` | `progress.gd` |
 | `atlas` | `pins`, `followed`, `hidden`, `known` (island -> bits of what was seen) | `atlas.gd` |
 | `survival` | `hunger`, `effects`, `bed`, `bags`, `cooking` | `survival.gd` |
+| `storage` | `crates`: `[{at: [x, y, z], things: {id: amount}}]`; what belongs to no crate any more goes to the player | `storage.gd` |
+| `levels` | `level`, `xp`, `counts` (what was already done how often) | `levels.gd` |
 | `discovery`, `spire`, ... (3) | one key for each system named in `SYSTEMS` | the system |
 
 From version 3 a new system adds its name to `SYSTEMS` in `save_game.gd`; its `load_data()` must cope with `{}`, which is
