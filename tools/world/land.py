@@ -220,6 +220,7 @@ class Island:
         self.r = np.hypot(self.x, self.z)
         self.angle = np.arctan2(self.z, self.x)
         self.h = np.zeros((self.n, self.n))
+        self.wild_moss = 1.0  # 0: no moss but what the island asks for
         self.dirt, self.moss, self.gravel, self.mud = (np.zeros((self.n, self.n)) for _ in range(4))
         self.rock = np.zeros((self.n, self.n))
         self.bare = np.zeros((self.n, self.n))  # no grass here
@@ -571,7 +572,7 @@ class Island:
         near = blur(step(0.8, 1.2, slope), 1.8)
         gravel = np.maximum(self.gravel, np.clip(near * 1.5, 0, 0.9) * step(-0.1, 0.4, wob))
         dirt = np.maximum(self.dirt, 0.65 * step(0.42, 0.72, slope + wob * 0.25))
-        moss = np.maximum(self.moss, step(0.18, 0.5, fbm(self.x, self.z, 34, self.seed + 61, 4)))
+        moss = np.maximum(self.moss, self.wild_moss * step(0.18, 0.5, fbm(self.x, self.z, 34, self.seed + 61, 4)))
         inside = 1 - step(0.985, 1.0, self.edge)
         cover = 1 - np.clip(rock + dirt + gravel + self.mud, 0, 1)
         thin = mix(0.5, 1.0, step(-0.45, 0.1, fbm(self.x, self.z, 9, self.seed + 62, 3)))
@@ -601,7 +602,7 @@ class Island:
         for i, (level, wet) in enumerate(self.sheets):
             v, uv, t = self._water_mesh(level, wet)
             self.blobs.update({"w%dv" % i: v, "w%du" % i: uv, "w%di" % i: t})
-            self.meta["waters"].append({"level": float(level), "key": "w%d" % i} | ({"spoiled": True} if i in getattr(self, "spoiled", []) else {}))
+            self.meta["waters"].append({"level": float(level), "key": "w%d" % i} | ({"spoiled": True} if i in getattr(self, "spoiled", []) else {}) | ({"tint": self.tinted[i]} if i in getattr(self, "tinted", {}) else {}))
         for level, wet, floor in self.cave_waters:
             keep, self.h = self.h, floor
             v, uv, t = self._water_mesh(level, wet)

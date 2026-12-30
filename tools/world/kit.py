@@ -23,6 +23,7 @@ class Design(Island):
         self.docks = np.zeros_like(self.h)
         self.places = {}
         self.streams, self.bridges = [], []
+        self.bridge = "footbridge"  # what lies over the streams
         self.wob = fbm(self.x, self.z, 46, seed + 1, 4)
         self.fine = fbm(self.x, self.z, 12, seed + 2, 4)
 
@@ -185,6 +186,19 @@ class Design(Island):
             a += 4.3 * s / r
         self.things[kind] = self.things.get(kind, []) + rows
 
+    def stand(self, kind, x, z, turn=0.0, size=1.0, sink=0.0, y=None, gap=1.0):
+        """One thing at a chosen place; what grow() spreads later keeps `gap` metres from it."""
+        y = float(self.at(self.h, x, z)) - sink * size if y is None else y
+        self.things.setdefault(kind, []).append([float(x), y, float(z), float(turn), float(size)])
+        self.taken = np.vstack([self.taken, [x, z, gap]])
+
+    def crest(self, line, top, side, blunt=2.0):
+        """Raises the ground to a ridge along points of x, z, height: `top` metres wide on both sides, then falling by `side`."""
+        far, index = near_line(self.x, self.z, line)
+        ridge = line[index, 2] - np.maximum(far - top + self.fine * 1.5, 0) * side
+        self.h = -soft_min(-self.h, -ridge, blunt)
+        return far
+
     def patch(self, size, seed, low=0.0, high=0.3):
         return step(low, high, fbm(self.x, self.z, size, self.seed + seed, 3))
 
@@ -220,7 +234,7 @@ class Design(Island):
             if all(np.hypot(b[0] - a[0], b[2] - a[2]) > 5 for a in apart):
                 apart.append(b)
         if apart:
-            self.things["footbridge"] = apart
+            self.things[self.bridge] = apart
         self.meta["places"] = {k: [round(float(v), 3) for v in p] for k, p in self.places.items()}
         self.write(wall, depth, spikes)
         inside = self.edge < 1

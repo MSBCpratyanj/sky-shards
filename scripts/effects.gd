@@ -49,7 +49,7 @@ func gather(at: Vector3, resource: String) -> void:
 		"berry":
 			_emit("bush", at)
 			_emit("juice", at)
-		"crystal":
+		"crystal", "marrowstone", "prism_salt":
 			_emit("gems", at)
 			_emit("sparks", at)
 			_emit("dust_crystal", at)

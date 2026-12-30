@@ -306,8 +306,68 @@ def forged():
     return c, h, 0.42 + 0.22 * wear, 0 * h, 3
 
 
+# --- Ground of the outer sky. The land shader only takes light and dark from "savanna" and "salt": the isle says the hue. ---
+
+def savanna():
+    """Dry turf: long pale stalks lying over each other, bare spots between the tussocks."""
+    warp = fbm(4, 4, 301, 3) * 0.07
+    a = norm(fbm(40, 6, 302, 3, x=(X + warp) % 1))
+    b = norm(fbm(7, 46, 303, 3, y=(Y + warp) % 1))
+    tussock = norm(fbm(7, 7, 304, 4))
+    straw = np.where(tussock > 0.5, a * 0.75 + b * 0.35, b * 0.75 + a * 0.35)
+    bare = step(0.36, 0.22, tussock)
+    h = norm(norm(straw) * 0.75 + tussock * 0.45 - bare * 0.35)
+    c = ramp(h * 0.8 + tussock * 0.2, (0.1, "#2c6660"), (0.42, "#3f8d7c"), (0.7, "#5fb391"), (0.95, "#a9e0b4"))
+    return c, h, 0.94 - 0.1 * h, 0 * h, 5
+
+
+def salt():
+    """A crust of salt that dried into six-sided plates with a raised, crumbly seam."""
+    wx, wy = fbm(5, 5, 311, 3) * 0.012, fbm(5, 5, 312, 3) * 0.012
+    px, py = ((X + wx) % 1) * 4, ((Y + wy) % 1) * 4  # 4 plates across; the lattice is squeezed a little so that it repeats
+    best, second = np.full((N, N), 9.0), np.full((N, N), 9.0)
+    tone = np.zeros((N, N))
+    rng = np.random.default_rng(313)
+    tones = rng.random((4, 4))
+    for oy in range(-1, 6):
+        for ox in range(-1, 6):
+            cx, cy = ox + 0.5 * (oy % 2) + 0.25, oy + 0.5
+            d = np.hypot(px - cx, (py - cy) * 0.94)
+            near = d < best
+            second = np.where(near, best, np.minimum(second, d))
+            tone = np.where(near, tones[oy % 4, ox % 4], tone)
+            best = np.minimum(best, d)
+    seam = second - best
+    ridge = np.exp(-(seam / 0.075) ** 2)
+    crack = step(0.022, 0.0, seam) * step(-0.1, 0.2, fbm(6, 6, 314, 3))
+    grain = norm(fbm(44, 44, 315, 4, 0.65))
+    broad = norm(fbm(5, 5, 316, 4))
+    h = norm(0.35 + ridge * 0.55 + grain * 0.22 + broad * 0.15 + tone * 0.06 - crack * 0.5)
+    t = np.clip(0.52 + ridge * 0.34 + grain * 0.16 + tone * 0.08 - crack * 0.75 - step(0.26, 0.10, seam) * (1 - ridge) * 0.18, 0, 1)
+    c = ramp(t, (0.0, "#5f6f80"), (0.4, "#a9b6bf"), (0.7, "#d5dde0"), (1.0, "#ffffff"))
+    return c, h, 0.80 - 0.15 * ridge, 0 * h, 5
+
+
+def bone():
+    """Weathered bone: smooth and pale, with fine pores, long hairlines and a few flaked spots."""
+    wx, wy = fbm(4, 4, 321, 3) * 0.05, fbm(4, 4, 322, 3) * 0.05
+    broad = norm(fbm(3, 3, 323, 4))
+    streak = norm(fbm(26, 5, 324, 4, x=(X + wx) % 1))
+    pores = norm(fbm(60, 60, 325, 2))
+    pit = step(0.30, 0.16, pores) * step(0.45, 0.7, norm(fbm(6, 6, 326, 3)))
+    d1, d2, _ = worley(3, 327, (X + wx * 2) % 1, (Y * 1.0 + wy * 2) % 1)
+    hair = step(0.028, 0.0, d2 - d1) * step(0.5, 0.75, norm(fbm(4, 4, 328, 3)))
+    flake = step(0.60, 0.72, norm(fbm(7, 7, 329, 4)))
+    h = norm(0.6 + broad * 0.22 + streak * 0.20 - pit * 0.25 - hair * 0.45 - flake * 0.16)
+    t = np.clip(0.42 + broad * 0.26 + streak * 0.26 - flake * 0.16 - pit * 0.22 - hair * 0.40, 0, 1)
+    c = ramp(t, (0.0, "#8a7562"), (0.35, "#c4b294"), (0.65, "#e2d6bb"), (1.0, "#fbf5e6"))
+    return c, h, 0.72 + 0.12 * flake, 0 * h, 5
+
+
 LAYERS = [timber, ashlar, slate, forged]
 SURFACES = [grass, moss, dirt, rock, stone_block, wood_planks, bark, leaves, crystal, fabric, metal]
+SURFACES += [savanna, salt, bone]
+GROUND = [savanna, salt]  # only for the land shader, which needs no orm
 
 IMPORT = """[remap]
 
@@ -366,7 +426,8 @@ def build(index):
     albedo, h, n, ao, rough, metal_map = maps(surface)
     save(surface.__name__, "albedo", np.dstack([albedo, h]))
     save(surface.__name__, "normal", n * 0.5 + 0.5)
-    save(surface.__name__, "orm", np.stack([ao, rough, metal_map], -1))
+    if surface not in GROUND:
+        save(surface.__name__, "orm", np.stack([ao, rough, metal_map], -1))
     return surface.__name__
 
 

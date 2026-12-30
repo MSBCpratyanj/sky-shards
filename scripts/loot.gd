@@ -16,7 +16,8 @@ const NEAR := 3.0 ## metres at which a thing flies to the player
 const PATIENCE := 26.0 ## seconds until it comes by itself
 const SOON := 1.5 ## the same when a friend has earned it, or the player rides
 const HOP := 0.55 ## seconds that it flies through the air at first
-const COLORS := { "wood": "ffb070", "stone": "c9bfff", "crystal": "6ff0ff", "fiber": "b8f07a", "hide": "ffc08a", "chitin": "b79bff", "meat": "ff9a8a", "honey": "ffd04a", "seedling": "8df0a0" }
+const COLORS := { "wood": "ffb070", "stone": "c9bfff", "crystal": "6ff0ff", "fiber": "b8f07a", "hide": "ffc08a", "chitin": "b79bff", "meat": "ff9a8a", "honey": "ffd04a", "seedling": "8df0a0",
+		"marrowstone": "ffb75a", "prism_salt": "ffc4ee", "resin": "ffae35" }
 
 enum Do { WAIT, HOP, LIE, FLY }
 

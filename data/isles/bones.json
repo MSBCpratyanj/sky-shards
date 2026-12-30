@@ -1,0 +1,3 @@
+{ "id": "bones", "biome": "bones", "name": "The Ribs of Oru", "about": "A giant of the sky came down here to sleep. The grass has grown gold between its bones.",
+  "level": [11, 15], "wild": [4, 3], "lives": { "cloudbison": 2, "reedhopper": 2, "rootling": 1, "riftclaw": 2, "hollowjaw": 1, "ashstalker": 1, "thornmaw": 1 },
+  "boss": "sandmaw", "climate": "wind", "tone": "c9a94e", "stone": "d8a27a" }

@@ -8,6 +8,9 @@
   "dig_up": 0.7,
   "seconds": 1.2,
   "things": {
+    "Umbrella Tree": {"seconds": 1.3}, "Bottle Tree": {"seconds": 2.8}, "Sun Rock": {"seconds": 1.2}, "Marrowstone": {"seconds": 2.0, "tier": 2},
+    "Salt Prism": {"seconds": 2.0, "tier": 2}, "Salt Block": {"seconds": 1.2}, "Brine Bush": {"seconds": 1.0},
+    "Strangler Tree": {"seconds": 1.6}, "Resin Tree": {"seconds": 2.2, "tier": 2}, "Mossy Boulder": {"seconds": 1.2},
     "Bloomwood Tree": {"seconds": 1.2},
     "Broadleaf Tree": {"seconds": 1.4},
     "Skypine": {"seconds": 1.3},
