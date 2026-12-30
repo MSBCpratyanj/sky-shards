@@ -72,3 +72,11 @@ From notes of the session that builds it, not in the documents yet. **Needs veri
 - Ruins stand on level ground in the far part of the large islands (before: on a piece of land of their own).
 - Things of the story are not kept in the inventory, because a fall costs 20% of it.
 - One journal page (key J) with tabs, instead of one page for each system.
+
+## Dungeons and bosses
+
+- **Rooms far above the isle, not below it:** no shadow, terrain or water of the isle is in the way, and the world can be hidden, which makes dungeons cheap.
+- **Trophies have a build group of their own:** more cards in "Decoration" pushed the build page out of its frame.
+- **22 % more health per tier:** with 35 % the fights became too long.
+- **A double of a boss can always be told by its light.** Only the last blow of the crusher roots, because more could not be avoided.
+- **`--limit` is game time in tests, `run.py` limits real time.**

@@ -70,6 +70,8 @@ Options after `--`: `--parts=a,b` (create only these; then there is no saving), 
 | `underwater.gd` | everything one sees below the surface of a lake, `docs/WORLD.md` |
 | `sound.gd`, `sound/*` | sounds, music, what is heard where, `docs/SOUND.md` |
 | `outer.gd`, `outer/*`, `biomes.gd`, `biomes/*` | isles of the outer sky, gates, climate, finds, `docs/OUTER_SKY.md`, `docs/OUTER_ADVENTURE.md` |
+| `dungeons.gd`, `dungeons/*` | halls below the isles: plan (pure function of dice), rooms, entrance, light baked into meshes, `docs/DUNGEONS.md` |
+| `bosses.gd`, `bosses/*`, `hud_boss.gd` | the six fights; a boss is a creature with `apart = true`: not saved, counted or tamed, `docs/BOSSES.md` |
 | `land_lava.gd` | lava: harm, creatures keep away; `world.lava_level()` |
 | `creatures/jobs.gd`, `nests.gd`, `egg.gd`, `boosts.gd` | places of work (`work.gd` walks there), eggs, boosts (`riding.gd` moves) |
 | `supply.gd`, `tips.gd`, `hud_tip.gd`, `loading.gd`, `renderer_choice.gd` | supply pods, hints, picture while loading, renderer kept in `user://renderer.cfg` |
@@ -98,6 +100,8 @@ Large files, so search before reading: `creatures.gd` (1500 lines), `creature.gd
   player -> creatures.
 - **Isles of the outer sky:** never dock. Ask `island.rests()` (docked or outer) for ground that never moves; `docked` means only the islands
   of home. `outer.prepare(data)` must run before anything of a save is put back.
+- **Dungeons** lie 900 m above their isle. While one is inside, `world` is hidden, `atmosphere.indoors` holds the air and `survival.shelter` the place
+  where one comes to. `dungeons.gd` calls `main.bosses.awaken()` and hears `beaten` or `withdrew`; `send_away()` ends a fight at once.
 - **Shader globals:** `night_amount`, `wind` and `sky_clock` from `atmosphere.gd`, `player_position` from `main.gd`.
 
 ## Systems around the player

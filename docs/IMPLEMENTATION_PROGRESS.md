@@ -57,3 +57,12 @@
 | Weapon models: blade, spear, Dawn Blade, crossbow, Sunskipper | done, [WEAPONS.md](WEAPONS.md) | `test_weapons` part 4 |
 | Round 3: new menus, sound, several homes, game modes, photo mode | done, [MENUS.md](MENUS.md), [SOUND.md](SOUND.md), [HOMES_AND_MODES.md](HOMES_AND_MODES.md), [PHOTO_MODE.md](PHOTO_MODE.md) | `test_menus`, `test_sound`, `test_homes`, `test_modes`, `test_photo` |
 | Diving and the view under water | done, [WORLD.md](WORLD.md#under-water) | `test_water` |
+
+## 4. The rest of issue 1 and the outer sky
+
+| Part | State | Tests |
+|---|---|---|
+| Round 4: work at home, eggs, boosts, crystal parts, supply pods, tips | done, [CREATURES.md](CREATURES.md), [BUILDING.md](BUILDING.md), [SUPPLY.md](SUPPLY.md), [TIPS.md](TIPS.md) | see `memory/coding_standards.md` |
+| Outer sky: nine isles, gates, climate, finds | done, [OUTER_SKY.md](OUTER_SKY.md), [OUTER_ADVENTURE.md](OUTER_ADVENTURE.md) | `test_outer`, `test_biomes`, `test_islands` |
+| Dungeons: six kinds of rooms, combined anew for each isle and clear | done, [DUNGEONS.md](DUNGEONS.md) | `test_dungeons` |
+| Six bosses with three phases, trophies, charms, tiers | done, [BOSSES.md](BOSSES.md), [BOSSES_OF_CAP_REEF_LIGHT.md](BOSSES_OF_CAP_REEF_LIGHT.md) | `test_bosses` |

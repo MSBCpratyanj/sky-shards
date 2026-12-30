@@ -21,6 +21,8 @@ save. "Foreign keys" are ids that must exist in another file.
 | `sky_gear.json` | gliders, hook, charged crystals, charms | `docs/SKY_GEAR.md` | `hook.gd`, `sky/*` |
 | `levels.json` | highest level, points for each, knowledge, rules for experience | `docs/STORY_AND_PROGRESSION.md` | `levels.gd` |
 | `outer.json` | rules of the outer sky: rings, climates, finds, gates | `docs/OUTER_SKY.md`, `docs/OUTER_ADVENTURE.md` | `outer.gd`, `outer/*` |
+| `dungeons.json` | look, guards and loot of dungeons for each biome, hints of rooms, days of rest | `docs/DUNGEONS.md` | `dungeons.gd` |
+| `bosses.json`, `facet.json` | numbers, attacks, drops, gifts and trophies of the bosses; the prisms of Facet | `docs/BOSSES.md` | `bosses.gd` |
 | `isles/<id>.json` | an isle of the outer sky: biome, levels, climate, creatures, level of the ground | `docs/OUTER_SKY.md` | `outer.gd` |
 | `supply.json`, `tips.json` | a kind of supply pod; a hint and when it comes | `docs/SUPPLY.md`, `docs/TIPS.md` | `supply.gd`, `tips.gd` |
 | `modes.json` | numbers of a game mode, `climate` too | `docs/HOMES_AND_MODES.md` | `modes.gd` |
@@ -74,6 +76,8 @@ islands, so `restore()` lets `scripts/save_moves.gd` do it before anything is pu
 | `hook` | `charms` {`worn`, `caught`}, `charged` {`lying`, `storm`} | `hook.gd` |
 | `levels` | `level`, `xp`, `counts` (what was already done how often) | `levels.gd` |
 | `outer` | `seed`, `isles` (id, place, turn, dice; made once for each home), `finds` (rest times of shrines) | `outer.gd` |
+| `dungeons` | for each isle: clears, days of rest, solved rooms, secrets, whether the court was reached and the boss beaten | `dungeons.gd` |
+| `bosses` | `tries`: defeats since a boss was last beaten (it gets a little easier). Facts: `boss <id>`, `bosses beaten`, `highest boss <id>` | `bosses.gd` |
 | `supply`, `tips` | the pod that lies there and when the next comes; hints already seen | `supply.gd`, `tips.gd` |
 | `discovery`, `spire`, ... (3) | one key for each system named in `SYSTEMS` | the system |
 

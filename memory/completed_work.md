@@ -162,3 +162,13 @@ fixes. Add important ones here from now on.
 - A walker stopped at the upright edge of the entrance slab of the ruins in the Grove and the Quarry: the slab has sloping sides now
   (`ruin_builder.gd`, `way_in()`).
 - The player could be caught between two solids at the spire: `player.gd`, `_get_free()`; test `test_stuck.gd`.
+
+## Dungeons and bosses (30 December 2026)
+
+- **Dungeons** below all nine isles: 3 to 5 of six kinds of rooms (light, weights, water, leaps, song, guards), hidden chambers, great door, court,
+  treasure. Combined differently on each isle and after each clear; back after three days, harder. `docs/DUNGEONS.md`, `test_dungeons`.
+- **Six bosses**, three phases each: Sandmaw (dunes, bones), Rimehorn (frost), Cinderjaw (ember), the Mycel Matron (mushroom, jungle), Tidecrown
+  (coral), Facet (salt, blossom). Health bar, warnings on the floor, weak points; trophies with small bonuses, four charms, two lasting edges.
+  `docs/BOSSES.md`, `docs/BOSSES_OF_CAP_REEF_LIGHT.md`, `test_bosses`.
+- Joined: the court gets bright and its pillar of light goes while a boss fights (`rooms/court.gd` `fight_light`), news of the sky waits outside
+  (`sky.out_of_sight()`), all weapons are drawn once out of sight at the start (`weapons.gd` `_prewarm`).
