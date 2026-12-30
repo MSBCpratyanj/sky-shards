@@ -230,6 +230,15 @@ Three new isles, so there is nothing before them. Folder [isles_sand_ice_fire](i
 500 m, their maps and the icons of what is found there. Taken with `tests/shot_islands.gd`. How they work:
 [ISLES_SAND_ICE_FIRE.md](../ISLES_SAND_ICE_FIRE.md).
 
+## Dungeons
+
+![The way down](dungeons/entrance_before_after.jpg)
+![One for each kind of isle](dungeons/entrances.jpg)
+![Halls](dungeons/halls.jpg)
+
+"Before" is the same place with the entrance hidden. The isle in the pictures is a stand-in, the real isles were being made at the same
+time. Taken with `tests/shot_dungeons.gd`. How they work: [DUNGEONS.md](../DUNGEONS.md).
+
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 

@@ -31,6 +31,9 @@ func setup(survival: Node3D) -> void:
 ## Leaves a bag where the player is, or for a fall at the last safe place. Returns where it is, for a message.
 func leave(things: Dictionary, fell: bool) -> String:
 	var player: Node3D = _main.player
+	if _survival.shelter.is_finite():
+		put(_survival.shelter, things)
+		return "at the entrance"
 	var at := Vector3.INF if fell else _reachable(player.global_position)
 	var where := "where you were"
 	if not at.is_finite():
