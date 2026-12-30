@@ -5,8 +5,10 @@ extends Node3D
 ##   --parts=atmosphere,world   only create these parts
 ##   --time=6.5                 freeze the clock at this hour
 ##   --preset=high              graphics preset (see gfx.gd)
+##   --isles=7,dunes            the outer sky with this seed, and only these isles; without a save there is none
 
 const Keys = preload("res://scripts/keys.gd")
+const Outer = preload("res://scripts/outer.gd")
 
 const PLAYER_SYSTEMS: Array[String] = ["atlas", "gathering", "weapons", "survival", "storage", "hook", "levels"]
 
@@ -29,6 +31,7 @@ var companions: Node ## mastery, expeditions, outposts
 var wrecks: Node3D ## what drifts past
 var guardians: Node3D ## the guardians of the ruins
 var ruins: Node3D ## the ruins behind the islands
+var outer: Node3D ## the isles of the outer sky
 var resonance: Node3D ## what docked islands do for each other
 var spire: Node3D ## the monument at home
 var gathering: Node3D ## the harvest tool
@@ -43,6 +46,9 @@ var photo: Node ## the photo mode
 var save_game: Node ## saves and loads the home; null when only some parts are created
 
 var _parts := PackedStringArray()
+var sky_number := 0 ## seed of the outer sky, 0 = there is none
+var _isles := 0
+var _only := PackedStringArray()
 
 
 func _ready() -> void:
@@ -53,6 +59,13 @@ func _ready() -> void:
 			_parts = arg.trim_prefix("--parts=").split(",")
 		elif arg.begins_with("--time="):
 			hour = arg.trim_prefix("--time=").to_float()
+		elif arg.begins_with("--isles="):
+			for word in arg.trim_prefix("--isles=").split(","):
+				if word.is_valid_int():
+					_isles = word.to_int()
+				else:
+					_only.append(word)
+					_isles = maxi(_isles, 1)
 
 	gfx = _create("gfx")
 	add_child(gfx)
@@ -63,8 +76,17 @@ func _ready() -> void:
 			atmosphere.time_of_day = hour
 			atmosphere.day_minutes = 0.0
 		add_child(atmosphere)
+	if _parts.is_empty():
+		save_game = _create("save_game")
+		save_game.setup(self)
+		save_game.open()
 	if _wants("world"):
 		world = _create("world")
+		sky_number = _isles
+		if save_game and save_game.enabled:
+			sky_number = Outer.seed_of(save_game.data_read, save_game.home)
+		if sky_number > 0:
+			world.isles = Outer.plan(sky_number, _only, save_game.data_read.get("outer", {}) if save_game and save_game.data_read.get("outer") is Dictionary else {})
 		add_child(world)
 	if _wants("effects"):
 		effects = _create("effects")
@@ -129,14 +151,16 @@ func _ready() -> void:
 		spire = _create("spire")
 		spire.setup(self)
 		add_child(spire)
+		outer = _create("outer")
+		outer.number = sky_number
+		outer.setup(self)
+		add_child(outer)
 		for system: String in PLAYER_SYSTEMS:
 			var node := _create(system)
 			node.setup(self)
 			set(system, node)
 			add_child(node)
 	if _parts.is_empty():
-		save_game = _create("save_game")
-		save_game.setup(self)
 		add_child(save_game)
 		save_game.prepare(hour >= 0.0)
 	if _wants("hud") and building:

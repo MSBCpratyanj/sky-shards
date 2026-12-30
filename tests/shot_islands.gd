@@ -29,7 +29,9 @@ func _initialize() -> void:
 	var home := id == "home"
 	var island: Node3D = main.world if home else main.discovery.island(id)
 	var land: Node3D = main.world.land if home else island.land
-	if not home and not options.has("drifting"):
+	if not home and island.outer: # start it with --isles=<id>
+		land.finish()
+	elif not home and not options.has("drifting"):
 		island.global_transform = main.anchor.dock_place(island, main.world.berths()[2])
 		island.dock(true)
 	if options.has("well") and not home: # restored

@@ -18,6 +18,7 @@ const BerryBush = preload("res://scripts/berry_bush.gd")
 const Crop = preload("res://scripts/fruit_crop.gd")
 
 const Save = preload("res://scripts/save_game.gd")
+const Biomes = preload("res://scripts/biomes.gd")
 
 const ISLANDS_PATH := "res://data/islands.json"
 
@@ -49,7 +50,8 @@ const ORANGE := Color(1.0, 0.52, 0.20)
 const VIOLET := Color(0.64, 0.50, 0.96)
 
 var land: Land ## the ground of home
-var sky_islands: Array[SkyIsland] = []
+var isles: Array[Dictionary] = [] ## the isles of the outer sky, see outer.gd; set before this is in the tree
+var sky_islands: Array[SkyIsland] = [] ## those that can be pulled home, then those of the outer sky
 var scenery: Array[Array] = [] ## [node, radius] of the islands far away that nobody can reach
 var trees: Array[Dictionary] = [] ## the five tree models, see _tree_variants()
 
@@ -754,8 +756,12 @@ func _make_small_plants() -> void:
 	}
 
 
-func small_plants() -> Dictionary:
-	return _small_plants
+func small_plants(biome := "") -> Dictionary:
+	if biome == "":
+		return _small_plants
+	var plants := _small_plants.duplicate()
+	plants.merge(Biomes.plants(biome))
+	return plants
 
 
 ## A few plants that also grow on the smaller islands.
@@ -930,6 +936,13 @@ func _build_sky_islands() -> void:
 	for info: Dictionary in data:
 		var island := SkyIsland.new()
 		island.setup(info, self, _kinds)
+		add_child(island)
+		sky_islands.append(island)
+	for info in isles:
+		var island := SkyIsland.new()
+		var kinds := _kinds.duplicate()
+		kinds.merge(Biomes.kinds(info["biome"], self))
+		island.setup(info, self, kinds)
 		add_child(island)
 		sky_islands.append(island)
 

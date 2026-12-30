@@ -113,6 +113,8 @@ func look() -> void:
 		if number < _days - 3:
 			calendar.booked.erase(number)
 	for island: Node3D in main.world.sky_islands:
+		if island.outer:
+			continue
 		var place: String = island.info["id"]
 		var good := pull_discount(place) > 0.0
 		if good and not _good.get(place, true) and main.progress.has("discovered " + place) and main.progress.has("journal"):

@@ -172,9 +172,10 @@ func _count(place: String, hostile: bool) -> int:
 func spawn_wild(place: String, hostile: bool) -> Creature:
 	var kinds := {}
 	var sum := 0.0
+	var also: Dictionary = _island(place).info.get("lives", {}) if place != "home" else {} # the isles of the outer sky say it themselves
 	for id in Species.order():
 		var info := Species.get_info(id)
-		var most := int(info["lives"].get(place, 0))
+		var most := int(info["lives"].get(place, also.get(id, 0)))
 		if most == 0 or Species.hostile(info) != hostile or not Species.has_model(id):
 			continue
 		var here := all.filter(func(c: Creature) -> bool: return c.r.species == id and not c.tamed() and c.r.island == place).size()

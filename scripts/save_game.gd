@@ -25,7 +25,7 @@ const PICTURE_PLAY := 300.0 ## and during play, where taking one costs a moment
 
 ## Systems of the expansion, in the order in which they are put back. Each has save_data() and load_data(),
 ## and copes with an empty dictionary, which is what an older home gives it.
-const SYSTEMS: Array[String] = ["discovery", "restoration", "ruins", "energy", "sky", "companions", "wrecks", "guardians", "spire", "atlas", "gathering", "weapons", "survival", "storage", "hook", "levels"]
+const SYSTEMS: Array[String] = ["discovery", "restoration", "ruins", "energy", "sky", "companions", "wrecks", "guardians", "spire", "atlas", "gathering", "weapons", "survival", "storage", "hook", "levels", "outer"]
 
 static var folder := "user://" ## tests use another one. The first home lies in it, the others below it
 static var forced := false ## tests turn this on; otherwise only real play is saved
@@ -36,7 +36,7 @@ var about := Homes.tidy({}) ## its name, mode, day, level and the seconds played
 var _main: Node
 var _picture := HomePicture.new()
 var _picture_age := 1e9
-var _data := {}
+var data_read := {} ## what was in the file, until it has been put back
 var _loaded := false # nothing may be written before everything has been put back
 var _closing := false
 var _note := ""
@@ -53,49 +53,53 @@ func setup(main: Node) -> void:
 	add_child(_picture)
 
 
+## Reads the file. Comes before everything else, because the world depends on what is in it.
+func open() -> void:
+	if enabled:
+		about = Homes.about(folder, home)
+		Modes.use(about["mode"])
+		data_read = _read()
+
+
 ## Where the files of this home are.
 func place() -> String:
 	return Homes.path(folder, home)
 
 
-## Reads the file and puts back what the interface shows from the start. Call before the HUD
-## is made; restore() does the rest.
+## Puts back what the interface shows from the start. Call before the HUD is made; restore() does the rest.
 func prepare(keep_clock := false) -> void:
 	if not enabled:
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	about = Homes.about(folder, home)
-	Modes.use(about["mode"])
-	_data = _read()
-	if _data.is_empty():
+	if data_read.is_empty():
 		return
-	_main.building.load_belongings(_dictionary(_data.get("building")))
+	_main.building.load_belongings(_dictionary(data_read.get("building")))
 	if _main.atmosphere and not keep_clock:
-		_main.atmosphere.time_of_day = fposmod(number(_data.get("hour"), 16.5), 24.0)
+		_main.atmosphere.time_of_day = fposmod(number(data_read.get("hour"), 16.5), 24.0)
 
 
 ## Puts back islands, buildings and the player.
 func restore() -> void:
 	if not enabled:
 		return
-	if not _data.is_empty():
+	if not data_read.is_empty():
 		if _small and _main.anchor:
-			load("res://scripts/save_moves.gd").move(_data, _main.world, _main.anchor)
-		_main.world.load_data(_dictionary(_data.get("world")))
+			load("res://scripts/save_moves.gd").move(data_read, _main.world, _main.anchor)
+		_main.world.load_data(_dictionary(data_read.get("world")))
 	for i in 2: # until the physics engine knows where the islands are now
 		await get_tree().physics_frame
-	if not _data.is_empty():
+	if not data_read.is_empty():
 		var begin := Time.get_ticks_msec()
-		_main.progress.load_data(_dictionary(_data.get("progress")))
+		_main.progress.load_data(_dictionary(data_read.get("progress")))
 		_main.apply_bonuses()
-		_main.building.load_data(_dictionary(_data.get("building")))
+		_main.building.load_data(_dictionary(data_read.get("building")))
 		print_verbose("Buildings put back in %d ms" % (Time.get_ticks_msec() - begin))
 		for i in 2:
 			await get_tree().physics_frame
-		_main.player.load_data(_dictionary(_data.get("player")))
-		_main.creatures.load_data(_dictionary(_data.get("creatures")))
+		_main.player.load_data(_dictionary(data_read.get("player")))
+		_main.creatures.load_data(_dictionary(data_read.get("creatures")))
 		for system: String in SYSTEMS:
-			_main.get(system).load_data(_dictionary(_data.get(system)))
+			_main.get(system).load_data(_dictionary(data_read.get(system)))
 		if _older:
 			_main.progress.recognise(_main.world, _main.building, _main.creatures)
 		if _small and _note == "":
@@ -103,7 +107,7 @@ func restore() -> void:
 		_note = _note if _note != "" else ("Welcome back!" if home == Homes.FIRST else "Welcome back to %s!" % about["name"])
 	if _note != "":
 		message.emit(_note)
-	_data = {}
+	data_read = {}
 	_loaded = true
 	get_tree().auto_accept_quit = false # so that closing the window saves first
 	var timer := Timer.new()

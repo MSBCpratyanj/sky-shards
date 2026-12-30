@@ -23,6 +23,7 @@ var title := ""
 var radius := 10.0
 var depth := 10.0
 var docked := false
+var outer := false ## lies in the outer sky and can never be pulled home, see outer.gd
 var land: Land ## the ground of a large island
 var solid := true
 var front := NAN ## the side that docks at home, if it is always the same
@@ -45,6 +46,7 @@ var _plants: Array[Array] = [] ## [MultiMesh, places]
 func setup(data: Dictionary, world: Node3D, kinds: Dictionary) -> void:
 	info = data
 	_world = world
+	outer = data.get("outer", false)
 	name = String(data["id"]).capitalize()
 	title = data["name"]
 	radius = data["radius"]
@@ -98,8 +100,8 @@ func setup(data: Dictionary, world: Node3D, kinds: Dictionary) -> void:
 		land.completed.connect(func() -> void:
 			solid = true
 			settled.emit())
-		rotation.y = front - atan2(position.z, position.x) - PI # the shore that docks looks towards home
-		land.begin(self, world, kinds, world.small_plants(), world.is_covered)
+		rotation.y = float(data["turn"]) if outer else front - atan2(position.z, position.x) - PI # the shore that docks looks towards home
+		land.begin(self, world, kinds, world.small_plants(data.get("biome", "")), world.is_covered)
 		return
 	if data.has("waterfall"):
 		world.add_mesh(world.spill(radius, number, _height, data["waterfall"], 1.0, depth * 1.25), self, false)

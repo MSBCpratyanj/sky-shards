@@ -13,6 +13,7 @@ const Save = preload("res://scripts/save_game.gd")
 const STONES := 6
 const NEAR := 2.4 ## metres at which a stone is read
 const SIGHT := 480.0 ## to its shore
+const FAR_SIGHT := 950.0 ## the same for the isles of the outer sky
 const LOOK := 0.965 ## how straight one has to look at an island to sight it
 const RECORDS := { "home": ["home_1", "home_2"], "grove": ["grove_4"], "quarry": ["quarry_4"], "marsh": ["marsh_4"], "hollow": ["hollow_4"], "storm": ["storm_4"] }
 const STAGES := ["Undiscovered", "Discovered", "Surveyed", "Explored", "Restored", "Connected", "Resonant"]
@@ -161,7 +162,7 @@ func _physics_process(delta: float) -> void:
 	if camera:
 		for one: Node3D in _world.sky_islands:
 			var way := one.global_position - camera.global_position
-			if way.length() - one.radius < SIGHT and way.normalized().dot(-camera.global_basis.z) > LOOK:
+			if way.length() - one.radius < (FAR_SIGHT if one.outer else SIGHT) and way.normalized().dot(-camera.global_basis.z) > LOOK:
 				_sight(one.info["id"])
 	if here != "":
 		var reach: float = NEAR * (1.0 + _progress.bonus("survey"))
@@ -185,7 +186,7 @@ func place_at(at: Vector3) -> String:
 
 func _sight(id: String) -> void:
 	if _progress.mark("discovered " + id):
-		_progress.note("islands discovered")
+		_progress.note("isles discovered" if id != "home" and island(id).outer else "islands discovered")
 		_progress.learn_once("sight " + id, 3)
 		_progress.message.emit("Discovered: %s" % title(id))
 		sighted.emit(id)

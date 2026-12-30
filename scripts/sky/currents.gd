@@ -46,6 +46,8 @@ func _ready() -> void:
 	_ring = _ring_mesh(float(_rule["ring"]))
 	if _main.anchor:
 		for island: Node3D in _main.world.sky_islands:
+			if island.outer:
+				continue
 			for berth: float in _main.world.berths():
 				_homes.append([island, _main.anchor.dock_place(island, berth)])
 	for info: Dictionary in _rule["routes"]:

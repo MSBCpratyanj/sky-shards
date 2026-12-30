@@ -66,7 +66,7 @@ func _ready() -> void:
 func use(tower: Node3D) -> void:
 	if step != Step.IDLE:
 		return
-	if _world.sky_islands.all(func(i: SkyIsland) -> bool: return i.docked):
+	if _world.sky_islands.all(func(i: SkyIsland) -> bool: return i.docked or i.outer):
 		message.emit("There are no more islands to pull")
 		return
 	_tower = tower
@@ -145,7 +145,7 @@ func _choose_island(click: bool) -> void:
 	for option: SkyIsland in _world.sky_islands:
 		var to := option.global_position + Vector3.DOWN * option.depth * 0.25 - camera.global_position
 		var spare := asin(minf(option.radius / to.length(), 1.0)) + 0.05 - way.angle_to(to)
-		if not option.docked and spare > best:
+		if not option.docked and not option.outer and spare > best:
 			best = spare
 			island = option
 	_view.mark(island)

@@ -15,7 +15,10 @@ const Props = preload("res://scripts/world_props.gd")
 const Field = preload("res://scripts/land_field.gd")
 const Flora = preload("res://scripts/land_flora.gd")
 
+const Mats = preload("res://scripts/materials.gd")
+
 const FOLDER := "res://assets/world/"
+const LAYERS: Array[String] = ["grass", "moss", "dirt", "rock"] ## keys of `look` that name a texture, such as "sand"
 const CHUNK := 32
 const Gfx = preload("res://scripts/gfx.gd")
 const MeshBuilder = preload("res://scripts/world_mesh.gd")
@@ -336,7 +339,14 @@ func _dress() -> void:
 		material.set_shader_parameter("splat_map", splat)
 		material.set_shader_parameter("extra_map", extra)
 		material.set_shader_parameter("map_size", map_size)
+		for layer: String in LAYERS: # another ground than grass, moss, earth and rock
+			if look.has(layer):
+				for map: String in ["albedo", "normal"]:
+					if layer != "moss" or map == "albedo":
+						material.set_shader_parameter(layer + "_" + map, Mats.texture(look[layer], map))
 		for tint: String in look:
+			if not look[tint] is Array:
+				continue
 			var c: Array = look[tint]
 			material.set_shader_parameter(tint, Vector3(c[0], c[1], c[2]) if tint == "grass_hue" else Color(c[0], c[1], c[2]))
 	if look.has("rock_tint") and id != "home":
