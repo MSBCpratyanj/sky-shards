@@ -56,6 +56,8 @@ var _name_tween: Tween
 var _prompt: VBoxContainer
 var _prompt_text := ""
 var _prompt_tween: Tween
+var _dive_hint: Control # while the player swims
+var _rise_hint: Control
 var _stop_hint: Control # how to put the part away, while one is held
 var _anchor_rows: Array = [] # replaces the usual hints while an island is chosen
 var _creature_rows: Array = [] # comes before the other hints
@@ -72,7 +74,6 @@ var _clock: Label
 var _fps_box: PanelContainer
 var _fps: Label
 var _help: PanelContainer
-var _help_chip: PanelContainer
 var _help_open := false
 var _help_auto := false # opened by itself at the start: it makes room for a creature
 var _gains: VBoxContainer
@@ -95,6 +96,7 @@ var _notice: Control
 var _challenge: PanelContainer
 var _news: Label # the weather, under the clock
 var _craft_closed := 0 # ticks; the key that closes the menu must not open it again
+var _switching := false # from one tab of the pages to another
 
 
 func setup(player: Node, building: Node, atmosphere: Node, anchor: Node = null, saver: Node = null, creatures: Node = null) -> void:
@@ -135,21 +137,30 @@ func _ready() -> void:
 	_build.setup(_building, _resource_icon)
 	base.add_child(_build)
 	_build.closed.connect(close_build_menu)
+	var tabs := PackedStringArray(["inventory"]) # those of the frame of the main pages
+	if _creatures:
+		tabs.append("friends")
+	if main and main.get("discovery"):
+		tabs.append("journal")
+	tabs.append("craft")
 	_build.chosen.connect(func(id: String, style: String) -> void:
 		_building.choose(id, style)
 		close_build_menu())
 	_craft = CraftMenu.new()
 	_craft.setup(_building, _creatures)
+	_craft.tabs = tabs
 	base.add_child(_craft)
 	_craft.closed.connect(close_craft_menu)
 	_building.bench_used.connect(open_craft_menu)
 	_bag = Bag.new()
 	_bag.setup(_building, _creatures, _build.icons)
+	_bag.tabs = tabs
 	base.add_child(_bag)
 	_bag.closed.connect(close_inventory)
 	if _creatures:
 		_page = CreaturePage.new()
 		_page.setup(_creatures, _building)
+		_page.tabs = tabs
 		base.add_child(_page)
 		_page.closed.connect(close_creature_page)
 		_page.ride_wanted.connect(func(creature: Node3D) -> void:
@@ -158,8 +169,12 @@ func _ready() -> void:
 	if main and main.get("discovery"):
 		_journal = Journal.new()
 		_journal.setup(main)
+		_journal.tabs = tabs
 		base.add_child(_journal)
 		_journal.closed.connect(close_journal)
+	for page: Control in [_bag, _page, _journal, _craft]:
+		if page:
+			page.tab_wanted.connect(show_tab)
 	_menu = Menu.new()
 	_menu.controls = _controls()
 	_menu.saving = not _automated()
@@ -273,9 +288,18 @@ func _input(event: InputEvent) -> void:
 			open_build_menu()
 		get_viewport().set_input_as_handled()
 		return
-	if (code == Keys.code("inventory") or code == KEY_TAB) and (_bag_open or not _covered()):
+	if tab() != "" and _page and code == Keys.code("creature_page") and not _typing():
+		if _page_open:
+			close_creature_page()
+		else:
+			show_tab("friends")
+		get_viewport().set_input_as_handled()
+		return
+	if (code == Keys.code("inventory") or code == KEY_TAB) and (tab() != "" or not _covered()) and not _typing():
 		if _bag_open:
 			close_inventory()
+		elif tab() != "":
+			show_tab("inventory")
 		else:
 			open_inventory()
 		get_viewport().set_input_as_handled()
@@ -295,16 +319,14 @@ func _input(event: InputEvent) -> void:
 	if _journal and code == Keys.code("journal") and not get_viewport().gui_get_focus_owner() is LineEdit:
 		if _journal_open:
 			close_journal()
+		elif tab() != "":
+			show_tab("journal")
 		else:
 			open_journal()
 		get_viewport().set_input_as_handled()
 		return
 	if _craft_open and code == Keys.code("use"):
 		close_craft_menu()
-		get_viewport().set_input_as_handled()
-		return
-	if _page_open and code == Keys.code("creature_page") and not get_viewport().gui_get_focus_owner() is LineEdit:
-		close_creature_page()
 		get_viewport().set_input_as_handled()
 		return
 	match code:
@@ -339,6 +361,11 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## Letters go into a text field, such as the name of a friend.
+func _typing() -> bool:
+	return get_viewport().gui_get_focus_owner() is LineEdit
+
+
 func _flip(key: String, title: String) -> void:
 	if Gfx.instance == null:
 		return
@@ -353,9 +380,57 @@ func _menu_open() -> bool:
 	return _resume_ticket % 2 == 1
 
 
+# --- The main pages ---------------------------------------------------------
+
+## Which tab of the frame is open, "" for none.
+func tab() -> String:
+	return "inventory" if _bag_open else ("friends" if _page_open else ("journal" if _journal_open else ("craft" if _craft_open else "")))
+
+
+## Goes from the open page to another one of the frame, without a gap in between. A workbench that was used stays in use
+## until the last page is closed.
+func show_tab(id: String) -> void:
+	var from := tab()
+	if from == "" or from == id or id == "journal" and _journal == null or id == "friends" and _page == null:
+		return
+	if choosing_island.is_valid() and choosing_island.call():
+		return
+	var pages := { "inventory": _bag, "friends": _page, "journal": _journal, "craft": _craft }
+	var bench: Variant = _building.bench
+	_switching = true
+	pages[from].swift = true
+	pages[id].swift = true
+	match from:
+		"inventory": close_inventory()
+		"friends": close_creature_page()
+		"journal": close_journal()
+		"craft": close_craft_menu()
+	_craft_closed = 0
+	_building.bench = bench if is_instance_valid(bench) else null
+	match id:
+		"inventory": open_inventory()
+		"friends": open_creature_page()
+		"journal": open_journal()
+		"craft": open_craft_menu()
+	pages[from].swift = false
+	pages[id].swift = false
+	_switching = false
+
+
+## After a page: back to the game, unless another page or the menu follows.
+func _back_to_game() -> void:
+	_root.visible = true
+	if not _switching:
+		_building.bench = null
+	if not _menu_open() and not _switching:
+		Controls.capture()
+
+
 func open_build_menu() -> void:
 	_build_open = true
+	_root.visible = false
 	_set_help(false)
+	_clear_toasts()
 	Controls.release()
 	_build.refresh()
 	_build.open()
@@ -366,14 +441,14 @@ func close_build_menu() -> void:
 		return
 	_build_open = false
 	_build.close()
-	if not _menu_open():
-		Controls.capture()
+	_back_to_game()
 
 
 func open_craft_menu() -> void:
 	if _craft_open or _bag_open or _journal_open or _menu_open() or Time.get_ticks_msec() - _craft_closed < 250:
 		return
 	_craft_open = true
+	_root.visible = false
 	_set_help(false)
 	_clear_toasts()
 	_building.busy = true
@@ -388,14 +463,14 @@ func close_craft_menu() -> void:
 	_craft_closed = Time.get_ticks_msec()
 	_building.busy = false
 	_craft.close()
-	if not _menu_open():
-		Controls.capture()
+	_back_to_game()
 
 
 func open_creature_page(creature: Node3D = null) -> void:
 	if _covered() or Time.get_ticks_msec() - _craft_closed < 250:
 		return
 	_page_open = true
+	_root.visible = false
 	_set_help(false)
 	_clear_toasts()
 	_building.busy = true
@@ -405,6 +480,7 @@ func open_creature_page(creature: Node3D = null) -> void:
 
 ## Messages would cover the top of a page.
 func _clear_toasts() -> void:
+	_fps_box.visible = false # until _tick()
 	for toast in _toasts.get_children():
 		toast.queue_free()
 
@@ -416,8 +492,7 @@ func close_creature_page() -> void:
 	_craft_closed = Time.get_ticks_msec()
 	_building.busy = _player.mount != null or choosing_island.is_valid() and choosing_island.call()
 	_page.close()
-	if not _menu_open():
-		Controls.capture()
+	_back_to_game()
 
 
 func open_journal(tab := "") -> void:
@@ -442,10 +517,8 @@ func close_journal() -> void:
 	_journal_open = false
 	_craft_closed = Time.get_ticks_msec()
 	_building.busy = _player.mount != null or choosing_island.is_valid() and choosing_island.call()
-	_root.visible = true
 	_journal.close()
-	if not _menu_open():
-		Controls.capture()
+	_back_to_game()
 
 
 func open_inventory() -> void:
@@ -466,10 +539,8 @@ func close_inventory() -> void:
 	_bag_open = false
 	_craft_closed = Time.get_ticks_msec()
 	_building.busy = _player.mount != null or choosing_island.is_valid() and choosing_island.call()
-	_root.visible = true
 	_bag.close()
-	if not _menu_open():
-		Controls.capture()
+	_back_to_game()
 
 
 # --- What systems add -------------------------------------------------------
@@ -517,6 +588,14 @@ func add_bar(bar: Control) -> void:
 	_root.move_child(bar, _stamina.get_index() + 1)
 	_layout()
 	_show_less()
+
+
+## Takes such a bar away for as long as nobody needs it; the others share its place.
+func leave_out(bar: Control, off: bool) -> void:
+	if bar.get_meta("off", false) != off:
+		bar.set_meta("off", off)
+		_layout()
+		_show_less()
 
 
 ## Something that is seen during play. If it has place(area: Vector2), it is told how large the display is.
@@ -678,7 +757,7 @@ func _place_mount() -> void:
 
 
 func open_menu() -> void:
-	if _menu_open():
+	if _menu_open() or not visible: # not visible: a picture is being taken
 		return
 	close_build_menu()
 	close_craft_menu()
@@ -704,7 +783,6 @@ func close_menu() -> void:
 	_menu.close()
 	_tick()
 	create_tween().tween_property(_root, "modulate:a", 1.0, 0.16)
-	_fill_chip() # the keys may be others now
 	Controls.capture()
 	# Unpause only once the click that closed the menu is over, so it never breaks a block.
 	await get_tree().physics_frame
@@ -755,6 +833,10 @@ func _process(delta: float) -> void:
 	var low := 0.0
 	if _health.value < _health.most * 0.3:
 		low = 0.38 + 0.14 * sin(Time.get_ticks_msec() * 0.005)
+	var swims: bool = _player.swimming and not _riding
+	_stop_hint.visible = _building.selected >= 0 and not _riding and not swims
+	_dive_hint.visible = swims and not _player.diving
+	_rise_hint.visible = swims and _player.diving
 	var strength := maxf(_hurt_flash * 0.85, low)
 	_hurt.visible = strength > 0.0
 	if _hurt.visible:
@@ -784,15 +866,18 @@ func _layout() -> void:
 	_hotbar.size = Vector2(width, side + Widgets.BlockSlot.LIFT)
 	_hotbar.position = Vector2((area.x - width) * 0.5, area.y - EDGE - side - Widgets.BlockSlot.LIFT).round()
 	_part_name.position = Vector2(area.x * 0.5 - 200.0, _hotbar.position.y - 52.0)
+	for hint: Control in [_dive_hint, _rise_hint]:
+		hint.position = Vector2(_hotbar.position.x + width - hint.get_combined_minimum_size().x, _hotbar.position.y - 54.0).round()
 	_stop_hint.position = Vector2(_hotbar.position.x + width - _stop_hint.get_combined_minimum_size().x, _hotbar.position.y - 54.0).round()
 	# Health, stamina and what systems added share the width of the hotbar.
-	var half := floorf((width - 18.0 * (_bars.size() + 1)) / (_bars.size() + 2))
+	var bars := _bars.filter(func(bar: Control) -> bool: return not bar.get_meta("off", false))
+	var half := floorf((width - 18.0 * (bars.size() + 1)) / (bars.size() + 2))
 	_health.size.x = 250.0 if _riding else half
 	_stamina.size.x = half
-	for i in _bars.size():
-		_bars[i].size.x = half
-		_bars[i].position = Vector2(_hotbar.position.x + (half + 18.0) * (i + 2), _hotbar.position.y - 20.0).round()
-		_bars[i].queue_redraw()
+	for i in bars.size():
+		bars[i].size.x = half
+		bars[i].position = Vector2(_hotbar.position.x + (half + 18.0) * (i + 2), _hotbar.position.y - 20.0).round()
+		bars[i].queue_redraw()
 	_health.position = Vector2(_hotbar.position.x, _hotbar.position.y - 20.0).round()
 	_stamina.position = Vector2(_hotbar.position.x + half + 18.0, _hotbar.position.y - 20.0).round()
 	_health.queue_redraw()
@@ -814,9 +899,6 @@ func _layout() -> void:
 	var help_right := EDGE + _help.get_combined_minimum_size().x + 8.0
 	_help.offset_bottom = -EDGE if _hotbar.position.x > help_right else _hotbar.position.y - area.y - 28.0
 	_help.offset_top = _help.offset_bottom
-	var chip_right := EDGE + _help_chip.get_combined_minimum_size().x + 8.0
-	_help_chip.offset_bottom = -EDGE if _hotbar.position.x > chip_right else _hotbar.position.y - area.y - 28.0
-	_help_chip.offset_top = _help_chip.offset_bottom
 	_place_prompt()
 
 
@@ -999,6 +1081,11 @@ func _build_hotbar() -> void:
 	_stop_hint = _prompt_row([Keys.glyph("descend"), "Stop building", 0, "", false])
 	_stop_hint.visible = false
 	_root.add_child(_stop_hint)
+	_dive_hint = _prompt_row([Keys.glyph("descend"), "Dive", 0, "", false])
+	_rise_hint = _prompt_row([Keys.glyph("jump"), "Up", 0, "", false])
+	for hint: Control in [_dive_hint, _rise_hint]:
+		hint.visible = false
+		_root.add_child(hint)
 
 
 func _on_icon(key: String, icon: Texture2D) -> void:
@@ -1336,7 +1423,7 @@ func _tick() -> void:
 	var shown: bool = Gfx.instance == null or Gfx.instance.value("show_fps")
 	var rate := "%d fps" % roundi(Engine.get_frames_per_second()) if shown else ""
 	_fps.text = rate
-	_fps_box.visible = shown and not _menu_open() and not _page_open # it would lie on the tabs
+	_fps_box.visible = shown and not _covered() # it would lie on the page
 	_refresh_counters()
 	_show_less()
 	if _journal:
@@ -1369,9 +1456,8 @@ func _show_less() -> void:
 	_hotbar.visible = not _riding and (not less or _building.selected >= 0)
 	_health.visible = not less or _health.value < _health.most
 	_stamina.visible = not _riding and (not less or _stamina.value < _stamina.most)
-	_help_chip.visible = not less
 	for bar in _bars:
-		bar.visible = not _riding and (not less or not "value" in bar or bar.value < bar.most)
+		bar.visible = not _riding and not bar.get_meta("off", false) and (not less or not "value" in bar or bar.value < bar.most)
 	if _dial_box:
 		_dial_box.visible = not less
 
@@ -1379,7 +1465,7 @@ func _show_less() -> void:
 func show_toast(text: String) -> void:
 	if _menu_open():
 		return # it would cover the page, which shows the new state anyway
-	_toasts.offset_top = _overlay.size.y - 112.0 if _page_open or _craft_open or _journal_open or _open_page != "" else 76.0
+	_toasts.offset_top = _overlay.size.y - 112.0 if tab() != "" or _open_page != "" else 76.0
 	for child in _toasts.get_children():
 		if child.get_meta("text") == text or _toasts.get_child_count() >= MAX_TOASTS:
 			_toasts.remove_child(child)
@@ -1416,23 +1502,20 @@ func _controls() -> Array:
 		[[g.call("move_forward"), g.call("move_left"), g.call("move_back"), g.call("move_right")], "Move"], [[g.call("sprint")], "Sprint"], [[g.call("jump")], "Jump, fly up, glide, let go"],
 		[["mouse_left"], "Hold to gather or take down, pick, strike"], [[g.call("build_menu")], "Build menu"],
 		[["1", "to", "8", "or", "mouse_wheel"], "Choose from the bar"], [["mouse_right"], "Place or eat what you hold"],
-		[[g.call("rotate_part")], "Rotate"], [[g.call("raise_part")], "Raise a foundation, feed a friend"], [[g.call("switch_material")], "Material, hold to rebuild; stay or come"], [[g.call("descend"), "or", g.call("empty_hands")], "Stop building, fly down"],
+		[[g.call("rotate_part")], "Rotate"], [[g.call("raise_part")], "Raise a foundation, feed a friend"], [[g.call("switch_material")], "Material, hold to rebuild; stay or come"], [[g.call("descend"), "or", g.call("empty_hands")], "Stop building, fly down, dive"],
 		[[g.call("use")], "Use, open, cook, sleep, feed, ride"], [[g.call("eat")], "Eat what fits best"], [[g.call("inventory"), "or", "Tab"], "Inventory"],
 		[[g.call("journal")], "Journal"], [[g.call("map")], "Map and pins"], [[g.call("creature_page")], "Creatures and bestiary"], [[g.call("call_creatures")], "Call friends"], [[g.call("creature_attack")], "Friends attack"],
 		[["mouse_left", "mouse_right", g.call("creature_special")], "Attacks of the mount"], [[g.call("hook")], "Grappling hook"], [[g.call("build_view")], "Building: view from above"],
 		[["Ctrl", "+", "mouse_wheel"], "Zoom"],
-		[["F1"], "Show or hide this list"], [["F2", "F3"], "Shadows, FPS counter"],
+		[[g.call("photo")], "Photo mode"], [["F1"], "Show or hide this list"], [["F2", "F3"], "Shadows, FPS counter"],
 		[["F11"], "Fullscreen"], [["Esc"], "Pause and settings"],
 	]
 
 
 func _build_help() -> void:
-	_help_chip = PanelContainer.new()
 	_help = PanelContainer.new()
-	for box: PanelContainer in [_help_chip, _help]:
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_theme_stylebox_override("panel", Style.panel(Style.INK, 12, Style.EDGE, Vector2(8, 5)) if box == _help_chip else Style.panel(Color(Style.INK, 0.95), 12, Style.EDGE, Vector2(14, 11)))
-	_fill_chip()
+	_help.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_help.add_theme_stylebox_override("panel", Style.panel(Color(Style.INK, 0.95), 12, Style.EDGE, Vector2(14, 11)))
 
 	var grid := GridContainer.new()
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1443,29 +1526,10 @@ func _build_help() -> void:
 		grid.add_child(Menu.key_row(entry[0]))
 		grid.add_child(Style.label(entry[1], 14))
 	_help.add_child(grid)
-	for box: PanelContainer in [_help_chip, _help]:
-		_root.add_child(box)
-		box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(EDGE))
-		box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		box.modulate.a = 0.0
-
-
-## The keys that one should not have to look for, in the corner.
-func _fill_chip() -> void:
-	for child in _help_chip.get_children():
-		_help_chip.remove_child(child)
-		child.queue_free()
-	var line := HBoxContainer.new()
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_theme_constant_override("separation", 7)
-	for entry: Array in [["F1", "Controls"], [Keys.glyph("inventory"), "Inventory"]]:
-		if line.get_child_count() > 0:
-			var gap := Control.new()
-			gap.custom_minimum_size.x = 6
-			line.add_child(gap)
-		line.add_child(Style.glyph(entry[0]))
-		line.add_child(Style.label(entry[1], 14))
-	_help_chip.add_child(line)
+	_root.add_child(_help)
+	_help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+	_help.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_help.modulate.a = 0.0
 
 
 func _set_help(open: bool) -> void:
@@ -1477,6 +1541,4 @@ func _set_help(open: bool) -> void:
 	_place_prompt()
 	if _tracker:
 		_refresh_tracker()
-	var tween := create_tween().set_parallel()
-	tween.tween_property(_help, "modulate:a", 1.0 if open else 0.0, 0.2)
-	tween.tween_property(_help_chip, "modulate:a", 0.0 if open else 1.0, 0.2)
+	create_tween().tween_property(_help, "modulate:a", 1.0 if open else 0.0, 0.2)

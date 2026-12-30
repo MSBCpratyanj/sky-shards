@@ -18,6 +18,7 @@
   {"id": "star_blade", "group": "gear", "hand": true},
   {"id": "spear", "group": "gear", "hand": true, "hint": "Put it in a slot and select it. The left button stabs."},
   {"id": "crossbow", "group": "gear", "hand": true, "hint": "Put it in a slot and select it. The left button shoots at the crosshair."},
+  {"id": "sunskipper", "group": "gear", "hand": true, "hint": "Put it in a slot and select it. The left button shoots at the crosshair."},
   {"id": "bolt", "group": "gear"},
   {"id": "balm", "group": "gear"},
   {"id": "repair_kit", "group": "gear"},

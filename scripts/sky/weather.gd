@@ -129,6 +129,8 @@ func _process(delta: float) -> void:
 		return
 	_warm -= 1
 	var amount: float = clampf(float(Gfx.instance.value("particles")), 0.25, 1.0) if Gfx.instance else 1.0
+	if _main.underwater and _main.underwater.under:
+		amount = 0.0
 	var wind := push()
 	_let_fall("rain", _shown["rain"] * amount, Vector3(wind.x * 0.55, -15.0, wind.z * 0.55), delta)
 	_let_fall("glitter", _shown["glitter"] * 0.62 * amount, Vector3(0.5, -1.5, 0.3), delta)

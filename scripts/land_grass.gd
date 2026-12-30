@@ -14,6 +14,7 @@ var _place := Transform3D.IDENTITY ## where the island was last
 func lay(land: Land, cover: Texture2D) -> void:
 	_land = land
 	name = "Grass"
+	process_mode = PROCESS_MODE_ALWAYS # it follows the camera, also in photo mode and when a setting changes in the menu
 	_near_material = Props.material("grass", "near" + land.id)
 	_far_material = Props.material("grass", "far" + land.id)
 	for material: ShaderMaterial in [_near_material, _far_material]:

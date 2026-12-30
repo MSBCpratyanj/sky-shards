@@ -966,24 +966,6 @@ static func berry() -> ArrayMesh:
 	return mesh
 
 
-## The Crystal Blade: handle at the origin, tip along -z.
-static func blade() -> ArrayMesh:
-	if _materials.has("blade mesh"):
-		return _materials["blade mesh"]
-	var mesh := ArrayMesh.new()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	var edge := MeshBuilder.new()
-	_crystal(edge, Vector3(0, 0, -0.10), Vector3(0, 0.02, -1.0), 0.62, 0.050, Color(0.30, 0.92, 1.0), rng)
-	edge.add_raw(mesh, material("prop_crystal"))
-	var grip := MeshBuilder.new()
-	grip.tube(PackedVector3Array([Vector3(0, 0, 0.13), Vector3.ZERO, Vector3(0, 0, -0.12)]), PackedFloat32Array([0.022, 0.018, 0.026]), 8, Color(0.42, 0.22, 0.14, 0.0), Color(0.62, 0.36, 0.20, 0.0))
-	grip.tube(PackedVector3Array([Vector3(-0.09, 0, -0.10), Vector3(0, 0, -0.125), Vector3(0.09, 0, -0.10)]), PackedFloat32Array([0.012, 0.024, 0.012]), 7, Color(0.85, 0.68, 0.36, 0.0), Color(0.85, 0.68, 0.36, 0.0))
-	grip.add_raw(mesh, material("feather"))
-	_materials["blade mesh"] = mesh
-	return mesh
-
-
 ## Systems add the models of their tools here: id -> function that returns a (kept) mesh. Handle at the origin, tip along -z.
 static var hand_models := {}
 
@@ -992,8 +974,6 @@ static var hand_models := {}
 static func in_hand(id: String) -> Mesh:
 	if hand_models.has(id):
 		return hand_models[id].call()
-	if id == "blade":
-		return blade()
 	if not id in ["berry", "honey", "ration", "tonic"]:
 		return null
 	if _materials.has("held " + id):

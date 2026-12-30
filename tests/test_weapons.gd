@@ -3,6 +3,9 @@ extends "res://tests/creature_test.gd"
 ## godot --headless --fixed-fps 60 --path . --script res://tests/test_weapons.gd -- --part=1
 
 const Loot = preload("res://scripts/loot.gd")
+const Shapes = preload("res://scripts/weapon_shapes.gd")
+const Props = preload("res://scripts/world_props.gd")
+const PlayerMesh = preload("res://scripts/player_mesh.gd")
 
 var weapons: Node
 var at := Vector3.ZERO
@@ -25,8 +28,14 @@ func _run() -> void:
 			await _rolls()
 			await _loot()
 			await _saving()
+		"4":
+			await _models()
+			await _aiming()
+			await _carrying()
+			await _crystal()
+			await _changing()
 		_:
-			for part: Callable in [_making, _blades, _harmless, _shooting, _weak_moment, _balance, _ends, _rolls, _loot, _saving]:
+			for part: Callable in [_making, _blades, _harmless, _shooting, _weak_moment, _balance, _ends, _rolls, _loot, _saving, _models, _aiming, _carrying, _crystal, _changing]:
 				await part.call()
 
 
@@ -38,7 +47,7 @@ func _recipe(id: String) -> Dictionary:
 
 
 func _have(things: Dictionary) -> void:
-	for id: String in ["blade", "star_blade", "spear", "crossbow", "bolt"]:
+	for id: String in ["blade", "star_blade", "spear", "crossbow", "sunskipper", "bolt", "harvester_1"]:
 		building.inventory[id] = int(things.get(id, 0))
 	building.inventory_changed.emit()
 
@@ -88,6 +97,8 @@ func _click(c: Creature, away: Vector3) -> float:
 	await tap("break_block")
 	for i in 34:
 		await physics_frame
+		if away.length() > 5.0 and is_instance_valid(c) and c.r.health == before: # it does not walk out of the way of a bolt
+			_hold(c, away)
 		if is_instance_valid(c) and c.r.health != before:
 			break
 	return before - c.r.health if is_instance_valid(c) else before
@@ -407,6 +418,222 @@ func _loot() -> void:
 	last.hurt(1e6, player.global_position, player)
 	await until(func() -> bool: return creatures.loot.waiting() == 0, 34.0)
 	check(creatures.loot.waiting() == 0 and building.count("hide") >= 2, "after a while everything comes by itself")
+
+
+# --- The approved models ----------------------------------------------------
+
+## What is in the files: triangles, and the size along the weapon, up and across, in metres.
+const MODELS := {
+	"blade": [5584, Vector3(0.777, 0.232, 0.148)], "star_blade": [6960, Vector3(0.815, 0.232, 0.148)], "spear": [7724, Vector3(1.207, 0.20, 0.13)],
+	"crossbow": [6160, Vector3(0.790, 0.286, 0.510)], "sunskipper": [4304, Vector3(0.564, 0.48, 0.2296)],
+}
+## Values that must stay as they were before the weapons got these models.
+const VALUES := {
+	"blade": { "harm": 40, "reach": 2.8, "arc": 130, "most": 3, "pause": 0.42, "wait": 0.16, "stamina": 4, "push": 1.2 },
+	"star_blade": { "harm": 58, "reach": 3.0, "arc": 140, "most": 4, "pause": 0.42, "wait": 0.16, "stamina": 5, "push": 1.6 },
+	"spear": { "harm": 66, "reach": 4.2, "arc": 40, "most": 2, "pause": 0.90, "wait": 0.24, "stamina": 9, "push": 4.0 },
+	"crossbow": { "harm": 38, "reach": 48, "pause": 0.80, "wait": 0.12, "stamina": 3, "push": 1.5, "speed": 44 },
+	"sunskipper": { "harm": 38, "reach": 48, "pause": 0.80, "wait": 0.12, "stamina": 3, "push": 1.5, "speed": 44 },
+}
+
+
+## Where its shots begin, in the world.
+func _front(id: String) -> Vector3:
+	return player._model._tool.global_transform * Shapes.front(id)
+
+
+## Direction of the weapon in the world.
+func _barrel() -> Vector3:
+	return -player._model._tool.global_basis.z.normalized()
+
+
+func _look_of(id: String, value: String) -> Variant:
+	return Shapes.material(id).get_shader_parameter(value)
+
+
+func _models() -> void:
+	clear()
+	for id: String in MODELS:
+		var rule: Dictionary = weapons.rules[id]
+		check(VALUES[id].keys().all(func(key: String) -> bool: return is_equal_approx(float(rule[key]), float(VALUES[id][key]))), "%s: harm, reach, pace, stamina and push are as before" % id)
+		var mesh: ArrayMesh = Shapes.mesh(id)
+		var size: float = Shapes.models()[id]["size"]
+		var box := mesh.get_aabb().size / size
+		check(mesh.get_surface_count() == 1 and mesh.surface_get_array_index_len(0) == int(MODELS[id][0]) * 3, "%s: all %d triangles of the file are one surface (%d)" % [id, MODELS[id][0], mesh.surface_get_array_index_len(0) / 3])
+		check(absf(box.z - MODELS[id][1].x) < 0.03 and absf(box.y - MODELS[id][1].y) < 0.12 and absf(box.x - MODELS[id][1].z) < 0.12, "%s: it keeps the proportions of the file (%s)" % [id, box])
+		check(mesh == Shapes.mesh(id) and mesh == Props.in_hand(id), "%s: the mesh is made only once" % id)
+		var icon: Texture2D = main.hud.Style.resource_icon(id)
+		check(icon != null and icon.get_width() == 512 and icon.get_height() == 512 and icon.get_image().has_mipmaps(), "%s: its icon is the picture of the model" % id)
+		var picture := icon.get_image()
+		if picture.is_compressed():
+			picture.decompress()
+		check(picture.get_pixel(2, 2).a < 0.02 and picture.get_used_rect().size.length() > 480.0, "%s: with a transparent background, filling the square" % id)
+		var recipe := _recipe(id)
+		check(not recipe.is_empty() and recipe["about"].contains("%d harm" % rule["harm"]) and int(recipe["most"]) == 1, "%s: the recipe says what it does" % id)
+	check(_recipe("crossbow")["name"] == "Crystal Crossbow" and _recipe("sunskipper")["name"] == "Sunskipper" and _recipe("crossbow")["price"] == _recipe("sunskipper")["price"], "the crossbow and the Sunskipper are two weapons with the same price")
+
+
+## Shots begin at the front of the weapon, and it points at the crosshair.
+func _aiming() -> void:
+	clear()
+	_have({ "crossbow": 1, "sunskipper": 1, "bolt": 60, "blade": 1 })
+	for id: String in ["crossbow", "sunskipper"]:
+		for to: Vector3 in [Vector3(0, 1.0, -12), Vector3(5, -0.2, -9), Vector3(-6, 5, -12), Vector3(1, 0.0, -5)]:
+			await _take("")
+			_stand()
+			await _take(id)
+			await until(func() -> bool: return weapons._rest <= 0.0 and weapons.flying() == 0, 4.0)
+			look_at_point(at + to)
+			await wait(20)
+			var had: int = building.count("bolt")
+			weapons.attack(id)
+			await until(func() -> bool: return weapons.flying() > 0, 1.0)
+			var shot: Dictionary = weapons._shots.filter(func(one: Dictionary) -> bool: return one["on"])[0]
+			var way: Vector3 = (shot["speed"] as Vector3).normalized()
+			var back: Vector3 = _front(id) - shot["node"].global_position
+			var beside := (back - way * back.dot(way)).length()
+			check(beside < 0.06 and back.length() < 1.6 and weapons.flying() == 1 and building.count("bolt") == had - 1, "%s to %s: one bolt comes out of its front (%.0f mm beside it)" % [id, to, beside * 1000.0])
+			await wait(32) # the recoil is over
+			var target: Vector3 = weapons.aim_point(48.0)["at"]
+			var off := rad_to_deg(_barrel().angle_to(target - _front(id)))
+			check(off < 5.0, "%s to %s: it points at the crosshair (%.1f degrees off)" % [id, to, off])
+	clear()
+
+
+## In the hand while the player stands, walks, runs and jumps: in the palm, and not inside the body.
+func _carrying() -> void:
+	_have({ "blade": 1, "star_blade": 1, "spear": 1, "crossbow": 1, "sunskipper": 1, "bolt": 60, "harvester_1": 1 })
+	var body: Node3D = player._model
+	var tool: MeshInstance3D = body._tool
+	for id: String in MODELS:
+		await _take("")
+		_stand()
+		await _take(id)
+		await wait(110)
+		check(tool.mesh == Shapes.mesh(id) and body._carry > 0.95 and body._raised < 0.05, "%s: it is carried" % id)
+		var palm: Vector3 = body.global_transform * (body._globals[PlayerMesh.Bone.HAND_R] * Vector3(0, -0.055, 0))
+		check(tool.global_position.distance_to(palm) < 0.07, "%s: its grip lies in the palm (%.0f mm)" % [id, tool.global_position.distance_to(palm) * 1000.0])
+		check(_barrel().dot(-body.global_basis.z) > 0.6, "%s: it points ahead" % id)
+		var points: PackedVector3Array = tool.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var close := {}
+		var ground := {}
+		var watch := func(what: String) -> void:
+			for limb: Array in [["chest", PlayerMesh.Bone.CHEST, PlayerMesh.Bone.NECK, 0.12], ["hip", PlayerMesh.Bone.HIPS, PlayerMesh.Bone.CHEST, 0.12], ["head", PlayerMesh.Bone.HEAD, PlayerMesh.Bone.HEAD, 0.05], ["thigh", PlayerMesh.Bone.THIGH_R, PlayerMesh.Bone.SHIN_R, 0.075], ["other thigh", PlayerMesh.Bone.THIGH_L, PlayerMesh.Bone.SHIN_L, 0.075], ["shin", PlayerMesh.Bone.SHIN_R, PlayerMesh.Bone.FOOT_R, 0.055]]:
+				var a: Vector3 = body.global_transform * body._globals[limb[1]].origin
+				var b: Vector3 = body.global_transform * body._globals[limb[2]].origin
+				var key := "%s, %s" % [what, limb[0]]
+				for i in range(0, points.size(), 7):
+					var p := tool.global_transform * points[i]
+					close[key] = minf(close.get(key, INF), p.distance_to(Geometry3D.get_closest_point_to_segment(p, a, b)) - float(limb[3]))
+					ground[what] = minf(ground.get(what, INF), p.y - player.global_position.y)
+		watch.call("standing")
+		for act: Array in [["walking", ["move_forward"]], ["running", ["move_forward", "sprint"]], ["to the side", ["move_right", "sprint"]]]:
+			_stand()
+			for key: String in act[1]:
+				Input.action_press(key)
+			await wait(25)
+			for i in 50:
+				await wait(1)
+				watch.call(act[0])
+			for key: String in act[1]:
+				Input.action_release(key)
+		_stand()
+		await wait(20)
+		await tap("jump")
+		for i in 40:
+			await wait(1)
+			watch.call("jumping")
+		var least := ""
+		for key: String in close:
+			if least == "" or close[key] < close[least]:
+				least = key
+		check(close[least] > 0.0, "%s: it does not touch the body (closest: %s, %.0f mm)" % [id, least, close[least] * 1000.0])
+		var low: String = ground.keys().reduce(func(a: String, b: String) -> String: return a if ground[a] < ground[b] else b)
+		check(ground[low] > 0.05, "%s: nor the ground (%s, %.2f m)" % [id, low, ground[low]])
+	await _take("harvester_1")
+	await wait(40)
+	check(tool.position.is_equal_approx(Vector3(0, -0.075, -0.01)) and is_equal_approx(tool.rotation.x, 0.25) and body._carry < 0.02, "a harvester lies in the hand as before")
+	var open := true
+	for bone: int in [PlayerMesh.Bone.INDEX_R, PlayerMesh.Bone.FINGERS_R, PlayerMesh.Bone.THUMB_R, PlayerMesh.Bone.FINGERS_L, PlayerMesh.Bone.THUMB_L]:
+		open = open and (body._globals[body._parents[bone]].basis.inverse() * body._globals[bone].basis).get_euler().length() < 0.03
+	check(open, "and the fingers are as before")
+	await _take("")
+	await wait(4)
+	check(not tool.visible or tool.mesh == null, "it can be put away")
+
+
+## The crystals are dim after a shot, full when the next one is possible and dark without ammunition.
+func _crystal() -> void:
+	for id: String in ["sunskipper", "crossbow"]:
+		_stand()
+		_have({ id: 1, "bolt": 2, "blade": 1 })
+		await _take(id)
+		await wait(80)
+		var bow := id == "crossbow"
+		check(_look_of(id, "charge") > 0.99 and (not bow or (_look_of(id, "loaded") > 0.99 and _look_of(id, "pulled") > 0.98)), "%s: ready" % id)
+		look_at_point(at + Vector3(0, 1.0, -12))
+		await wait(3)
+		weapons.attack(id)
+		await until(func() -> bool: return weapons.flying() > 0, 1.0)
+		await wait(1)
+		check(_look_of(id, "charge") < 0.2 and weapons._blaze.visible and _look_of(id, "flash") > 0.7, "%s: a shot empties it with a flash" % id)
+		await wait(2)
+		check(not bow or (_look_of(id, "loaded") < 0.05 and _look_of(id, "pulled") < 0.2), "%s: the string is released and the bolt is gone" % id)
+		await until(func() -> bool: return weapons._rest <= 0.0, 2.0)
+		await wait(12)
+		check(_look_of(id, "charge") > 0.97 and not weapons._blaze.visible and (not bow or _look_of(id, "loaded") > 0.95), "%s: it is ready again when the next shot is possible" % id)
+		weapons.attack(id)
+		await wait(80)
+		check(building.count("bolt") == 0 and _look_of(id, "charge") < 0.02 and (not bow or _look_of(id, "loaded") < 0.02), "%s: without bolts it stays dark and empty" % id)
+		await tap("break_block")
+		await wait(2)
+		check(_look_of(id, "flash") > 0.03 and weapons.flying() == 0, "%s: it only flickers then" % id)
+		building.inventory["bolt"] = 10
+		building.inventory_changed.emit()
+		await wait(80)
+		check(_look_of(id, "charge") > 0.99, "%s: new bolts fill it" % id)
+		await wait(190)
+		check(weapons._shots.all(func(shot: Dictionary) -> bool: return not shot["node"].visible), "%s: nothing is left of the shots" % id)
+
+
+## Blows flash, and nothing piles up when weapons are changed again and again.
+func _changing() -> void:
+	clear()
+	_have({ "blade": 1, "star_blade": 1, "spear": 1, "crossbow": 1, "sunskipper": 1, "bolt": 60 })
+	for id: String in ["blade", "star_blade", "spear"]:
+		_stand()
+		await _take(id)
+		await wait(30)
+		var c := _wild("mossback", Vector3(0, 0, -2.2))
+		look_at_point(c.middle())
+		await wait(3)
+		check(_look_of(id, "flash") < 0.02, "%s: calm" % id)
+		weapons.attack(id, c)
+		await until(func() -> bool: return _look_of(id, "flash") > 0.5, 0.6)
+		check(_look_of(id, "flash") > 0.5 and c.r.health < c.r.most("health"), "%s: its energy surges with a hit" % id)
+		await wait(60)
+		clear()
+	main.atmosphere.time_of_day = 23.0
+	await _take("star_blade")
+	await wait(20)
+	check(weapons._lamp.visible and not weapons._lamp.shadow_enabled, "the Dawn Blade warms the night around it")
+	main.atmosphere.time_of_day = 10.0
+	await wait(10)
+	check(not weapons._lamp.visible, "but not the day")
+	for id: String in MODELS:
+		await _take(id)
+	var parts := func() -> int: # creatures come and go meanwhile, so only what has to do with weapons is counted
+		var sum := 0
+		for node: Node in [player, weapons, main.hud, main.effects]:
+			sum += node.find_children("*", "", true, false).size()
+		return sum
+	var nodes: int = parts.call()
+	var resources := Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)
+	for i in 40:
+		for id: String in MODELS:
+			await _take(id)
+	check(parts.call() - nodes < 4 and Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT) - resources < 12, "200 changes leave nothing behind (%d nodes, %d resources more)" % [parts.call() - nodes, Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT) - resources])
+	await _take("")
 
 
 func _saving() -> void:

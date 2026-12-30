@@ -3,6 +3,7 @@ extends "res://scripts/journal/page.gd"
 
 const Ring = preload("res://scripts/hud_level.gd").Ring
 
+const SIDE := 304.0
 const CARD := Vector2(196, 46)
 const STEP := Vector2(222, 54)
 
@@ -26,7 +27,7 @@ func refresh() -> void:
 func _build() -> void:
 	var all := column(10)
 	add_child(all)
-	var filters := row(5)
+	var filters := row(6)
 	all.add_child(filters)
 	var search := LineEdit.new()
 	search.placeholder_text = "Search"
@@ -36,19 +37,18 @@ func _build() -> void:
 		_paint())
 	filters.add_child(search)
 	for entry_: Dictionary in [{ "id": "", "name": "All" }] + progress.categories:
-		var tab := button(entry_["name"], func() -> void:
+		var tab := Style.chip(entry_["name"], func() -> void:
 			_category = entry_["id"]
 			_paint())
-		tab.add_theme_font_size_override("font_size", 12)
+		tab.add_theme_font_size_override("font_size", 13)
 		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-			var look: StyleBox = Style.theme().get_stylebox(state, "Button").duplicate()
+			var look: StyleBox = tab.get_theme_stylebox(state).duplicate()
 			look.content_margin_left = 8
 			look.content_margin_right = 8
 			tab.add_theme_stylebox_override(state, look)
-		tab.toggle_mode = true
 		tab.set_meta("category", entry_["id"])
 		filters.add_child(tab)
-	var line := row(14)
+	var line := row(16)
 	line.size_flags_vertical = SIZE_EXPAND_FILL
 	all.add_child(line)
 	var scroll := ScrollContainer.new()
@@ -70,8 +70,9 @@ func _build() -> void:
 		_tree.add_child(card)
 		_cards[id] = card
 	_tree.custom_minimum_size = most + Vector2(8, 8)
+	line.add_child(Style.divider(true))
 	_side = column(8)
-	_side.custom_minimum_size.x = 268
+	_side.custom_minimum_size.x = SIDE
 	line.add_child(_side)
 
 
@@ -132,7 +133,7 @@ func _paint_side() -> void:
 	if reach.is_empty():
 		var next: Dictionary = progress.nearly_within_reach()
 		if not next.is_empty():
-			_side.add_child(text("%d more knowledge for %s" % [int(next["cost"]) - progress.knowledge, next["name"]], Style.SMALL, Style.SECOND, 260))
+			_side.add_child(text("%d more knowledge for %s" % [int(next["cost"]) - progress.knowledge, next["name"]], Style.SMALL, Style.SECOND, SIDE - 6.0))
 	else:
 		_list = ScrollContainer.new()
 		_list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -152,34 +153,26 @@ func _paint_side() -> void:
 			cost.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 			cost.offset_right = -14.0
 		_list.set_deferred("scroll_vertical", down)
-	_side.add_child(HSeparator.new())
+	_side.add_child(Style.divider())
 	if _chosen == "":
-		_side.add_child(text("Choose here or in the tree. Knowledge comes from new levels, quests, recordings, exploring and restored islands.", Style.SMALL, Style.MUTED, 260))
+		_side.add_child(text("Choose here or in the tree. Knowledge comes from new levels, quests, recordings, exploring and restored islands.", Style.SMALL, Style.MUTED, SIDE - 6.0))
 		return
 	var tech: Dictionary = progress.tech(_chosen)
-	_side.add_child(text(tech["name"], Style.LARGE, color_of(tech), 260, 700))
-	_side.add_child(text(tech["about"], Style.BODY, Style.TEXT, 260))
+	_side.add_child(text(tech["name"], 24, color_of(tech), SIDE - 6.0, 700))
+	_side.add_child(text(tech["about"], Style.BODY, Style.TEXT, SIDE - 6.0))
 	for list: Array in [["parts", "Building parts", func(i: String) -> String: return main.building.definition(i).get("name", i)], ["recipes", "Workbench", _recipe_name]]:
 		if tech.has(list[0]):
-			_side.add_child(text("%s: %s" % [list[1], ", ".join(PackedStringArray(tech[list[0]].map(list[2])))], Style.SMALL, Style.ACCENT, 260))
+			_side.add_child(text("%s: %s" % [list[1], ", ".join(PackedStringArray(tech[list[0]].map(list[2])))], Style.SMALL, Style.ACCENT, SIDE - 6.0))
 	if progress.techs.has(_chosen):
-		_side.add_child(text("Already known", Style.SMALL, Style.MUTED, 260))
+		_side.add_child(text("Already known", Style.SMALL, Style.MUTED, SIDE - 6.0))
 		return
 	_side.add_child(text("Costs %d of your %d knowledge" % [int(tech["cost"]), progress.knowledge] if progress.knowledge >= int(tech["cost"]) else "Costs %d knowledge" % int(tech["cost"]), Style.BODY, Style.TEXT if progress.knowledge >= int(tech["cost"]) else Style.DANGER, 0.0, 600))
 	if tech.has("price"):
 		_side.add_child(price(tech["price"], main.building.inventory))
 	var problem: String = progress.tech_problem(_chosen)
 	if problem != "":
-		_side.add_child(text(problem, Style.SMALL, Style.MUTED, 260))
-	var unlock := button("Unlock", func() -> void: progress.buy(_chosen), problem != "", problem)
-	if problem == "":
-		for state: String in ["normal", "hover"]:
-			var look: StyleBoxFlat = Style.theme().get_stylebox("pressed", "Button").duplicate()
-			look.bg_color = Style.ACCENT if state == "normal" else Style.ACCENT.lightened(0.18)
-			unlock.add_theme_stylebox_override(state, look)
-		for state: String in ["font_color", "font_hover_color"]:
-			unlock.add_theme_color_override(state, Color(0.1, 0.07, 0.05))
-	_side.add_child(unlock)
+		_side.add_child(text(problem, Style.SMALL, Style.MUTED, SIDE - 6.0))
+	_side.add_child(main_button("Unlock", func() -> void: progress.buy(_chosen), problem != "", problem))
 
 
 func _level() -> Control:
@@ -258,16 +251,17 @@ class Card extends Button:
 		var known: bool = page.progress.techs.has(tech["id"])
 		var ready_: bool = not known and page.progress.tech_problem(tech["id"]) == ""
 		var color: Color = page.color_of(tech)
-		var fill := Color(color, 0.30) if known else Color(0.13, 0.15, 0.24, 1.0)
-		var edge := color if known or ready_ else Color(1, 1, 1, 0.16)
+		var fill := Color(color, 0.30) if known else Style.CELL
+		var edge := color if known or ready_ else Style.RIM
 		if ready_:
 			fill = fill.lerp(color, 0.14)
 		if page._chosen == tech["id"]:
-			edge = Style.TEXT
+			edge = Style.ACCENT
 		elif is_hovered():
 			fill = fill.lightened(0.12)
-		var look := Style.panel(fill, 9, edge)
-		look.shadow_size = 0
+		var look := Style.flat(fill, 9, edge)
+		if page._chosen == tech["id"]:
+			look.set_border_width_all(2)
 		if ready_: # what can be unlocked now shines
 			look.set_border_width_all(2)
 			look.shadow_color = Color(color, 0.30)

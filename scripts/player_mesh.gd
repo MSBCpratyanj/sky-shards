@@ -15,7 +15,8 @@ extends RefCounted
 
 enum Bone { HIPS, SPINE, CHEST, NECK, HEAD, ANTENNA, ANTENNA_TIP, PACK, ROLL,
 	UPPER_ARM_R, FOREARM_R, HAND_R, UPPER_ARM_L, FOREARM_L, HAND_L,
-	THIGH_R, SHIN_R, FOOT_R, TOE_R, THIGH_L, SHIN_L, FOOT_L, TOE_L }
+	THIGH_R, SHIN_R, FOOT_R, TOE_R, THIGH_L, SHIN_L, FOOT_L, TOE_L,
+	INDEX_R, FINGERS_R, THUMB_R, FINGERS_L, THUMB_L }
 
 ## Parent and rest position in model space. Every rest rotation is zero.
 const BONES := [
@@ -29,6 +30,8 @@ const BONES := [
 	[16, Vector3(0.095, 0.1, 0)], [17, Vector3(0.095, 0.03, -0.09)],
 	[0, Vector3(-0.095, 0.83, 0)], [19, Vector3(-0.095, 0.46, 0)],
 	[20, Vector3(-0.095, 0.1, 0)], [21, Vector3(-0.095, 0.03, -0.09)],
+	[11, Vector3(0.212, 0.676, -0.0375)], [11, Vector3(0.212, 0.676, 0.011)], [11, Vector3(0.204, 0.728, -0.030)],
+	[14, Vector3(-0.212, 0.676, -0.0125)], [14, Vector3(-0.204, 0.728, -0.030)],
 ]
 
 const FRONT := -PI / 2.0
@@ -381,14 +384,17 @@ func _build_arm(side: int) -> void:
 	_loft([_key(0.652, 0.004, 0.012, 0.012, x), _key(0.656, 0.021, 0.043, 0.041, x, 0, 2.4), _key(0.672, 0.0285, 0.051, 0.048, x, 0, 2.4),
 			_key(0.70, 0.031, 0.053, 0.049, x, 0, 2.3), _key(0.73, 0.0315, 0.047, 0.045, x, 0, 2.2), _key(0.765, 0.034, 0.038, 0.038, x)],
 		"cream_cloth", hand, { "seg": 28, "rings": 20, "seams": [0.0] })
+	# The fingers can close around a grip, see player_model.gd.
+	var joint := func(bone: int, root: float) -> Variant:
+		return func(p: Vector3) -> Vector3: return Vector3(bone, hand, smoothstep(root - 0.022, root + 0.004, p.y))
 	for i in 4:
 		var z := -0.0375 + i * 0.0245
 		var reach: float = [0.92, 1.05, 1.0, 0.82][i]
 		_tube(_smooth_path(PackedVector3Array([Vector3(x + 0.004, 0.678, z), Vector3(x + 0.003, 0.64, z * 1.02),
 			Vector3(x - 0.008, 0.64 - 0.032 * reach, z), Vector3(x - 0.029, 0.64 - 0.052 * reach, z * 0.95)]), 2),
-			0.0152 if i < 3 else 0.0138, "cream_cloth", hand, { "seg": 9, "taper": 0.85 })
+			0.0152 if i < 3 else 0.0138, "cream_cloth", joint.call(Bone.FINGERS_L if side == 1 else (Bone.INDEX_R if i == 0 else Bone.FINGERS_R), 0.676), { "seg": 9, "taper": 0.85 })
 	_tube(_smooth_path(PackedVector3Array([Vector3(x - 0.006, 0.735, -0.026), Vector3(x - 0.012, 0.708, -0.055),
-		Vector3(x - 0.02, 0.675, -0.068), Vector3(x - 0.028, 0.652, -0.066)]), 2), 0.0172, "cream_cloth", hand, { "seg": 9, "taper": 0.82 })
+		Vector3(x - 0.02, 0.675, -0.068), Vector3(x - 0.028, 0.652, -0.066)]), 2), 0.0172, "cream_cloth", joint.call(Bone.THUMB_L if side == 1 else Bone.THUMB_R, 0.728), { "seg": 9, "taper": 0.82 })
 	_box(Transform3D(Basis.IDENTITY, Vector3(x + 0.029, 0.702, -0.001)), Vector3(0.007, 0.024, 0.034), 0.006, "dark", hand, 0.003)
 	if side == 1: # Wrist computer on the left arm.
 		_box(Transform3D(Basis.IDENTITY, Vector3(x + 0.058, 0.862, 0)), Vector3(0.012, 0.032, 0.026), 0.008, "rubber", Bone.FOREARM_L, 0.002)

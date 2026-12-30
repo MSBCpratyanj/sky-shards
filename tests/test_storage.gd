@@ -170,8 +170,8 @@ func paying() -> void:
 	var bolt: Dictionary = b.recipes.filter(func(r: Dictionary) -> bool: return r["id"] == "bolt")[0]
 	b.inventory["crystal"] = 1
 	b.inventory["wood"] = 1
-	main.hud._craft.refresh()
-	var row: Dictionary = main.hud._craft._rows.filter(func(r: Dictionary) -> bool: return r["recipe"]["id"] == "bolt")[0]
+	main.hud._craft.choose("bolt")
+	var row := { "amounts": main.hud._craft._amounts, "button": main.hud._craft._make }
 	check(row["amounts"]["wood"]._amount.text == "301 / 2 wood" and row["amounts"]["wood"]._stored.text == "300" and not row["amounts"]["crystal"]._stored.visible and not row["button"].disabled, "its page shows how much of it lies in crates: %s, %s" % [row["amounts"]["wood"]._amount.text, row["amounts"]["wood"]._stored.text])
 	check(b.craft(bolt) and b.count("bolt") == 10 and b.count("wood") == 0 and s.count(far, "wood") == 299, "and makes things with it")
 	var blade: Dictionary = b.recipes.filter(func(r: Dictionary) -> bool: return r["id"] == "blade")[0]

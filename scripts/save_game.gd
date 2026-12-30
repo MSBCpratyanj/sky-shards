@@ -6,25 +6,36 @@ extends Node
 ## Each system describes itself with save_data() and takes that back with load_data(). The file
 ## is first written under another name, and the one before it is kept as a backup, so a crash or
 ## power cut cannot destroy it. A file that cannot be read is put aside, never overwritten.
+##
+## There can be several homes, each with its own files, see homes.gd. This one is always about the home that is played.
 
 signal message(text: String)
 
 const Controls = preload("res://scripts/controls.gd")
+const Homes = preload("res://scripts/homes.gd")
+const Modes = preload("res://scripts/modes.gd")
+const HomePicture = preload("res://scripts/home_picture.gd")
 
 const VERSION := 4
 const FILE := "home.json"
 const BACKUP := "home_backup.json"
 const INTERVAL := 30.0
+const PICTURE_PAUSE := 20.0 ## seconds between two pictures when the game is paused
+const PICTURE_PLAY := 300.0 ## and during play, where taking one costs a moment
 
 ## Systems of the expansion, in the order in which they are put back. Each has save_data() and load_data(),
 ## and copes with an empty dictionary, which is what an older home gives it.
 const SYSTEMS: Array[String] = ["discovery", "restoration", "ruins", "energy", "sky", "companions", "wrecks", "guardians", "spire", "atlas", "gathering", "weapons", "survival", "storage", "hook", "levels"]
 
-static var folder := "user://" ## tests use another one
+static var folder := "user://" ## tests use another one. The first home lies in it, the others below it
 static var forced := false ## tests turn this on; otherwise only real play is saved
 
 var enabled := false
+var home := Homes.FIRST ## the one that is played
+var about := Homes.tidy({}) ## its name, mode, day, level and the seconds played
 var _main: Node
+var _picture := HomePicture.new()
+var _picture_age := 1e9
 var _data := {}
 var _loaded := false # nothing may be written before everything has been put back
 var _closing := false
@@ -36,6 +47,15 @@ var _small := false # it is from when the islands were small
 func setup(main: Node) -> void:
 	_main = main
 	enabled = forced or Controls.may_capture()
+	Modes.use(Modes.STANDARD)
+	if enabled:
+		home = Homes.last(folder)
+	add_child(_picture)
+
+
+## Where the files of this home are.
+func place() -> String:
+	return Homes.path(folder, home)
 
 
 ## Reads the file and puts back what the interface shows from the start. Call before the HUD
@@ -44,6 +64,8 @@ func prepare(keep_clock := false) -> void:
 	if not enabled:
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	about = Homes.about(folder, home)
+	Modes.use(about["mode"])
 	_data = _read()
 	if _data.is_empty():
 		return
@@ -78,7 +100,7 @@ func restore() -> void:
 			_main.progress.recognise(_main.world, _main.building, _main.creatures)
 		if _small and _note == "":
 			_note = "Welcome back! The islands have grown. What you built stands where it stood on them"
-		_note = _note if _note != "" else "Welcome back!"
+		_note = _note if _note != "" else ("Welcome back!" if home == Homes.FIRST else "Welcome back to %s!" % about["name"])
 	if _note != "":
 		message.emit(_note)
 	_data = {}
@@ -89,6 +111,13 @@ func restore() -> void:
 	timer.autostart = true
 	timer.timeout.connect(save)
 	add_child(timer)
+	Homes.remember(folder, home)
+
+
+func _process(delta: float) -> void:
+	_picture_age += delta
+	if _loaded and not get_tree().paused:
+		about["played"] += delta
 
 
 ## Writes the file. Returns whether the home is safe on the disk.
@@ -105,8 +134,11 @@ func save() -> bool:
 	}
 	for system: String in SYSTEMS:
 		data[system] = _main.get(system).save_data()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
-	var fresh := folder.path_join("home_new.json")
+	about["day"] = floori(_main.sky.day) + 1
+	about["level"] = _main.levels.level
+	data["home"] = { "name": about["name"], "mode": about["mode"], "played": roundi(about["played"]) }
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(place()))
+	var fresh := place().path_join("home_new.json")
 	var file := FileAccess.open(fresh, FileAccess.WRITE)
 	if file == null:
 		return _failed(FileAccess.get_open_error())
@@ -114,21 +146,91 @@ func save() -> bool:
 	file.close()
 	if not fine or _parse(fresh).is_empty(): # for example a full disk
 		return _failed(ERR_FILE_CANT_WRITE)
-	if FileAccess.file_exists(folder.path_join(FILE)):
+	if FileAccess.file_exists(place().path_join(FILE)):
 		_move(FILE, BACKUP)
 	var error := _move("home_new.json", FILE)
-	return error == OK or _failed(error)
+	if error != OK:
+		return _failed(error)
+	Homes.keep_about(folder, home, about)
+	_take_picture()
+	return true
 
 
-## Puts the present home aside and starts from the beginning.
-func new_game() -> void:
-	if not save():
+func _take_picture() -> void:
+	if _picture_age < (PICTURE_PAUSE if get_tree().paused else PICTURE_PLAY) or _main.player == null or _main.photo and _main.photo.on:
 		return
-	_put_aside(FILE, "home_old")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(folder.path_join(BACKUP)))
+	_picture_age = 0.0
+	var id := home
+	_picture.take(_main.player.get_camera(), _main.atmosphere.environment() if _main.atmosphere else null, func(image: Image) -> void: Homes.keep_picture(folder, id, image))
+
+
+# --- Other homes ------------------------------------------------------------
+# Each of these returns why it was not done, "" = it is done, or the world is being built again.
+
+## Goes to another home. The present one is saved first; if that fails, one stays here.
+func open_home(id: String) -> String:
+	if id == home or not id in Homes.ids(folder):
+		return "This home is not there any more"
+	return _go_to(id) if save() else "Your home could not be saved, so you are still here"
+
+
+func new_home(title: String, mode: String) -> String:
+	var trouble := Homes.problem(folder)
+	if trouble != "":
+		return trouble
+	if not save():
+		return "Your home could not be saved, so you are still here"
+	var id := Homes.create(folder, title, mode)
+	return _go_to(id) if id != "" else "The new home could not be written to the disk"
+
+
+func copy_home(id: String) -> String:
+	if id == home and not save():
+		return "Your home could not be saved"
+	var trouble := Homes.problem(folder)
+	return trouble if trouble != "" else ("" if Homes.copy(folder, id) != "" else "It could not be copied")
+
+
+func rename_home(id: String, title: String) -> String:
+	if Homes.clean_name(title) == "":
+		return "A home needs a name"
+	if not Homes.rename(folder, id, title):
+		return "The name could not be written to the disk"
+	if id == home:
+		about["name"] = Homes.clean_name(title)
+	return ""
+
+
+func set_mode(id: String, mode: String) -> String:
+	if not Homes.set_mode(folder, id, mode):
+		return "This could not be written to the disk"
+	if id == home:
+		about["mode"] = Modes.known(mode)
+		Modes.use(mode)
+	return ""
+
+
+## Puts a home into the folder "deleted". Without the present one, the one saved last comes next, or a new one.
+func delete_home(id: String) -> String:
+	if id == home:
+		save()
+	if Homes.remove(folder, id) == "":
+		return "It could not be moved. Is a file of it open somewhere?"
+	if id != home:
+		return ""
+	_loaded = false # it must not be written again
+	var next := Homes.latest(folder)
+	return _go_to(next if next != "" else Homes.FIRST, true)
+
+
+## Builds the world again, with another home in it.
+func _go_to(id: String, anyway := false) -> String:
+	if not Homes.remember(folder, id) and not anyway:
+		return "This could not be written to the disk"
 	_loaded = false
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+	return ""
 
 
 func _notification(what: int) -> void:
@@ -149,9 +251,9 @@ func _exit_tree() -> void:
 func _read() -> Dictionary:
 	var damaged := false
 	for file: String in [FILE, BACKUP]:
-		if not FileAccess.file_exists(folder.path_join(file)):
+		if not FileAccess.file_exists(place().path_join(file)):
 			continue
-		var data := _parse(folder.path_join(file))
+		var data := _parse(place().path_join(file))
 		if not data.is_empty():
 			if damaged:
 				_note = "Your last save was damaged, so an older one was loaded"
@@ -216,24 +318,24 @@ func _migrate_creatures(data: Dictionary) -> void:
 
 
 func _move(from: String, to: String) -> Error:
-	var target := ProjectSettings.globalize_path(folder.path_join(to))
+	var target := ProjectSettings.globalize_path(place().path_join(to))
 	if FileAccess.file_exists(target):
 		DirAccess.remove_absolute(target)
-	return DirAccess.rename_absolute(ProjectSettings.globalize_path(folder.path_join(from)), target)
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(place().path_join(from)), target)
 
 
 ## A copy of a home from an older version of the game, so that nobody has to trust the conversion.
 func _keep_older(file: String, version: int) -> void:
-	var copy := folder.path_join("home_version_%d.json" % version)
+	var copy := place().path_join("home_version_%d.json" % version)
 	if version < VERSION and not FileAccess.file_exists(copy):
-		DirAccess.copy_absolute(ProjectSettings.globalize_path(folder.path_join(file)), ProjectSettings.globalize_path(copy))
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(place().path_join(file)), ProjectSettings.globalize_path(copy))
 
 
 func _put_aside(file: String, title: String) -> void:
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
 	var target := "%s_%s.json" % [title, stamp]
 	var count := 2
-	while FileAccess.file_exists(folder.path_join(target)):
+	while FileAccess.file_exists(place().path_join(target)):
 		target = "%s_%s_%d.json" % [title, stamp, count]
 		count += 1
 	_move(file, target)

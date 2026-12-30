@@ -41,6 +41,11 @@ func _ready() -> void:
 	_clock = Style.label("", Style.DISPLAY, Style.TEXT, 700)
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(_clock)
+	var line := ColorRect.new()
+	line.color = Style.ACCENT
+	line.custom_minimum_size = Vector2(72, 4)
+	line.size_flags_horizontal = SIZE_SHRINK_CENTER
+	_box.add_child(line)
 	var text := Style.label("Sleep well", Style.LARGE, Style.MUTED, 500)
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(text)

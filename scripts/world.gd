@@ -64,6 +64,7 @@ var _gathered := {} ## keys of the props that are gone, see prop_key() -> second
 var _stumps := {} ## the same keys -> what stood there
 var _until_regrow := 2.0
 var _covers := {} ## building part -> [its place, half its size]
+var hides_nobody := false ## photo mode: a tree in front of the player stays as it is
 var _opened := {} # leaves that are see-through now
 var _until_leaves := 0.0
 var _lantern: OmniLight3D
@@ -170,7 +171,7 @@ func _open_leaves() -> void:
 			var mesh: Mesh = visual.mesh
 			if visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and mesh.get_surface_count() == 2 and Props.is_leaves(mesh.surface_get_material(1)):
 				var crown: AABB = (visual.global_transform * Props.leaf_box(mesh)).grow(0.5) # leaves beside the lens fill the picture too
-				if not crown.has_point(camera.global_position) and crown.intersects_segment(camera.global_position, head) == null:
+				if not crown.has_point(camera.global_position) and (hides_nobody or crown.intersects_segment(camera.global_position, head) == null):
 					continue
 				now[visual] = true
 				if not _opened.has(visual):
@@ -204,7 +205,7 @@ func dark_at(at: Vector3) -> float:
 ## invisible but would still cost almost a millisecond.
 func _update_glow_lights() -> void:
 	var atmosphere: Node = get_node_or_null("../Atmosphere")
-	var night: float = atmosphere.night_amount() if atmosphere else 0.0
+	var night: float = atmosphere.night_shown() if atmosphere else 0.0
 	for light in _lights.duplicate(): # untyped, as it may hold freed lights
 		if not is_instance_valid(light): # its crystal was gathered
 			_lights.erase(light)
@@ -348,6 +349,14 @@ func water_level(at: Vector3) -> float:
 		if island.land and level < -900.0:
 			level = _water_of(island.land, at)
 	return level
+
+
+## The island whose lake is here, or null.
+func lake_at(at: Vector3) -> Node3D:
+	for ground: Land in [land] + sky_islands.map(func(island: Node3D) -> Land: return island.land):
+		if ground and _water_of(ground, at) > -900.0:
+			return ground
+	return null
 
 
 func _water_of(ground: Land, at: Vector3) -> float:

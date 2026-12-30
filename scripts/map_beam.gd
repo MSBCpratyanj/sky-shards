@@ -2,6 +2,7 @@ extends Node3D
 ## The light over the place that the player follows, and its symbol above it. Seen from very far away: both grow with the
 ## distance. Close by they fade away. One mesh and one picture, moved by atlas.gd.
 
+const Gfx = preload("res://scripts/gfx.gd")
 const Icons = preload("res://scripts/map_icons.gd")
 
 const HEIGHT := 90.0
@@ -33,6 +34,7 @@ func _ready() -> void:
 	_light.mesh = pillar
 	_light.position.y = HEIGHT * 0.5 - 1.0
 	_light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_light.layers = Gfx.AIDS
 	add_child(_light)
 	_symbol = Sprite3D.new()
 	_paint = StandardMaterial3D.new()
@@ -45,6 +47,7 @@ func _ready() -> void:
 	_paint.disable_fog = true # or it would be grey from afar
 	_paint.render_priority = 4
 	_symbol.material_override = _paint
+	_symbol.layers = Gfx.AIDS
 	add_child(_symbol)
 
 

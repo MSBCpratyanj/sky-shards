@@ -46,6 +46,8 @@ var _density: PackedByteArray
 var _wet: Array[Dictionary] = [] ## { level, box } of the still waters
 var _levels := PackedFloat32Array() ## of the water that is drawn above each point of the 1 m grid, or MAP_TOO_LOW
 var _far_shell: ArrayMesh
+var streams := PackedVector3Array() ## places every few metres where water runs, for sound.gd
+var falls := PackedVector3Array() ## the same where it falls over the shore
 var _covered: Callable
 var _cover: Image ## white, black under buildings
 var _cover_map: ImageTexture
@@ -146,6 +148,13 @@ func green_at(x: float, z: float) -> float:
 
 func is_road(x: float, z: float) -> bool:
 	return _splat.get_pixel(clampi(roundi(x + half), 0, cells), clampi(roundi(z + half), 0, cells)).r > 0.6
+
+
+## What one walks on here: "grass", "stone" or "earth".
+func kind_at(x: float, z: float) -> String:
+	if green_at(x, z) > 0.2:
+		return "grass"
+	return "stone" if _splat.get_pixel(clampi(roundi(x + half), 0, cells), clampi(roundi(z + half), 0, cells)).b > 0.5 else "earth"
 
 
 ## Even, dry ground without anything on it; `from` and `to` are distances from `around`.
@@ -480,6 +489,7 @@ func _build_water() -> void:
 		tool.generate_normals()
 		_add_water(tool.commit_to_arrays(), "land_river")
 		_add_mist(blob(one["key"] + "m").to_float32_array())
+		_note_water(data[Mesh.ARRAY_VERTEX])
 
 
 func _add_water(data: Array, shader: String, variant := "") -> void:
@@ -492,6 +502,18 @@ func _add_water(data: Array, shader: String, variant := "") -> void:
 	node.mesh = mesh
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+
+
+func _note_water(points: PackedVector3Array) -> void:
+	var seen := {}
+	for at in points:
+		var cell := Vector3i((at / 5.0).round())
+		if at.y > -32.0 and not seen.has(cell):
+			seen[cell] = true
+			if at.y < -3.0 and not inside(at.x, at.z, 1.5):
+				falls.append(at)
+			else:
+				streams.append(at)
 
 
 ## Spray where water lands or breaks up: soft pictures that turn to the camera. `rows` are x, y, z, size.

@@ -20,6 +20,8 @@ signal message(text: String)
 signal tower_used(tower: Node3D) ## see anchor.gd
 signal bench_used ## opens the crafting menu
 signal built(id: String, body: Node3D)
+signal door_used(body: Node3D)
+signal consumed(id: String) ## eaten or drunk
 signal unbuilt(id: String)
 signal crafted(id: String)
 signal taken_down(body: Node3D) ## a part is about to go; what it holds can still be saved
@@ -29,6 +31,7 @@ const TAKE_DOWN := 3.0 ## seconds that the button is held to take a part down
 const BLOW := 0.55
 const Keys = preload("res://scripts/keys.gd")
 const Controls = preload("res://scripts/controls.gd")
+const Modes = preload("res://scripts/modes.gd")
 const Grid = preload("res://scripts/building_grid.gd")
 const Shapes = preload("res://scripts/part_shapes.gd")
 const View = preload("res://scripts/building_view.gd")
@@ -795,6 +798,7 @@ func use_door(body: Node3D) -> void:
 		return
 	var open: bool = not body.get_meta("open", false)
 	body.set_meta("open", open)
+	door_used.emit(body)
 	var angle := 0.0
 	if open:
 		var side := (body.global_transform.affine_inverse() * _player.global_position).z if _player else 1.0
@@ -825,7 +829,7 @@ func _add_light(body: Node3D, info: Dictionary) -> void:
 ## Lamps are hardly visible by day but would still cost time, so they follow the night.
 func _update_lights() -> void:
 	var atmosphere: Node = get_node_or_null("../Atmosphere")
-	var night: float = atmosphere.night_amount() if atmosphere else 1.0
+	var night: float = atmosphere.night_shown() if atmosphere else 1.0
 	for light in _lights.duplicate(): # untyped, as it may hold freed lights
 		if not is_instance_valid(light):
 			_lights.erase(light)
@@ -969,6 +973,7 @@ func consume(id: String) -> bool:
 	_player.refresh(float(thing.get("stamina", 0.0)))
 	if survival:
 		survival.eaten(thing)
+	consumed.emit(id)
 	_player.play_action("place")
 	return true
 
@@ -1101,7 +1106,7 @@ func _numbers(value: Variant) -> Array[int]:
 
 ## What is lost lies in a bag that can be picked up again, see survival/bags.gd. Tools stay in the belt.
 func _lose_some(fell: bool) -> void:
-	var share := clampf(1.0 - bonus("keep"), 0.0, 1.0) / FALL_LOSS_DIVISOR
+	var share := clampf(1.0 - bonus("keep"), 0.0, 1.0) / FALL_LOSS_DIVISOR * Modes.number("loss")
 	var lost := {}
 	for key: String in inventory:
 		var some := floori(inventory[key] * share + 0.0001)
@@ -1243,7 +1248,7 @@ func _read_keys() -> void:
 		_turn += 1
 	if Input.is_action_just_pressed("raise_part"):
 		_raise = _raise + RAISE_STEP if _raise < RAISE_MAX else 0.0
-	if Input.is_action_just_pressed("empty_hands") or selected >= 0 and Input.is_action_just_pressed("descend"):
+	if Input.is_action_just_pressed("empty_hands") or selected >= 0 and not _player.swimming and Input.is_action_just_pressed("descend"): # it dives in the water
 		select(-1)
 	if Input.is_action_just_pressed("eat"):
 		eat()

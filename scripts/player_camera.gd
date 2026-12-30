@@ -45,6 +45,8 @@ var _back_target := 0.0
 var _above := Transform3D.IDENTITY ## where it is in the view from above, see building_overview.gd
 var _wants_above := false
 var _risen := 0.0
+var _sunk := 0.0 ## 1 = under water with the player
+var _surface := -1000.0
 
 
 func setup(exclude: Array[RID]) -> void:
@@ -181,10 +183,22 @@ func follow(delta: float, at: Vector3, velocity: Vector3, grounded: bool) -> voi
 		camera.global_transform = camera.global_transform.interpolate_with(_above, smoothstep(0.0, 1.0, _risen))
 
 
-## The camera does not dive. Call after follow().
-func stay_above(water: float) -> void:
-	if camera.global_position.y < water + 0.22:
-		camera.global_position.y = water + 0.22
+## The camera stays above the water, `here` is the level at its place, or below it with a diver, who is under `surface`.
+## Call after follow().
+func mind_water(delta: float, here: float, surface: float, diving: bool) -> void:
+	_sunk = move_toward(_sunk, 1.0 if diving else 0.0, delta * 2.8)
+	if surface > -900.0:
+		_surface = surface
+	var at := camera.global_position
+	var height := maxf(at.y, here + 0.22)
+	if _sunk > 0.0 and _risen <= 0.0 and _raised <= 0.0:
+		height = lerpf(height, minf(at.y, _surface - 0.28), smoothstep(0.0, 1.0, _sunk))
+		var from := global_position + global_basis.x * _shoulder
+		from.y = minf(from.y, lerpf(from.y, _surface - 0.28, _sunk))
+		var way := Vector3(at.x, height, at.z) - from
+		camera.global_position = from + way * _cast(_narrow, from, way) # not into the bank
+	else:
+		camera.global_position.y = height
 
 
 ## How visible the character should be: fades out when the camera comes very near.

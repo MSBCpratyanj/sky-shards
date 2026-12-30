@@ -11,6 +11,7 @@ extends Node
 ## applies vegetation, effects.gd applies particles, player.gd applies fov.
 
 signal changed
+signal sound_changed(key: String) ## one of SOUND, see sound.gd
 
 const SAVE_PATH := "user://graphics.cfg"
 const PRESET_NAMES: Array[String] = ["low", "medium", "high", "ultra"]
@@ -47,7 +48,11 @@ const PRESETS := {
 const OTHER := { "fov": 72.0, "mouse_sensitivity": 1.0, "vsync": true, "fps_limit": 0, "fullscreen": false, "show_fps": true,
 	"ui_scale": 1.0, "hud_items": "recent", "hud_less": false, # see hud.gd
 	"manual_scale": false } # manual_scale: the player picked render_scale, so use it exactly
+## Kept in the same file, but nothing is drawn again when they change.
+const SOUND := { "volume_master": 0.8, "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.8, "volume_interface": 0.7, "mute_background": true }
 const FORWARD_ONLY: Array[String] = ["ssil", "ssr", "sdfgi", "volumetric_fog", "contact_shadows"]
+
+const AIDS := 1 << 18 ## layer of what is only there to help the player (bars, outlines, the light over a goal): pictures leave it out
 
 static var instance: Node
 
@@ -59,6 +64,7 @@ func _init() -> void:
 	instance = self
 	for key in OTHER:
 		_values[key] = OTHER[key]
+	_values.merge(SOUND)
 	_values.merge(PRESETS[_detect_preset()], true)
 	preset = _detect_preset()
 
@@ -91,6 +97,9 @@ func value(key: String) -> Variant:
 
 func set_value(key: String, new_value: Variant) -> void:
 	_values[key] = new_value
+	if SOUND.has(key):
+		sound_changed.emit(key)
+		return
 	if key == "render_scale":
 		_values["manual_scale"] = true
 	if PRESETS["low"].has(key):
@@ -122,7 +131,7 @@ func _load() -> void:
 	if PRESETS.has(preset): # as it is in this version of the game, not as it was when it was chosen
 		_values.merge(PRESETS[preset], true)
 	for key in _values:
-		if OTHER.has(key) or not PRESETS.has(preset):
+		if OTHER.has(key) or SOUND.has(key) or not PRESETS.has(preset):
 			_values[key] = file.get_value("graphics", key, _values[key])
 
 

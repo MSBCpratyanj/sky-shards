@@ -9,6 +9,7 @@ signal struck(at: Vector3)
 
 const Species = preload("res://scripts/creatures/species.gd")
 const Gfx = preload("res://scripts/gfx.gd")
+const Modes = preload("res://scripts/modes.gd")
 
 const TO_PLAYER := 0.42 ## wild ones do this much of their harm to people
 const TO_MOUNT := 0.7
@@ -200,7 +201,7 @@ func harm(c: Node3D, victim: Node3D, power: float, does := "") -> void:
 			_player.afflict(does)
 		return
 	if not c.r.tamed:
-		amount *= TO_MOUNT
+		amount *= TO_MOUNT * Modes.number("friends_harm")
 	if victim.hurt(amount, c.global_position, c, does):
 		struck.emit(victim.middle())
 

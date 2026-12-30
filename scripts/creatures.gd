@@ -20,6 +20,7 @@ signal crumbled(at: Vector3)
 
 const Gfx = preload("res://scripts/gfx.gd")
 const Controls = preload("res://scripts/controls.gd")
+const Modes = preload("res://scripts/modes.gd")
 const Keys = preload("res://scripts/keys.gd")
 const Save = preload("res://scripts/save_game.gd")
 const Creature = preload("res://scripts/creatures/creature.gd")
@@ -356,6 +357,15 @@ func keep_rig(rig: Rig) -> void:
 	waiting.append(rig)
 
 
+## Creatures on the islands give their models back after this node has left the tree, so what is left is freed at the end.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for species: String in _rigs:
+			for rig: Variant in _rigs[species]:
+				if is_instance_valid(rig):
+					rig.free()
+
+
 func _exit_tree() -> void:
 	if is_queued_for_deletion() or not is_inside_tree() or get_tree().current_scene == null:
 		for species: String in _rigs:
@@ -438,12 +448,17 @@ func _refill(delta: float) -> void:
 
 ## Hostile ones that come to the home island in the dark.
 func _guests(delta: float, dark: float) -> void:
+	if Modes.number("guests") <= 0.0: # those that are there go away, too
+		for creature in all:
+			if creature.night_guest and not creature.tamed():
+				creature.leave()
+		return
 	if dark < DARK:
 		return
 	_next_guest -= delta
 	if _next_guest > 0.0:
 		return
-	_next_guest = _rng.randf_range(30.0, 45.0) * (0.7 if storm > 0.6 else 1.0)
+	_next_guest = _rng.randf_range(30.0, 45.0) * (0.7 if storm > 0.6 else 1.0) / Modes.number("guests")
 	if all.filter(func(c: Creature) -> bool: return c.night_guest).size() >= GUESTS or _player.flying:
 		return
 	var at := _dark_place()

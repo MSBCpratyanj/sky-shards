@@ -188,9 +188,8 @@ func display() -> void:
 	for size: float in [0.7, 1.4]:
 		gfx.set_value("ui_scale", size)
 		await wait(2)
-		var chip := Rect2(hud._help_chip.position, hud._help_chip.size)
 		check(is_equal_approx(hud._root.scale.x, size) and absf(hud._root.size.x * size - wide) < 1.0, "the display at %d %%" % roundi(size * 100.0))
-		check(not chip.intersects(Rect2(hud._hotbar.position, hud._hotbar.size)) and hud._hotbar.position.x > 0.0, "nothing overlaps there")
+		check(hud._hotbar.position.x > 0.0 and hud._hotbar.get_rect().end.x < hud._root.size.x, "the bar fits")
 	gfx.set_value("ui_scale", 1.0)
 	main.player.health = 100.0
 	main.player.health_changed.emit(100.0, 0.0)

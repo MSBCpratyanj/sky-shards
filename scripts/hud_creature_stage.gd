@@ -47,6 +47,9 @@ func _ready() -> void:
 	back.texture = _glow(Color(0.30, 0.50, 0.68, 0.75), Color(0.14, 0.22, 0.38, 0.0))
 	add_child(back)
 	back.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var rays := Rays.new()
+	add_child(rays)
+	rays.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_picture = TextureRect.new()
 	_picture.mouse_filter = MOUSE_FILTER_IGNORE
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -54,6 +57,25 @@ func _ready() -> void:
 	_picture.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	resized.connect(_fit)
 	set_process(false)
+
+
+## Light that falls down on it from above.
+class Rays extends Control:
+	const BEAMS := [[0.30, 0.10, 0.34, 0.10], [0.44, 0.05, 0.20, 0.09], [0.52, 0.10, 0.40, 0.13], [0.66, 0.06, 0.24, 0.08], [0.74, 0.05, 0.16, 0.06]] ## middle, width at the top and at the bottom, strength
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		for beam: Array in BEAMS:
+			var top := size.x * float(beam[0])
+			var low := lerpf(size.x * 0.5, top, 1.5)
+			var bright := Color(0.62, 0.86, 1.0, beam[3])
+			var gone := Color(bright, 0.0)
+			for side: float in [-0.5, 0.5]: # brightest along its middle
+				draw_polygon(PackedVector2Array([Vector2(top, 0), Vector2(top + size.x * float(beam[1]) * side, 0), Vector2(low + size.x * float(beam[2]) * side, size.y * 0.92), Vector2(low, size.y * 0.92)]),
+						PackedColorArray([bright, gone, gone, gone]))
 
 
 ## A soft round spot.

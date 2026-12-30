@@ -23,6 +23,7 @@ func setup(land: Node3D, meshes: Dictionary, covered: Callable) -> void:
 	_meshes = meshes
 	_covered = covered
 	Gfx.instance.changed.connect(_apply)
+	process_mode = PROCESS_MODE_ALWAYS # it follows the camera, also in photo mode
 	if land.meta["flora"].is_empty():
 		return
 	_rows = land.blob("flora").to_float32_array()

@@ -1,14 +1,12 @@
-extends Control
+extends "res://scripts/hud_frame.gd"
 ## The page of a crate: what lies in it on the left, what the player carries on the right, and between them what to do
 ## with the chosen thing. Moving things is done by storage.gd.
 
-signal closed
-
-const Style = preload("res://scripts/hud_style.gd")
 const Parts = preload("res://scripts/hud_creature.gd")
-const CELL := 84.0
+const CELL := 88.0
 const GAP := 7.0
-const MIDDLE := 196.0
+const MIDDLE := 220.0
+const COLUMNS := 4
 
 var _storage: Node3D
 var _building: Node3D
@@ -19,7 +17,6 @@ var _page: VBoxContainer
 var _amount: Label
 var _bar: Parts.Bar
 var _alike: Button
-var _tween: Tween
 
 
 func setup(storage: Node3D) -> void:
@@ -28,74 +25,56 @@ func setup(storage: Node3D) -> void:
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	visible = false
-	var shade := ColorRect.new()
-	shade.color = Color(0.02, 0.03, 0.07, 0.42)
-	add_child(shade)
-	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	shade.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			closed.emit())
-	var centre := CenterContainer.new()
-	centre.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(centre)
-	centre.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", Style.panel(Style.INK_SOLID, 18, Style.EDGE, Vector2(22, 18)))
-	centre.add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	panel.add_child(column)
-
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 14)
-	column.add_child(top)
-	top.add_child(Style.picture(Style.resource_icon("crate"), 34.0))
-	top.add_child(Style.label("Crate", Style.TITLE, Style.TEXT, 700))
-	_bar = Parts.Bar.new(Style.ACCENT, 150.0)
+	build_window("Crate", Vector2(1056, 520))
+	_bar = Parts.Bar.new(Style.ACCENT, 170.0, 9.0)
 	_bar.size_flags_horizontal = SIZE_SHRINK_BEGIN
-	top.add_child(_bar)
 	_amount = Style.label("", Style.BODY, Style.MUTED, 600)
-	_amount.size_flags_horizontal = SIZE_EXPAND_FILL
-	top.add_child(_amount)
-	_alike = Button.new()
-	_alike.text = "Put away what is in here already"
-	_alike.focus_mode = FOCUS_NONE
-	_alike.pressed.connect(func() -> void: _storage.put_alike(_storage.here))
-	top.add_child(_alike)
+	_amount.size_flags_vertical = SIZE_SHRINK_CENTER
+	_alike = Style.button("Put away what is in here already", func() -> void: _storage.put_alike(_storage.here))
+	_alike.size_flags_vertical = SIZE_SHRINK_CENTER
+	var at := note.get_index()
+	for part: Control in [_alike, _amount, _bar]: # in the head: the filling at the left, the button at the right
+		_head.add_child(part)
+		_head.move_child(part, at if part != _alike else at + 1)
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 14
+	_head.add_child(gap)
+	_head.move_child(gap, at)
 
-	var middle := HBoxContainer.new()
-	middle.add_theme_constant_override("separation", 18)
-	column.add_child(middle)
+	var all := column(12)
+	body.add_child(all)
+	var middle := row(20)
+	middle.size_flags_vertical = SIZE_EXPAND_FILL
+	all.add_child(middle)
 	middle.add_child(_side(true, "In the crate"))
-	_page = VBoxContainer.new()
+	middle.add_child(Style.divider(true))
+	_page = column(10)
 	_page.custom_minimum_size.x = MIDDLE
 	_page.alignment = BoxContainer.ALIGNMENT_CENTER
-	_page.add_theme_constant_override("separation", 8)
 	middle.add_child(_page)
+	middle.add_child(Style.divider(true))
 	middle.add_child(_side(false, "With you"))
-	var hint := Style.label("A double click or dragging moves all of it, a right click one. Benches, fires and builders within %d m use what is in here. After a knock-out it is still all there." % int(_storage.REACH), Style.SMALL, Style.MUTED)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(hint)
+	all.add_child(Style.words("A double click or dragging moves all of it, a right click one. Benches, fires and builders within %d m use what is in here. After a knock-out it is still all there." % int(_storage.REACH), Style.SMALL, Style.MUTED))
 	_building.inventory_changed.connect(func() -> void:
 		if visible:
 			refresh())
 
 
 func _side(crate: bool, title: String) -> Control:
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
-	column.add_child(Style.label(title, Style.BODY, Style.ACCENT, 700))
+	var box := column(8)
+	box.size_flags_horizontal = SIZE_EXPAND_FILL
+	box.add_child(Style.label(title, Style.BODY, Style.ACCENT, 700))
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	box.add_child(scroll)
 	var inside := VBoxContainer.new()
 	inside.size_flags_horizontal = SIZE_EXPAND_FILL
 	inside.size_flags_vertical = SIZE_EXPAND_FILL
 	inside.mouse_filter = MOUSE_FILTER_PASS
 	scroll.add_child(inside)
 	var grid := GridContainer.new()
+	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", int(GAP))
 	grid.add_theme_constant_override("v_separation", int(GAP))
 	grid.mouse_filter = MOUSE_FILTER_PASS
@@ -104,7 +83,7 @@ func _side(crate: bool, title: String) -> Control:
 	inside.add_child(empty)
 	_grids[crate] = { "scroll": scroll, "grid": grid, "empty": empty }
 	_make_target(scroll, crate)
-	return column
+	return box
 
 
 # --- What is there ----------------------------------------------------------
@@ -132,11 +111,10 @@ func refresh() -> void:
 	_bar.color = Style.ACCENT if filled < room else Style.DANGER
 	_bar.set_value(filled / float(room))
 	_alike.disabled = filled >= room or not _storage.crates[_storage.here].keys().any(func(id: String) -> bool: return _building.count(id) > 0 and _storage.may_store(id))
-	_alike.modulate.a = 0.45 if _alike.disabled else 1.0
 	_choose_near()
 	for crate: bool in _grids:
 		var grid: GridContainer = _grids[crate]["grid"]
-		_clear(grid)
+		clear(grid)
 		var rows := _things(crate)
 		for row: Array in rows:
 			grid.add_child(_cell(row[0], row[1], crate))
@@ -172,12 +150,6 @@ func move(id: String, crate: bool, amount: int) -> void:
 		_building.message.emit("The crate is full")
 
 
-func _clear(node: Node) -> void:
-	for child in node.get_children():
-		node.remove_child(child)
-		child.queue_free()
-
-
 func _cell(id: String, amount: int, crate: bool) -> Button:
 	var button := Button.new()
 	button.toggle_mode = true
@@ -185,11 +157,7 @@ func _cell(id: String, amount: int, crate: bool) -> Button:
 	button.set_pressed_no_signal(id == _chosen and crate == _in_crate)
 	button.custom_minimum_size = Vector2(CELL, CELL)
 	button.tooltip_text = _building.item(id)["name"]
-	var on := Style.panel(Color(Style.ACCENT, 0.18), 10, Style.ACCENT, Vector2(4, 4))
-	on.set_border_width_all(2)
-	on.shadow_size = 0
-	button.add_theme_stylebox_override("pressed", on)
-	button.add_theme_stylebox_override("hover_pressed", on)
+	Style.mark_chosen(button)
 	button.pressed.connect(choose.bind(id, crate))
 	button.gui_input.connect(func(event: InputEvent) -> void:
 		if not event is InputEventMouseButton or not event.pressed:
@@ -215,13 +183,13 @@ func _cell(id: String, amount: int, crate: bool) -> Button:
 # --- The chosen thing -------------------------------------------------------
 
 func _fill_page() -> void:
-	_clear(_page)
+	clear(_page)
 	if _chosen == "":
 		return
-	var picture := Style.picture(Style.resource_icon(_chosen), 88.0)
+	var picture := Style.picture(Style.resource_icon(_chosen), 120.0)
 	picture.size_flags_horizontal = SIZE_SHRINK_CENTER
 	_page.add_child(picture)
-	var title := Style.label(_building.item(_chosen)["name"], Style.LARGE, Style.TEXT, 700)
+	var title := Style.label(_building.item(_chosen)["name"], 24, Style.TEXT, 700)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_page.add_child(title)
@@ -233,12 +201,11 @@ func _fill_page() -> void:
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	_page.add_child(line)
 	for step: Array in [["1", 1], ["10", 10], ["All", _storage.MOST]]:
-		var button := Button.new()
-		button.text = step[0]
-		button.focus_mode = FOCUS_NONE
-		button.custom_minimum_size = Vector2(56, 40)
+		var button := Style.button(step[0])
+		button.custom_minimum_size = Vector2(62, 44)
+		if step[0] == "All" and fits > 0:
+			Style.gild(button)
 		button.disabled = fits < 1
-		button.modulate.a = 0.45 if button.disabled else 1.0
 		button.pressed.connect(move.bind(_chosen, _in_crate, step[1]))
 		line.add_child(button)
 
@@ -275,11 +242,7 @@ func _process(_delta: float) -> void:
 
 
 func open() -> void:
-	var wide := minf(size.x - 40.0, 1180.0) - 44.0 - MIDDLE - 36.0
-	var columns := clampi(floori((wide * 0.5 - 8.0 + GAP) / (CELL + GAP)), 2, 4)
 	for crate: bool in _grids:
-		_grids[crate]["grid"].columns = columns
-		_grids[crate]["scroll"].custom_minimum_size = Vector2(columns * (CELL + GAP) + 8.0, minf(4.5 * (CELL + GAP), size.y - 230.0))
 		_grids[crate]["scroll"].scroll_vertical = 0
 	_in_crate = false
 	_chosen = ""
@@ -287,17 +250,8 @@ func open() -> void:
 	if not rows.is_empty():
 		_chosen = rows[0][0]
 	refresh()
-	visible = true
-	_fade(1.0)
+	appear()
 
 
 func close() -> void:
-	_fade(0.0)
-	_tween.tween_callback(hide)
-
-
-func _fade(to: float) -> void:
-	if _tween:
-		_tween.kill()
-	_tween = create_tween()
-	_tween.tween_property(self, "modulate:a", to, 0.12)
+	vanish()

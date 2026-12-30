@@ -4,20 +4,31 @@ extends "res://scripts/journal/page.gd"
 
 func refresh() -> void:
 	clear()
-	var line := row(18)
+	var line := row(23)
 	add_child(line)
-	var list := scrolled(line, 660.0, 10)
+	var list := scrolled(line, 760.0, 10)
 	var nets: Array = main.energy.networks.filter(func(net: Dictionary) -> bool: return net["nodes"].all(func(d: Variant) -> bool: return is_instance_valid(d)))
 	if nets.is_empty():
-		list.add_child(text("No energy yet. Research First Sparks, then place a generator from the build menu. Devices join by themselves when they stand within 7 metres; relays reach 14.", Style.BODY, Style.MUTED, 640))
+		list.add_child(Style.scene("house", 206.0))
+		list.add_child(title("No energy yet"))
+		list.add_child(text("Research First Sparks, then place a generator from the build menu. Devices join by themselves when they stand within 7 metres; relays reach 14.", 16, Style.MUTED, 730))
 	for i in nets.size():
 		list.add_child(framed(_net(nets[i], i)))
-	var help := column(8)
+	line.add_child(Style.divider(true))
+	var help := column(10)
 	help.size_flags_horizontal = SIZE_EXPAND_FILL
 	line.add_child(help)
+	if not nets.is_empty():
+		help.add_child(Style.scene("house", 130.0))
 	help.add_child(heading("Good to know"))
 	for hint: String in ["Cells fill when more is made than used.", "When there is too little, the devices placed last go dark first.", "Machines stop when they are full. Look at one and press the use key to empty it.", "Storm rods make most in a thunderstorm, wind catchers in any strong wind.", "Look at a generator, a collector or a cell to improve it, up to level 3."]:
-		help.add_child(text(hint, Style.BODY, Style.TEXT, 340))
+		var one := row(10)
+		help.add_child(one)
+		var mark := Style.picture(Style.diamond(true), 11.0)
+		mark.size_flags_vertical = SIZE_SHRINK_BEGIN
+		mark.custom_minimum_size.y = 20
+		one.add_child(mark)
+		one.add_child(text(hint, Style.BODY, Style.TEXT, 320))
 
 
 func tick() -> void:

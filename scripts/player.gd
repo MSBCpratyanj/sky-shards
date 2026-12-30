@@ -20,6 +20,7 @@ const Save := preload("res://scripts/save_game.gd")
 const PlayerCamera := preload("res://scripts/player_camera.gd")
 const Riding := preload("res://scripts/riding.gd")
 const Glider := preload("res://scripts/sky/glider.gd")
+const Modes := preload("res://scripts/modes.gd")
 
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.0
@@ -47,6 +48,8 @@ const FALL_HARM := 7.0 ## for each m/s above it: 20 m can knock one out
 const SWIM_SPEED := 3.0
 const SWIM_FAST := 4.6
 const FLOAT_DEPTH := 1.30 ## how much of a swimmer is under water
+const DIVE_SPEED := 2.6 ## up and down with the keys
+const DRIFT := 0.22 ## how fast one rises without swimming
 const LEAP := 0.45 ## seconds that a jump out of the water lasts
 const REST := 3.0 ## seconds of standing still until a charm heals
 const CARRIED_DRAG := 5.0 ## how fast the speed of the hook is lost in the air, instead of AIR_ACCELERATION
@@ -65,6 +68,8 @@ var gliding := 0.0 ## 1 = hangs under the open glider
 var world: Node3D ## knows where water is; null when only some parts are created
 var immersed := 0.0 ## metres of the body, or of the mount, that are under water
 var swimming := false
+var diving := false ## below the surface, where one swims in every direction
+var surface := -1000.0 ## height of the water here
 var survival: Node ## hunger, meals and the bed, see survival.gd; null when only some parts are created
 var healing := 1.0 ## how fast health comes back; hunger and meals change this and the next three
 var recovery := 1.0 ## how fast breath comes back
@@ -135,6 +140,10 @@ func get_camera() -> Camera3D:
 	return _pivot.camera
 
 
+func get_model() -> PlayerModel:
+	return _model
+
+
 ## Plays a one-shot gesture: "gather" or "place".
 func play_action(kind: String) -> void:
 	_model.play_action(kind)
@@ -152,11 +161,11 @@ func cure() -> void:
 
 ## Returns whether it did any harm.
 func take_damage(amount: float, from: Vector3) -> bool:
-	if _shield > 0.0 or amount <= 0.0:
+	if _shield > 0.0 or amount <= 0.0 or not can_process(): # or stands still for a picture
 		return false
 	_shield = 0.8
 	_calm = CALM
-	amount *= 1.0 - protection
+	amount *= (1.0 - protection) * Modes.number("harm")
 	health = maxf(health - amount, 0.0)
 	health_changed.emit(health, -amount)
 	_pivot.shake(0.55)
@@ -431,7 +440,7 @@ func _suffer(delta: float) -> void:
 	for what: String in _harm.keys():
 		_harm[what] -= delta
 		if what != "slow" and health > 6.0: # it hurts, but blows are what knocks one out
-			health = maxf(health - 2.5 * delta, 5.0)
+			health = maxf(health - 2.5 * delta * Modes.number("harm"), 5.0)
 			_calm = maxf(_calm, 2.0)
 			health_changed.emit(health, 0.0)
 		if _harm[what] <= 0.0:
@@ -440,9 +449,9 @@ func _suffer(delta: float) -> void:
 
 ## Nobody is hurt in the saddle, under the glider or by falling into water.
 func _fall_harm(speed: float) -> void:
-	if mount or gliding > 0.5 or speed <= HARD_LANDING or immersed > 0.8 or _shield > 1.0:
+	if mount or gliding > 0.5 or speed <= HARD_LANDING or immersed > 0.8 or _shield > 1.0 or Modes.number("fall_harm") <= 0.0:
 		return
-	var harm := (speed - HARD_LANDING) * FALL_HARM * float(wears.get("fall_harm", 1.0))
+	var harm := (speed - HARD_LANDING) * FALL_HARM * float(wears.get("fall_harm", 1.0)) * Modes.number("fall_harm")
 	health = maxf(health - harm, 0.0)
 	_calm = CALM
 	health_changed.emit(health, -harm)
@@ -464,6 +473,7 @@ func _feel_water(delta: float) -> void:
 	_leap -= delta
 	var before := swimming
 	var level: float = world.water_level(global_position) if world else -1000.0
+	surface = level
 	immersed = maxf(level - global_position.y, 0.0)
 	var deep := _draft()
 	if flying:
@@ -472,6 +482,10 @@ func _feel_water(delta: float) -> void:
 		swimming = immersed > deep - 0.05
 	else:
 		swimming = immersed > deep - (0.18 if is_on_floor() else 0.45)
+	var head_under := immersed > FLOAT_DEPTH + (0.35 if diving else 0.5)
+	if diving and not (swimming and mount == null and head_under): # up again
+		splashed.emit(Vector3(global_position.x, level, global_position.z), 0.25)
+	diving = swimming and mount == null and head_under and (diving or _wants_down())
 	if swimming and not before:
 		if velocity.y < -2.5:
 			splashed.emit(Vector3(global_position.x, level, global_position.z), clampf(-velocity.y / 12.0, 0.3, 1.0))
@@ -480,7 +494,7 @@ func _feel_water(delta: float) -> void:
 		_model.swim(swimming and mount == null)
 		if mount == null:
 			_pivot.ride(0.35 if swimming else 0.0, 0.4 if swimming else 0.0)
-	if swimming or immersed > 0.15 and is_on_floor():
+	if swimming and not diving or immersed > 0.15 and is_on_floor() and not swimming:
 		_stroke -= delta * Vector2(velocity.x, velocity.z).length()
 		if _stroke <= 0.0:
 			_stroke = 1.7
@@ -505,10 +519,34 @@ func _hurries(cost: float, delta: float) -> bool:
 	return true
 
 
+func _wants_down() -> bool:
+	return not riding.typing and Input.is_action_pressed("descend")
+
+
+## Where the air comes out of the helmet.
+func mouth() -> Vector3:
+	return _model.head() + Vector3.UP * 0.05
+
+
+## Under water one swims to where one looks. Two keys go up and down, and one rises slowly by itself.
+func _dive(delta: float, speed: float) -> void:
+	var ahead := maxf(_direction.dot(-Basis(Vector3.UP, _pivot.rotation.y).z), 0.0)
+	var pitch: float = _pivot.rotation.x + 0.20 # the camera looks down a little when it looks straight ahead
+	pitch = signf(pitch) * maxf(absf(pitch) - 0.10, 0.0) * ahead
+	var wish := Vector3(_direction.x * cos(pitch), sin(pitch), _direction.z * cos(pitch)) * speed
+	wish.y += DIVE_SPEED * (float(Input.is_action_pressed("jump") and not riding.typing) - float(_wants_down()))
+	if absf(wish.y) < 0.05:
+		wish.y = DRIFT
+	velocity = velocity.move_toward(wish.limit_length(maxf(speed, DIVE_SPEED)), 13.0 * delta)
+
+
 func _swim(delta: float) -> void:
 	var speed := (SWIM_FAST if _hurries(SWIM_COST * float(wears.get("swim_effort", 1.0)), delta) else SWIM_SPEED) * float(wears.get("swim", 1.0))
 	if _harm.has("slow"):
 		speed *= 0.5
+	if _leap <= 0.0 and mount == null and (diving or _wants_down()):
+		_dive(delta, speed)
+		return
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(_direction.x, _direction.z) * speed, 14.0 * delta)
 	velocity.x = flat.x
 	velocity.z = flat.y
@@ -679,5 +717,5 @@ func _process(delta: float) -> void:
 		_model.animate(delta, at, velocity, grounded, _direction, Vector2(_pivot.rotation.y, _pivot.rotation.x))
 	_pivot.follow(delta, at, velocity, grounded and not swimming)
 	if world:
-		_pivot.stay_above(world.water_level(_pivot.camera.global_position))
+		_pivot.mind_water(delta, world.water_level(_pivot.camera.global_position), surface, diving)
 	_model.set_opacity(_pivot.model_opacity())

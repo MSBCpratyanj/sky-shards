@@ -41,7 +41,8 @@ func gain(what: Callable) -> float:
 # --- The numbers ------------------------------------------------------------
 
 func rules() -> void:
-	check(l.level == 1 and l.xp == 0.0, "a new home begins with level 1 (%.1f XP)" % l.xp)
+	# A creature that happens to be in view at once has already given its 5.
+	check(l.level == 1 and l.xp <= 10.0, "a new home begins with level 1 (%.1f XP)" % l.xp)
 	var sum := 0.0
 	for i in range(1, l.most()):
 		sum += l.needed(i)
@@ -186,7 +187,7 @@ func display() -> void:
 				await wait(2)
 				var spot := Rect2(badge.position, badge.size)
 				var wrong := [] if Rect2(Vector2.ZERO, hud._root.size).encloses(spot) else ["outside"]
-				for part: Array in [["card", hud._card], ["prompts", hud._prompt], ["quest", hud._tracker], ["keys", hud._help if state == "help" else hud._help_chip], ["health", hud._health], ["stamina", hud._stamina], ["hotbar", hud._hotbar],
+				for part: Array in [["card", hud._card], ["prompts", hud._prompt], ["quest", hud._tracker], ["keys", hud._help if state == "help" else hud._hotbar], ["health", hud._health], ["stamina", hud._stamina], ["hotbar", hud._hotbar],
 						["clock", hud._dial_box], ["mount", hud._mount], ["stop", hud._stop_hint], ["counters", hud._counter_row], ["hunger", hud._bars[0]]]:
 					if part[1].visible and spot.intersects(part[1].get_rect().grow(2.0)):
 						wrong.append(part[0])

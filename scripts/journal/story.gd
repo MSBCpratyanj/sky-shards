@@ -3,6 +3,9 @@ extends "res://scripts/journal/page.gd"
 
 const GROUPS := [["main", "Story"], ["tutorial", "Learning"], ["side", "Side quests"], ["discovery", "Exploring"], ["collection", "Collecting"], ["creature", "Creatures"], ["building", "Building"], ["restoration", "Restoring"], ["technology", "Technology"], ["event", "Events"]]
 
+const ISLANDS := ["grove", "quarry", "marsh", "hollow", "storm"]
+const WIDE := 740.0 ## of the right side
+
 var _chosen := ""
 var _old := false # shows what is finished
 
@@ -11,9 +14,9 @@ func refresh() -> void:
 	clear()
 	if _chosen == "" or progress.done.has(_chosen) != _old:
 		_chosen = progress.shown().get("id", "") if not _old else ""
-	var line := row(18)
+	var line := row(23)
 	add_child(line)
-	var left := column(8)
+	var left := column(10)
 	left.custom_minimum_size.x = 380
 	line.add_child(left)
 	var switch := row(6)
@@ -25,7 +28,9 @@ func refresh() -> void:
 		tab.toggle_mode = true
 		tab.set_pressed_no_signal(state == _old)
 		switch.add_child(tab)
-	var list := scrolled(left, 0.0, 2)
+		tab.size_flags_horizontal = SIZE_EXPAND_FILL
+		Style.mark_chosen(tab, 9)
+	var list := scrolled(left, 0.0, 6)
 	for group: Array in GROUPS:
 		var quests: Array = progress.quests.filter(func(q: Dictionary) -> bool: return q["kind"] == group[0] and (progress.done.has(q["id"]) if _old else progress.open(q["id"])))
 		if quests.is_empty():
@@ -37,9 +42,11 @@ func refresh() -> void:
 			var met := 0
 			for goal: Dictionary in quest["goals"]:
 				met += int(progress.goal_met(goal))
+			var tracked: bool = quest["id"] == progress.shown().get("id")
 			list.add_child(entry(quest["title"], quest["id"] == _chosen, func() -> void:
 				_chosen = quest["id"]
-				refresh(), Style.ACCENT if quest["id"] == progress.shown().get("id") else Style.TEXT, "" if _old else "%d / %d" % [met, quest["goals"].size()]))
+				refresh(), Style.ACCENT if tracked else Style.TEXT, "" if _old else "%d / %d" % [met, quest["goals"].size()], Style.diamond(_old or tracked, Style.SECOND if _old else Style.ACCENT)))
+	line.add_child(Style.divider(true))
 	if _chosen != "":
 		_details(line, progress.quest(_chosen))
 	else:
@@ -47,28 +54,63 @@ func refresh() -> void:
 
 
 func _details(parent: Control, quest: Dictionary) -> void:
-	var box := column(10)
+	var box := column(8)
 	box.size_flags_horizontal = SIZE_EXPAND_FILL
 	parent.add_child(box)
+	box.add_child(Style.scene(_picture(quest), 184.0))
 	if quest.has("chapter"):
 		box.add_child(heading("Chapter %d" % int(quest["chapter"])))
-	box.add_child(text(quest["title"], Style.TITLE, Style.TEXT, 600, 700))
+	box.add_child(title(quest["title"], WIDE))
+	var words := scrolled(box, 0.0, 9)
 	if quest["about"] != "":
-		box.add_child(text(quest["about"], 16, Style.MUTED, 600))
+		words.add_child(text(quest["about"], 16, Style.TEXT.darkened(0.12), WIDE - 12.0))
+	words.add_child(Style.divider())
 	for goal: Dictionary in quest["goals"]:
-		box.add_child(goal_row(progress, goal, 560.0))
+		words.add_child(goal_row(progress, goal, WIDE - 60.0, 16))
+	var done: bool = progress.done.has(quest["id"])
+	if done and quest.has("after"):
+		words.add_child(Style.divider())
+		words.add_child(text(quest["after"], 16, Style.TEXT, WIDE - 12.0))
 	var reward: String = progress.reward_text(quest)
+	box.add_child(Style.divider())
+	var line := row(12)
+	line.custom_minimum_size.y = 46
+	box.add_child(line)
 	if reward != "":
-		box.add_child(text("Reward: " + reward, Style.BODY, Style.SECOND))
-	if not progress.done.has(quest["id"]):
+		line.add_child(Style.picture(Style.emblem(), 40.0))
+	var gives := column(0)
+	gives.alignment = BoxContainer.ALIGNMENT_CENTER
+	gives.size_flags_horizontal = SIZE_EXPAND_FILL
+	line.add_child(gives)
+	if reward != "":
+		gives.add_child(heading("Reward"))
+		gives.add_child(text(reward, 17, Style.TEXT, 0.0, 700))
+	if not done:
 		var on: bool = progress.shown().get("id") == quest["id"]
-		var line := row()
-		box.add_child(line)
-		line.add_child(button("Shown beside the picture" if on else "Show beside the picture", func() -> void:
+		var track := main_button("Tracked" if on else "Track quest", func() -> void:
 			progress.track(quest["id"])
-			refresh(), on))
-	elif quest.has("after"):
-		box.add_child(text(quest["after"], Style.BODY, Style.TEXT, 600))
+			refresh(), on, "It is shown at the right while you play")
+		track.custom_minimum_size.x = 190
+		line.add_child(track)
+
+
+## A picture for a quest: the island or ruin that its goals name, else what it is about. Nothing that is still unknown.
+func _picture(quest: Dictionary) -> String:
+	for goal: Dictionary in quest["goals"]:
+		var words := String(goal["fact"]).split(" ")
+		if words[0] == "wrecks":
+			return "wreck"
+		if words.size() > 1 and words[1] in ISLANDS:
+			if not progress.has("discovered " + words[1]):
+				return "sky"
+			return "ruin_" + words[1] if progress.has("puzzle " + words[1]) and words[0] != "survey" else words[1]
+		if words[0] in ["tamed", "rode", "species", "bred", "mastery", "masters", "expeditions", "outposts"]:
+			return "friends"
+		if words[0] in ["built", "powered"]:
+			return "house"
+		if words[0] in ["islands", "rings", "races", "events", "docked", "visitor", "fragments", "resonance", "guardians"]:
+			return "sky"
+	return "home"
 
 
 ## Also used by the tracker in hud.gd.
@@ -79,6 +121,7 @@ static func goal_row(source: Node, goal: Dictionary, width: float, size := Style
 	line.mouse_filter = MOUSE_FILTER_IGNORE
 	var tick := Tick.new()
 	tick.on = met
+	tick.large = size > Style.BODY
 	line.add_child(tick)
 	var content: String = goal["text"] + (" (if you like)" if goal.get("optional", false) else "")
 	if need > 1 and not met:
@@ -89,6 +132,7 @@ static func goal_row(source: Node, goal: Dictionary, width: float, size := Style
 
 class Tick extends Control:
 	var on := false
+	var large := false
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(14, 14)
@@ -96,9 +140,10 @@ class Tick extends Control:
 		mouse_filter = MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		var middle := Vector2(7, 10)
-		var points := PackedVector2Array([middle + Vector2(0, -5.5), middle + Vector2(5.5, 0), middle + Vector2(0, 5.5), middle + Vector2(-5.5, 0)])
+		var middle := Vector2(7, 11 if large else 10)
+		var far := 6.5 if large else 5.5
+		var points := PackedVector2Array([middle + Vector2(0, -far), middle + Vector2(far, 0), middle + Vector2(0, far), middle + Vector2(-far, 0)])
 		if on:
 			draw_colored_polygon(points, Style.SECOND)
 		points.append(points[0])
-		draw_polyline(points, Style.SECOND if on else Style.MUTED, 1.5, true)
+		draw_polyline(points, Style.SECOND if on else Style.ACCENT, 1.8, true)

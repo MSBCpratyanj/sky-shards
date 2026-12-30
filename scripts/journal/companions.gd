@@ -26,9 +26,10 @@ func refresh() -> void:
 	_crew = _crew.filter(func(uid: String) -> bool: return main.creatures.find(uid) != null)
 	if _friend != "" and main.creatures.find(_friend) == null:
 		_friend = ""
-	var line := row(16)
+	var line := row(20)
 	add_child(line)
 	_friends(line)
+	line.add_child(Style.divider(true))
 	var right := column(8)
 	right.size_flags_horizontal = SIZE_EXPAND_FILL
 	line.add_child(right)
@@ -39,6 +40,8 @@ func refresh() -> void:
 			_part = tab[0]
 			refresh())
 		one.toggle_mode = true
+		Style.mark_chosen(one, 9)
+		one.custom_minimum_size.x = 130
 		one.set_pressed_no_signal(_part == tab[0])
 		tabs.add_child(one)
 	var note := text("%d of %d trips under way" % [c.trips.size(), c.slots()] if _part == "trips" else "%d of %d camps" % [c.outposts.size(), c.rules["outposts"]["sites"].size()], Style.SMALL, Style.MUTED)
@@ -69,14 +72,14 @@ func tick() -> void:
 
 func _friends(parent: Control) -> void:
 	var side := column(6)
-	side.custom_minimum_size.x = 258
+	side.custom_minimum_size.x = 280
 	parent.add_child(side)
 	var family: Array = main.creatures.friends().map(func(n: Node3D) -> RefCounted: return n.r) + main.creatures.absent
 	side.add_child(heading("Friends (%d)" % family.size()))
 	if family.is_empty():
 		side.add_child(text("Nobody yet. Look at a wild creature: the card beside it tells how to win it over.", Style.BODY, Style.MUTED, 240))
 		return
-	var list := scrolled(side, 258.0, 5)
+	var list := scrolled(side, 256.0, 6)
 	for r: RefCounted in family:
 		list.add_child(_friend_row(r))
 
@@ -87,15 +90,16 @@ func _friend_row(r: RefCounted) -> Control:
 	var chosen: bool = r.uid in _crew if _part == "trips" else r.uid == _friend
 	var problem: String = c.send_problem(r.uid)
 	var node := entry("", chosen, func() -> void: _choose(r.uid))
-	node.custom_minimum_size.y = 50
+	node.custom_minimum_size.y = 58
 	node.disabled = problem != ""
 	node.tooltip_text = problem
 	node.add_theme_stylebox_override("disabled", node.get_theme_stylebox("normal"))
 	var line := row(8)
 	line.mouse_filter = MOUSE_FILTER_IGNORE
 	node.add_child(line)
-	line.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 4)
-	var face := Style.picture(Parts.portrait(r.species), 40.0)
+	line.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 5)
+	line.offset_right = -11.0
+	var face := Style.picture(Parts.portrait(r.species), 48.0)
 	face.modulate.a = 1.0 if problem == "" else 0.45
 	line.add_child(face)
 	var texts := column(0)
@@ -106,7 +110,11 @@ func _friend_row(r: RefCounted) -> Control:
 	var top := row(6)
 	top.mouse_filter = MOUSE_FILTER_IGNORE
 	texts.add_child(top)
-	top.add_child(text(r.title(), 15, Style.TEXT, 0.0, 700))
+	var who := text(r.title(), 15, Style.TEXT, 0.0, 700)
+	who.size_flags_horizontal = SIZE_EXPAND_FILL
+	who.clip_text = true
+	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	top.add_child(who)
 	var rank := text(c.NUMERALS[r.rank], 12, Style.ACCENT, 0.0, 700)
 	top.add_child(rank)
 	var does := text("", 12, Style.MUTED if here != null else Style.SECOND)
@@ -206,13 +214,13 @@ func _trips(parent: Control) -> void:
 		var card := entry("", id == _type, func() -> void:
 			_type = id
 			refresh())
-		card.custom_minimum_size = Vector2(256, 62)
+		card.custom_minimum_size = Vector2(278, 64)
 		var inside := column(1)
 		inside.mouse_filter = MOUSE_FILTER_IGNORE
 		card.add_child(inside)
 		inside.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 7)
 		inside.add_child(text(type["name"], Style.BODY, Style.TEXT, 0.0, 700))
-		var about := text(type["about"], 12, Style.MUTED, 238)
+		var about := text(type["about"], 12, Style.MUTED, 258)
 		about.max_lines_visible = 2
 		inside.add_child(about)
 		grid.add_child(card)
@@ -249,11 +257,11 @@ func _trips(parent: Control) -> void:
 	var go := column(4)
 	go.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_child(go)
-	var send := button("Send them", func() -> void:
+	var send := main_button("Send them", func() -> void:
 		if c.send(_type, _crew):
 			_crew = []
 		refresh(), problem != "", problem)
-	send.custom_minimum_size = Vector2(120, 40)
+	send.custom_minimum_size = Vector2(150, 48)
 	go.add_child(send)
 	if problem != "" and not _crew.is_empty():
 		go.add_child(text(problem, 12, Style.ACCENT, 130))
@@ -281,7 +289,7 @@ func _good_at(fits: Dictionary) -> String:
 func _posts(parent: Control) -> void:
 	var c: Node = main.companions
 	if not progress.knows("outposts"):
-		parent.add_child(text("Creatures can keep a camp on a far islet and send home what they make. Research Outposts first; it needs Travellers.", Style.LARGE, Style.MUTED, 740))
+		parent.add_child(text("Creatures can keep a camp on a far islet and send home what they make. Research Outposts first; it needs Travellers.", 14, Style.ACCENT, 850))
 	var sites := row(8)
 	parent.add_child(sites)
 	for site: Dictionary in c.rules["outposts"]["sites"]:
@@ -303,14 +311,14 @@ func _posts(parent: Control) -> void:
 		inside.add_child(text(site["name"], Style.BODY, Style.TEXT if open or has else Style.MUTED, 0.0, 700))
 		inside.add_child(text("%s, level %d" % [c.camp(c.outposts[id]["type"])["name"], c.outposts[id]["level"]] if has else ("Free" if open else "Not yet"), 12, Style.SECOND if has else Style.MUTED))
 		sites.add_child(card)
-	var box := column(10)
-	var frame := framed(box, Vector2(16, 14))
+	var box := column(8)
+	var frame := framed(box, Vector2(16, 12), Style.CELL.darkened(0.12))
 	frame.size_flags_vertical = SIZE_EXPAND_FILL
-	parent.add_child(frame)
+	scrolled(parent).add_child(frame)
 	var place: Dictionary = c.site(_site)
 	var top := row(12)
 	box.add_child(top)
-	top.add_child(text(place["name"], Style.LARGE, Style.TEXT, 0.0, 700))
+	top.add_child(text(place["name"], 24, Style.TEXT, 0.0, 700))
 	var about := text(place["about"] + " Best for: %s." % str(c.camp(place["good"])["name"]).to_lower(), Style.SMALL, Style.MUTED)
 	about.size_flags_vertical = SIZE_SHRINK_CENTER
 	top.add_child(about)
@@ -335,13 +343,13 @@ func _found(box: Control, id: String) -> void:
 		var card := entry("", type_id == _camp, func() -> void:
 			_camp = type_id
 			refresh())
-		card.custom_minimum_size = Vector2(244, 78)
+		card.custom_minimum_size = Vector2(268, 70)
 		var inside := column(1)
 		inside.mouse_filter = MOUSE_FILTER_IGNORE
 		card.add_child(inside)
 		inside.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 7)
 		inside.add_child(text(type["name"], Style.BODY, Style.TEXT, 0.0, 700))
-		inside.add_child(text(type["about"], 12, Style.MUTED, 226))
+		inside.add_child(text(type["about"], 12, Style.MUTED, 250))
 		grid.add_child(card)
 	var line := row(16)
 	box.add_child(line)
@@ -359,7 +367,7 @@ func _found(box: Control, id: String) -> void:
 	cost.add_child(heading("Costs"))
 	cost.add_child(price(c.rules["outposts"]["price"][0], main.building.inventory))
 	var problem: String = c.found_problem(id, _camp, _friend)
-	cost.add_child(button("Found the outpost", func() -> void:
+	cost.add_child(main_button("Found the outpost", func() -> void:
 		if c.found(id, _camp, _friend):
 			_friend = ""
 		refresh(), problem != "", problem))
@@ -415,7 +423,7 @@ func _post(box: Control, id: String) -> void:
 	var bring := row(10)
 	right.add_child(bring)
 	var problem: String = c.bring_problem(id)
-	bring.add_child(button("Bring it home", func() -> void: c.bring(id), problem != "", problem))
+	bring.add_child(main_button("Bring it home", func() -> void: c.bring(id), problem != "", problem))
 	if problem != "":
 		bring.add_child(text(problem, Style.SMALL, Style.MUTED))
 	var carrier: RefCounted = c.carrier(id)

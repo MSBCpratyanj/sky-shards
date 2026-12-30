@@ -2,6 +2,7 @@ extends Node3D
 ## What the player sees while building: the hologram of the part, the grid under it, and the
 ## outline around whatever a click would act on.
 
+const Gfx = preload("res://scripts/gfx.gd")
 const Shapes = preload("res://scripts/part_shapes.gd")
 const Grid = preload("res://scripts/building_grid.gd")
 const MAX_OUTLINE_PARTS := 16
@@ -201,6 +202,7 @@ func _overlay(material: Material) -> MeshInstance3D:
 	part.material_override = material
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	part.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	part.layers = Gfx.AIDS
 	part.visible = false
 	add_child(part)
 	return part

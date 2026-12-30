@@ -35,6 +35,7 @@ func _run() -> void:
 	if options.has("out"):
 		await pictures(deep)
 		return
+	await _dives(deep)
 	# Swims ashore, in every direction.
 	var ashore := 0
 	for turn in 8:
@@ -95,6 +96,69 @@ func _run() -> void:
 		player.set_mount(null, deep + Vector3.DOWN)
 		await wait(40)
 		check(player.swimming, "whoever gets off swims too")
+
+
+## Down with one key, up with another, or to where one looks; the camera comes along.
+func _dives(deep: Vector3) -> void:
+	var player: CharacterBody3D = main.player
+	var below: Node3D = main.underwater
+	var eye: Camera3D = player.get_camera()
+	player._pivot.rotation = Vector3(0.9, 0.0, 0.0) # looks up, so the camera would like to be low
+	await wait(60)
+	check(not player.diving and eye.global_position.y > deep.y + 0.2 and not below.under and not below._screen.visible, "a swimmer's camera stays above the water, and nothing of the depth is drawn")
+	check(main.hud._dive_hint.visible and not main.hud._rise_hint.visible, "the display says how to dive")
+	player._pivot.rotation = Vector3(-0.25, 0.0, 0.0)
+	Input.action_press("descend")
+	await wait(75)
+	check(player.diving and player.immersed > 2.3, "dives %.1f m deep" % player.immersed)
+	check(below.under and below._screen.visible and eye.global_position.y < deep.y - 0.2, "with the camera")
+	check(main.hud._rise_hint.visible and not main.hud._dive_hint.visible, "and says how to get up")
+	check(below._bubbles.emitting and not main.effects._motes.visible, "bubbles instead of dust")
+	await wait(200)
+	Input.action_release("descend")
+	var ground: float = main.world.land.height_at(player.global_position.x, player.global_position.z)
+	check(player.global_position.y > ground - 0.3 and eye.global_position.y > main.world.land.height_at(eye.global_position.x, eye.global_position.z), "down to the ground, not into it")
+	var life: Node3D = below._life.get(main.world.land)
+	check(life != null and life.visible and life.get_child_count() == 2, "weed and fish live there")
+	for crowd: MultiMeshInstance3D in life.get_children():
+		var dry := 0
+		for at: Vector3 in crowd.get_meta("spots"):
+			var level: float = main.world.land.surface_at(at.x, at.z)
+			dry += int(level < -900.0 or at.y > level - 0.5)
+		check(dry == 0 and crowd.multimesh.instance_count > 20, "%d of them, all in the water" % crowd.multimesh.instance_count)
+	var from := player.global_position.y
+	await wait(60)
+	check(player.global_position.y > from + 0.1 and player.global_position.y < from + 0.6, "rises slowly by itself")
+	player._pivot.rotation = Vector3(0.7, 0.0, 0.0)
+	from = player.global_position.y
+	Input.action_press("move_forward")
+	await wait(45)
+	check(player.global_position.y > from + 0.7, "swims up when looking up")
+	Input.action_release("move_forward")
+	Input.action_press("jump")
+	await wait(150)
+	Input.action_release("jump")
+	await wait(90)
+	check(not player.diving and player.swimming and absf(player.immersed - player.FLOAT_DEPTH) < 0.15, "and floats again (%.2f m deep)" % player.immersed)
+	check(not below.under and not life.visible and main.effects._motes.visible, "above it all is as before")
+	# Close to the bank, where the camera would be in the ground.
+	var land: Node3D = main.world.land
+	var inside := 0
+	for turn in 8:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * turn / 8.0)
+		var at := deep
+		while land.surface_at(at.x + way.x, at.z + way.z) - land.height_at(at.x + way.x, at.z + way.z) > 2.6:
+			at += way * 0.5
+		player.global_position = at + Vector3.DOWN * 2.2
+		player.velocity = Vector3.ZERO
+		player._pivot.rotation = Vector3(-0.3, atan2(way.x, way.z), 0.0)
+		player.diving = true
+		Input.action_press("descend")
+		await wait(40)
+		var place := eye.global_position
+		inside += int(place.y < land.height_at(place.x, place.z) or place.y > deep.y)
+	Input.action_release("descend")
+	check(inside == 0, "at the bank the camera is in the water, not in the ground (%d of 8)" % (8 - inside))
 
 
 func _friend(id: String, at: Vector3) -> Node3D:

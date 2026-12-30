@@ -63,11 +63,11 @@ func _process(_delta: float) -> void:
 		_follow()
 
 
-## Above the corner with the keys, and above the bars where it reaches them.
+## In the corner, and above the bars where it reaches them.
 func _follow() -> void:
 	modulate.a = 0.0 if _hud._help_open else 1.0
 	var need := get_combined_minimum_size()
-	var bottom: float = _hud._help_chip.position.y
+	var bottom: float = _hud._root.size.y - EDGE + 8.0
 	if EDGE + need.x > _hud._hotbar.position.x - 8.0:
 		bottom = minf(bottom, _hud._health.position.y - 38.0) # what meals do stands on the bars
 	var to := Vector2(EDGE, bottom - 8.0 - need.y).round()

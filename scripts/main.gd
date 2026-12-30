@@ -15,6 +15,7 @@ var atmosphere: Node3D
 var world: Node3D
 var effects: Node3D
 var player: CharacterBody3D
+var underwater: Node3D ## what one sees below the surface of the lakes
 var building: Node3D
 var anchor: Node3D
 var creatures: Node3D
@@ -37,6 +38,8 @@ var atlas: Node3D ## the map and its marks
 var storage: Node3D ## the crates
 var hook: Node3D ## the grappling hook
 var levels: Node3D ## experience and levels of the player
+var sound: Node3D ## everything that is heard; null when only some parts are created
+var photo: Node ## the photo mode
 var save_game: Node ## saves and loads the home; null when only some parts are created
 
 var _parts := PackedStringArray()
@@ -72,6 +75,10 @@ func _ready() -> void:
 		player.position = player.spawn_point
 		player.world = world
 		add_child(player)
+	if player and world:
+		underwater = _create("underwater")
+		underwater.setup(self)
+		add_child(underwater)
 	if _wants("building") and player:
 		building = _create("building")
 		building.setup(player, world)
@@ -142,9 +149,17 @@ func _ready() -> void:
 		if atlas:
 			for system: String in PLAYER_SYSTEMS:
 				get(system).join(hud)
+		if atmosphere:
+			photo = _create("photo_mode")
+			photo.setup(self)
+			add_child(photo) # after the hud, so that it gets the keys first
 	_connect_parts()
 	if progress and creatures:
 		_connect_progress()
+	if _wants("sound") and hud and levels:
+		sound = _create("sound")
+		sound.setup(self)
+		add_child(sound)
 	if player and progress and hud:
 		player.fell_hard.connect(func(_harm: float) -> void:
 			hud.show_toast("A hard landing. Hold %s in the air to open the glider" % hud.Keys.glyph("jump") if progress.knows("glider") else "A hard landing. Water breaks a fall"))

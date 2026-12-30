@@ -131,7 +131,12 @@ func _build_panels() -> void:
 	var head := _panel(Vector2(18, 12))
 	head.mouse_filter = MOUSE_FILTER_IGNORE
 	head.position = Vector2(18, 18)
-	var texts := _column(head, 1)
+	var top := HBoxContainer.new()
+	top.mouse_filter = MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", 12)
+	head.add_child(top)
+	top.add_child(Style.picture(Style.emblem(), 44.0))
+	var texts := _column(top, 1)
 	_title = Style.label("", Style.TITLE, Style.TEXT, 700)
 	texts.add_child(_title)
 	_news = Style.label("", Style.BODY, Style.MUTED)
@@ -139,7 +144,12 @@ func _build_panels() -> void:
 
 	var side := _panel(Vector2(14, 11))
 	var rows := _column(side, 5)
-	rows.add_child(Style.label("Show", Style.SMALL, Style.ACCENT, 700))
+	var first := HBoxContainer.new()
+	rows.add_child(first)
+	var show := Style.label("Show", Style.BODY, Style.ACCENT, 700)
+	show.size_flags_horizontal = SIZE_EXPAND_FILL
+	first.add_child(show)
+	first.add_child(Style.cross_button(closed.emit))
 	for kind: String in _atlas.KINDS:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 9)
@@ -173,7 +183,7 @@ func _build_panels() -> void:
 		var back := Style.panel(Style.INK_SOLID, 10, Style.EDGE, Vector2(12, 6))
 		button.add_theme_stylebox_override("normal", back)
 		var bright: StyleBoxFlat = back.duplicate()
-		bright.bg_color = Color(0.16, 0.19, 0.31, 0.96)
+		bright.bg_color = Style.HOT
 		button.add_theme_stylebox_override("hover", bright)
 		if entry[0] != "":
 			button.icon = Style.resource_icon(entry[0])

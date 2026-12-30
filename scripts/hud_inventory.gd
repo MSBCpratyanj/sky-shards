@@ -1,19 +1,16 @@
-extends Control
+extends "res://scripts/hud_frame.gd"
 ## The inventory: everything the player carries on the left, the chosen thing on the right, and the
 ## hotbar below. Food and tools get into a slot by dragging, by clicking the slot, or with its number.
 ## What a thing is stands in data/items.json; building.gd keeps the amounts and the hotbar.
 
-signal closed
-
-const Style = preload("res://scripts/hud_style.gd")
-const Keys = preload("res://scripts/keys.gd")
 const Parts = preload("res://scripts/hud_creature.gd")
 const Species = preload("res://scripts/creatures/species.gd")
 const GROUPS := [["all", "All"], ["material", "Materials"], ["food", "Food"], ["gear", "Gear"], ["charm", "Charms"]]
 const EMPTY := { "all": "You carry nothing yet.", "material": "Nothing yet. Trees, rocks and crystals give materials.", "food": "No food. Glowberry bushes grow on most islands.",
 	"gear": "No gear yet. A workbench makes it.", "charm": "No charms yet. Every guardian that is calmed and every ruin that is opened leaves one." }
-const COLUMNS := 6
-const CELL := 98.0
+const COLUMNS := 7
+const CELL := Vector2(102, 94)
+const WIDE := 340.0 ## of the chosen thing at the right
 const SLOT := 66.0
 const VIOLET := Color(0.76, 0.66, 1.0) ## of what is worn
 
@@ -28,10 +25,8 @@ var _nothing: Label
 var _page: VBoxContainer
 var _bar: HBoxContainer
 var _hint: Label
-var _tween: Tween
 var _charms: Node ## sky/charms.gd; null when only some parts are created
 var _worn: HBoxContainer
-var _centre: CenterContainer
 
 
 func setup(building: Node, creatures: Node, icons: Dictionary) -> void:
@@ -49,52 +44,19 @@ func wear_with(charms: Node) -> void:
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	visible = false
-	var shade := ColorRect.new()
-	shade.color = Color(0.02, 0.03, 0.07, 0.42)
-	add_child(shade)
-	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	shade.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			closed.emit())
-	var centre := CenterContainer.new()
-	_centre = centre
-	centre.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(centre)
-	centre.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", Style.panel(Style.INK_SOLID, 18, Style.EDGE, Vector2(22, 18)))
-	centre.add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
-	panel.add_child(column)
-
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
-	column.add_child(top)
-	var title := Style.label("Inventory", Style.TITLE, Style.TEXT, 700)
-	title.size_flags_horizontal = SIZE_EXPAND_FILL
-	top.add_child(title)
+	build_page("inventory")
+	var middle := row(23)
+	body.add_child(middle)
+	var left := column(14)
+	left.size_flags_horizontal = SIZE_EXPAND_FILL
+	middle.add_child(left)
+	var chips := row(8)
+	left.add_child(chips)
 	for entry: Array in GROUPS:
-		var tab := Button.new()
-		tab.text = entry[1]
-		tab.toggle_mode = true
-		tab.focus_mode = FOCUS_NONE
-		tab.pressed.connect(show_group.bind(entry[0]))
-		top.add_child(tab)
+		var tab := Style.chip(entry[1], show_group.bind(entry[0]))
+		chips.add_child(tab)
 		_tabs[entry[0]] = tab
-
-	var middle := HBoxContainer.new()
-	middle.add_theme_constant_override("separation", 20)
-	column.add_child(middle)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(COLUMNS * (CELL + 8.0) + 6.0, 396)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	middle.add_child(scroll)
-	var things := VBoxContainer.new()
-	things.size_flags_horizontal = SIZE_EXPAND_FILL
-	scroll.add_child(things)
+	var things := scrolled(left)
 	_grid = GridContainer.new()
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override("h_separation", 8)
@@ -102,26 +64,23 @@ func _ready() -> void:
 	things.add_child(_grid)
 	_nothing = Style.label("", Style.BODY, Style.MUTED)
 	things.add_child(_nothing)
-	_page = VBoxContainer.new()
-	_page.custom_minimum_size.x = 300
-	_page.add_theme_constant_override("separation", 8)
-	middle.add_child(_page)
 
-	var below := HBoxContainer.new()
-	below.add_theme_constant_override("separation", 20)
-	column.add_child(below)
-	_bar = HBoxContainer.new()
-	_bar.add_theme_constant_override("separation", 8)
+	left.add_child(Style.divider())
+	var below := row(8)
+	left.add_child(below)
+	_bar = row(8)
+	_bar.size_flags_horizontal = SIZE_EXPAND_FILL
 	below.add_child(_bar)
-	_hint = Style.label("", Style.SMALL, Style.MUTED)
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.custom_minimum_size.x = 150
-	_hint.size_flags_horizontal = SIZE_EXPAND_FILL
-	_hint.size_flags_vertical = SIZE_SHRINK_CENTER
-	below.add_child(_hint)
-	_worn = HBoxContainer.new()
-	_worn.add_theme_constant_override("separation", 8)
+	_worn = row(8)
 	below.add_child(_worn)
+	_hint = Style.label("", Style.SMALL, Style.MUTED)
+	_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	left.add_child(_hint)
+
+	middle.add_child(Style.divider(true))
+	_page = column(10)
+	_page.custom_minimum_size.x = WIDE
+	middle.add_child(_page)
 
 
 func show_group(group: String) -> void:
@@ -171,38 +130,29 @@ func _things() -> Array:
 func refresh() -> void:
 	for group: String in _tabs:
 		_tabs[group].set_pressed_no_signal(group == _group)
-	var rows := _things().filter(func(row: Array) -> bool: return _group == "all" or row[2] == _group)
-	if not rows.any(func(row: Array) -> bool: return row[0] == _chosen):
+	var rows := _things().filter(func(one: Array) -> bool: return _group == "all" or one[2] == _group)
+	if not rows.any(func(one: Array) -> bool: return one[0] == _chosen):
 		_chosen = rows[0][0] if not rows.is_empty() else ""
-	_clear(_grid)
-	for row: Array in rows:
-		_grid.add_child(_cell(row))
+	clear(_grid)
+	for one: Array in rows:
+		_grid.add_child(_cell(one))
 	_grid.visible = not rows.is_empty()
 	_nothing.visible = rows.is_empty()
 	_nothing.text = EMPTY[_group]
 	_fill_page(rows)
 	_fill_bar()
 	_fill_worn()
-	# Texts are very tall until they know their width, and the window must not stay where it was put for that.
-	if is_inside_tree() and not get_tree().process_frame.is_connected(_centre.queue_sort):
-		get_tree().process_frame.connect(_centre.queue_sort, CONNECT_ONE_SHOT)
 
 
-func _clear(node: Node) -> void:
-	for child in node.get_children():
-		node.remove_child(child)
-		child.queue_free()
-
-
-func _cell(row: Array) -> Button:
-	var id: String = row[0]
+func _cell(thing: Array) -> Button:
+	var id: String = thing[0]
 	var button := Button.new()
 	button.toggle_mode = true
 	button.focus_mode = FOCUS_NONE
 	button.set_pressed_no_signal(id == _chosen)
-	button.custom_minimum_size = Vector2(CELL, CELL)
-	button.tooltip_text = row[1]
-	_mark(button)
+	button.custom_minimum_size = CELL
+	button.tooltip_text = thing[1]
+	Style.mark_chosen(button)
 	button.pressed.connect(choose.bind(id))
 	button.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.double_click and event.button_index == MOUSE_BUTTON_LEFT:
@@ -211,91 +161,112 @@ func _cell(row: Array) -> Button:
 			else:
 				_building.consume.call_deferred(id))
 	if _building.handy(id):
-		_make_source(button, { "id": id, "style": "item" }, row[4])
-	var picture := Style.picture(row[4], 60.0)
+		_make_source(button, { "id": id, "style": "item" }, thing[4])
+	var picture := Style.picture(thing[4], 64.0)
 	button.add_child(picture)
-	picture.position = Vector2((CELL - 60.0) * 0.5, 12)
-	picture.size = Vector2(60, 60)
+	picture.position = Vector2((CELL.x - 64.0) * 0.5, 7)
+	picture.size = Vector2(64, 64)
 	var worn: bool = _is_charm(id) and id in _charms.worn
-	var amount := Style.outline(Style.label(("Worn" if worn else "") if row[2] == "charm" else str(row[3]), 15 if worn else 17, VIOLET if worn else Style.TEXT, 700), 5)
+	var amount := Style.outline(Style.label(("Worn" if worn else "") if thing[2] == "charm" else str(thing[3]), 15 if worn else 17, VIOLET if worn else Style.TEXT, 700), 5)
 	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	button.add_child(amount)
-	amount.position = Vector2(8, CELL - 28.0)
-	amount.size = Vector2(CELL - 16.0, 22)
+	amount.position = Vector2(8, CELL.y - 27.0)
+	amount.size = Vector2(CELL.x - 16.0, 22)
 	return button
-
-
-func _mark(button: Button) -> void:
-	var on := Style.panel(Color(Style.ACCENT, 0.18), 10, Style.ACCENT, Vector2(4, 4))
-	on.set_border_width_all(2)
-	on.shadow_size = 0
-	button.add_theme_stylebox_override("pressed", on)
-	button.add_theme_stylebox_override("hover_pressed", on)
 
 
 # --- The chosen thing ---------------------------------------------------------
 
 func _fill_page(rows: Array) -> void:
-	_clear(_page)
-	var found := rows.filter(func(row: Array) -> bool: return row[0] == _chosen)
+	clear(_page)
+	var found := rows.filter(func(one: Array) -> bool: return one[0] == _chosen)
 	if found.is_empty():
 		return
-	var row: Array = found[0]
-	var picture := Style.picture(Parts.portrait(_chosen.get_slice(" ", 1) + "_saddle") if _chosen.begins_with("saddle ") else row[4], 132.0)
-	picture.size_flags_horizontal = SIZE_SHRINK_CENTER
-	_page.add_child(picture)
-	var name := Style.label(row[1], 24, Style.TEXT, 700)
-	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name.custom_minimum_size.x = _page.custom_minimum_size.x
-	_page.add_child(name)
-	var id: String = row[0]
+	var thing: Array = found[0]
+	var id: String = thing[0]
 	var info: Dictionary = _building.item(id)
+	var rule := _weapon(id)
+	var picture := Style.picture(Parts.portrait(id.get_slice(" ", 1) + "_saddle") if id.begins_with("saddle ") else thing[4], 164.0)
+	picture.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_CENTER
+	var top := row(8)
+	top.add_child(picture)
+	if not rule.is_empty(): # its values stand beside it
+		top.add_child(_values(rule))
+	_page.add_child(Style.card(top, Vector2(16, 14), Style.CELL.darkened(0.12)))
+	var name := Style.words(thing[1], 28, Style.TEXT, WIDE)
+	name.add_theme_font_override("font", Style.font(700))
+	_page.add_child(name)
+	var group: String = { "material": "Material", "food": "Food", "gear": "Gear", "charm": "Charm" }.get(thing[2], "Material")
+	_page.add_child(Style.label(group if thing[2] == "charm" else "%s, you carry %d" % [group, thing[3]], Style.SMALL, Style.ACCENT, 600))
+	_page.add_child(Style.divider())
 	var about: String = _charms.about(id) if _is_charm(id) else info["about"]
 	if id.begins_with("saddle "):
 		about = "%s. Fits a grown up %s. Put it on in the creature page (%s)." % [Species.TIERS[int(id.get_slice(" ", 2))], Species.get_info(id.get_slice(" ", 1))["name"], Keys.glyph("creature_page")]
-	var text := Style.label(about, Style.BODY, Style.MUTED)
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size.x = _page.custom_minimum_size.x
-	_page.add_child(text)
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 6)
-	_page.add_child(line)
+	_page.add_child(Style.words(about, 16, Style.TEXT.darkened(0.12), WIDE))
+	var line := row(6)
 	for gain: Array in [["feeds", "hunger"], ["heals", "health"], ["stamina", "stamina"]]:
 		if info.has(gain[0]):
-			line.add_child(Style.picture(Style.resource_icon(gain[1]), 20.0))
+			line.add_child(Style.picture(Style.resource_icon(gain[1]), 24.0))
 			var amount := int(info[gain[0]])
-			line.add_child(Style.label("All " if amount >= 100 else "+%d " % amount, Style.BODY, Style.TEXT, 700))
+			line.add_child(Style.label("All  " if amount >= 100 else "+%d  " % amount, 17, Style.TEXT, 700))
+	if line.get_child_count() > 0:
+		_page.add_child(line)
+	else:
+		line.free()
+	if not rule.is_empty():
+		_page.add_child(_price(id))
+	var rest := Control.new() # what one can do stands at the bottom
+	rest.size_flags_vertical = SIZE_EXPAND_FILL
+	_page.add_child(rest)
 	if info.has("verb"):
-		_page.add_child(_action("%s it" % info["verb"], func() -> void: _building.consume(id)))
+		_page.add_child(Style.golden("%s it" % info["verb"], func() -> void: _building.consume(id)))
 	elif _is_charm(id):
-		_page.add_child(_action("Take it off" if id in _charms.worn else "Wear it", _toggle.bind(id)))
 		_page.add_child(_note("You can wear two charms at a time."))
+		_page.add_child(Style.golden("Take it off" if id in _charms.worn else "Wear it", _toggle.bind(id)))
 	elif info.get("hand", false):
 		_page.add_child(_note(info.get("hint", "Comes into the hand by itself when danger is near.")))
 
 
-func _action(text: String, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.focus_mode = FOCUS_NONE
-	button.custom_minimum_size.y = 42
-	var main := Style.panel(Style.ACCENT, 9, Style.ACCENT, Vector2(16, 8))
-	main.shadow_size = 0
-	var bright: StyleBoxFlat = main.duplicate()
-	bright.bg_color = Style.ACCENT.lightened(0.2)
-	for state: Array in [["normal", main], ["hover", bright], ["pressed", bright]]:
-		button.add_theme_stylebox_override(state[0], state[1])
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(state, Color(0.1, 0.07, 0.05))
-	button.pressed.connect(action)
-	return button
+## The entry of data/weapons.json, or an empty one for everything that is no weapon.
+func _weapon(id: String) -> Dictionary:
+	return _creatures.weapons.rules.get(id, {}) if _creatures and _creatures.weapons else {}
+
+
+## What a weapon does, one line for each value.
+func _values(rule: Dictionary) -> Control:
+	var lines := [["Harm", str(int(rule["harm"]))], ["Attacks", "%.1f / s" % (1.0 / float(rule["pause"]))], ["Stamina", str(int(rule["stamina"]))], ["Reach", "%s m" % str(snappedf(float(rule["reach"]), 0.1)).trim_suffix(".0")]]
+	if rule.has("uses"):
+		lines.append(["Bolts", str(_building.count(rule["uses"]))])
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = SIZE_EXPAND_FILL
+	list.size_flags_vertical = SIZE_SHRINK_CENTER
+	list.add_theme_constant_override("separation", 5)
+	for line: Array in lines:
+		var pair := row(6)
+		var what := Style.label(line[0], Style.BODY, Style.MUTED)
+		what.size_flags_horizontal = SIZE_EXPAND_FILL
+		pair.add_child(what)
+		pair.add_child(Style.label(line[1], 17, Style.TEXT, 700))
+		list.add_child(pair)
+	return list
+
+
+## What it is made of at the workbench.
+func _price(id: String) -> Control:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 4)
+	line.add_child(Style.label("Made of ", Style.SMALL, Style.MUTED))
+	for recipe: Dictionary in _building.recipes:
+		if recipe["id"] == id:
+			for part: String in recipe["price"]:
+				var icon := Style.picture(Style.resource_icon(part), 20.0)
+				line.add_child(icon)
+				line.add_child(Style.label("%d " % int(recipe["price"][part]), Style.BODY, Style.TEXT, 700))
+	return line
 
 
 func _note(text: String) -> Label:
-	var label := Style.label(text, Style.SMALL, Style.SECOND)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = _page.custom_minimum_size.x
-	return label
+	return Style.words(text, Style.SMALL, Style.SECOND, WIDE)
 
 
 # --- Charms -------------------------------------------------------------------
@@ -313,7 +284,7 @@ func _toggle(id: String) -> void:
 
 ## The two places for charms, beside the hotbar. Only there once one has a charm.
 func _fill_worn() -> void:
-	_clear(_worn)
+	clear(_worn)
 	_worn.visible = _charms != null and not _charms.owned().is_empty()
 	if not _worn.visible:
 		return
@@ -347,7 +318,7 @@ func _fill_worn() -> void:
 # --- The hotbar ---------------------------------------------------------------
 
 func _fill_bar() -> void:
-	_clear(_bar)
+	clear(_bar)
 	var handy: bool = _building.handy(_chosen)
 	for i in _building.hotbar.size():
 		_bar.add_child(_slot(i, _building.hotbar[i]))
@@ -414,17 +385,8 @@ func _make_target(button: Control, entry: Dictionary, icon: Texture2D) -> void:
 
 func open() -> void:
 	refresh()
-	visible = true
-	_fade(1.0)
+	appear()
 
 
 func close() -> void:
-	_fade(0.0)
-	_tween.tween_callback(hide)
-
-
-func _fade(to: float) -> void:
-	if _tween:
-		_tween.kill()
-	_tween = create_tween()
-	_tween.tween_property(self, "modulate:a", to, 0.12)
+	vanish()

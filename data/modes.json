@@ -1,0 +1,17 @@
+{
+  "cozy": {
+    "name": "Cozy",
+    "about": "No hunger, and falls do not hurt. Creatures bite softly, none come at night, and you never lose your things.",
+    "harm": 0.35, "friends_harm": 0.5, "fall_harm": 0, "hunger": 0, "effort": 0.75, "loss": 0, "guests": 0
+  },
+  "standard": {
+    "name": "Standard",
+    "about": "Meals matter and nights are a little dangerous. After a knock-out a fifth of your things waits in a bag.",
+    "harm": 1, "friends_harm": 1, "fall_harm": 1, "hunger": 1, "effort": 1, "loss": 1, "guests": 1
+  },
+  "hard": {
+    "name": "Hard",
+    "about": "Creatures hit half again as hard, and hunger and running wear you out sooner. After a knock-out a third of your things waits in a bag.",
+    "harm": 1.5, "friends_harm": 1.25, "fall_harm": 1.25, "hunger": 1.4, "effort": 1.3, "loss": 1.6, "guests": 1
+  }
+}

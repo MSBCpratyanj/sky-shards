@@ -14,8 +14,11 @@ const GROUND_DUST := Color(0.70, 0.74, 0.76)
 const LEAF_COLORS: Array[Color] = [Color(1.0, 0.42, 0.66), Color(1.0, 0.62, 0.30), Color(0.72, 0.50, 0.98)]
 const LANDING_SPEED := 3.0 # slower landings raise no dust
 
+var _dry := true ## the camera is not under water
 var _pools := {} # effect name -> Array of GPUParticles3D
 var _next := {} # effect name -> index of the emitter to use next
+const GLOW := Color(0.45, 1.0, 0.95) ## of the short lights
+
 var _lights: Array[OmniLight3D] = []
 var _light_tweens: Array[Tween] = []
 var _next_light := 0
@@ -107,6 +110,16 @@ func smoke(at: Vector3) -> void:
 func struck(at: Vector3) -> void:
 	_emit("embers", at)
 	_flash(at, 0.8)
+
+
+## A bolt leaves a weapon, or a weapon hits something: "zap" is cyan, "blaze" golden, "thrust" flies on along `way`.
+func zap(at: Vector3, strength: float, light: float, kind := "zap", way := Vector3.ZERO) -> void:
+	if kind == "thrust" and way.length_squared() > 0.5:
+		for emitter: GPUParticles3D in _pools["thrust"]:
+			emitter.global_basis = Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.98 else Vector3.RIGHT)
+	_emit(kind, at, strength)
+	if light > 0.0:
+		_flash(at, light, Color(1.0, 0.66, 0.30) if kind == "blaze" else GLOW)
 
 
 ## Something green has been touched by a creature's ability.
@@ -205,6 +218,20 @@ func _build_pools() -> void:
 	sparks.color_initial_ramp = _colors([Color(0.15, 0.95, 0.88), Color(0.35, 0.65, 1.0), Color(0.95, 0.35, 0.95)])
 	sparks.color_ramp = _fade([Vector2(0, 1), Vector2(0.5, 0.9), Vector2(1, 0)])
 	_add_pool("sparks", 4, 30, 0.85, sparks, _quad(0.11), _sprite("fx_glow"))
+
+	var zap := sparks.duplicate() as ParticleProcessMaterial
+	zap.color_initial_ramp = _colors([Color(0.20, 0.88, 1.0), Color(0.45, 1.0, 0.95), Color(0.75, 1.0, 1.0)])
+	_add_pool("zap", 5, 14, 0.42, zap, _quad(0.085), _sprite("fx_glow"))
+	var blaze := sparks.duplicate() as ParticleProcessMaterial
+	blaze.color_initial_ramp = _colors([Color(1.0, 0.52, 0.10), Color(1.0, 0.76, 0.24), Color(1.0, 0.30, 0.10)])
+	blaze.gravity = Vector3(0, 0.8, 0) # embers rise
+	_add_pool("blaze", 4, 24, 0.75, blaze, _quad(0.10), _sprite("fx_glow"))
+	var thrust := zap.duplicate() as ParticleProcessMaterial
+	thrust.direction = Vector3.FORWARD
+	thrust.spread = 24.0
+	thrust.initial_velocity_min = 3.0
+	thrust.initial_velocity_max = 8.5
+	_add_pool("thrust", 3, 20, 0.45, thrust, _quad(0.095), _sprite("fx_glow"))
 
 	var glints := _burst(0.7, 0.55, Vector2(0.3, 1.2), 180.0, 0.6)
 	_vary_scale(glints, 0.3, 0.85, _curve([Vector2(0, 0), Vector2(0.25, 1), Vector2(1, 0)]))
@@ -318,7 +345,7 @@ func _on_gfx_changed() -> void:
 	for ambient: GPUParticles3D in [_motes, _fireflies]:
 		ambient.amount_ratio = clampf(_amount, 0.0, 1.0)
 		ambient.emitting = _amount > 0.0
-		ambient.visible = _amount > 0.0
+		ambient.visible = _amount > 0.0 and _dry
 
 
 # --- Light flashes ----------------------------------------------------------
@@ -326,7 +353,7 @@ func _on_gfx_changed() -> void:
 func _build_lights() -> void:
 	for i in 3:
 		var light := OmniLight3D.new()
-		light.light_color = Color(0.45, 1.0, 0.95)
+		light.light_color = GLOW
 		light.omni_range = 5.0
 		light.light_specular = 0.3
 		light.light_energy = 0.0
@@ -336,13 +363,14 @@ func _build_lights() -> void:
 		_light_tweens.append(null)
 
 
-func _flash(at: Vector3, energy: float) -> void:
+func _flash(at: Vector3, energy: float, color := GLOW) -> void:
 	var i := _next_light
 	_next_light = (_next_light + 1) % _lights.size()
 	if _light_tweens[i] != null:
 		_light_tweens[i].kill()
 	var light := _lights[i]
 	light.global_position = at
+	light.light_color = color
 	light.light_energy = energy
 	light.visible = true
 	_light_tweens[i] = light.create_tween()
@@ -397,6 +425,14 @@ func _ambient(amount: int, lifetime: float, process: ParticleProcessMaterial, me
 	emitter.visibility_aabb = bounds
 	add_child(emitter)
 	return emitter
+
+
+## Dust and fireflies are not in the water. Called by underwater.gd.
+func dry(yes: bool) -> void:
+	if yes != _dry:
+		_dry = yes
+		for ambient: GPUParticles3D in [_motes, _fireflies]:
+			ambient.visible = _amount > 0.0 and _dry
 
 
 func _process(_delta: float) -> void:

@@ -1,7 +1,15 @@
 [
   { "id": "fist", "kind": "melee", "harm": 20, "reach": 2.6, "arc": 110, "most": 1, "pause": 0.45, "wait": 0.16, "stamina": 0, "push": 0.0, "pose": "gather" },
-  { "id": "blade", "kind": "melee", "harm": 40, "reach": 2.8, "arc": 130, "most": 3, "pause": 0.42, "wait": 0.16, "stamina": 4, "push": 1.2, "pose": "slash", "length": 0.72, "color": "6ff0ff" },
-  { "id": "star_blade", "kind": "melee", "harm": 58, "reach": 3.0, "arc": 140, "most": 4, "pause": 0.42, "wait": 0.16, "stamina": 5, "push": 1.6, "pose": "slash", "length": 0.86, "color": "ffb65c" },
-  { "id": "spear", "kind": "melee", "harm": 66, "reach": 4.2, "arc": 40, "most": 2, "pause": 0.90, "wait": 0.24, "stamina": 9, "push": 4.0, "pose": "stab", "length": 1.18, "color": "a7f7e0" },
-  { "id": "crossbow", "kind": "ranged", "harm": 38, "reach": 48, "pause": 0.80, "wait": 0.12, "stamina": 3, "push": 1.5, "pose": "shoot", "length": 0.62, "color": "8df3ff", "speed": 44, "uses": "bolt" }
+  { "id": "blade", "kind": "melee", "harm": 40, "reach": 2.8, "arc": 130, "most": 3, "pause": 0.42, "wait": 0.16, "stamina": 4, "push": 1.2, "pose": "slash", "length": 0.72, "color": "4fe6ff", "sparks": "zap",
+    "model": { "file": "crystal_blade", "size": 1.10, "grip": [-0.132, 0, 0], "hold": "blade", "crystal": ["cyan", "mist", "sea", "teal"], "edge": ["mist019"], "flow": 0.30 } },
+  { "id": "star_blade", "kind": "melee", "harm": 58, "reach": 3.0, "arc": 140, "most": 4, "pause": 0.42, "wait": 0.16, "stamina": 5, "push": 1.6, "pose": "cleave", "length": 0.86, "color": "ffa03c", "sparks": "blaze",
+    "model": { "file": "dawn_blade", "size": 1.24, "grip": [-0.132, 0, 0], "hold": "blade", "crystal": ["amber", "crimson", "hot", "orange", "red", "sunset"], "solid": ["crimson083", "crimson089", "crimson099"],
+      "energy": "ffb040", "flow": 0.70, "flow_speed": 0.55, "lamp": 0.55 } },
+  { "id": "spear", "kind": "melee", "harm": 66, "reach": 4.2, "arc": 40, "most": 2, "pause": 0.90, "wait": 0.24, "stamina": 9, "push": 4.0, "pose": "stab", "length": 0.92, "color": "4fe6ff", "sparks": "thrust",
+    "model": { "file": "crystal_spear", "size": 1.50, "grip": [0.020, 0, 0], "hold": "spear", "crystal": ["cyan", "mist", "sea", "teal"], "ribbon": ["red083", "rubyred084"], "flow": 0.30 } },
+  { "id": "crossbow", "kind": "ranged", "harm": 38, "reach": 48, "pause": 0.80, "wait": 0.12, "stamina": 3, "push": 1.5, "pose": "shoot", "length": 0.62, "color": "2fc8ff", "speed": 44, "uses": "bolt", "sparks": "zap",
+    "model": { "file": "crystal_crossbow", "size": 1.10, "grip": [-0.022, -0.112, 0], "hold": "crossbow", "front": [0.491, 0.045, 0], "support": [0.170, -0.002, 0], "crystal": ["cyan"], "string": ["aqua061"], "pull": 0.170,
+      "bolt": ["oak062", "gold063", "cyan064", "cyan065", "cyan066", "cyan067", "cyan068", "cyan069", "cyan070", "cyan071"] } },
+  { "id": "sunskipper", "kind": "ranged", "harm": 38, "reach": 48, "pause": 0.80, "wait": 0.12, "stamina": 3, "push": 1.5, "pose": "shoot", "length": 0.35, "color": "2fc8ff", "speed": 44, "uses": "bolt", "sparks": "zap",
+    "model": { "file": "sunskipper", "size": 0.78, "grip": [-0.030, -0.130, 0], "hold": "pistol", "front": [0.4144, 0.0105, 0], "lens": [0.0504, 0.0063, 0] } }
 ]

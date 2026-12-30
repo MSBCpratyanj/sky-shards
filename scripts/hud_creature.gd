@@ -79,7 +79,6 @@ static func button(text: String, pressed: Callable, size := Style.BODY) -> Butto
 static func action(text: String, pressed: Callable, off := false, why := "") -> Button:
 	var node := button(text, pressed, 14)
 	node.disabled = off
-	node.modulate.a = 0.42 if off else 1.0
 	node.tooltip_text = why if off else ""
 	return node
 
@@ -87,29 +86,21 @@ static func action(text: String, pressed: Callable, off := false, why := "") -> 
 ## Fills a button with the accent colour: the one thing to do now, or what is chosen.
 static func highlight(node: Button) -> void:
 	for state: String in ["normal", "hover"]:
-		var back := Style.panel(Style.ACCENT if state == "normal" else Style.ACCENT.lightened(0.15), 9, Style.ACCENT, Vector2(12, 6))
-		back.shadow_size = 0
+		var back := Style.flat(Style.ACCENT if state == "normal" else Style.ACCENT.lightened(0.2), 9, Style.ACCENT.lightened(0.35), Vector2(12, 6))
 		node.add_theme_stylebox_override(state, back)
 	for state: String in ["font_color", "font_hover_color", "font_focus_color"]:
-		node.add_theme_color_override(state, Color(0.1, 0.07, 0.05))
+		node.add_theme_color_override(state, Style.DARK)
 
 
 ## A button that is chosen: a soft fill with an edge, so that text and pictures on it stay readable.
 static func mark_chosen(node: Button, on: bool) -> void:
 	node.toggle_mode = true
 	node.set_pressed_no_signal(on)
-	var back := Style.panel(Color(Style.ACCENT, 0.22), 9, Style.ACCENT, Vector2(8, 4))
-	back.shadow_size = 0
-	node.add_theme_stylebox_override("pressed", back)
-	node.add_theme_stylebox_override("hover_pressed", back)
+	Style.mark_chosen(node)
 
 
 static func words(text: String, size: int, color: Color, width := 0.0) -> Label:
-	var label := Style.label(text, size, color)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = width
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return label
+	return Style.words(text, size, color, width)
 
 
 static func heading(text: String) -> Label:
@@ -117,12 +108,7 @@ static func heading(text: String) -> Label:
 
 
 static func framed(inside: Control) -> PanelContainer:
-	var frame := PanelContainer.new()
-	var back := Style.panel(Color(1, 1, 1, 0.05), 12, Style.EDGE, Vector2(12, 10))
-	back.shadow_size = 0
-	frame.add_theme_stylebox_override("panel", back)
-	frame.add_child(inside)
-	return frame
+	return Style.card(inside, Vector2(12, 10))
 
 
 static func empty(box: Node) -> void:

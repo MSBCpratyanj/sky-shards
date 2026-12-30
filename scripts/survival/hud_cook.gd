@@ -1,9 +1,6 @@
-extends Control
+extends "res://scripts/hud_frame.gd"
 ## The page of a campfire: what is on the fire, and what can be cooked. One row for each dish of data/cooking.json.
 
-signal closed
-
-const Style = preload("res://scripts/hud_style.gd")
 const Stock = preload("res://scripts/hud_stock.gd")
 
 var _survival: Node3D
@@ -11,7 +8,6 @@ var _cooking: Node3D
 var _building: Node3D
 var _rows: Array[Dictionary] = []
 var _places: Array[Dictionary] = []
-var _tween: Tween
 var _scroll: ScrollContainer
 var _done := "" # the dish that was ready last
 var _done_for := 0.0 # seconds that this is still shown
@@ -24,41 +20,14 @@ func setup(survival: Node3D) -> void:
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	visible = false
-	var shade := ColorRect.new()
-	shade.color = Color(0.02, 0.03, 0.07, 0.42)
-	add_child(shade)
-	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	shade.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			closed.emit())
-	var centre := CenterContainer.new()
-	centre.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(centre)
-	centre.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", Style.panel(Style.INK_SOLID, 18, Style.EDGE, Vector2(20, 16)))
-	centre.add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	panel.add_child(column)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10)
-	column.add_child(top)
-	var title := Style.label("Campfire", Style.TITLE, Style.TEXT, 700)
-	title.size_flags_horizontal = SIZE_EXPAND_FILL
-	top.add_child(title)
+	build_window("Campfire", Vector2(780, 580))
+	var at := note.get_index()
 	for i in 3:
-		top.add_child(_place())
-	var scroll := ScrollContainer.new()
-	_scroll = scroll
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 6)
-	scroll.add_child(list)
+		var place := _place()
+		_head.add_child(place)
+		_head.move_child(place, at + 1 + i)
+	var list := scrolled(body, 6)
+	_scroll = list.get_parent()
 	for dish: Dictionary in _cooking.dishes:
 		_add_row(list, dish)
 	_cooking.changed.connect(_when_seen)
@@ -77,10 +46,10 @@ func _when_seen() -> void:
 ## One of the places over the fire: the dish, and how far it is.
 func _place() -> Control:
 	var box := PanelContainer.new()
-	var back := Style.panel(Color(1, 1, 1, 0.05), 12, Style.EDGE, Vector2(9, 5))
-	back.shadow_size = 0
+	var back := Style.flat(Style.CELL, 10, Style.RIM, Vector2(9, 3))
 	box.add_theme_stylebox_override("panel", back)
-	box.custom_minimum_size = Vector2(134, 46)
+	box.custom_minimum_size = Vector2(138, 42)
+	box.size_flags_vertical = SIZE_SHRINK_CENTER
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 8)
 	box.add_child(line)
@@ -111,8 +80,7 @@ func _place() -> Control:
 func _add_row(parent: Node, dish: Dictionary) -> void:
 	var thing: Dictionary = _building.item(dish["id"])
 	var box := PanelContainer.new()
-	var back := Style.panel(Color(1, 1, 1, 0.05), 12, Style.EDGE, Vector2(12, 7))
-	back.shadow_size = 0
+	var back := Style.flat(Style.CELL, 11, Style.RIM, Vector2(12, 7))
 	box.add_theme_stylebox_override("panel", back)
 	parent.add_child(box)
 	var line := HBoxContainer.new()
@@ -171,7 +139,6 @@ func refresh() -> void:
 		row["button"].disabled = problem != ""
 		row["button"].text = "Fire is full" if problem == "The fire is full" else "Cook  %d s" % int(dish["seconds"])
 		row["button"].tooltip_text = problem
-		row["button"].modulate.a = 1.0 if problem == "" else 0.45
 	_show_fire()
 
 
@@ -204,21 +171,11 @@ func open() -> void:
 	_cooking.page_open = true
 	_building.work_at(_cooking.here)
 	refresh()
-	_scroll.custom_minimum_size = Vector2(minf(760.0, size.x - 70.0), minf(558.0, size.y - 130.0))
 	_scroll.scroll_vertical = 0
-	visible = true
-	_fade(1.0)
+	appear()
 
 
 func close() -> void:
 	_cooking.page_open = false
 	_building.work_at(null)
-	_fade(0.0)
-	_tween.tween_callback(hide)
-
-
-func _fade(to: float) -> void:
-	if _tween:
-		_tween.kill()
-	_tween = create_tween()
-	_tween.tween_property(self, "modulate:a", to, 0.12)
+	vanish()

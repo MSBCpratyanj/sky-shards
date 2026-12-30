@@ -8,6 +8,7 @@ extends Node3D
 ## Hunger is there to give meals a meaning: a full stomach lasts longer than a day, and an empty one never kills.
 
 const Save = preload("res://scripts/save_game.gd")
+const Modes = preload("res://scripts/modes.gd")
 const Cooking = preload("res://scripts/survival/cooking.gd")
 const Bed = preload("res://scripts/survival/bed.gd")
 const Bags = preload("res://scripts/survival/bags.gd")
@@ -94,7 +95,7 @@ func tick(seconds: float, hurried := 0.0) -> void:
 			effects.erase(kind)
 	var rule: Dictionary = rules["hunger"]
 	var pace := lerpf(1.0, float(rule["hurried"]), hurried) if player.mount == null else float(rule["riding"])
-	hunger = maxf(hunger - seconds * pace * _factor("hunger") * FULL / (float(rule["minutes"]) * 60.0), 0.0)
+	hunger = maxf(hunger - seconds * pace * _factor("hunger") * Modes.number("hunger") * FULL / (float(rule["minutes"]) * 60.0), 0.0) if Modes.number("hunger") > 0.0 else FULL
 	if hunger <= 0.0 and player.health > float(rule["fades_to"]):
 		player.health = maxf(player.health - float(rule["fades"]) * seconds, float(rule["fades_to"]))
 		player.health_changed.emit(player.health, 0.0)
@@ -130,11 +131,12 @@ func _show() -> void:
 	var low := hunger < float(rule["low"])
 	player.healing = 0.0 if low else _factor("healing")
 	player.recovery = float(rule["low_recovery"]) if low else (float(rule["well_recovery"]) if hunger > float(rule["well"]) else 1.0)
-	player.effort = _factor("effort")
+	player.effort = _factor("effort") * Modes.number("effort")
 	player.protection = 0.0
 	for kind: String in effects:
 		player.protection = maxf(player.protection, float(rules["effects"][kind].get("protection", 0.0)))
 	if _bar:
+		_hud.leave_out(_bar, Modes.number("hunger") <= 0.0)
 		_bar.set_hunger(hunger)
 		_bar.modulate.a = 0.0 if hunger > float(rule["well"]) and _hud._setting("hud_less", false) else 1.0 # like the full bars beside it
 		_display.refresh()

@@ -1,5 +1,5 @@
 extends Control
-## Pause menu: a list on the left, and the Graphics or Controls page beside it. The right
+## Pause menu: a list on the left, and the Graphics, Audio or Controls page beside it. The right
 ## side of the screen stays clear on the Graphics page, so changes can be seen at once.
 
 signal resumed
@@ -8,13 +8,16 @@ const Gfx = preload("res://scripts/gfx.gd")
 const Style = preload("res://scripts/hud_style.gd")
 const Widgets = preload("res://scripts/hud_widgets.gd")
 const Keys = preload("res://scripts/keys.gd")
+const HomesPage = preload("res://scripts/hud_homes.gd")
 
 const NEEDS_FORWARD := "Full (Vulkan) renderer only"
 const ALSO_FORWARD: Array[String] = ["dof", "clouds"] # atmosphere.gd skips these elsewhere
 const PAGE_WIDTH := 590.0
 const RAIL_WIDTH := 208.0
 const MARGIN := 28.0
-enum { RESUME, GRAPHICS, CONTROLS, NEW_GAME, QUIT } ## the list on the left
+enum { RESUME, HOMES, GRAPHICS, AUDIO, CONTROLS, QUIT } ## the list on the left
+const NAV := { "homes": HOMES, "graphics": GRAPHICS, "audio": AUDIO, "controls": CONTROLS } ## page -> its place there
+const OWN_KEYS := [KEY_F1, KEY_F2, KEY_F3, KEY_F11] ## of hud.gd
 
 var controls: Array = [] # [[keys], text], filled by hud.gd
 var saving := true # tests turn this off
@@ -25,7 +28,9 @@ var _rail: VBoxContainer
 var _nav: Array[Button] = []
 var _pages: Dictionary = {} # name -> PanelContainer
 var _page := ""
+var _homes: HomesPage
 var _rows: Array[Dictionary] = [] # { key, control, target, heading, needs, locked, show }
+var _audio_from := 0 # the first row of the Audio page
 var _presets: Dictionary = {} # name -> Button
 var _preset_note: Label
 var _custom_tag: Label
@@ -64,7 +69,9 @@ func _ready() -> void:
 	_backdrop.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 	_build_rail()
+	_pages["homes"] = _build_homes()
 	_pages["graphics"] = _build_graphics()
+	_pages["audio"] = _build_audio()
 	_pages["controls"] = _build_controls()
 	for page: Control in _pages.values():
 		page.visible = false
@@ -103,8 +110,10 @@ func close() -> void:
 func back() -> void:
 	if _confirm.visible:
 		_cancel_renderer()
+	elif _page == "homes" and _homes.step_back():
+		pass
 	elif _page != "":
-		var from := 1 if _page == "graphics" else 2
+		var from: int = NAV[_page]
 		_show_page("")
 		_nav[from].grab_focus(true)
 	else:
@@ -146,7 +155,7 @@ func _show_page(page: String, animate := true) -> void:
 		_pages[key].visible = key == page
 	_layout.call_deferred() # page heights settle once they are visible
 	for i in _nav.size():
-		_nav[i].set_pressed_no_signal((i == 1 and page == "graphics") or (i == 2 and page == "controls"))
+		_nav[i].set_pressed_no_signal(NAV.get(page, -1) == i)
 	if page != "" and animate:
 		_pages[page].modulate.a = 0.0
 		create_tween().tween_property(_pages[page], "modulate:a", 1.0, 0.15)
@@ -202,14 +211,14 @@ func _build_rail() -> void:
 	var focus: StyleBoxFlat = idle.duplicate()
 	focus.set_border_width_all(2)
 	focus.border_color = Style.ACCENT
-	var actions := [["Resume", func() -> void: resumed.emit()], ["Graphics", _toggle_page.bind("graphics")],
-			["Controls", _toggle_page.bind("controls")], ["New game", _new_game], ["Save and quit", _quit]]
+	var actions := [["Resume", func() -> void: resumed.emit()], ["Homes", _toggle_page.bind("homes")], ["Graphics", _toggle_page.bind("graphics")],
+			["Audio", _toggle_page.bind("audio")], ["Controls", _toggle_page.bind("controls")], ["Save and quit", _quit]]
 	for i in actions.size():
 		var button := Button.new()
 		button.text = actions[i][0]
 		button.set_meta("title", actions[i][0])
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.toggle_mode = i == 1 or i == 2
+		button.toggle_mode = i in NAV.values()
 		button.add_theme_font_size_override("font_size", 20)
 		for entry in [["normal", idle], ["hover", hover], ["pressed", current], ["hover_pressed", current], ["focus", focus]]:
 			button.add_theme_stylebox_override(entry[0], entry[1])
@@ -226,9 +235,13 @@ func _build_rail() -> void:
 func _toggle_page(page: String) -> void:
 	_disarm()
 	_show_page("" if _page == page else page)
+	if _page == "homes":
+		_homes.open()
 	if _page == "graphics" and Gfx.instance:
 		_link_focus()
 		_current_preset_button().grab_focus(true)
+	elif _page == "audio":
+		(_rows[_audio_from]["target"] as Control).grab_focus(true)
 
 
 func _current_preset_button() -> Button:
@@ -239,7 +252,7 @@ func _current_preset_button() -> Button:
 ## would jump from the preset buttons to the list, because the controls are far right.
 func _link_focus() -> void:
 	var chain: Array[Control] = [_current_preset_button()]
-	for row in _rows:
+	for row in _rows.slice(0, _audio_from):
 		if not row["control"].disabled:
 			chain.append(row["target"])
 			if row["control"] == _renderer and _confirm.visible:
@@ -249,11 +262,11 @@ func _link_focus() -> void:
 		target.focus_neighbor_top = target.get_path_to(chain[maxi(i - 1, 0)])
 		target.focus_neighbor_bottom = target.get_path_to(chain[mini(i + 1, chain.size() - 1)])
 		if i > 0 and target != _confirm_cancel:
-			target.focus_neighbor_left = target.get_path_to(_nav[1])
+			target.focus_neighbor_left = target.get_path_to(_nav[GRAPHICS])
 	for button: Button in _presets.values():
 		button.focus_neighbor_bottom = button.get_path_to(chain[1])
-	_presets["low"].focus_neighbor_left = _presets["low"].get_path_to(_nav[1])
-	_nav[1].focus_neighbor_right = _nav[1].get_path_to(chain[0])
+	_presets["low"].focus_neighbor_left = _presets["low"].get_path_to(_nav[GRAPHICS])
+	_nav[GRAPHICS].focus_neighbor_right = _nav[GRAPHICS].get_path_to(chain[0])
 
 
 ## Saves the home and says so below the title.
@@ -270,16 +283,6 @@ func _quit() -> void:
 		get_tree().quit()
 	else:
 		_arm(_nav[QUIT], "Quit without saving?")
-
-
-## Takes a second press. The old home is kept as a file.
-func _new_game() -> void:
-	if _armed == _nav[NEW_GAME] and saver:
-		_disarm()
-		_save_now()
-		saver.new_game()
-	else:
-		_arm(_nav[NEW_GAME], "Start over?")
 
 
 func _arm(button: Button, question: String) -> void:
@@ -313,6 +316,15 @@ func _page_panel(title: String) -> Array: # [panel, column, header]
 	header.add_child(Style.label(title, Style.TITLE, Style.TEXT, 700))
 	column.add_child(header)
 	return [page, column, header]
+
+
+func _build_homes() -> Control:
+	var parts := _page_panel("Homes")
+	_homes = HomesPage.new()
+	_homes.setup(saver)
+	parts[1].add_child(_homes)
+	parts[2].add_child(_homes.new_button)
+	return parts[0]
 
 
 func _build_controls() -> Control:
@@ -373,7 +385,7 @@ func _input(event: InputEvent) -> void:
 	if _waiting == "" or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var key: int = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
-	if key != KEY_ESCAPE and not (key >= KEY_F1 and key <= KEY_F12) and not (key >= KEY_0 and key <= KEY_9):
+	if key != KEY_ESCAPE and not key in OWN_KEYS and not (key >= KEY_0 and key <= KEY_9):
 		Keys.change(_waiting, key)
 	_waiting = ""
 	_show_keys()
@@ -478,6 +490,23 @@ func _build_graphics() -> Control:
 	var end := Control.new()
 	end.custom_minimum_size.y = 4
 	list.add_child(end)
+	return parts[0]
+
+
+func _build_audio() -> Control:
+	var parts := _page_panel("Audio")
+	var list: VBoxContainer = _scroll(parts[1]).get_child(0)
+	var percent := func(v: float) -> String: return "%d%%" % roundi(v * 100.0) if v > 0.0 else "Off"
+	_audio_from = _rows.size()
+	_section(list, "Volume")
+	for entry: Array in [["master", "Everything"], ["music", "Music"], ["effects", "Effects"], ["ambience", "Wind, water and weather"], ["interface", "Menus and messages"]]:
+		_slider(list, "volume_" + entry[0], entry[1], 0.0, 1.0, 0.05, percent, 0.04)
+	_section(list, "Window")
+	_toggle(list, "mute_background", "Silent in the background", "", "No sound while another window is in front")
+	for i in range(_audio_from, _rows.size()): # see _link_focus()
+		var target: Control = _rows[i]["target"]
+		target.focus_neighbor_top = target.get_path_to(_rows[maxi(i - 1, _audio_from)]["target"])
+		target.focus_neighbor_bottom = target.get_path_to(_rows[mini(i + 1, _rows.size() - 1)]["target"])
 	return parts[0]
 
 

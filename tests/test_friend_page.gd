@@ -277,7 +277,7 @@ func _others() -> void:
 	check(friend_page._side.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == c.info["special"]["name"]), "its abilities are explained")
 	check(await press("Saddle store") and not friend_page.is_visible_in_tree() and friend_page.stage.view == null, "the saddle store is there, without the second view")
 	check(await press("Bestiary") and page._body.get_child_count() == 1, "and the bestiary")
-	check(await press("Friends") and friend_page.is_visible_in_tree(), "and back")
+	check(await press("Your friends") and friend_page.is_visible_in_tree(), "and back")
 	c.queue_free()
 	creatures.all.erase(c)
 	await wait(3)

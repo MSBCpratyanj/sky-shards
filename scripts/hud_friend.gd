@@ -14,10 +14,12 @@ const Record = preload("res://scripts/creatures/record.gd")
 const Work = preload("res://scripts/creatures/work.gd")
 
 const PAGES := { "stats": "Stats", "bag": "Bag and gear", "orders": "Orders", "skills": "Skills", "family": "Family" }
-const SIDE := 436.0 ## width of the right part
-const INSIDE := 396.0 ## what fits into it beside a scroll bar
+const SIDE := 432.0 ## width of the right part
+const INSIDE := 420.0 ## what fits into it beside a scroll bar
 const REACH := 9.0 ## how near one has to be to ride and feed
 const CELL := 46.0
+const NAME_ROOM := 370.0
+const NOTE := 14 ## size of the letters beside values
 const COLUMNS := 8
 const MODES := { "walk": "Runs", "fly": "Flies", "glide": "Glides", "climb": "Climbs walls", "burrow": "Travels underground" }
 ## task -> what it is called, what it means, its sign
@@ -65,6 +67,9 @@ func _ready() -> void:
 	middle.size_flags_horizontal = SIZE_EXPAND_FILL
 	middle.add_theme_constant_override("separation", 8)
 	add_child(middle)
+	var gap := Control.new() # the chips of the page lie there
+	gap.custom_minimum_size.y = 36
+	middle.add_child(gap)
 	var head := VBoxContainer.new()
 	head.add_theme_constant_override("separation", 2)
 	middle.add_child(head)
@@ -74,13 +79,16 @@ func _ready() -> void:
 	_name = LineEdit.new()
 	_name.max_length = 24
 	_name.flat = true
-	_name.expand_to_text_length = true
+	_name.text_changed.connect(func(_text: String) -> void: _fit_name())
 	_name.tooltip_text = "Click to give it another name"
 	_name.add_theme_font_override("font", Style.font(700))
-	_name.add_theme_font_size_override("font_size", Style.TITLE)
+	_name.add_theme_font_size_override("font_size", 28)
+	_name.add_theme_color_override("font_uneditable_color", Style.TEXT)
 	_name.add_theme_constant_override("minimum_character_width", 0)
 	for state: String in ["normal", "focus", "read_only"]:
-		var back := Style.panel(Color(1, 1, 1, 0.08 if state == "focus" else 0.0), 7, Style.ACCENT if state == "focus" else Color.TRANSPARENT, Vector2(6, 0))
+		var back := Style.panel(Color(1, 1, 1, 0.08 if state == "focus" else 0.0), 7, Style.ACCENT if state == "focus" else Color.TRANSPARENT, Vector2(0, 0))
+		back.expand_margin_left = 6
+		back.expand_margin_right = 4
 		back.shadow_size = 0
 		_name.add_theme_stylebox_override(state, back)
 	_name.text_submitted.connect(func(_text: String) -> void: _name.release_focus())
@@ -109,23 +117,24 @@ func _ready() -> void:
 	_actions.add_theme_constant_override("h_separation", 8)
 	_actions.add_theme_constant_override("v_separation", 8)
 	middle.add_child(_actions)
-	_why = Style.label("", Style.SMALL, Style.MUTED)
+	_why = Style.label("", NOTE, Style.MUTED)
 	_why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	middle.add_child(_why)
 
+	add_child(Style.divider(true))
 	var right := VBoxContainer.new()
 	right.custom_minimum_size.x = SIDE
-	right.add_theme_constant_override("separation", 8)
+	right.add_theme_constant_override("separation", 12)
 	add_child(right)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
 	right.add_child(tabs)
 	for id: String in PAGES:
-		var tab := Parts.button(PAGES[id], show_page.bind(id), 14)
-		tab.toggle_mode = true
+		var tab := Style.chip(PAGES[id], show_page.bind(id))
+		tab.add_theme_font_size_override("font_size", 14)
 		tab.size_flags_horizontal = SIZE_EXPAND_FILL
 		for state: String in ["normal", "hover", "pressed", "hover_pressed"]: # narrower than others, so that five fit
-			var back: StyleBoxFlat = Style.theme().get_stylebox(state, "Button").duplicate()
+			var back: StyleBoxFlat = tab.get_theme_stylebox(state).duplicate()
 			back.content_margin_left = 8
 			back.content_margin_right = 8
 			tab.add_theme_stylebox_override(state, back)
@@ -137,9 +146,8 @@ func _ready() -> void:
 	_side.size_flags_horizontal = SIZE_EXPAND_FILL
 	_side.add_theme_constant_override("separation", 8)
 	_scroll.add_child(_side)
-	var frame := Parts.framed(_scroll)
-	frame.size_flags_vertical = SIZE_EXPAND_FILL
-	right.add_child(frame)
+	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	right.add_child(_scroll)
 
 
 ## Whose page it is. `creature` is null while that friend is away.
@@ -174,6 +182,7 @@ func refresh() -> void:
 	stage.show_record(_r, _creature)
 	if not _name.has_focus():
 		_name.text = _r.title()
+		_fit_name()
 	_name.editable = _creature != null
 	_name.get_parent().get_node("Rename").visible = _creature != null
 	Parts.empty(_tags)
@@ -215,11 +224,18 @@ func update() -> void:
 		live["where"].text = _creatures.companions.where(_r.uid)
 
 
+## The field is as wide as the name, so that the pen stands behind it, but not wider than there is room.
+func _fit_name() -> void:
+	var wide := Style.font(700).get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+	_name.custom_minimum_size.x = clampf(wide + 6.0, 90.0, NAME_ROOM)
+
+
 func _rename() -> void:
 	if _creature != null and is_instance_valid(_creature) and _name.text.strip_edges() != _r.title():
 		_creatures.rename(_creature, _name.text)
 	if _r != null:
 		_name.text = _r.title()
+		_fit_name()
 
 
 # --- What one does all the time -----------------------------------------------
@@ -267,6 +283,8 @@ func _show_actions() -> void:
 		Parts.highlight(feed)
 	elif can_ride:
 		Parts.highlight(ride)
+	elif can_feed:
+		Parts.highlight(feed)
 	var says := ""
 	if creature.ridden:
 		says = "You sit on it"
@@ -286,11 +304,10 @@ func _big(text: String, icon: String, pressed: Callable, off: bool) -> Button:
 	button.icon = Parts.icon(icon)
 	button.add_theme_constant_override("icon_max_width", 24)
 	button.add_theme_constant_override("h_separation", 8)
-	button.custom_minimum_size.y = 42
+	button.custom_minimum_size.y = 44
 	button.size_flags_horizontal = SIZE_EXPAND_FILL
 	button.clip_text = true
 	button.disabled = off
-	button.modulate.a = 0.42 if off else 1.0
 	_actions.add_child(button)
 	return button
 
@@ -298,59 +315,67 @@ func _big(text: String, icon: String, pressed: Callable, off: bool) -> Button:
 # --- Stats --------------------------------------------------------------------
 
 func _stats() -> void:
+	var values := _group("Values" if _r.points == 0 else "Values: %d point%s to give out" % [_r.points, "" if _r.points == 1 else "s"])
 	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	_side.add_child(box)
-	box.add_child(Style.picture(Parts.icon("star"), 22.0))
-	box.add_child(Style.label("Level %d" % _r.level, Style.BODY, Style.TEXT, 700))
+	box.add_theme_constant_override("separation", 10)
+	values.add_child(box)
+	box.add_child(Style.picture(Parts.icon("star"), 26.0))
+	box.add_child(Style.label("Level %d" % _r.level, 16, Style.TEXT, 700))
 	if _r.level < Record.MOST_LEVEL:
 		_bar(box, "xp", Parts.COLORS["xp"], 70.0)
 	else:
-		box.add_child(Style.label("the highest there is", Style.SMALL, Style.MUTED))
+		box.add_child(Style.label("the highest there is", NOTE, Style.MUTED))
 	if _r.growth < 1.0:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 8)
-		_side.add_child(line)
-		line.add_child(Style.label("Grown up in about %d min" % ceili((1.0 - _r.growth) * float(_r.info["growth"])), Style.SMALL, Style.SECOND))
+		values.add_child(line)
+		line.add_child(Style.label("Grown up in about %d min" % ceili((1.0 - _r.growth) * float(_r.info["growth"])), NOTE, Style.SECOND))
 		var bar := Parts.Bar.new(Style.SECOND, 60.0)
 		bar.set_value(_r.growth)
 		line.add_child(bar)
-	_side.add_child(Parts.heading("Values" if _r.points == 0 else "Values: %d point%s to give out" % [_r.points, "" if _r.points == 1 else "s"]))
 	for skill: String in SKILLS:
-		_skill_row(skill)
-	_side.add_child(Parts.heading("How it feels"))
+		_skill_row(values, skill)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 8)
-	_side.add_child(grid)
+	grid.add_theme_constant_override("v_separation", 10)
+	_group("How it feels").add_child(grid)
 	for row: Array in [["Food", "food", "hunger", "Hungry ones do not work, and lose heart"], ["Mood", "mood", "mood", "Food and ornaments cheer it up. Sad ones work slowly and have no young"],
 			["Trust", "trust", "trust", "Grows when you feed it"], ["Loyalty", "loyalty", "loyalty", "The more of it, the harder it hits"]]:
 		var cell := VBoxContainer.new()
 		cell.size_flags_horizontal = SIZE_EXPAND_FILL
-		cell.add_theme_constant_override("separation", 3)
+		cell.add_theme_constant_override("separation", 4)
 		cell.tooltip_text = row[3]
 		cell.mouse_filter = MOUSE_FILTER_PASS
 		grid.add_child(cell)
 		var top := HBoxContainer.new()
 		top.mouse_filter = MOUSE_FILTER_IGNORE
-		top.add_theme_constant_override("separation", 6)
+		top.add_theme_constant_override("separation", 7)
 		cell.add_child(top)
-		top.add_child(Style.picture(Parts.icon(row[2]), 18.0))
-		var title := Style.label(row[0], Style.SMALL, Style.MUTED)
+		top.add_child(Style.picture(Parts.icon(row[2]), 20.0))
+		var title := Style.label(row[0], NOTE, Style.TEXT, 600)
 		title.size_flags_horizontal = SIZE_EXPAND_FILL
 		top.add_child(title)
-		var number := Style.label("", Style.SMALL, Style.TEXT, 600)
+		var number := Style.label("", NOTE, Style.TEXT, 600)
 		top.add_child(number)
-		var bar := Parts.Bar.new(Parts.COLORS[row[1]], 80.0)
+		var bar := Parts.Bar.new(Parts.COLORS[row[1]], 80.0, 9.0)
 		cell.add_child(bar)
 		live[row[1]] = [bar, number]
 
 
+## A box with a heading. Returns the column in it.
+func _group(title: String) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 9)
+	_side.add_child(Style.card(column, Vector2(13, 10), Style.CELL.darkened(0.12)))
+	column.add_child(Parts.heading(title))
+	return column
+
+
 func _bar(line: Control, id: String, color: Color, width: float) -> void:
-	var bar := Parts.Bar.new(color, 80.0)
+	var bar := Parts.Bar.new(color, 80.0, 9.0)
 	line.add_child(bar)
-	var number := Style.label("", Style.SMALL, Style.TEXT, 600)
+	var number := Style.label("", NOTE, Style.TEXT, 600)
 	number.custom_minimum_size.x = width
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	line.add_child(number)
@@ -358,11 +383,11 @@ func _bar(line: Control, id: String, color: Color, width: float) -> void:
 
 
 ## A value with what it was born with, the points given to it, and the button for one more.
-func _skill_row(skill: String) -> void:
+func _skill_row(parent: Control, skill: String) -> void:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 10)
-	_side.add_child(line)
-	line.add_child(Style.picture(Parts.icon(SKILLS[skill][1]), 26.0))
+	parent.add_child(line)
+	line.add_child(Style.picture(Parts.icon(SKILLS[skill][1]), 28.0))
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = SIZE_EXPAND_FILL
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -371,12 +396,14 @@ func _skill_row(skill: String) -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
 	texts.add_child(top)
-	top.add_child(Style.label(SKILLS[skill][0], Style.BODY, Style.TEXT, 600))
+	top.add_child(Style.label(SKILLS[skill][0], 16, Style.TEXT, 600))
 	var note := Style.label(_born_with(skill), 12, Style.MUTED)
 	note.size_flags_horizontal = SIZE_EXPAND_FILL
 	note.size_flags_vertical = SIZE_SHRINK_CENTER
+	note.clip_text = true
+	note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top.add_child(note)
-	var number := Style.label("", Style.BODY, Style.TEXT, 700)
+	var number := Style.label("", 16, Style.TEXT, 700)
 	top.add_child(number)
 	match skill:
 		"speed":
@@ -384,7 +411,7 @@ func _skill_row(skill: String) -> void:
 		"damage":
 			number.text = str(_r.whole("damage"))
 		_:
-			var bar := Parts.Bar.new(Parts.COLORS["load" if skill == "carry" else skill], 100.0)
+			var bar := Parts.Bar.new(Parts.COLORS["load" if skill == "carry" else skill], 100.0, 10.0)
 			texts.add_child(bar)
 			live[skill] = [bar, number]
 	var plus := Parts.button("+", func() -> void:
@@ -392,11 +419,10 @@ func _skill_row(skill: String) -> void:
 		_creatures.changed.emit()
 		refresh())
 	plus.name = "Plus_" + skill
-	plus.custom_minimum_size = Vector2(34, 30)
+	plus.custom_minimum_size = Vector2(34, 32)
 	plus.size_flags_vertical = SIZE_SHRINK_CENTER
 	plus.tooltip_text = "One point: %s %% more" % ("1.5" if skill == "speed" else "8")
 	plus.disabled = _r.points < 1 or _creature == null
-	plus.modulate.a = 0.25 if plus.disabled else 1.0
 	if not plus.disabled:
 		Parts.highlight(plus)
 	line.add_child(plus)
@@ -492,8 +518,7 @@ func _slot(picture: Texture2D, on: bool, title: String, note: String) -> Array[B
 	line.add_theme_constant_override("separation", 10)
 	_side.add_child(line)
 	var place := PanelContainer.new()
-	var back := Style.panel(Color(Style.SECOND, 0.14) if on else Color(0, 0, 0, 0.25), 9, Color(Style.SECOND, 0.7) if on else Style.EDGE, Vector2(3, 3))
-	back.shadow_size = 0
+	var back := Style.flat(Style.CELL.lerp(Style.SECOND, 0.12) if on else Style.CELL.darkened(0.25), 9, Color(Style.SECOND, 0.7) if on else Style.RIM, Vector2(3, 3))
 	place.add_theme_stylebox_override("panel", back)
 	place.size_flags_vertical = SIZE_SHRINK_CENTER
 	var icon := Style.picture(picture, 38.0)
@@ -527,7 +552,7 @@ func _slot(picture: Texture2D, on: bool, title: String, note: String) -> Array[B
 ## Things as cells. A click puts them into its bag (way 1) or takes them out (-1).
 func _goods(things: Dictionary, way: int, nothing: String) -> void:
 	if things.is_empty():
-		_side.add_child(Style.label(nothing, Style.SMALL, Style.MUTED))
+		_side.add_child(Style.label(nothing, NOTE, Style.MUTED))
 		return
 	var creature := _creature
 	var grid := GridContainer.new()
@@ -593,7 +618,7 @@ func _orders() -> void:
 		button.custom_minimum_size.x = INSIDE
 		button.disabled = not creature.alive()
 		_side.add_child(button)
-	_side.add_child(Parts.words(Species.good_at(_r.info) + ".", Style.SMALL, Style.MUTED))
+	_side.add_child(Parts.words(Species.good_at(_r.info) + ".", NOTE, Style.MUTED))
 
 
 func _choice(icon: String, title: String, note: String, on: bool, pressed: Callable) -> Button:
@@ -645,7 +670,7 @@ func _skills() -> void:
 		facts.append("Every %s s" % String.num(float(move["pause"]), 1).trim_suffix(".0"))
 		if float(move.get("cost", 0.0)) > 0.0:
 			facts.append("%d stamina" % int(move["cost"]))
-		texts.add_child(Parts.words(". ".join(facts), Style.SMALL, Style.MUTED))
+		texts.add_child(Parts.words(". ".join(facts), NOTE, Style.MUTED))
 	_side.add_child(Parts.heading("Craft"))
 	_mastery()
 	_side.add_child(Parts.heading("About its kind"))
@@ -660,11 +685,11 @@ func _fact(title: String, text: String) -> void:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 10)
 	_side.add_child(line)
-	var left := Style.label(title, Style.SMALL, Style.MUTED)
+	var left := Style.label(title, NOTE, Style.MUTED)
 	left.custom_minimum_size.x = 64
 	left.size_flags_vertical = SIZE_SHRINK_BEGIN
 	line.add_child(left)
-	line.add_child(Parts.words(text, Style.SMALL, Style.TEXT))
+	line.add_child(Parts.words(text, NOTE, Style.TEXT))
 
 
 func _way() -> String:
@@ -708,7 +733,7 @@ func _mastery() -> void:
 		var bar := Parts.Bar.new(Style.SECOND, 60.0)
 		bar.set_value((companions.deeds(_r.uid) - from) / (to - from))
 		line.add_child(bar)
-		line.add_child(Style.label("%d / %d" % [companions.deeds(_r.uid), to], Style.SMALL, Style.TEXT, 600))
+		line.add_child(Style.label("%d / %d" % [companions.deeds(_r.uid), to], NOTE, Style.TEXT, 600))
 	var says: String = companions.craft(_r.species)["does"] + "."
 	if next < 3:
 		says += " Next: " + companions.rank_text(_r, next).to_lower() + "."
@@ -716,7 +741,7 @@ func _mastery() -> void:
 		says += " Next: %s. %s." % [companions.extra_info(_r.species)["name"], companions.extra_info(_r.species)["about"]]
 	else:
 		says = "%s: %s." % [companions.extra_info(_r.species)["name"], companions.extra_info(_r.species)["about"].to_lower()]
-	_side.add_child(Parts.words(says, Style.SMALL, Style.MUTED))
+	_side.add_child(Parts.words(says, NOTE, Style.MUTED))
 
 
 # --- Family -------------------------------------------------------------------
@@ -729,7 +754,7 @@ func _family() -> void:
 		var gifts := PackedStringArray()
 		for skill: String in kind["boost"]:
 			gifts.append("%s +%d %%" % [SKILLS[skill][0], roundi((float(kind["boost"][skill]) - 1.0) * 100.0)])
-		_side.add_child(Parts.words("%s: a rare colour. %s. It may be handed on." % [kind["name"], ", ".join(gifts)], Style.SMALL, Style.SECOND))
+		_side.add_child(Parts.words("%s: a rare colour. %s. It may be handed on." % [kind["name"], ", ".join(gifts)], NOTE, Style.SECOND))
 	if _creature == null:
 		return
 	var creature := _creature
@@ -746,7 +771,7 @@ func _family() -> void:
 		texts.add_theme_constant_override("separation", 0)
 		line.add_child(texts)
 		texts.add_child(Style.label("With %s" % partner.title(), Style.BODY, Style.TEXT, 700))
-		texts.add_child(Style.label("Level %d, %s, %s" % [partner.r.level, "female" if partner.r.female else "male", partner.r.full_name()], Style.SMALL, Style.MUTED))
+		texts.add_child(Style.label("Level %d, %s, %s" % [partner.r.level, "female" if partner.r.female else "male", partner.r.full_name()], NOTE, Style.MUTED))
 		var table := GridContainer.new()
 		table.columns = 6
 		table.add_theme_constant_override("h_separation", 4)
@@ -760,23 +785,23 @@ func _family() -> void:
 			table.add_child(head)
 		for r: Record in [_r, partner.r]:
 			var other: Record = partner.r if r == _r else _r
-			var who := Style.label(r.title(), Style.SMALL, Style.TEXT, 600)
+			var who := Style.label(r.title(), NOTE, Style.TEXT, 600)
 			who.custom_minimum_size.x = 84
 			who.clip_text = true
 			table.add_child(who)
 			for skill: String in SKILLS:
 				var share := roundi((float(r.genes[skill]) - 1.0) * 100.0)
-				var value := Style.label("%s%d %%" % ["+" if share >= 0 else "–", absi(share)], Style.SMALL, Parts.COLORS["trust"] if r.genes[skill] > other.genes[skill] else Style.MUTED, 600)
+				var value := Style.label("%s%d %%" % ["+" if share >= 0 else "–", absi(share)], NOTE, Parts.COLORS["trust"] if r.genes[skill] > other.genes[skill] else Style.MUTED, 600)
 				value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 				table.add_child(value)
-	_side.add_child(Parts.words("A young one gets each value from one of its parents, sometimes a little better.", Style.SMALL, Style.MUTED))
+	_side.add_child(Parts.words("A young one gets each value from one of its parents, sometimes a little better.", NOTE, Style.MUTED))
 	var young: String = "It needs a grown up partner of its kind" if partner == null else _creatures.breed_problem(creature, partner)
 	var have := Parts.action("Have young", func() -> void: _creatures.breed(creature, partner), young != "", young)
 	have.icon = Parts.icon("egg")
 	have.add_theme_constant_override("icon_max_width", 20)
 	_side.add_child(have)
 	var price := "Costs %d %s." % [_creatures.YOUNG_PRICE, _building.item(Species.food_of(_r.info))["name"].to_lower()]
-	_side.add_child(Parts.words(price if young == "" else young + ".", Style.SMALL, Style.MUTED if young == "" else Style.DANGER.lightened(0.2)))
+	_side.add_child(Parts.words(price if young == "" else young + ".", NOTE, Style.MUTED if young == "" else Style.DANGER.lightened(0.2)))
 
 	_side.add_child(Parts.heading("Say goodbye"))
 	var line := HBoxContainer.new()
@@ -793,7 +818,7 @@ func _family() -> void:
 		line.add_child(Parts.action("Keep it", func() -> void:
 			_letting_go = false
 			refresh()))
-	_side.add_child(Parts.words("It becomes wild again and does not come back. Its saddle, gear and bag stay with you." if not _letting_go else "This cannot be undone.", Style.SMALL, Style.MUTED if not _letting_go else Style.DANGER.lightened(0.2)))
+	_side.add_child(Parts.words("It becomes wild again and does not come back. Its saddle, gear and bag stay with you." if not _letting_go else "This cannot be undone.", NOTE, Style.MUTED if not _letting_go else Style.DANGER.lightened(0.2)))
 	_side.add_child(line)
 
 

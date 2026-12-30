@@ -5,6 +5,7 @@ extends Node3D
 ## It is a state machine: think() chooses what to do a few times a second, move() carries that out
 ## every frame. Every step is checked for ground first, so it cannot walk off an island.
 
+const Gfx = preload("res://scripts/gfx.gd")
 const Record = preload("res://scripts/creatures/record.gd")
 const Rig = preload("res://scripts/creatures/rig.gd")
 const Taming = preload("res://scripts/creatures/taming.gd")
@@ -1211,6 +1212,7 @@ func _show_bar() -> void:
 		_bar.material_override = ShaderMaterial.new()
 		_bar.material_override.shader = load("res://shaders/fx_bar.gdshader")
 		_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_bar.layers = Gfx.AIDS
 		add_child(_bar)
 	_bar.visible = true
 	_bar.position.y = float(info["size"][1]) * _scale + 0.35

@@ -2,14 +2,19 @@ extends RefCounted
 ## Look of the HUD and menus: palette, type scale, theme, vector icons and key glyphs.
 ## Everything is built in code. Icons are small original SVGs rasterised once at start.
 
-const INK := Color(0.051, 0.063, 0.114, 0.74)
-const INK_SOLID := Color(0.051, 0.063, 0.114, 0.93)
-const EDGE := Color(1.0, 1.0, 1.0, 0.13)
+const INK := Color(0.051, 0.066, 0.124, 0.76)
+const INK_SOLID := Color(0.066, 0.086, 0.158, 0.97)
+const EDGE := Color(0.62, 0.74, 1.0, 0.20)
 const TEXT := Color(0.965, 0.953, 0.925)
 const MUTED := Color(0.72, 0.75, 0.84)
-const ACCENT := Color(1.0, 0.62, 0.26)
+const ACCENT := Color(0.98, 0.70, 0.29)
 const SECOND := Color(0.38, 0.89, 0.91)
 const DANGER := Color(1.0, 0.45, 0.39)
+const HEAD := Color(0.087, 0.112, 0.196) ## the strip with the tabs at the top of a frame
+const CELL := Color(0.108, 0.137, 0.222) ## cards, cells and quiet buttons on a page
+const HOT := Color(0.158, 0.198, 0.312) ## the same under the pointer
+const RIM := Color(0.196, 0.244, 0.376) ## their edge, and the lines that divide a page
+const DARK := Color(0.12, 0.08, 0.03) ## letters on gold
 
 const SMALL := 13
 const BODY := 15
@@ -21,6 +26,7 @@ const ICON_PIXELS := 160.0
 
 static var _fonts := {}
 static var _icons := {}
+static var _scenes := {}
 static var _theme: Theme
 static var _sharp := 0.0
 
@@ -86,10 +92,13 @@ static func theme() -> Theme:
 	t.set_stylebox("panel", "PanelContainer", panel())
 
 	var clear := StyleBoxEmpty.new()
-	var button := panel(Color(1, 1, 1, 0.07), 9, Color(1, 1, 1, 0.12), Vector2(16, 8))
-	button.shadow_size = 0
+	var button := flat(CELL, 9, RIM, Vector2(16, 8))
 	var hover: StyleBoxFlat = button.duplicate()
-	hover.bg_color = Color(1, 1, 1, 0.15)
+	hover.bg_color = HOT
+	hover.border_color = RIM.lightened(0.25)
+	var off: StyleBoxFlat = button.duplicate()
+	off.bg_color = Color(CELL, 0.55)
+	off.border_color = Color(RIM, 0.55)
 	var pressed: StyleBoxFlat = button.duplicate()
 	pressed.bg_color = ACCENT
 	pressed.border_color = ACCENT
@@ -98,12 +107,14 @@ static func theme() -> Theme:
 	focus.border_color = ACCENT
 	focus.set_border_width_all(2)
 	for entry in [["normal", button], ["hover", hover], ["pressed", pressed], ["hover_pressed", pressed],
-			["focus", focus], ["disabled", button]]:
+			["focus", focus], ["disabled", off]]:
 		t.set_stylebox(entry[0], "Button", entry[1])
 	for state in ["font_color", "font_hover_color", "font_focus_color"]:
 		t.set_color(state, "Button", TEXT)
 	for state in ["font_pressed_color", "font_hover_pressed_color"]:
-		t.set_color(state, "Button", Color(0.1, 0.07, 0.05))
+		t.set_color(state, "Button", DARK)
+	t.set_color("font_disabled_color", "Button", Color(MUTED, 0.7))
+	t.set_color("icon_disabled_color", "Button", Color(1, 1, 1, 0.4))
 	t.set_font("font", "Button", font(600))
 
 	var track := StyleBoxFlat.new()
@@ -119,14 +130,15 @@ static func theme() -> Theme:
 	t.set_stylebox("focus", "HSlider", clear)
 	var knob := '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="%s" fill="%s"/><circle cx="10" cy="10" r="%s" fill="#fffaf2"/></svg>'
 	t.set_icon("grabber", "HSlider", _svg(knob % [7.5, "#fffaf2", 7.5], 1.0))
-	t.set_icon("grabber_highlight", "HSlider", _svg(knob % [10, "#ff9e42", 6.5], 1.0))
+	t.set_icon("grabber_highlight", "HSlider", _svg(knob % [10, "#fab34a", 6.5], 1.0))
 	t.set_icon("grabber_disabled", "HSlider", _svg(knob % [7, "#8a90a4", 7], 1.0))
 
 	var bar := StyleBoxFlat.new()
 	bar.bg_color = Color(1, 1, 1, 0.05)
 	bar.set_corner_radius_all(3)
-	bar.content_margin_left = 3
+	bar.content_margin_left = 9
 	bar.content_margin_right = 3
+	bar.expand_margin_left = -6 # a gap between it and what it scrolls
 	t.set_stylebox("scroll", "VScrollBar", bar)
 	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
 		var grab: StyleBoxFlat = bar.duplicate()
@@ -136,6 +148,149 @@ static func theme() -> Theme:
 	t.set_stylebox("focus", "ScrollContainer", clear)
 	_theme = t
 	return t
+
+
+# --- Parts of the pages -----------------------------------------------------
+
+## A box without a shadow, for everything that lies on a page.
+static func flat(color := CELL, radius := 10, edge := RIM, pad := Vector2(12, 8)) -> StyleBoxFlat:
+	var box := panel(color, radius, edge, pad)
+	box.shadow_size = 0
+	return box
+
+
+## The main button of a page: golden, and only one of them where possible.
+static func golden(text: String, action := Callable(), high := 46.0) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size.y = high
+	if action.is_valid():
+		button.pressed.connect(action)
+	return gild(button)
+
+
+static func gild(button: Button) -> Button:
+	var main := flat(ACCENT, 10, ACCENT.lightened(0.35), Vector2(18, 8))
+	var bright: StyleBoxFlat = main.duplicate()
+	bright.bg_color = ACCENT.lightened(0.22)
+	for state: Array in [["normal", main], ["hover", bright], ["pressed", bright]]:
+		button.add_theme_stylebox_override(state[0], state[1])
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state, DARK)
+	button.add_theme_font_override("font", font(700))
+	button.add_theme_font_size_override("font_size", 17)
+	return button
+
+
+## A quiet button.
+static func button(text: String, action := Callable(), high := 38.0) -> Button:
+	var node := Button.new()
+	node.text = text
+	node.focus_mode = Control.FOCUS_NONE
+	node.custom_minimum_size.y = high
+	if action.is_valid():
+		node.pressed.connect(action)
+	return node
+
+
+## A tab inside a page: golden while it is the chosen one.
+static func chip(text: String, action := Callable()) -> Button:
+	var node := button(text, action, 34.0)
+	node.toggle_mode = true
+	for state: Array in [["normal", CELL, RIM], ["hover", HOT, RIM.lightened(0.25)], ["pressed", ACCENT, ACCENT], ["hover_pressed", ACCENT, ACCENT]]:
+		node.add_theme_stylebox_override(state[0], flat(state[1], 9, state[2], Vector2(15, 5)))
+	return node
+
+
+## What a chosen cell or card looks like: a golden edge. For toggle buttons.
+static func mark_chosen(node: Button, radius := 10) -> Button:
+	var on := flat(CELL.lerp(ACCENT, 0.17), radius, ACCENT, Vector2(4, 4))
+	on.set_border_width_all(2)
+	for state: String in ["pressed", "hover_pressed"]:
+		node.add_theme_stylebox_override(state, on)
+		node.add_theme_color_override("font_%s_color" % state, TEXT)
+	return node
+
+
+## A line that divides a page.
+static func divider(vertical := false) -> Control:
+	var line := ColorRect.new()
+	line.color = Color(RIM, 0.85)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.custom_minimum_size = Vector2(1, 1)
+	if vertical:
+		line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	else:
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return line
+
+
+## Text of several lines.
+static func words(text: String, size := BODY, color := MUTED, width := 0.0) -> Label:
+	var node := label(text, size, color)
+	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	node.custom_minimum_size.x = width
+	node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return node
+
+
+## A box with a line around it and something in it.
+static func card(inside: Control, pad := Vector2(12, 9), color := CELL) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", flat(color, 11, RIM, pad))
+	box.add_child(inside)
+	return box
+
+
+## The button that closes a page.
+static func cross_button(action: Callable) -> Button:
+	var node := button("", action, 38.0)
+	node.name = "Close"
+	node.icon = cross()
+	node.expand_icon = true
+	node.custom_minimum_size.x = 38
+	node.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	node.tooltip_text = "Close (Esc)"
+	for state: Array in [["normal", Color.TRANSPARENT], ["hover", HOT], ["pressed", HOT]]:
+		node.add_theme_stylebox_override(state[0], flat(state[1], 9, Color.TRANSPARENT, Vector2(8, 8)))
+	return node
+
+
+static func cross() -> Texture2D:
+	return _icon("cross", '<path d="M15 15 L49 49 M49 15 L15 49" stroke="#f6f3ec" stroke-width="6.5" stroke-linecap="round"/>')
+
+
+## The crystals in the corner of every frame.
+static func emblem() -> Texture2D:
+	return _icon("emblem", '''
+<defs><radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#4fe3f5" stop-opacity="0.45"/><stop offset="1" stop-color="#4fe3f5" stop-opacity="0"/></radialGradient></defs>
+<circle cx="32" cy="34" r="31" fill="url(#g)"/>
+<path d="M28 3 L41 19 L38 58 H20 L15 19Z" fill="#23a7cf"/><path d="M28 3 L15 19 L25 24Z" fill="#e2fffd"/><path d="M28 3 L41 19 L25 24Z" fill="#94f4f5"/>
+<path d="M15 19 L25 24 L28 58 H20Z" fill="#8fefF5"/><path d="M25 24 L41 19 L38 58 H28Z" fill="#37bfdf"/><path d="M34 21.300 L41 19 L38 58 H34Z" fill="#1f8fc0"/><path d="M25 24 L28 58" stroke="#f2ffff" stroke-width="1.600" opacity="0.850"/>
+<path d="M48 27 L55 37 L52 58 H43 L41 37Z" fill="#2aa9d2"/><path d="M48 27 L41 37 L46 40Z" fill="#d8fffd"/><path d="M41 37 L46 40 L47 58 H43Z" fill="#86eaf2"/><path d="M48 27 L55 37 L46 40Z" fill="#7fe6ef"/>''')
+
+
+## A goal: a golden diamond, filled once it is reached.
+static func diamond(filled := false, tint := ACCENT) -> Texture2D:
+	return _icon("diamond_%s_%s" % [filled, tint.to_html(false)], '<path d="M32 7 L57 32 L32 57 L7 32Z" fill="%s" fill-opacity="%s" stroke="%s" stroke-width="6" stroke-linejoin="round"/>' % ["#" + tint.to_html(false), 1 if filled else 0, "#" + tint.to_html(false)])
+
+
+## A wide picture with round corners that fills its place. Taken by tests/make_pictures.gd.
+static func scene(file: String, high := 200.0) -> Control:
+	if not _scenes.has(file): # stays loaded, so that a page opens at once the next time
+		_scenes[file] = load("res://assets/pictures/%s.jpg" % file)
+	var texture: Texture2D = _scenes[file]
+	var frame := PanelContainer.new() # rounds the corners of what is in it
+	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override("panel", flat(CELL, 11, CELL, Vector2.ZERO))
+	frame.custom_minimum_size.y = high
+	var rect := picture(texture, 0.0)
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	rect.size_flags_vertical = Control.SIZE_FILL
+	frame.add_child(rect)
+	return frame
 
 
 # --- Icons ------------------------------------------------------------------
@@ -164,12 +319,12 @@ static func mouse_icon(part: String) -> Texture2D:
 	var art := '<rect x="13" y="5" width="38" height="54" rx="19" fill="#1a2036" stroke="#f6f3ec" stroke-width="3.6"/>'
 	match part:
 		"left":
-			art += '<path d="M30 8.5 V29 H15 V24 A17 17 0 0 1 30 8.5Z" fill="#ff9e42"/>'
+			art += '<path d="M30 8.5 V29 H15 V24 A17 17 0 0 1 30 8.5Z" fill="#fab34a"/>'
 		"right":
-			art += '<path d="M34 8.5 V29 H49 V24 A17 17 0 0 0 34 8.5Z" fill="#ff9e42"/>'
+			art += '<path d="M34 8.5 V29 H49 V24 A17 17 0 0 0 34 8.5Z" fill="#fab34a"/>'
 	art += '<path d="M32 7 V29 M15 30.5 H49" stroke="#f6f3ec" stroke-width="2.6" fill="none"/>'
 	if part == "wheel":
-		art += '<rect x="26.5" y="13" width="11" height="19" rx="5.5" fill="#ff9e42" stroke="#1a2036" stroke-width="2"/>'
+		art += '<rect x="26.5" y="13" width="11" height="19" rx="5.5" fill="#fab34a" stroke="#1a2036" stroke-width="2"/>'
 	return _icon("mouse_" + part, art)
 
 
@@ -281,9 +436,6 @@ const RESOURCE_ART := {
 <path d="M7 17 Q9 9 16 12 Q22 24 34 23 Q46 22 51 9 Q59 8 58 18 Q55 34 44 39 H22 Q10 33 7 17Z" fill="#a65a30" stroke="#54270f" stroke-width="2.500" stroke-linejoin="round"/>
 <path d="M13 17 Q21 29 35 28 Q48 27 54 15" stroke="#e09a5c" stroke-width="2.600" fill="none" stroke-linecap="round"/>
 <path d="M32 39 V49" stroke="#54270f" stroke-width="4"/><path d="M26 59 Q24 49 32 48 Q40 49 38 59Z" fill="none" stroke="#e8e2d4" stroke-width="3.400" stroke-linejoin="round"/>''',
-	"blade": '''
-<g transform="rotate(45 32 32)"><path d="M32 -8 L41 6 L38 42 H26 L23 6Z" fill="#35c3d3"/><path d="M32 -8 L23 6 L30 10Z" fill="#d9fffb"/><path d="M23 6 L30 10 L31 42 H26Z" fill="#9df8f3"/><path d="M32 -8 L41 6 L30 10Z" fill="#7deff0"/>
-<path d="M17 42 Q32 37 47 42 L45 48 Q32 44 19 48Z" fill="#e3b45e" stroke="#7a4f1d" stroke-width="1.600"/><rect x="28.500" y="46" width="7" height="17" rx="3" fill="#8a4a2a" stroke="#4a2413" stroke-width="1.600"/><circle cx="32" cy="65" r="4" fill="#e3b45e"/></g>''',
 	"berry": '''
 <defs><radialGradient id="r" cx="0.36" cy="0.32" r="0.8"><stop offset="0" stop-color="#ffd6a0"/><stop offset="0.35" stop-color="#ff7a70"/><stop offset="1" stop-color="#b8264e"/></radialGradient></defs>
 <path d="M22 32 Q26 14 40 9 M44 36 Q46 20 40 9" stroke="#3d7a5a" stroke-width="3.600" fill="none" stroke-linecap="round"/>

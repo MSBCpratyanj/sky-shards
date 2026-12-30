@@ -6,6 +6,7 @@ extends Node3D
 ## that are made once and dressed for the event.
 
 const Save = preload("res://scripts/save_game.gd")
+const Modes = preload("res://scripts/modes.gd")
 const Props = preload("res://scripts/world_props.gd")
 const Ruin = preload("res://scripts/ruin_props.gd")
 const MeshBuilder = preload("res://scripts/world_mesh.gd")
@@ -121,6 +122,8 @@ func _choose() -> void:
 func problem(kind: String) -> String:
 	var one: Dictionary = _rule["kinds"][kind]
 	var hour := fposmod(_sky.day, 1.0) * 24.0
+	if kind == "threat" and Modes.number("guests") <= 0.0:
+		return "nobody comes at night in this mode"
 	if one.has("from") and (hour < float(one["from"]) or hour > float(one["to"])):
 		return "not at this hour"
 	match one.get("needs", ""):

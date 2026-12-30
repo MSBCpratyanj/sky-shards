@@ -205,13 +205,15 @@ func _run() -> void:
 	check('"wood": 321' in FileAccess.get_file_as_string(path("home.json")), "pausing saves")
 	await shot("save_menu.png")
 	var menu: Control = main.hud._menu
-	menu._nav[menu.NEW_GAME].pressed.emit()
-	check(menu._nav[menu.NEW_GAME].text == "Start over?", "New game asks first")
-	menu._nav[menu.NEW_GAME].pressed.emit()
+	menu._nav[menu.HOMES].pressed.emit()
+	menu._homes.new_button.pressed.emit()
+	await wait(3)
+	check(main.save_game.home == "first", "New home asks first")
+	menu._homes.find_children("Starthere", "Button", true, false)[0].pressed.emit()
 	await create_timer(4.0).timeout
 	main = current_scene
-	check(main != null and main.building.inventory["wood"] == 60 and not paused, "then it starts over")
-	check(aside("home_old") == 1, "the old home is kept as a file")
+	check(main != null and main.building.inventory["wood"] == 60 and not paused and main.save_game.home == "home_2", "then a new home begins")
+	check('"wood": 321' in FileAccess.get_file_as_string(path("home.json")), "the old one stays where it is (more in test_homes.gd)")
 	Save.folder = "Q:/nowhere"
 	check(not main.save_game.save(), "a failed save is noticed")
 	Save.folder = "user://test_saves_%d" % OS.get_process_id() # two runs at once must not share it

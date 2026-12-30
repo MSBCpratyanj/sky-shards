@@ -38,6 +38,7 @@ static var _clock_registered := false
 
 var time_of_day := 16.5 ## hours, 0 to 24
 var day_minutes := 20.0 ## real minutes for a full day, 0 stops the clock
+var picture_hour := -1.0 ## the hour that is shown while a picture is taken, see photo_mode.gd; the clock does not change. -1 = none
 
 ## What the weather adds, see set_weather(). With zeros everything looks as KEYS says.
 var overcast := 0.0 ## below 0 the sky is clearer than usual
@@ -53,6 +54,7 @@ var _env := Environment.new()
 var _camera_attributes := CameraAttributesPractical.new()
 var _sky_material := ShaderMaterial.new()
 var _applied_hour := -1.0
+var _hour_before := 0.0
 var _clock := 0.0
 var _cloud_drift := Vector2.ZERO
 var _shadows := true
@@ -109,9 +111,40 @@ func set_weather(clouds: float, fog: float, wind: float) -> void:
 
 ## 0 by day, 1 at night, with a smooth change at dusk and dawn.
 func night_amount() -> float:
-	if time_of_day > 12.0:
-		return smoothstep(18.2, 20.2, time_of_day)
-	return 1.0 - smoothstep(4.6, 6.3, time_of_day)
+	return _night_at(time_of_day)
+
+
+## The same for what is seen: lamps ask this one. It only differs while a picture is taken.
+func night_shown() -> float:
+	return _night_at(_hour_shown())
+
+
+static func _night_at(hour: float) -> float:
+	if hour > 12.0:
+		return smoothstep(18.2, 20.2, hour)
+	return 1.0 - smoothstep(4.6, 6.3, hour)
+
+
+func _hour_shown() -> float:
+	return picture_hour if picture_hour >= 0.0 else time_of_day
+
+
+## Shows another hour without changing the clock; -1 for the real one again.
+func show_hour(hour: float) -> void:
+	if hour >= 0.0:
+		if picture_hour < 0.0:
+			_hour_before = _applied_hour
+		picture_hour = fposmod(hour, 24.0)
+		_apply_time()
+	elif picture_hour >= 0.0: # exactly as it looked before; from there it goes on in the usual steps
+		picture_hour = _hour_before
+		_apply_time()
+		picture_hour = -1.0
+		_applied_hour = _hour_before
+
+
+func environment() -> Environment:
+	return _env
 
 
 # --- Setup ------------------------------------------------------------------
@@ -271,7 +304,8 @@ func _apply_time() -> void:
 	_applied_hour = time_of_day
 	_weather_shown = Vector2(overcast, mist)
 	_weather_wait = 0.2
-	var look := _look_at_hour(time_of_day)
+	var hour := _hour_shown()
+	var look := _look_at_hour(hour)
 	var grey := clampf(overcast, 0.0, 1.0)
 	if overcast != 0.0 or mist > 0.0:
 		look["coverage"] = lerpf(look["coverage"], 0.86, grey) if overcast > 0.0 else look["coverage"] * (1.0 + overcast)
@@ -280,18 +314,18 @@ func _apply_time() -> void:
 		look["sun_color"] = (look["sun_color"] as Color).lerp(Color("e8ecf4"), 0.6 * grey)
 		look["sun_energy"] *= 1.0 - 0.72 * grey - 0.35 * mist * (1.0 - grey)
 		look["ambient_energy"] *= 1.0 - 0.12 * grey
-	var night := night_amount()
+	var night := _night_at(hour)
 
 	# The sun crosses the sky from behind the start view to the right of the planet.
-	var day_part := (time_of_day - SUNRISE) / (SUNSET - SUNRISE)
+	var day_part := (hour - SUNRISE) / (SUNSET - SUNRISE)
 	var night_length := 24.0 - (SUNSET - SUNRISE)
-	var night_part := fposmod(time_of_day - SUNSET, 24.0) / night_length
+	var night_part := fposmod(hour - SUNSET, 24.0) / night_length
 	var is_day := day_part >= 0.0 and day_part <= 1.0
 	var sun_angle := SUN_HEIGHT * pow(sin(PI * day_part), 1.3) if is_day else -50.0 * sin(PI * night_part)
 	var sun_turn := 127.0 - 180.0 * day_part if is_day else -53.0 - 180.0 * night_part
 	var sun_dir := _direction(sun_turn, sun_angle)
 
-	var moon_part := fposmod(time_of_day - MOONRISE, 24.0) / fposmod(MOONSET - MOONRISE, 24.0)
+	var moon_part := fposmod(hour - MOONRISE, 24.0) / fposmod(MOONSET - MOONRISE, 24.0)
 	var moon_angle := MOON_HEIGHT * pow(sin(PI * moon_part), 0.6) if moon_part < 1.0 else -30.0
 	var moon_dir := _direction(lerpf(20.0, -85.0, moon_part), moon_angle)
 
@@ -328,6 +362,14 @@ func _apply_time() -> void:
 	_env.volumetric_fog_density = lerpf(0.004, 0.008, low_sun) + 0.012 * mist
 
 	RenderingServer.global_shader_parameter_set("night_amount", night)
+
+
+## What reaches the water, for underwater.gd: where the light comes from, how strong it is, and the colours of the sky.
+func light_in_water() -> Dictionary:
+	var sun := _sun if _sun.light_energy >= _moon.light_energy or not _moon.visible else _moon
+	var energy := sun.light_energy * (1.0 if Gfx.is_forward() else 2.0) if sun.visible else 0.0
+	return { "way": sun.global_basis.z, "light": sun.light_color * clampf(energy / 1.5, 0.0, 1.0), "cave": _cave,
+		"sky_high": _sky_material.get_shader_parameter("zenith"), "sky_low": _sky_material.get_shader_parameter("horizon_far") }
 
 
 func _soft_light() -> float:

@@ -17,8 +17,9 @@ const HEEL_Z := 0.07
 const TURN_RATE := 13.0
 const IK_REACH := 0.45 ## Highest step or dip a foot follows.
 const MODEL_LAYER := 2 ## Render layer, so the contact shadow decals skip the character.
-const ACTION_TIME := { "gather": 0.42, "place": 0.36, "slash": 0.42, "slash_back": 0.42, "stab": 0.62, "shoot": 0.50 }
-const FIGHTING := ["slash", "slash_back", "stab", "shoot"] ## actions with a weapon, see the section Weapons
+const ACTION_TIME := { "gather": 0.42, "place": 0.36, "slash": 0.42, "slash_back": 0.42, "cleave": 0.42, "cleave_back": 0.42, "stab": 0.62, "shoot": 0.50 }
+const FIGHTING := ["slash", "slash_back", "cleave", "cleave_back", "stab", "shoot"] ## actions with a weapon, see the section Weapons
+const EDGE := { "slash": -1.45, "slash_back": 1.45, "cleave": -1.10, "cleave_back": 1.75 } ## turn of the hand, so that the edge of a blade leads
 
 var _skeleton: Skeleton3D
 var _body: MeshInstance3D
@@ -59,6 +60,7 @@ var _swims := false
 var _swim := 0.0 ## 1 in deep water
 var _prone := 0.0 ## 1 = lies flat and swims, 0 = treads water
 var _stroke := 0.0
+var _slope := 0.0 ## how steeply it swims up or down
 var _seat := 0.0 ## 0 on foot, 1 in the saddle
 var _pose := {} ## of the rider: seat, hands, feet in the world, and how firmly it sits (on)
 var _hand: BoneAttachment3D
@@ -92,6 +94,9 @@ func play_action(kind: String) -> void:
 		_last_action = kind
 		_action_time = 0.0
 		_face_aim = 0.7
+		if kind == "shoot" and _grips:
+			_steady = STEADY
+			_face_aim = STEADY
 
 
 func ride(yes: bool) -> void:
@@ -102,6 +107,11 @@ func ride(yes: bool) -> void:
 
 func swim(yes: bool) -> void:
 	_swims = yes
+
+
+## Middle of the helmet, in the world.
+func head() -> Vector3:
+	return to_global(_globals[Bone.HEAD].origin) + global_basis.y * 0.12
 
 
 ## Where the saddle, its grip and its stirrups are now, see riding.gd. Call before animate().
@@ -118,10 +128,259 @@ func hold(tool: Mesh) -> void:
 		_skeleton.add_child(_hand)
 		_hand.bone_name = Bone.keys()[Bone.UPPER_ARM_R + 2]
 		_tool = MeshInstance3D.new()
-		_tool.position = Vector3(0, -0.075, -0.01)
-		_tool.rotation.x = 0.25
 		_hand.add_child(_tool)
 	_tool.mesh = tool
+	_grips = tool != null and tool.has_meta("hold")
+	if _grips:
+		_style = tool.get_meta("hold")
+		_carry = maxf(_carry, 0.3)
+		_tool.transform = tool.get_meta("lie")
+	elif tool != null:
+		_carry = 0.0
+		_tool.transform = Transform3D(Basis(Vector3.RIGHT, 0.25), Vector3(0, -0.075, -0.01))
+
+
+# --- Weapons in the hand --------------------------------------------------------------------
+# The mesh of a weapon says how it is held ("hold", "lie", "support"), see weapon_shapes.gd. The hand closes around its grip.
+
+const STEADY := 1.15 ## seconds that the arm stays up after a shot
+const UPPER := 0.247 ## length of the upper arm and of the forearm
+const FORE := 0.235
+
+## Turns of the closed fingers around z, with a little around the others: index, other fingers, thumb.
+const ON_TRIGGER := [Vector3(0.0, 0.0, -0.98), Vector3(0.0, 0.0, -1.30), Vector3(0.0, 0.35, -1.0)]
+const FIST := [Vector3(0.0, 0.0, -1.42), Vector3(0.0, 0.0, -1.42), Vector3(0.30, 0.10, -1.15)]
+const THUMB_ROOT := Vector3(-0.022, 0.030, 0.010) ## it reaches around the back of the grip
+const THUMB_FIST := Vector3(-0.012, 0.012, -0.006)
+
+## How blades and the spear are carried: [standing, walking, running]. Radians; `rise` is where the tip points, `swing` how
+## much the arm swings with the steps.
+const CARRIED := {
+	"blade": { "pitch": [0.06, 0.02, -0.15], "elbow": [0.38, 0.50, 1.85], "spread": [0.27, 0.30, 0.44], "swing": [0.0, 0.30, 0.34], "rise": [-0.36, -0.26, 0.80], "turn": [-0.05, -0.05, -0.10] },
+	"spear": { "pitch": [0.10, 0.06, -0.10], "elbow": [0.62, 0.66, 1.45], "spread": [0.30, 0.34, 0.46], "swing": [0.0, 0.14, 0.18], "rise": [0.50, 0.42, 0.34], "turn": [0.05, 0.05, 0.05] },
+}
+
+var _style := "" ## how the last weapon was held; "" before there was one
+var _grips := false ## there is a weapon with a grip in the hand
+var _carry := 0.0 ## 1 = the arm carries it
+var _raised := 0.0 ## 1 = it points at the crosshair
+var _steady := 0.0 # seconds that it still does
+var _holds := 0.0 ## 1 = the left hand holds it as well
+var _aim := Vector2.ZERO
+var _target := Vector3.INF ## in the world, what a weapon that shoots points at
+
+
+func _shoots() -> bool:
+	return _style == "pistol" or _style == "crossbow"
+
+
+## Whether the arm is up and points at something.
+func aims() -> bool:
+	return _grips and _shoots() and _steady > 0.0
+
+
+## The place under the crosshair, so that the barrel lies on the way of the shot. Call it again as long as aims() is true.
+func aim_at(place: Vector3) -> void:
+	_target = place
+
+
+## Turn and rise of the line from a place of the body to the target, or of the camera if there is none.
+func _line_of_sight(from: Vector3) -> Vector2:
+	var way := _target - to_global(from) if _target.is_finite() else Vector3.ZERO
+	if way.length() < 1.2:
+		return _aim
+	var line := Vector2(atan2(-way.x, -way.z), atan2(way.y, Vector2(way.x, way.z).length()))
+	return line if absf(wrapf(line.x - _aim.x, -PI, PI)) < 0.8 and absf(line.y - _aim.y) < 0.6 else _aim
+
+
+## Direction of sight for the body, which has not turned all the way yet.
+func _sight(from: Vector3) -> Basis:
+	var line := _line_of_sight(from)
+	return Basis(Vector3.UP, clampf(wrapf(line.x - rotation.y, -PI, PI), -1.5, 1.5)) * Basis(Vector3.RIGHT, line.y)
+
+
+func _pose_weapon(delta: float) -> void:
+	_steady -= delta
+	if _steady <= 0.0 and _raised < 0.05:
+		_target = Vector3.INF
+	_carry = _damp(_carry, 1.0 if _grips and not _riding and _point_for <= 0.0 else 0.0, 13.0, delta)
+	_raised = _damp(_raised, 1.0 if aims() and not _riding else 0.0, 34.0 if _steady > 0.0 else 7.0, delta)
+	_holds = 0.0
+	var weight := _carry * (1.0 - _seat)
+	if weight > 0.01 and _tool != null:
+		match _style:
+			"pistol":
+				_pose_pistol(weight)
+			"crossbow":
+				_pose_crossbow(weight)
+			_:
+				_pose_blade(weight)
+		_keep_clear(weight * (1.0 - _raised))
+	_close_fingers()
+
+
+## Lifted knees do not go through what the hand carries: the hand moves aside.
+func _keep_clear(weight: float) -> void:
+	const NEAR := 0.075 + 0.085 # of the thigh and of the grip
+	var hand := Bone.HAND_R
+	var tool := _globals[hand].basis * _tool.basis
+	for round in 2:
+		var grip := _globals[hand] * _tool.position
+		var ends := [grip, grip - tool.y * 0.10 + tool.z * 0.05] if _shoots() else [grip + tool.z * 0.13, grip - tool.z * 0.22]
+		var aside := Vector3.ZERO
+		for thigh: int in [Bone.THIGH_R, Bone.THIGH_L]:
+			var pair := Geometry3D.get_closest_points_between_segments(ends[0], ends[1], _globals[thigh].origin, _globals[thigh + 1].origin)
+			var gap := pair[0] - pair[1]
+			var lacks := NEAR - gap.length()
+			if lacks > 0.0:
+				aside += Vector3(maxf(gap.x, 0.02), maxf(gap.y, 0.0), gap.z).normalized() * lacks # to the right and up, never between the legs
+		if aside == Vector3.ZERO:
+			return
+		_bend_arm(0, _globals[hand].origin + aside * weight, _globals[hand].basis, _globals[hand - 1].origin - _globals[hand - 2].origin.lerp(_globals[hand].origin, 0.5), 1.0)
+
+
+## Weight of what else the arm does: placing things, eating, gathering.
+func _busy() -> float:
+	return _action_weight if not _last_action in FIGHTING else 0.0
+
+
+## 0 to 1 to 0 with the recoil of a shot.
+func _kick() -> float:
+	return _curve([0, 0, 0.20, 0, 0.30, 1, 0.62, 0.12, 1, 0]) if _last_action == "shoot" else 0.0
+
+
+func _set_arm(i: int, upper: Basis, fore: Basis, hand: Basis, weight: float) -> void:
+	var first := Bone.UPPER_ARM_R + i * 3
+	_set_bone(first, Transform3D(_toward(_globals[first].basis, upper, weight), _globals[first].origin))
+	_set_bone(first + 1, Transform3D(_toward(_globals[first + 1].basis, fore, weight), _child(first + 1, Basis.IDENTITY).origin))
+	_set_bone(first + 2, Transform3D(_toward(_globals[first + 2].basis, hand, weight), _child(first + 2, Basis.IDENTITY).origin))
+
+
+## Brings the wrist to a place of the body; the elbow bends towards `out`.
+func _bend_arm(i: int, wrist: Vector3, hand: Basis, out: Vector3, weight: float) -> void:
+	var shoulder := _globals[Bone.UPPER_ARM_R + i * 3].origin
+	var way := wrist - shoulder
+	var distance := clampf(way.length(), 0.12, (UPPER + FORE) * 0.995)
+	way = way.normalized()
+	out = (out - way * out.dot(way)).normalized()
+	var along := (UPPER * UPPER + distance * distance - FORE * FORE) / (2.0 * distance)
+	var elbow := shoulder + way * along + out * sqrt(maxf(UPPER * UPPER - along * along, 0.0))
+	_set_arm(i, _limb_basis(elbow - shoulder, -out), _limb_basis(shoulder + way * distance - elbow, -out), hand, weight)
+
+
+## Carried at the side with a bent elbow, or stretched to where the player looks.
+func _pose_pistol(weight: float) -> void:
+	weight *= (1.0 - _swim) * (1.0 - _busy())
+	var kick := _kick()
+	var swing := -cos(TAU * (_phase - 0.04)) * _move
+	var first := Bone.UPPER_ARM_R
+	var body := _globals[Bone.CHEST].basis
+	var lean := _tool.rotation.x
+	# Carried: the upper arm hangs, the forearm points ahead and a little down. While running higher and further out,
+	# so that the thigh does not touch it.
+	var pitch := 0.10 + swing * lerpf(0.10, 0.26, _run) + sin(_time * 1.9 + 0.6) * 0.015 + _air * 0.25
+	var elbow := 0.98 + 0.62 * _run + swing * 0.08 + _air * 0.4
+	var upper := body * Basis(Vector3.BACK, 0.36 + _air * 0.2 + _run * 0.22) * Basis(Vector3.RIGHT, pitch)
+	var fore := upper * Basis(Vector3.UP, 0.10 - 0.56 * _run) * Basis(Vector3.RIGHT, elbow)
+	var hand := fore * Basis(Vector3.UP, 0.30 * _run) * Basis(Vector3.RIGHT, -0.34 + 0.22 * _run - pitch - elbow - lean)
+	if _run > 0.01: # upright, although the elbow is out
+		var barrel := hand * _tool.basis
+		hand = _toward(hand, Basis.looking_at(-barrel.z, body.y) * _tool.basis.inverse(), _run * 0.75)
+	# Raised: along the line of sight, and the whole arm gives way with the shot.
+	var sight := _sight(_globals[first].origin + Vector3(0, 0.06, 0))
+	var up_arm := sight * Basis(Vector3.UP, -0.30) * Basis(Vector3.RIGHT, PI * 0.5 - 0.30 - kick * 0.20)
+	var up_fore := sight * Basis(Vector3.UP, 0.02) * Basis(Vector3.RIGHT, PI * 0.5 - 0.04 + kick * 0.26)
+	var up_hand := sight * Basis(Vector3.RIGHT, kick * 0.17 - lean)
+	_set_arm(0, _toward(upper, up_arm, _raised), _toward(fore, up_fore, _raised), _toward(hand, up_hand, _raised), weight)
+
+
+## Carried upright beside the shoulder; for a shot the stock comes to the shoulder and the other hand below the front.
+func _pose_crossbow(weight: float) -> void:
+	weight *= (1.0 - _swim) * (1.0 - _busy())
+	var kick := _kick()
+	var swing := -cos(TAU * (_phase - 0.04)) * _move
+	var body := _globals[Bone.CHEST].basis
+	var shoulder := _globals[Bone.UPPER_ARM_R].origin
+	var lie := _tool.transform
+	var breath := sin(_time * 1.9 + 0.6)
+	var carried := body * Basis(Vector3.UP, -0.10 + swing * 0.05) * Basis(Vector3.RIGHT, 0.62 + 0.10 * _run + swing * lerpf(0.04, 0.12, _run) + breath * 0.012 + _air * 0.12)
+	var grip := shoulder + body * Vector3(0.055 + 0.07 * _run, -0.285 + 0.09 * _run + 0.004 * breath + 0.03 * _air + absf(swing) * 0.012, -0.205 - swing * lerpf(0.015, 0.045, _run))
+	var sight := _sight(shoulder + Vector3(0, 0.02, 0))
+	var raised := sight * Basis(Vector3.RIGHT, kick * 0.09)
+	var ready := shoulder + sight * Vector3(-0.055, -0.115 + kick * 0.008, -0.265 + kick * 0.045)
+	var tool := _toward(carried, raised, _raised)
+	grip = grip.lerp(ready, _raised)
+	var hand := tool * lie.basis.inverse()
+	_bend_arm(0, grip - hand * lie.origin, hand, (body * Vector3(0.80, -0.65, 0.35)).normalized(), weight)
+	if _raised > 0.01 and _tool.mesh != null and _tool.mesh.has_meta("support"):
+		_support(grip + tool * (_tool.mesh.get_meta("support") as Vector3), tool, 0.036, weight * _raised)
+
+
+## The left hand holds something from below: the palm looks up, the fingers go across and close around it.
+func _support(at: Vector3, tool: Basis, thick: float, weight: float) -> void:
+	var palm := Basis(tool.y, (tool * Vector3(-0.90, 0.0, 0.43)).normalized(), Vector3.ZERO)
+	palm.z = palm.x.cross(palm.y)
+	_bend_arm(1, at - palm * Vector3(0.030 + thick, -0.062, 0.0), palm, (_globals[Bone.CHEST].basis * Vector3(-0.45, -0.85, 0.10)).normalized(), weight)
+	_holds = weight
+
+
+## Blades and the spear: low beside the body when nothing happens, up when running. In a blow the edge leads.
+func _pose_blade(weight: float) -> void:
+	var way: Dictionary = CARRIED[_style]
+	var now := func(key: String) -> float: return lerpf(way[key][0], lerpf(way[key][1], way[key][2], _run), _move)
+	var lie := _tool.transform.basis
+	var body := _globals[Bone.CHEST].basis
+	var swing := -cos(TAU * (_phase - 0.04)) * _move
+	var pitch: float = now.call("pitch") + swing * now.call("swing") + sin(_time * 1.9 + 0.6) * 0.015 + _air * 0.35
+	var elbow: float = now.call("elbow") + swing * 0.12 * _run + _air * 0.35
+	var upper := body * Basis(Vector3.BACK, now.call("spread") + _air * 0.30) * Basis(Vector3.RIGHT, pitch)
+	var fore := upper * Basis(Vector3.UP, 0.12 - 0.62 * _run * _move) * Basis(Vector3.RIGHT, elbow)
+	var rise: float = now.call("rise") + swing * 0.5 * now.call("swing") + _air * (0.45 if _style == "blade" else -0.15)
+	var hand := Basis(Vector3.UP, now.call("turn")) * Basis(Vector3.RIGHT, rise) * lie.inverse()
+	var free := weight * (1.0 - _action_weight)
+	_set_arm(0, upper, fore, hand, free * (1.0 - _swim))
+	if _swim > 0.01: # it goes on along the forearm, away from the body
+		var wrist := Bone.UPPER_ARM_R + 2
+		var trailing := _globals[wrist - 1].basis.orthonormalized() * Basis(Vector3.RIGHT, -1.05) * lie.inverse()
+		_set_bone(wrist, Transform3D(_toward(_globals[wrist].basis, trailing, free * _swim), _globals[wrist].origin))
+	if _action_weight > 0.01 and _last_action == "stab":
+		_pose_thrust(weight * _action_weight)
+	if _action_weight > 0.01 and EDGE.has(_last_action):
+		var wrist := Bone.UPPER_ARM_R + 2
+		var roll: float = EDGE[_last_action] * _curve([0, 0.2, 0.22, 1, 0.70, 1, 1, 0])
+		_set_bone(wrist, Transform3D(_globals[wrist].basis.orthonormalized() * Basis(lie.z.normalized(), roll * _action_weight), _globals[wrist].origin))
+
+
+## Both hands bring the spear straight ahead along the line of sight. The left one guides it, the shaft slides through.
+func _pose_thrust(weight: float) -> void:
+	var shoulder := _globals[Bone.UPPER_ARM_R].origin
+	var other := _globals[Bone.UPPER_ARM_L].origin
+	var sight := _sight(shoulder.lerp(other, 0.5) + Vector3(0, -0.12, 0))
+	var out := _curve([0, 0.10, 0.26, -0.13, 0.40, 0.42, 0.60, 0.40, 1, 0.12]) # of the right hand, ahead of the shoulder
+	var grip := shoulder + sight * Vector3(-0.06, -0.20 + maxf(out, 0.0) * 0.18, -out)
+	var tool := sight * Basis(Vector3.UP, 0.05)
+	var hand := tool * _tool.basis.inverse()
+	_bend_arm(0, grip - hand * _tool.position, hand, (_globals[Bone.CHEST].basis * Vector3(0.75, -0.45, 0.50)).normalized(), weight)
+	var ahead := maxf(sight.z.dot(grip - other) + 0.30, 0.13) # at least a hand in front of the right one
+	_support(grip - tool.z * clampf(ahead, 0.13, 0.42), tool, 0.018, weight * (1.0 - smoothstep(0.62, 0.95, _action_time)))
+
+
+## After everything else has moved the hand.
+func _close_fingers() -> void:
+	var closed: Array = ON_TRIGGER if _shoots() else FIST
+	for i in 3:
+		var bone := Bone.INDEX_R + i
+		var pose := _child(bone, Basis.from_euler(closed[i] * _carry))
+		if bone == Bone.THUMB_R:
+			pose.origin += _globals[Bone.HAND_R].basis * (THUMB_ROOT if _shoots() else THUMB_FIST) * _carry
+		_set_bone(bone, pose)
+	for i in 2:
+		var turn: Vector3 = FIST[i + 1] * Vector3(1.0, -1.0, -1.0) * _holds
+		_set_bone(Bone.FINGERS_L + i, _child(Bone.FINGERS_L + i, Basis.from_euler(turn)))
+
+
+static func _toward(from: Basis, to: Basis, weight: float) -> Basis:
+	return from.orthonormalized().slerp(to.orthonormalized(), clampf(weight, 0.0, 1.0))
 
 
 # --- Pointing a tool ------------------------------------------------------------------------
@@ -146,8 +405,6 @@ func tool_node() -> MeshInstance3D:
 func _point_arm(delta: float) -> void:
 	_point_for -= delta
 	_point = _damp(_point, 1.0 if _point_for > 0.0 and not _riding else 0.0, 14.0, delta)
-	const UPPER := 0.247
-	const FORE := 0.235
 	var first := Bone.UPPER_ARM_R
 	var shoulder := _globals[first].origin
 	var goal := to_local(_point_at) - shoulder + Vector3(0, 0.10, 0) # the tool hangs below the hand
@@ -171,6 +428,8 @@ func _point_arm(delta: float) -> void:
 ## 1 is solid, 0 is invisible. The shadow always stays.
 func set_opacity(value: float) -> void:
 	_material.set_shader_parameter("opacity", value)
+	if _grips:
+		(_tool.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("opacity", value)
 	_body.cast_shadow = (GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if value < 0.02
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 
@@ -181,6 +440,7 @@ func animate(delta: float, at: Vector3, velocity: Vector3, grounded: bool, wish:
 	if delta <= 0.0:
 		return
 	_time += delta
+	_aim = aim
 	global_position = at
 	_seat = _pose["on"] if _riding and not _pose.is_empty() else _damp(_seat, 0.0, 12.0, delta)
 	if _riding and not _pose.is_empty():
@@ -222,6 +482,7 @@ func animate(delta: float, at: Vector3, velocity: Vector3, grounded: bool, wish:
 			_point_arm(delta)
 		if _riding and _seat > 0.01:
 			_reach(i)
+	_pose_weapon(delta)
 	_pose_secondary(delta)
 	for i in _globals.size():
 		var parent := _parents[i]
@@ -243,7 +504,9 @@ func _update_facing(delta: float, wish: Vector3, aim_yaw: float) -> void:
 
 func _update_state(delta: float, velocity: Vector3, speed: float, grounded: bool) -> void:
 	_swim = _damp(_swim, 1.0 if _swims else 0.0, 7.0, delta)
-	_prone = _damp(_prone, smoothstep(0.6, 2.4, speed), 5.0, delta)
+	var steep := velocity.y if _swims else 0.0
+	_slope = _damp(_slope, clampf(atan2(steep, maxf(speed, 0.4)), -1.25, 1.0) * smoothstep(0.5, 1.5, absf(steep)), 5.0, delta)
+	_prone = _damp(_prone, smoothstep(0.6, 2.4, Vector2(speed, steep).length()), 5.0, delta)
 	_stroke = fposmod(_stroke + delta * lerpf(0.55, 0.40 + speed * 0.17, _prone), 1.0)
 	if _swims:
 		grounded = true # neither walks nor falls
@@ -316,7 +579,7 @@ func _pelvis_pose(speed: float) -> Transform3D:
 func _swim_pelvis() -> Transform3D:
 	var bob := sin(_time * 1.7) * 0.03
 	var roll := sin(_stroke * TAU) * 0.30 * _prone
-	var turn := Basis(Vector3.RIGHT, lerpf(-0.10, -1.34, _prone)) * Basis(Vector3.UP, roll)
+	var turn := Basis(Vector3.RIGHT, lerpf(-0.10, -1.34, _prone) + _slope * _prone) * Basis(Vector3.UP, roll)
 	return Transform3D(turn, Vector3(0, lerpf(0.86, 1.15, _prone) + bob, lerpf(0.0, 0.30, _prone)))
 
 
@@ -325,7 +588,8 @@ func _swim_foot(i: int, pelvis: Transform3D) -> Transform3D:
 	var side := 1.0 - 2.0 * i
 	var kick := sin((_stroke * 3.0 + i * 0.5) * TAU)
 	var tread := Transform3D(Basis(Vector3.UP, -side * 0.35) * Basis(Vector3.RIGHT, -0.7), pelvis.origin + Vector3(side * (0.17 + 0.05 * kick), -0.60 + 0.07 * kick, 0.02 - 0.13 * sin((_stroke + i * 0.5) * TAU)))
-	var trail := Transform3D(Basis(Vector3.RIGHT, -2.45), pelvis.origin + Vector3(side * 0.09, -0.06 + 0.12 * kick, 0.69))
+	var tilt := Basis(Vector3.RIGHT, _slope * _prone)
+	var trail := Transform3D(tilt * Basis(Vector3.RIGHT, -2.45), pelvis.origin + tilt * Vector3(side * 0.09, -0.06 + 0.12 * kick, 0.69))
 	return tread.interpolate_with(trail, _prone)
 
 
@@ -339,6 +603,8 @@ func _chest_pose(aim_yaw: float) -> Basis:
 	pitch += sin(_time * 1.9) * 0.012 * idle # Breathing.
 	pitch += _air * lerpf(-0.16, 0.05, _rise)
 	yaw += clampf(_look.x, -0.8, 0.8) * 0.3
+	if _raised > 0.01: # turned to the aim, the arm with the pistol or the arm that carries the front a little ahead
+		yaw = lerpf(yaw, clampf(wrapf(aim_yaw - rotation.y, -PI, PI), -1.3, 1.3) + (0.16 if _style == "pistol" else -0.52), _raised)
 	if _action_weight > 0.01:
 		if _last_action in FIGHTING:
 			var turn := _fighting_chest(aim_yaw)
@@ -483,8 +749,6 @@ func _reach(i: int) -> void:
 	var shoulder := _globals[first].origin
 	var wrist: Vector3 = shoulder.lerp(to_local(_pose["hands"][i]) + Vector3(0, 0.03, 0.05), 1.0)
 	var way := wrist - shoulder
-	const UPPER := 0.247
-	const FORE := 0.235
 	var distance := clampf(way.length(), 0.12, (UPPER + FORE) * 0.99)
 	way = way.normalized()
 	var out := Vector3(side * 0.55, -0.75, 0.30) # the elbow points down and out
@@ -565,8 +829,14 @@ func _fighting_chest(aim_yaw: float) -> Vector2:
 			return Vector2(to_aim * 0.8 + _curve([0, -0.2, 0.22, -0.62, 0.50, 0.55, 0.72, 0.50, 1, 0]), -_curve([0, 0, 0.22, -0.05, 0.50, 0.22, 1, 0]))
 		"slash_back":
 			return Vector2(to_aim * 0.8 + _curve([0, 0.2, 0.22, 0.50, 0.50, -0.55, 0.72, -0.48, 1, 0]), -_curve([0, 0, 0.22, 0.10, 0.50, 0.16, 1, 0]))
+		"cleave": # a heavy blade: from high on the right down to the left, with the whole body
+			return Vector2(to_aim * 0.8 + _curve([0, -0.2, 0.24, -0.80, 0.50, 0.70, 0.76, 0.66, 1, 0]), -_curve([0, 0, 0.24, -0.14, 0.50, 0.34, 0.76, 0.28, 1, 0]))
+		"cleave_back": # and from low on the left up to the right
+			return Vector2(to_aim * 0.8 + _curve([0, 0.3, 0.24, 0.72, 0.50, -0.66, 0.76, -0.60, 1, 0]), -_curve([0, 0.1, 0.24, 0.26, 0.50, -0.04, 0.76, -0.04, 1, 0]))
 		"stab":
 			return Vector2(to_aim * 0.8 + _curve([0, 0, 0.26, -0.70, 0.42, 0.45, 0.62, 0.40, 1, 0]), -_curve([0, 0, 0.26, -0.06, 0.42, 0.26, 0.62, 0.22, 1, 0]))
+	if _grips:
+		return Vector2(to_aim + (0.16 if _style == "pistol" else -0.52), _curve([0, 0, 0.22, -0.01, 0.32, 0.05, 0.6, 0, 1, 0]))
 	return Vector2(to_aim - 0.12, _curve([0, 0, 0.22, -0.02, 0.32, 0.10, 0.6, 0, 1, 0])) # shoot: the recoil
 
 
@@ -594,6 +864,20 @@ func _fighting_arm(i: int, aim_pitch: float) -> Array[float]:
 			inward = _curve([0, 0.4, 0.22, 1.05, 0.50, -0.70, 0.72, -0.80, 1, 0.0])
 			elbow = _curve([0, 1.0, 0.22, 1.30, 0.42, 0.15, 0.72, 0.30, 1, 0.5])
 			up = _curve([0, 0.6, 0.22, 0.55, 0.42, 0.05, 0.60, 0.10, 1, 0.4]) + aim_pitch * 0.7
+		"cleave":
+			if i == 1:
+				return [_curve([0, 0.4, 0.24, 1.10, 0.50, -0.45, 0.76, -0.40, 1, 0.0]), 0.42, 0.0, 0.9, 0.1]
+			pitch = _curve([0, 1.3, 0.24, 2.55, 0.50, 0.95, 0.76, 0.75, 1, 0.4]) + aim_pitch * 0.7
+			inward = _curve([0, -0.3, 0.24, -0.70, 0.50, 0.70, 0.76, 0.80, 1, 0.2])
+			elbow = _curve([0, 1.1, 0.24, 1.35, 0.42, 0.10, 0.76, 0.25, 1, 0.5])
+			up = _curve([0, 1.0, 0.24, 1.95, 0.42, 0.10, 0.60, -0.60, 0.76, -0.62, 1, 0.1]) + aim_pitch * 0.7
+		"cleave_back":
+			if i == 1:
+				return [_curve([0, 0.2, 0.24, -0.35, 0.50, 0.75, 1, 0.0]), 0.45, 0.0, 1.0, 0.1]
+			pitch = _curve([0, 0.8, 0.24, 0.80, 0.50, 1.70, 0.76, 1.95, 1, 0.5]) + aim_pitch * 0.7
+			inward = _curve([0, 0.5, 0.24, 1.00, 0.50, -0.65, 0.76, -0.80, 1, 0.0])
+			elbow = _curve([0, 0.8, 0.24, 0.85, 0.42, 0.10, 0.76, 0.35, 1, 0.5])
+			up = _curve([0, -0.1, 0.24, -0.35, 0.42, 0.05, 0.60, 0.75, 0.76, 0.85, 1, 0.3]) + aim_pitch * 0.7
 		"stab":
 			if i == 1: # points ahead, then swings back
 				return [_curve([0, 0.4, 0.26, 1.35, 0.42, -0.30, 0.65, -0.35, 1, 0.0]), 0.22, 0.1, _curve([0, 0.6, 0.26, 0.25, 0.42, 0.8, 1, 0.4]), 0.0]
@@ -602,6 +886,8 @@ func _fighting_arm(i: int, aim_pitch: float) -> Array[float]:
 			spread = _curve([0, 0.15, 0.26, 0.30, 0.42, 0.0, 1, 0.12])
 			inward = _curve([0, 0, 0.26, 0.05, 0.42, -0.30, 0.6, -0.26, 1, 0])
 			up = aim_pitch + 0.03
+		"shoot" when _grips: # the arms that hold it: _pose_pistol(), _pose_crossbow()
+			return [0.35, 0.22, 0.10, 0.75, 0.1]
 		"shoot":
 			var kick := _curve([0, 0, 0.22, 0, 0.32, 1, 0.60, 0.1, 1, 0])
 			if i == 1: # carries the front

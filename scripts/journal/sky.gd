@@ -3,7 +3,7 @@ extends "res://scripts/journal/page.gd"
 ## visitor, the event that is going on, and the routes of the sky currents with their best times.
 
 const NAMES := 96.0
-const WIDE := 1040.0
+const WIDE := 1136.0
 
 var _line: Timeline
 var _state := "" # what the lists showed last
@@ -19,11 +19,12 @@ func refresh() -> void:
 	_line.sky = sky
 	_line.main = main
 	_line.custom_minimum_size = Vector2(WIDE, _line.height())
-	page.add_child(_line)
-	var below := row(22)
+	page.add_child(framed(_line, Vector2(15, 12), Style.CELL.darkened(0.12)))
+	var below := row(23)
 	below.size_flags_vertical = SIZE_EXPAND_FILL
 	page.add_child(below)
-	var left := scrolled(below, 560.0, 8)
+	var left := scrolled(below, 640.0, 8)
+	below.add_child(Style.divider(true))
 	left.add_child(heading("Visitors"))
 	_visitors(left)
 	var right := scrolled(below, 0.0, 8)
@@ -31,7 +32,7 @@ func refresh() -> void:
 		right.add_child(heading("Now on %s" % main.discovery.title(sky.events.place)))
 		var box := column(4)
 		var rule: Dictionary = sky.events.rule()
-		box.add_child(text(rule["name"], Style.BODY, Color.html(rule["color"]), 0.0, 700))
+		box.add_child(text(rule["name"], Style.LARGE, Color.html(rule["color"]), 0.0, 700))
 		box.add_child(text(rule["text"], Style.SMALL, Style.TEXT, 390))
 		box.add_child(text("Over in %d h" % ceili(sky.events.hours_left()), Style.SMALL, Style.MUTED))
 		right.add_child(framed(box))
@@ -68,7 +69,7 @@ func _visitors(list: Control) -> void:
 		var words := column(2)
 		words.size_flags_horizontal = SIZE_EXPAND_FILL
 		line.add_child(words)
-		words.add_child(text(info["name"], Style.BODY, Style.TEXT, 0.0, 700))
+		words.add_child(text(info["name"], 17, Style.TEXT, 0.0, 700))
 		words.add_child(text(info["about"], Style.SMALL, Style.MUTED, 380))
 		var side := column(4)
 		line.add_child(side)
