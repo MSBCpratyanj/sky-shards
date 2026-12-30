@@ -16,7 +16,9 @@ const NEAR := 3.0 ## metres at which a thing flies to the player
 const PATIENCE := 26.0 ## seconds until it comes by itself
 const SOON := 1.5 ## the same when a friend has earned it, or the player rides
 const HOP := 0.55 ## seconds that it flies through the air at first
-const COLORS := { "wood": "ffb070", "stone": "c9bfff", "crystal": "6ff0ff", "fiber": "b8f07a", "hide": "ffc08a", "chitin": "b79bff", "meat": "ff9a8a", "honey": "ffd04a", "seedling": "8df0a0", "glowcap": "5ff0dc", "pearl": "ffe6f2", "silkpetal": "ff9ccb" }
+const COLORS := { "wood": "ffb070", "stone": "c9bfff", "crystal": "6ff0ff", "fiber": "b8f07a", "hide": "ffc08a", "chitin": "b79bff", "meat": "ff9a8a", "honey": "ffd04a", "seedling": "8df0a0",
+		"marrowstone": "ffb75a", "prism_salt": "ffc4ee", "resin": "ffae35", "sunglass": "ffc24a", "rime": "b4e4ff", "emberstone": "ff6a3a",
+		"glowcap": "5ff0dc", "pearl": "ffe6f2", "silkpetal": "ff9ccb" }
 
 enum Do { WAIT, HOP, LIE, FLY }
 
@@ -94,6 +96,24 @@ func waiting(id := "") -> int:
 func collect_all() -> void:
 	for thing in _things.duplicate():
 		_arrive(thing)
+
+
+# --- Friends who carry things ------------------------------------------------
+
+## What lies on the ground around a place, see creatures/jobs.gd. Whoever wants a thing keeps its "time" up until he is there.
+func lying(at: Vector3, reach: float) -> Array[Dictionary]:
+	return _things.filter(func(thing: Dictionary) -> bool: return thing["state"] == Do.LIE and (thing["to"] as Vector3).distance_to(at) < reach)
+
+
+## Somebody picked it up. `left` of it did not fit and stays.
+func taken(thing: Dictionary, left := 0) -> void:
+	if left > 0 or not thing in _things:
+		thing["amount"] = left
+		return
+	_things.erase(thing)
+	thing["node"].visible = false
+	_free.append(thing["node"])
+	collected.emit(thing["id"], int(thing["amount"]), thing["to"])
 
 
 # --- Every frame -------------------------------------------------------------

@@ -1,0 +1,3 @@
+{ "id": "dunes", "biome": "dunes", "name": "The Long Dunes", "about": "Sand as far as the edge of the sky. Something large was buried here, and the wind is digging it out.",
+  "level": [7, 11], "wild": [4, 3], "lives": { "mossback": 1, "honeydrift": 1, "reedhopper": 2, "petalfin": 1, "ashstalker": 2, "shardback": 1, "stormshell": 1 },
+  "boss": "sandmaw", "climate": "heat", "tone": "dcb377", "stone": "b9684a" }

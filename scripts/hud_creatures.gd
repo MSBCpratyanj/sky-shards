@@ -335,4 +335,14 @@ func _homes(info: Dictionary) -> String:
 	var names := PackedStringArray()
 	for place: String in info["lives"]:
 		names.append("the home island" + (" at night" if Species.hostile(info) else "") if place == "home" else place.capitalize())
+	var progress := _creatures.get_node_or_null("../Progress")
+	var hidden := 0
+	for island: Node3D in _creatures._world.sky_islands: # the isles of the outer sky say it themselves
+		if island.outer and island.info["lives"].has(info["id"]):
+			if progress != null and progress.has("discovered " + island.info["id"]):
+				names.append(island.title)
+			else:
+				hidden = 1
+	if hidden > 0:
+		names.append("an isle that you have not seen")
 	return ", ".join(names)

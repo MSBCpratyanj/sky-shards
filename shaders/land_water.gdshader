@@ -10,6 +10,7 @@ uniform vec3 shore : source_color = vec3(0.42, 0.72, 0.66);
 uniform float cave = 0.0; // 1 = no sky above it, a faint light of its own
 uniform float murk = 1.0; // less: clear water, whose colour changes slowly with the depth
 uniform float reef = 0.0; // dark patches of coral on a pale floor
+uniform float mirror = 0.0; // 1 = still and bright like a mirror
 uniform float spoiled = 0.0; // 1 = corrupted water, see restoration.gd
 
 varying vec3 at;
@@ -40,6 +41,9 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(up), 0.0)).xyz);
 	ROUGHNESS = 0.10;
 	SPECULAR = mix(0.75, 0.35, facing);
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, mirror * 0.85));
+	METALLIC = mirror * 0.72;
+	ROUGHNESS = mix(ROUGHNESS, 0.04, mirror);
 	ROUGHNESS = mix(ROUGHNESS, 0.45, cave);
 	SPECULAR *= 1.0 - 0.8 * cave;
 	EMISSION = color * 0.05 * night_amount + vec3(0.75, 0.9, 1.0) * smoothstep(0.42, 0.62, wave) * 0.10 * (1.0 - night_amount) * (1.0 - cave) + mix(deep, middle, 0.5) * 0.35 * cave;

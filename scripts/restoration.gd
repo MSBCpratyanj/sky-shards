@@ -309,7 +309,7 @@ func _physics_process(delta: float) -> void:
 func look_at_creatures(seconds: float) -> void:
 	var natives := {}
 	for friend: Node3D in _creatures.friends():
-		if not friend.alive() or friend.ridden or friend.r.task not in ["stay", "work", "gather", "patrol"]:
+		if not friend.alive() or friend.ridden or friend.r.task not in ["stay", "work", "gather", "patrol", "power", "guard"]:
 			continue
 		var id: String = _discovery.place_at(friend.global_position)
 		if not sites.has(id):

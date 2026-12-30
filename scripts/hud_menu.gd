@@ -10,6 +10,7 @@ const Widgets = preload("res://scripts/hud_widgets.gd")
 const Keys = preload("res://scripts/keys.gd")
 const HomesPage = preload("res://scripts/hud_homes.gd")
 
+const RendererChoice = preload("res://scripts/renderer_choice.gd")
 const NEEDS_FORWARD := "Full (Vulkan) renderer only"
 const ALSO_FORWARD: Array[String] = ["dof", "clouds"] # atmosphere.gd skips these elsewhere
 const PAGE_WIDTH := 590.0
@@ -455,6 +456,7 @@ func _build_graphics() -> Control:
 	_slider(list, "ui_scale", "Size of the display", 0.7, 1.4, 0.05, percent)
 	_stepper(list, "hud_items", "Counters of things", [["recent", "When they change"], ["always", "Always"], ["never", "Never"]])
 	_toggle(list, "hud_less", "Show less", "", "Hides the clock, the quest, and bars and slots that are not needed")
+	_toggle(list, "tips", "Tips", "", "Short hints while you play. The journal keeps them")
 
 	_section(list, "View")
 	_slider(list, "fov", "Field of view", 55.0, 100.0, 1.0, func(v: float) -> String: return "%d°" % roundi(v), 0.05)
@@ -682,7 +684,7 @@ func _build_confirm() -> PanelContainer:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 8)
 	box.add_child(line)
-	var text := Style.label("The game saves your home and restarts. This choice lasts until you quit.", Style.SMALL)
+	var text := Style.label("The game saves your home and restarts. It remembers this choice.", Style.SMALL)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size.x = 250
 	text.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -734,7 +736,8 @@ static func restart_arguments(method: String) -> PackedStringArray:
 			result.append(arg)
 	result.append_array(["--rendering-method", method])
 	var user := OS.get_cmdline_user_args()
-	if not user.is_empty():
-		result.append("--")
-		result.append_array(user)
+	if not RendererChoice.TRIAL in user:
+		user.append(RendererChoice.TRIAL)
+	result.append("--")
+	result.append_array(user)
 	return result

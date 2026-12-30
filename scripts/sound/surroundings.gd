@@ -13,6 +13,7 @@ var shelter := 0.0 ## 1 = under a roof
 var _sound: Node
 var _main: Node
 var _wait := 0.0
+var _was_below := false
 var _turn := 0
 var _bird := 4.0
 var _call := 10.0
@@ -26,6 +27,12 @@ func _init(sound: Node) -> void:
 
 
 func step(delta: float) -> void:
+	if _main.dungeons and _main.dungeons.inside():
+		_below()
+		return
+	if _was_below:
+		_was_below = false
+		_sound.hold("stream", 0.0)
 	_watch_sky(delta)
 	_sound.hold("deep", float(_main.underwater != null and _main.underwater.under), Vector3.INF, 1.0, 0.5)
 	_wait -= delta
@@ -44,6 +51,18 @@ func step(delta: float) -> void:
 			_water("waterfall", true)
 		4:
 			_machines()
+
+
+## In a dungeon nothing of the sky is heard: only a hum from the deep, and the nearest fire.
+func _below() -> void:
+	_was_below = true
+	_wait = 0.0
+	_thunder.clear()
+	for id: String in ["air_day", "air_night", "air_storm", "rain", "air_high", "waterfall", "machine_hum", "machine_work"]:
+		_sound.hold(id, 0.0, Vector3.INF, 1.0, 0.8)
+	_sound.hold("deep", 1.0 if _main.underwater != null and _main.underwater.under else 0.42, Vector3.INF, 1.0, 0.8)
+	var fire: Vector3 = _main.dungeons.run.nearest_fire(_sound.ear())
+	_sound.hold("fire", 1.0 if fire.is_finite() else 0.0, fire, 1.0, 0.6)
 
 
 # --- The air ----------------------------------------------------------------------

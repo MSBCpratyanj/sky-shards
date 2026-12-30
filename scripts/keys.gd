@@ -21,7 +21,7 @@ const NAMES := {
 	"jump": "Jump, fly up, glide", "sprint": "Sprint", "descend": "Fly down, dive, stop building", "use": "Use, ride, get off", "eat": "Eat",
 	"creature_special": "Mount: special ability", "creature_attack": "Friends: attack", "call_creatures": "Call friends and mount",
 	"inventory": "Inventory", "map": "Map", "journal": "Journal", "creature_page": "Creatures, mount inventory", "raise_part": "Raise, feed a friend", "switch_material": "Material, stay or come",
-	"build_menu": "Build menu", "rotate_part": "Rotate", "empty_hands": "Put away", "build_view": "Building: view from above", "hook": "Grappling hook",
+	"build_menu": "Build menu", "rotate_part": "Rotate", "empty_hands": "Put away, boost of the mount", "build_view": "Building: view from above", "hook": "Grappling hook",
 	"photo": "Photo mode",
 }
 

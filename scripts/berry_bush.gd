@@ -1,6 +1,7 @@
 extends StaticBody3D
 ## A bush with glowing berries. Picking takes only the berries, and they grow back.
 
+const Props = preload("res://scripts/world_props.gd")
 const REGROW := 240.0 ## seconds
 
 var left := 0.0 ## until the berries are ripe again, 0 = ripe
@@ -39,4 +40,6 @@ func _show() -> void:
 	var grown := clampf(1.0 - left / (REGROW * 0.33), 0.0, 1.0)
 	_berries.visible = grown > 0.02
 	# The shader shrinks each berry where it hangs.
-	_berries.set_instance_shader_parameter("ripe", grown)
+	_berries.material_override = Props.growing_berries() if grown < 1.0 else null
+	if grown < 1.0:
+		_berries.set_instance_shader_parameter("ripe", grown)

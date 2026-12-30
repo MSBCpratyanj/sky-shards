@@ -31,6 +31,9 @@ func setup(survival: Node3D) -> void:
 ## Leaves a bag where the player is, or for a fall at the last safe place. Returns where it is, for a message.
 func leave(things: Dictionary, fell: bool) -> String:
 	var player: Node3D = _main.player
+	if _survival.shelter.is_finite():
+		put(_survival.shelter, things)
+		return "at the entrance"
 	var at := Vector3.INF if fell else _reachable(player.global_position)
 	var where := "where you were"
 	if not at.is_finite():
@@ -99,7 +102,7 @@ func _below(from: Vector3, reach: float) -> Dictionary:
 	for i in 8:
 		ray.exclude = skip
 		var hit := _main.world.get_world_3d().direct_space_state.intersect_ray(ray) as Dictionary
-		if hit.is_empty() or not (hit["collider"] is CharacterBody3D or hit["collider"] is AnimatableBody3D):
+		if hit.is_empty() or not (hit["collider"] is CharacterBody3D or hit["collider"] is AnimatableBody3D and not hit["collider"] in _main.world.sky_islands):
 			return hit
 		skip.append(hit["rid"])
 	return {}

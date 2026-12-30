@@ -10,7 +10,8 @@ extends Node3D
 const Keys = preload("res://scripts/keys.gd")
 const Outer = preload("res://scripts/outer.gd")
 
-const PLAYER_SYSTEMS: Array[String] = ["atlas", "gathering", "weapons", "survival", "storage", "hook", "levels"]
+const Loading = preload("res://scripts/loading.gd")
+const PLAYER_SYSTEMS: Array[String] = ["atlas", "gathering", "weapons", "survival", "storage", "hook", "levels", "supply", "tips"]
 
 var gfx: Node
 var atmosphere: Node3D
@@ -32,6 +33,7 @@ var wrecks: Node3D ## what drifts past
 var guardians: Node3D ## the guardians of the ruins
 var ruins: Node3D ## the ruins behind the islands
 var outer: Node3D ## the isles of the outer sky
+var dungeons: Node3D ## the dungeons below them
 var resonance: Node3D ## what docked islands do for each other
 var spire: Node3D ## the monument at home
 var gathering: Node3D ## the harvest tool
@@ -41,6 +43,8 @@ var atlas: Node3D ## the map and its marks
 var storage: Node3D ## the crates
 var hook: Node3D ## the grappling hook
 var levels: Node3D ## experience and levels of the player
+var supply: Node3D ## supply pods that fall from the sky
+var tips: Node3D ## short hints at the right moment
 var sound: Node3D ## everything that is heard; null when only some parts are created
 var photo: Node ## the photo mode
 var save_game: Node ## saves and loads the home; null when only some parts are created
@@ -53,6 +57,12 @@ var _only := PackedStringArray()
 
 func _ready() -> void:
 	Keys.setup()
+	var loading: Node
+	if Loading.wanted():
+		loading = Loading.new()
+		add_child(loading)
+		for i in 2: # so that it is on the screen before the work begins
+			await get_tree().process_frame
 	var hour := -1.0
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--parts="):
@@ -155,6 +165,9 @@ func _ready() -> void:
 		outer.number = sky_number
 		outer.setup(self)
 		add_child(outer)
+		dungeons = _create("dungeons")
+		dungeons.setup(self)
+		add_child(dungeons)
 		for system: String in PLAYER_SYSTEMS:
 			var node := _create(system)
 			node.setup(self)
@@ -173,6 +186,7 @@ func _ready() -> void:
 		if atlas:
 			for system: String in PLAYER_SYSTEMS:
 				get(system).join(hud)
+			outer.join(hud)
 		if atmosphere:
 			photo = _create("photo_mode")
 			photo.setup(self)
@@ -189,6 +203,10 @@ func _ready() -> void:
 			hud.show_toast("A hard landing. Hold %s in the air to open the glider" % hud.Keys.glyph("jump") if progress.knows("glider") else "A hard landing. Water breaks a fall"))
 	if save_game:
 		save_game.restore()
+	if hud and save_game:
+		preload("res://scripts/renderer_choice.gd").begin(get_tree(), hud.show_toast)
+	if loading:
+		loading.finish()
 
 
 func _process(_delta: float) -> void:
@@ -225,6 +243,7 @@ func _connect_parts() -> void:
 		creatures.dust.connect(effects.creature_dust)
 		creatures.smoke.connect(effects.smoke)
 		creatures.struck.connect(effects.struck)
+		creatures.powered.connect(func(at: Vector3, warm: bool) -> void: effects.zap(at, 0.7, 0.6, "blaze" if warm else "zap"))
 		creatures.leaves.connect(effects.leaves)
 		creatures.crumbled.connect(effects.crumble)
 	if anchor:

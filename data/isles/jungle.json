@@ -1,0 +1,3 @@
+{ "id": "jungle", "biome": "jungle", "name": "Verdant Maw", "about": "In the middle of this jungle the ground is missing. Everything here grows towards the hole.",
+  "level": [9, 13], "wild": [4, 4], "lives": { "mossback": 1, "bramblekin": 2, "rootling": 2, "dewbell": 1, "thornmaw": 2, "bloomsnare": 2, "sporefang": 1, "gloomskitter": 1 },
+  "boss": "mycel_matron", "climate": "rain", "tone": "3f8a45", "stone": "8a9a7c" }

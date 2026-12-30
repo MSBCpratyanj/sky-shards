@@ -12,6 +12,7 @@ const Stage = preload("res://scripts/hud_creature_stage.gd")
 const Species = preload("res://scripts/creatures/species.gd")
 const Record = preload("res://scripts/creatures/record.gd")
 const Work = preload("res://scripts/creatures/work.gd")
+const Boosts = preload("res://scripts/creatures/boosts.gd")
 
 const PAGES := { "stats": "Stats", "bag": "Bag and gear", "orders": "Orders", "skills": "Skills", "family": "Family" }
 const SIDE := 432.0 ## width of the right part
@@ -25,11 +26,12 @@ const MODES := { "walk": "Runs", "fly": "Flies", "glide": "Glides", "climb": "Cl
 ## task -> what it is called, what it means, its sign
 const ORDERS := {
 	"follow": ["Follow", "Fights what comes near you", "follow"], "defend": ["Defend", "Goes further to fight for you", "guard"], "passive": ["Passive", "Comes along, never fights", "peace"],
-	"stay": ["Stay", "Waits where it is now", "stay"], "patrol": ["Patrol", "Walks around here and fights", "patrol"], "return": ["Go home", "Unloads at the workbench", "home"],
-	"work": ["Work here", "Does what its kind can do", "work"], "transport": ["Transport", "Fetches what others gather", "cargo_bags"],
+	"stay": ["Stay", "Waits where it is now", "stay"], "patrol": ["Patrol", "Walks around here and fights", "patrol"], "return": ["Go home", "Into a crate, or to you", "home"],
+	"work": ["Work here", "Does what its kind can do", "work"], "transport": ["Transport", "Loot and harvests into crates", "cargo_bags"],
+	"power": ["Drive machines", "Gives machines its power", "power"], "guard": ["Guard the base", "Fights what comes at night", "watch"],
 }
-const GROUPS := [["With you", ["follow", "defend", "passive"]], ["At a place", ["stay", "patrol", "return"]], ["At work", ["work", "transport"]]]
-const GROWN_ONLY := ["gather", "transport", "work", "patrol", "defend"]
+const GROUPS := [["With you", ["follow", "defend", "passive"]], ["At a place", ["stay", "patrol", "return"]], ["At work", ["work", "transport", "power", "guard"]]]
+const GROWN_ONLY := ["gather", "transport", "work", "patrol", "defend", "power", "guard"]
 const SKILLS := { "health": ["Health", "health"], "stamina": ["Stamina", "stamina"], "carry": ["Weight", "cargo_bags"], "damage": ["Damage", "damage"], "speed": ["Speed", "speed"] }
 const GEAR := { "armor": ["Armor", "Takes a quarter less harm"], "bags": ["Cargo bags", "Carries half as much again"], "decor": ["Ornaments", "It is prouder and happier"] }
 
@@ -207,8 +209,12 @@ func _process(delta: float) -> void:
 	if _look_again > 0.0 or _r == null or not is_visible_in_tree():
 		return
 	_look_again = 0.4
-	if _creature != null and is_instance_valid(_creature) and _facts != _what_is_possible():
-		_show_actions()
+	if _creature != null and is_instance_valid(_creature):
+		if _facts != _what_is_possible():
+			_show_actions()
+		var doing: HBoxContainer = _side.get_node_or_null("Doing")
+		if doing:
+			_show_doing(doing, _creature)
 
 
 ## Values that change all the time.
@@ -582,10 +588,11 @@ func _goods(things: Dictionary, way: int, nothing: String) -> void:
 
 func _orders() -> void:
 	var creature := _creature
+	_doing(creature)
 	for group: Array in GROUPS:
 		var list := []
 		for task: String in group[1]:
-			if task != "work" or Species.works_at_base(_r.info):
+			if (task != "work" or Species.works_at_base(_r.info)) and (task != "power" or _r.info.has("power")):
 				list.append([task, "", ORDERS[task][0], ORDERS[task][1], ORDERS[task][2]])
 		if group[0] == "At work":
 			for what in Work.gathers(_r.info):
@@ -621,6 +628,25 @@ func _orders() -> void:
 	_side.add_child(Parts.words(Species.good_at(_r.info) + ".", NOTE, Style.MUTED))
 
 
+## What it is doing right now, or why it cannot. Kept up to date by _physics_process().
+func _doing(creature: Node3D) -> void:
+	var line := HBoxContainer.new()
+	line.name = "Doing"
+	line.add_theme_constant_override("separation", 8)
+	_side.add_child(line)
+	_show_doing(line, creature)
+
+
+func _show_doing(line: HBoxContainer, creature: Node3D) -> void:
+	var says: Array = _creatures.sign_of(creature)
+	if line.get_meta("shown", []) == says:
+		return
+	line.set_meta("shown", says)
+	Parts.empty(line)
+	line.add_child(Style.picture(Parts.icon(says[0]), 22.0))
+	line.add_child(Style.label(says[1], Style.BODY, says[2], 600))
+
+
 func _choice(icon: String, title: String, note: String, on: bool, pressed: Callable) -> Button:
 	var button := Parts.button("", pressed)
 	Parts.mark_chosen(button, on)
@@ -646,12 +672,32 @@ func _choice(icon: String, title: String, note: String, on: bool, pressed: Calla
 	return button
 
 
+## How far an egg is.
+func _egg_line(egg: Node3D) -> Control:
+	var line := HBoxContainer.new()
+	line.name = "Egg"
+	line.add_theme_constant_override("separation", 10)
+	line.add_child(Style.picture(Parts.icon("egg"), 30.0))
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = SIZE_EXPAND_FILL
+	texts.add_theme_constant_override("separation", 3)
+	line.add_child(texts)
+	texts.add_child(Style.label("An egg, hatches in about %s" % _creatures.nests.time_text(egg), Style.BODY, Style.TEXT, 700))
+	var bar := Parts.Bar.new(Parts.COLORS["egg"], 200.0)
+	bar.set_value(egg.share())
+	texts.add_child(bar)
+	texts.add_child(Style.label("Kept warm by %s" % egg.warmed_by if egg.warmed_by != "" else "It lies in the cold. A fire or lamp beside it helps", NOTE, Style.MUTED))
+	return line
+
+
 # --- Skills -------------------------------------------------------------------
 
 func _skills() -> void:
 	_side.add_child(Parts.heading("Moves in the saddle"))
-	for row: Array in [["primary", "break_block"], ["secondary", "place_block"], ["special", "creature_special"]]:
-		var move: Dictionary = _r.info[row[0]]
+	for row: Array in [["primary", "break_block"], ["secondary", "place_block"], ["special", "creature_special"], ["boost", Boosts.KEY]]:
+		var move: Dictionary = _r.info[row[0]] if row[0] != "boost" else _r.info["ride"].get("boost", {})
+		if move.is_empty():
+			continue
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 10)
 		_side.add_child(line)
@@ -665,6 +711,8 @@ func _skills() -> void:
 		line.add_child(texts)
 		texts.add_child(Style.label(move["name"], Style.BODY, Style.TEXT, 700))
 		var facts := PackedStringArray()
+		if row[0] == "boost":
+			facts.append(Boosts.ABOUT[move["kind"]])
 		if move.get("about", "") != "":
 			facts.append(move["about"])
 		facts.append("Every %s s" % String.num(float(move["pause"]), 1).trim_suffix(".0"))
@@ -704,7 +752,7 @@ func _way() -> String:
 	if ride.has("jump"):
 		parts.append("jumps %s m" % String.num(float(ride["jump"]), 1).trim_suffix(".0"))
 	if ride.has("swim"):
-		parts.append("swims fast")
+		parts.append("swims fast and dives" if Boosts.at_home_in_water(_r.info) else "swims well")
 	return ", ".join(parts)
 
 
@@ -760,6 +808,9 @@ func _family() -> void:
 	var creature := _creature
 	var partner: Node3D = _creatures.partner(creature)
 	_side.add_child(Parts.heading("Young ones"))
+	for egg: Node3D in _creatures.nests.eggs:
+		if _r.uid in egg.parents:
+			_side.add_child(_egg_line(egg))
 	if partner != null:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 10)
@@ -800,7 +851,7 @@ func _family() -> void:
 	have.icon = Parts.icon("egg")
 	have.add_theme_constant_override("icon_max_width", 20)
 	_side.add_child(have)
-	var price := "Costs %d %s." % [_creatures.YOUNG_PRICE, _building.item(Species.food_of(_r.info))["name"].to_lower()]
+	var price := "Costs %d %s. The egg needs a few minutes, less where it is warm." % [_creatures.YOUNG_PRICE, _building.item(Species.food_of(_r.info))["name"].to_lower()]
 	_side.add_child(Parts.words(price if young == "" else young + ".", NOTE, Style.MUTED if young == "" else Style.DANGER.lightened(0.2)))
 
 	_side.add_child(Parts.heading("Say goodbye"))

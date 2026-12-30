@@ -3,6 +3,13 @@ extends Node3D
 ## real body that can be gathered; the rest is drawn in groups (MultiMesh) that cost almost nothing.
 ##
 ## An item is: { kind, variant, at (Transform3D on the island), size, amount, state }.
+##
+## For what is much larger than a tree (isles of the outer sky) a variant may also have
+##   reach     metres it extends from its foot: it is not left out too early and becomes real from further away
+##   full      metres up to which the better model is used, instead of FULL
+##   outline   from here on only "mass" is drawn, instead of from MID
+##   landmark  true = its "mass" is seen from everywhere
+##   shadow    also for things that only stand there: what casts the shadow close by
 
 const Gfx = preload("res://scripts/gfx.gd")
 const Props = preload("res://scripts/world_props.gd")
@@ -35,6 +42,7 @@ var _wait := 0.0
 var _awake := {} ## Vector3 -> seconds left
 var _resting: Array[Dictionary] = [] ## picked bushes and fruit trees that are not real now
 var _keys := {} ## prop_key -> item number
+var _large: Array[int] = [] ## items with "reach"
 
 
 func setup(world: Node3D, land: Node3D) -> void:
@@ -57,6 +65,8 @@ func add(kind: Array, rows: PackedFloat32Array, more := 1.0) -> void:
 		if not _cells.has(cell):
 			_cells[cell] = []
 		_cells[cell].append(number)
+		if variant.has("reach"):
+			_large.append(number)
 
 
 static func _cell(at: Vector3) -> Vector2i:
@@ -78,10 +88,11 @@ func build() -> void:
 		var group: Dictionary = _groups[key]
 		var variant: Dictionary = group["variant"]
 		var meshes := [variant.get("far", variant["near"]), variant.get("distant", variant.get("far", variant["near"]))]
-		var ends := [FULL, minf(FAR, float(variant.get("seen", FAR)))]
+		var full: float = variant.get("full", FULL)
+		var ends := [full, minf(FAR, float(variant.get("seen", FAR)))]
 		if variant.has("mass"):
 			meshes.append(variant["mass"])
-			ends = [FULL, MID, HORIZON]
+			ends = [full, maxf(variant.get("outline", MID), full + 40.0), HORIZON]
 		group["sets"] = []
 		var low := Vector3.INF
 		var high := -Vector3.INF
@@ -97,7 +108,8 @@ func build() -> void:
 				many.set_instance_transform(n, items[group["list"][n]]["at"])
 			var node := MultiMeshInstance3D.new()
 			node.multimesh = many
-			node.custom_aabb = AABB(low - Vector3(5, 3, 5), high - low + Vector3(10, 20, 10)) # the same for both, as they change places by it
+			var more: float = variant.get("reach", 0.0)
+			node.custom_aabb = AABB(low - Vector3(5 + more, 3, 5 + more), high - low + Vector3(10 + more * 2.0, 20 + more, 10 + more * 2.0)) # the same for both, as they change places by it
 			if variant.has("shadow") and variant["near"].get_aabb().size.length() > 17.0: # the giants of the outer sky
 				node.custom_aabb = node.custom_aabb.merge(AABB(low, high - low).grow(variant["near"].get_aabb().size.length() * 1.2))
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -137,6 +149,7 @@ func _apply_quality() -> void:
 ## From afar each kind of tree on the island is one group instead of one in every square.
 func _build_afar() -> void:
 	var lists := {} ## mesh -> item numbers
+	var landmarks := {}
 	for number in items.size():
 		var variant: Dictionary = items[number]["variant"]
 		if variant.has("mass"): # nothing else is seen from so far away
@@ -144,6 +157,8 @@ func _build_afar() -> void:
 			if not lists.has(mesh):
 				lists[mesh] = []
 			lists[mesh].append(number)
+			if variant.get("landmark", false):
+				landmarks[mesh] = true
 	for mesh: Mesh in lists:
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
@@ -157,7 +172,7 @@ func _build_afar() -> void:
 		node.multimesh = many
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.visible = false
-		node.visibility_range_end = HORIZON + _land.radius
+		node.visibility_range_end = HORIZON + _land.radius if not landmarks.has(mesh) else 0.0
 		add_child(node)
 		_afar.append(node)
 
@@ -236,9 +251,16 @@ func _process(delta: float) -> void:
 			_bodies.erase(number)
 			continue
 		var p: Vector3 = items[number]["at"].origin
-		if _flat(p, at) > LEAVE and not _awake.keys().any(func(spot: Vector3) -> bool: return _flat(p, spot) < _awake[spot][1] + 4.0):
+		if _flat(p, at) > LEAVE + _reach(number) and not _awake.keys().any(func(spot: Vector3) -> bool: return _flat(p, spot) < _awake[spot][1] + 4.0):
 			_sleep(number)
 	_refresh(at, NEAR, PER_STEP)
+	for number in _large:
+		if items[number]["state"] == STANDING and _flat(items[number]["at"].origin, at) < NEAR + _reach(number):
+			_make_real(number)
+
+
+func _reach(number: int) -> float:
+	return float(items[number]["variant"].get("reach", 0.0)) * items[number]["size"]
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:
@@ -280,7 +302,7 @@ func _make_real(number: int) -> void:
 	body.position = item["at"].origin
 	body.rotation.y = item["turn"]
 	body.set_meta("field", [self, number])
-	if not item["variant"].has("glow"): # the same shade as before; for an island at its place, see prop_stone.gdshader
+	if Gfx.is_forward() and not item["variant"].has("glow"): # the same shade as before; for an island at its place, see prop_stone.gdshader
 		for visual: Node in body.find_children("*", "MeshInstance3D", true, false):
 			visual.set_instance_shader_parameter("own_seed", -1.0)
 	add_child(body)

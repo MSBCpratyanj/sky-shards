@@ -507,6 +507,8 @@ func _crowded() -> void:
 	var berths: PackedFloat32Array = PackedFloat32Array(main.world.berths())
 	var next := 0
 	for island: Node3D in main.world.sky_islands:
+		if island.outer:
+			continue
 		var place: Transform3D = main.anchor.dock_place(island, berths[next % berths.size()])
 		island.global_transform = place
 		island.docked = true

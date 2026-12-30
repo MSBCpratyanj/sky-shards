@@ -44,6 +44,9 @@
   {"id": "glowcap", "name": "Glowcap", "group": "material", "about": "A mushroom full of cold light, from the Sporewood. It shines on after you pick it."},
   {"id": "pearl", "name": "Reef Pearl", "group": "material", "about": "From the giant shells of the Risen Reef, on its beaches and on the floor of its lagoons."},
   {"id": "silkpetal", "name": "Silkpetal", "group": "material", "about": "A petal as strong as thread, from Thousand Petals. The builders wove their sails from it."},
+  {"id": "sunglass", "name": "Sunglass", "group": "material", "about": "Sand that lightning and a thousand noons have melted. It stays warm all night. Grows in the Long Dunes."},
+  {"id": "rime", "name": "Rime Crystal", "group": "material", "about": "So cold that your breath freezes on it. It does not melt, not even in a fire. Grows on Frostcrown."},
+  {"id": "emberstone", "name": "Emberstone", "group": "material", "about": "A black shell with a fire inside that never burns down. Grows near the lava of Emberfell."},
   {"id": "charm_root", "name": "Warden's Patience", "group": "charm", "about": "Running takes hardly more than half the breath. The Root Warden never hurried, and never tired."},
   {"id": "charm_bell", "name": "Bearer's Bell", "group": "charm", "about": "Blows no longer push you around, and a hard landing hurts only half as much."},
   {"id": "charm_pearl", "name": "Keeper's Pearl", "group": "charm", "about": "Poison, burns and roots cannot hold you. It is always as warm as your hand."},
@@ -54,5 +57,8 @@
   {"id": "charm_spring", "name": "Builder's Spring", "group": "charm", "about": "You jump almost twice as high."},
   {"id": "charm_rain", "name": "Drop of the First Rain", "group": "charm", "about": "You swim nearly twice as fast, and it takes no breath."},
   {"id": "charm_quiet", "name": "Quiet Stone", "group": "charm", "about": "Stand still for three seconds, and wounds close five times as fast, even right after a fight."},
-  {"id": "charm_feather", "name": "Feather of the Storm", "group": "charm", "about": "You fall slowly and land softly. Hold %s to fall as usual."}
+  {"id": "charm_feather", "name": "Feather of the Storm", "group": "charm", "about": "You fall slowly and land softly. Hold %s to fall as usual."},
+  {"id": "marrowstone", "name": "Marrowstone", "group": "material", "about": "Old bone with amber inside, from the Ribs of Oru. Warm to the touch."},
+  {"id": "prism_salt", "name": "Prism Salt", "group": "material", "about": "Splits light into all its colors. Grows on the Prism Flats."},
+  {"id": "resin", "name": "Sun Resin", "group": "material", "about": "Sticky gold from the trees of the Verdant Maw. It holds the light of the day."}
 ]

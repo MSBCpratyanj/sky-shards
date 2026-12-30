@@ -139,6 +139,11 @@ func rim(angle: float) -> float:
 	return _world.small_rim(angle, radius, int(info["seed"]))
 
 
+## Whether it stays where it is and has ground, so that one can build on it.
+func rests() -> bool:
+	return docked or outer and solid
+
+
 ## Call once it has arrived: grass grows, and from now on it can be built on.
 func dock(at_once := false) -> void:
 	docked = true

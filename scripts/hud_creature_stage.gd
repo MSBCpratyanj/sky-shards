@@ -5,6 +5,7 @@ extends Control
 const Style = preload("res://scripts/hud_style.gd")
 const Record = preload("res://scripts/creatures/record.gd")
 const Rig = preload("res://scripts/creatures/rig.gd")
+const Egg = preload("res://scripts/creatures/egg.gd")
 const Props = preload("res://scripts/world_props.gd")
 
 const VIEW := 26.0 ## degrees
@@ -112,6 +113,7 @@ func show_record(r: Record, creature: Node3D = null) -> void:
 		_box = _rig.bounds()
 	var shift: Vector3 = Record.MUTATIONS[r.mutation].get("shift", Vector3(0, 1, 1))
 	_rig.set_look(r.hue + shift.x, shift.y, r.shade * shift.z)
+	_rig.set_aura(Egg.LIGHTS.get(r.mutation, Color.BLACK))
 	_rig.dress(r.saddle, r.worn)
 	_rig.set_rank(r.rank)
 	_rig.visible = true

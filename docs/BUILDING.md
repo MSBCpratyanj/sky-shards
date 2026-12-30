@@ -1,6 +1,6 @@
 # Building
 
-Parts snap together, most of them in wood and in stone. 17 can be built from the start, the others need a technology:
+Parts snap together, most of them in wood and in stone, 13 of them also in crystal. 17 can be built from the start, the others need a technology:
 the menu shows them with its name.
 
 ![A stone house at night](screenshots/build_night.png)
@@ -13,8 +13,8 @@ the menu shows them with its name.
 | 1 to 8, mouse wheel | Choose from the hotbar: parts, food or tools |
 | Right mouse button | Place the part, or eat what is in the hand |
 | I or Tab | Inventory. Drag food and tools into the hotbar, or press the number of the slot. A right click empties it |
-| R / T / F | Rotate / wood or stone / raise a new foundation (up to 1 m) |
-| T, held on a wooden part | Rebuild it in stone. Keep holding and sweep over a wall for more |
+| R / T / F | Rotate / wood, stone or crystal / raise a new foundation (up to 1 m) |
+| T, held on a wooden or stone part | Rebuild it in the next better material. Keep holding and sweep over a wall for more |
 | N | View from above and back |
 | Left mouse button, held for 3 s | Take a part down, only while holding a part. Letting go stops it. Everything is paid back |
 | C or Q | Stop building (empty hands) |
@@ -41,11 +41,27 @@ Research, machines and quests use the inventory only.
 
 In code: `building.stock()`, `missing()` and `pay()` are the only places that count; `storage.gd` looks for crates twice a second.
 
-## Rebuilding in stone
+## Rebuilding: wood, stone, crystal
 
-It costs the stone and gives the wood back, the same as taking the part down and building it anew. Place, neighbours, what stands on
-it, doors, gardens and the chosen bed stay as they are, and it does not count as built for quests. There is no way back to wood: one
-sweep could undo a house. Parts with both materials can do it (`building_upgrade.gd`).
+T makes stone from wood and crystal from stone. With a part of crystal in the hands wood becomes crystal at once.
+
+It costs the new material and gives the old one back, the same as taking the part down and building it anew. Place, neighbours, what stands on
+it, doors, gardens and the chosen bed stay as they are, and it does not count as built for quests. There is no way back: one
+sweep could undo a house. A sweep keeps to the material with which it began. Parts with the next material can do it (`building_upgrade.gd`).
+
+## Crystal
+
+Foundation, floor, wall, window, doorway, half wall, arch, roofs, stairs, ramp, railing and bridge: cut crystal in frames of pale stone
+and bronze. It needs no technology, only crystals: 1 to 3 for a part, and 1 or 2 stone.
+
+| Close by | Does |
+|---|---|
+| 6 parts of crystal within 8 m | its glow keeps night creatures away, like a lamp |
+| 12 parts | health and stamina come back faster, up to twice as fast in a house of crystal (`COMFORT`, `PLENTY` in `building_upgrade.gd`) |
+
+The panels are one surface of the shared material (`gem` in `materials.gd`, branch `cut` in `part_build.gdshader`): facets, depth and
+the light at night come from the shader, so a crystal part costs one draw call, like a stone one, and nothing for each single part.
+Shapes: `scripts/crystal_shapes.gd`. What stops the player is the same as for stone.
 
 ## View from above
 
@@ -140,7 +156,7 @@ them look the same. The board along a gable covers the ends of the tiles.
 | `scripts/materials.gd`, `part_materials.gd` | Looks of the wood and stone parts; the other materials |
 | `scripts/hud_build.gd`, `hud_part_icons.gd` | Menu and pictures |
 | `scripts/storage.gd`, `hud_crate.gd`, `hud_stock.gd` | Crates, their page, the small crate at prices |
-| `scripts/building_upgrade.gd` | Rebuilding in stone |
+| `scripts/building_upgrade.gd`, `crystal_shapes.gd` | Rebuilding in stone and crystal, what crystal does; its shapes |
 | `scripts/building_overview.gd`, `hud_overview.gd` | View from above |
 
 Every building is one node with its own grid.

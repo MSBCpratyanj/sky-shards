@@ -2,7 +2,7 @@
 "most": 30,
 "need": {"first": 40, "more": 15},
 "knowledge": {"each": 10, "every": 5, "extra": 10},
-"worth": {"wood": 1, "stone": 1, "fiber": 1, "berry": 0.5, "crystal": 3, "hide": 3, "chitin": 4, "meat": 2, "honey": 2, "glowcap": 3, "pearl": 6, "silkpetal": 3},
+"worth": {"wood": 1, "stone": 1, "fiber": 1, "berry": 0.5, "crystal": 3, "hide": 3, "chitin": 4, "meat": 2, "honey": 2, "marrowstone": 4, "prism_salt": 4, "resin": 4, "sunglass": 4, "rime": 4, "emberstone": 5, "glowcap": 3, "pearl": 6, "silkpetal": 3},
 "rules": {
   "gathered": {"each": 0.5, "first": 3, "fresh": 150, "least": 0.2},
   "crafted": {"each": 0.5, "first": 8, "fresh": 4, "least": 0},
@@ -31,7 +31,7 @@
   "relics": {"each": 15},
   "puzzle *": {"each": 30},
   "fragment *": {"each": 30},
-  "guardian *": {"each": 50},
+  "guardian *": {"each": 50}, "gate *": {"each": 25}, "isles surveyed": {"each": 10}, "isle treasures": {"each": 10}, "camps found": {"each": 8}, "shrines": {"each": 5},
   "species seen": {"each": 5},
   "species tamed": {"each": 20},
   "species ridden": {"each": 8},

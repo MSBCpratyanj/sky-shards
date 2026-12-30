@@ -48,6 +48,7 @@ var _extra: Image
 var _density: PackedByteArray
 var _wet: Array[Dictionary] = [] ## { level, box } of the still waters
 var _levels := PackedFloat32Array() ## of the water that is drawn above each point of the 1 m grid, or MAP_TOO_LOW
+var _hot := PackedFloat32Array() ## the same for lava, see land_lava.gd; empty where there is none
 var _far_shell: ArrayMesh
 var streams := PackedVector3Array() ## places every few metres where water runs, for sound.gd
 var falls := PackedVector3Array() ## the same where it falls over the shore
@@ -56,6 +57,7 @@ var _cover: Image ## white, black under buildings
 var _cover_map: ImageTexture
 var _cover_new := false
 var done := false ## everything is there
+var pace := STEP_MSEC ## milliseconds of a frame that completing it may take; more while nobody sees it
 var _body: CollisionObject3D
 var _plants: Dictionary
 var _jobs: Array[Callable] = []
@@ -142,6 +144,13 @@ func surface_at(x: float, z: float) -> float:
 	return _levels[roundi(z + half) * (cells + 1) + roundi(x + half)]
 
 
+## Height of the lava above this point, or far below.
+func lava_at(x: float, z: float) -> float:
+	if _hot.is_empty() or absf(x) >= half or absf(z) >= half:
+		return MAP_TOO_LOW
+	return _hot[roundi(z + half) * (cells + 1) + roundi(x + half)]
+
+
 ## How much grass grows here, 0 to 1: nothing on roads, rock, water and under things.
 func green_at(x: float, z: float) -> float:
 	var ix := clampi(roundi(x + half), 0, cells)
@@ -157,7 +166,7 @@ func is_road(x: float, z: float) -> bool:
 func kind_at(x: float, z: float) -> String:
 	if green_at(x, z) > 0.2:
 		return "grass"
-	return "stone" if _splat.get_pixel(clampi(roundi(x + half), 0, cells), clampi(roundi(z + half), 0, cells)).b > 0.5 else "earth"
+	return "stone" if _splat.get_pixel(clampi(roundi(x + half), 0, cells), clampi(roundi(z + half), 0, cells)).b > 0.5 else String(meta.get("step", "earth"))
 
 
 ## Even, dry ground without anything on it; `from` and `to` are distances from `around`.
@@ -165,7 +174,7 @@ func open_spot(rng: RandomNumberGenerator, from := 0.0, to := 0.0, around := Vec
 	var reach := to if to > 0.0 else radius * 0.92
 	for attempt in 240:
 		var at := around + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf_range(from * from, reach * reach))
-		if not inside(at.x, at.y, 6.0) or green_at(at.x, at.y) < 0.3 and attempt < 160 or water_at(at.x, at.y) > MAP_TOO_LOW:
+		if not inside(at.x, at.y, 6.0) or green_at(at.x, at.y) < 0.3 and attempt < 160 or water_at(at.x, at.y) > MAP_TOO_LOW or lava_at(at.x, at.y) > MAP_TOO_LOW:
 			continue
 		if normal_at(at.x, at.y, 0.8).y > flat and (field == null or field.room(at) > 1.2):
 			return Vector3(at.x, height_at(at.x, at.y), at.y)
@@ -253,6 +262,7 @@ func _prepare(body: CollisionObject3D, world: Node3D, kinds: Dictionary, plants:
 		_dark_size = Vector3i(int(meta["dark"]["size"][0]), int(meta["dark"]["size"][1]), int(meta["dark"]["size"][2]))
 	_dress()
 	_build_water()
+	_build_crusts()
 	for chunk: Dictionary in meta["chunks"]:
 		_jobs.append(_build_ground.bind(chunk))
 		for level in REACH.size():
@@ -310,7 +320,7 @@ func refresh_covers(around: Vector3, reach: float) -> void:
 
 func _process(_delta: float) -> void:
 	if _working:
-		var until := Time.get_ticks_usec() + int(STEP_MSEC * 1000.0)
+		var until := Time.get_ticks_usec() + int(pace * 1000.0)
 		while not _jobs.is_empty() and Time.get_ticks_usec() < until:
 			_jobs.pop_front().call()
 		if _jobs.is_empty():
@@ -345,19 +355,34 @@ func _dress() -> void:
 					if layer != "moss" or map == "albedo":
 						material.set_shader_parameter(layer + "_" + map, Mats.texture(look[layer], map))
 		for tint: String in look:
+			if look[tint] is float and tint in ["drift_share", "heat", "gravel_moss"]:
+				material.set_shader_parameter(tint, look[tint])
 			if not look[tint] is Array:
 				continue
 			var c: Array = look[tint]
-			material.set_shader_parameter(tint, Vector3(c[0], c[1], c[2]) if tint == "grass_hue" else Color(c[0], c[1], c[2]))
+			material.set_shader_parameter(tint, Vector3(c[0], c[1], c[2]) if tint in ["grass_hue", "gravel_tint"] else Color(c[0], c[1], c[2]))
 	if look.has("rock_tint") and id != "home":
 		var tint: Array = look["rock_tint"]
 		Props.material("terrain", "cliff" + id).set_shader_parameter("stone_tint", Vector3(tint[0] / 0.86, tint[1] / 0.82, tint[2] / 0.88))
-	if look.has("moss"): # the blades that grow in it
+	if look.has("moss"):
 		for layer: String in ["near", "far"]:
 			Props.material("grass", layer + id).set_shader_parameter("moss_albedo", Mats.texture(look["moss"], "albedo"))
+	if look.has("tall"): # how much higher the grass is than usual
+		for layer: String in ["near", "far"]:
+			Props.material("grass", layer + id).set_shader_parameter("tallness", float(look["tall"]))
+	if look.has("grass"): # the top of the hanging rocks is of the same stuff
+		var cliff := Props.material("terrain", "cliff" + id)
+		cliff.set_shader_parameter("grass_albedo", Mats.texture(look["grass"], "albedo"))
+		cliff.set_shader_parameter("grass_hue", Vector3(look["grass_hue"][0], look["grass_hue"][1], look["grass_hue"][2]))
+		cliff.set_shader_parameter("drift_share", look.get("drift_share", 1.0))
+		for layer: String in LAYERS:
+			if look.has(layer):
+				for map: String in ["albedo", "normal"]:
+					cliff.set_shader_parameter(layer + "_" + map, Mats.texture(look[layer] if layer != "dirt" else look.get("rock", "rock"), map)) # no belt of earth under the rim
 	if look.has("grass_hue"):
 		for layer: String in ["near", "far"]:
-			Props.material("grass", layer + id).set_shader_parameter("grass_hue", Vector3(look["grass_hue"][0], look["grass_hue"][1], look["grass_hue"][2]))
+			var hue: Array = look.get("blade_hue", look["grass_hue"]) # blades may be green where the ground is sand
+			Props.material("grass", layer + id).set_shader_parameter("grass_hue", Vector3(hue[0], hue[1], hue[2]))
 
 
 func _build_ground(chunk: Dictionary) -> void:
@@ -391,6 +416,13 @@ func _build_chunk(chunk: Dictionary, level: int) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if level == 0 or deep and level < 3 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Gfx.instance.show_between(node, REACH[level - 1] if level > 0 else 0.0, REACH[last])
 	_near.add_child(node)
+	# Distances are measured to the middle of the bounds: with bounds of their own there would be places
+	# from where neither of two levels is seen.
+	var all: Array = chunk.get_or_add("nodes", [])
+	var bounds: AABB = mesh.get_aabb() if all.is_empty() else (all[0] as MeshInstance3D).custom_aabb.merge(mesh.get_aabb())
+	all.append(node)
+	for one: MeshInstance3D in all:
+		one.custom_aabb = bounds
 
 
 static func _colors(bytes: PackedByteArray) -> PackedColorArray:
@@ -409,6 +441,10 @@ func _build_underside(piece: int) -> void:
 		node.visibility_range_end = 150.0 if level == 0 else 0.0
 		node.visibility_range_begin = 150.0 if level == 1 else 0.0
 		_near.add_child(node)
+		if level == 1: # the same bounds for both, see _build_chunk
+			var first: MeshInstance3D = _near.get_child(-2)
+			first.custom_aabb = first.mesh.get_aabb().merge(node.mesh.get_aabb())
+			node.custom_aabb = first.custom_aabb
 
 
 func _rock_mesh(keys: Array) -> ArrayMesh:
@@ -479,7 +515,13 @@ func _build_water() -> void:
 		up.resize(data[Mesh.ARRAY_VERTEX].size())
 		up.fill(Vector3.UP)
 		data[Mesh.ARRAY_NORMAL] = up
-		_add_water(data, "land_water", "cave" if one.get("cave", false) else ("spoiled" if one.get("spoiled", false) else (id if own else "")))
+		var variant := "cave" if one.get("cave", false) else ("spoiled" if one.get("spoiled", false) else (id if own else ""))
+		if one.has("tint"): # water of another colour: deep, middle, shore, and how much it mirrors
+			variant = id + String(one["key"])
+			for part: String in one["tint"]:
+				var value: Variant = one["tint"][part]
+				Props.material("land_water", variant).set_shader_parameter(part, Color(value[0], value[1], value[2]) if value is Array else value)
+		_add_water(data, "land_water", variant)
 		var box := Rect2(Vector2(data[Mesh.ARRAY_VERTEX][0].x, data[Mesh.ARRAY_VERTEX][0].z), Vector2.ZERO)
 		var level := float(one["level"])
 		if _levels.is_empty():
@@ -503,9 +545,34 @@ func _build_water() -> void:
 		var tool := SurfaceTool.new()
 		tool.create_from_arrays(data)
 		tool.generate_normals()
+		if one.has("look"): # lava or sand
+			_add_water(tool.commit_to_arrays(), "land_%s_flow" % one["look"])
+			Props.material("land_%s_flow" % one["look"]).set_shader_parameter("body_albedo", Mats.texture("crust" if one["look"] == "lava" else "sand", "albedo"))
+			continue
 		_add_water(tool.commit_to_arrays(), "land_river")
 		_add_mist(blob(one["key"] + "m").to_float32_array())
 		_note_water(data[Mesh.ARRAY_VERTEX])
+
+
+## Lakes that are no water: lava, which hurts, and ice, which one walks on. The simple version of the island shows them too.
+func _build_crusts() -> void:
+	for one: Dictionary in meta.get("crusts", []):
+		var data := []
+		data.resize(Mesh.ARRAY_MAX)
+		data[Mesh.ARRAY_VERTEX] = blob(one["key"] + "v").to_vector3_array()
+		data[Mesh.ARRAY_TEX_UV] = blob(one["key"] + "u").to_vector2_array()
+		data[Mesh.ARRAY_INDEX] = blob(one["key"] + "i").to_int32_array()
+		var up := PackedVector3Array()
+		up.resize(data[Mesh.ARRAY_VERTEX].size())
+		up.fill(Vector3.UP)
+		data[Mesh.ARRAY_NORMAL] = up
+		_add_water(data, "land_" + one["look"])
+		var material := Props.material("land_" + one["look"])
+		for layer: String in ["crust"] if one["look"] == "lava" else ["ice", "snow"]:
+			material.set_shader_parameter(layer + "_albedo", Mats.texture(layer, "albedo"))
+	if meta["blobs"].has("hot"):
+		_hot = blob("hot").to_float32_array()
+		add_child(load("res://scripts/land_lava.gd").new())
 
 
 func _add_water(data: Array, shader: String, variant := "") -> void:

@@ -1,0 +1,3 @@
+{ "id": "ember", "biome": "ember", "name": "Emberfell", "about": "The mountain broke open long ago and has not healed. What runs out of it lights the clouds from below.",
+  "level": [14, 20], "wild": [2, 5], "lives": { "ashstalker": 2, "obsidian_warden": 1, "shardback": 1, "wyrmcoil": 1, "riftclaw": 1, "prismtail": 1, "lanternmoth": 1 },
+  "boss": "cinderjaw", "climate": "ash", "tone": "4a4048", "stone": "3c353d" }

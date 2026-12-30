@@ -38,6 +38,17 @@ static func open_leaves() -> ShaderMaterial:
 	return _materials["open leaves"]
 
 
+## Berries that are not ripe yet: only these have a value of their own.
+static func growing_berries() -> ShaderMaterial:
+	if not _materials.has("growing berries"):
+		var result: ShaderMaterial = material("berries").duplicate()
+		var shader := Shader.new()
+		shader.code = result.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define GROWING")
+		result.shader = shader
+		_materials["growing berries"] = result
+	return _materials["growing berries"]
+
+
 ## The same mesh with materials that are only seen between two distances and melt into the next version there. Also
 ## `base` for the mesh it was made from.
 static func melting(mesh: ArrayMesh, from: float, to: float) -> ArrayMesh:
@@ -304,10 +315,13 @@ static func _slab(b: MeshBuilder, center: Vector3, size: Vector3, turn: float, d
 
 ## The outline of a tree for the far distance: a stem and its crown in simple shapes. `pads` are [middle, half size]; with
 ## `cone` they stand on their widest place. The colours are those that all leaves together have from afar.
-static func mass(top: Vector3, pads: Array, canopy: Color, light: Color, stem := 0.3, cone := false) -> ArrayMesh:
+static func mass(top: Vector3, pads: Array, canopy: Color, light: Color, stem := 0.3, cone := false, bark := BARK) -> ArrayMesh:
 	const SIDES := 6
 	var b := MeshBuilder.new()
-	b.tube(PackedVector3Array([Vector3.ZERO, top]), PackedFloat32Array([stem, stem * 0.5]), 3, BARK, BARK)
+	b.tube(PackedVector3Array([Vector3.ZERO, top]), PackedFloat32Array([stem, stem * 0.5]), 3, bark, bark)
+	if bark != BARK: # the tube counts metres here, which would make a high stem white
+		for i in b.uvs.size():
+			b.uvs[i].y = minf(b.uvs[i].y, 1.0)
 	canopy.a = 0.0
 	light.a = 0.0
 	for pad: Array in pads:

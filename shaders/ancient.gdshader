@@ -11,7 +11,7 @@ uniform sampler2DArray albedo_tex : source_color, filter_linear_mipmap_anisotrop
 uniform sampler2DArray detail_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable; // normal, roughness, AO
 uniform sampler2D moss_tex : source_color, filter_linear_mipmap, repeat_enable; // a = height
 uniform vec4 tints[LOOKS] : source_color; // a = how much the edges are worn
-uniform vec4 nature[LOOKS]; // layer (-1 energy, -2 leaves, -3 crystal), tiles per metre, spread between pieces, metallic
+uniform vec4 nature[LOOKS]; // layer (-1 energy, -2 leaves, -3 crystal, -4 soft), tiles per metre, spread between pieces, metallic
 uniform vec4 energy : source_color = vec4(0.25, 0.95, 0.95, 1.0);
 uniform float power = 0.5; // 0 = asleep, 1 = awake
 uniform vec4 moss_tint : source_color = vec4(0.5, 0.6, 0.2, 1.0);
@@ -24,6 +24,9 @@ varying vec4 v_edges;
 varying vec3 v_along; // own tangents: across a bevel they may cancel out, which Godot's own would not survive
 varying vec3 v_across;
 varying vec4 v_spot; // place on the ruin, how much it looks up
+#ifdef LAMPLIT
+varying vec3 v_lamps; // what the braziers of a dungeon give here, see scripts/dungeons/mason.gd
+#endif
 
 vec3 hash3(float n) {
 	return fract(sin(vec3(n, n + 1.7, n + 4.1) * 91.7) * vec3(437.58, 226.14, 193.45));
@@ -40,6 +43,9 @@ void vertex() {
 	v_along = MODEL_NORMAL_MATRIX * TANGENT;
 	v_across = MODEL_NORMAL_MATRIX * BINORMAL;
 	v_spot = vec4(VERTEX, NORMAL.y);
+#ifdef LAMPLIT
+	v_lamps = CUSTOM1.rgb;
+#endif
 }
 
 float line(float from, float wide) {
@@ -74,7 +80,17 @@ float carved(int what, vec2 p, float edge) {
 void fragment() {
 	vec3 light = vec3(0.0);
 	float layer = v_place.w;
-	if (layer < -2.5) { // crystal
+	if (layer < -3.5) { // soft: sand, snow, mushrooms, coral, bones
+		vec2 at = v_spot.xz + v_spot.y * vec2(0.62, -0.79);
+		float grain = texture(moss_tex, at * v_place.z).a;
+		float broad = texture(moss_tex, at * v_place.z * 0.21 + 0.4).a;
+		float facing = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
+		ALBEDO = v_tint * mix(0.62, 1.22, grain * 0.55 + broad * 0.45) * mix(0.72, 1.12, clamp(UV.y, 0.0, 1.0));
+		light = v_tint * v_kind.x * (0.10 + 0.5 * grain * facing + 0.35 * pow(1.0 - facing, 2.0)) * (0.55 + 0.6 * power);
+		ROUGHNESS = mix(v_kind.y, 1.0, grain * 0.3);
+		SPECULAR = 0.5 - 0.35 * v_kind.y;
+		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * (vec3(grain - 0.5, 0.0, broad - 0.5) * 0.5));
+	} else if (layer < -2.5) { // crystal
 		float facing = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
 		vec3 hue = v_tint * v_tint;
 		ALBEDO = hue * 0.4;
@@ -145,6 +161,9 @@ void fragment() {
 	}
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	light *= 1.35; // the fallback renderer shows emission darker
+#endif
+#ifdef LAMPLIT
+	light += ALBEDO * v_lamps * (0.6 + 0.4 * AO);
 #endif
 	EMISSION = light;
 }

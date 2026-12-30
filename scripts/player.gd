@@ -42,6 +42,7 @@ const BREATH := 0.7 ## seconds until it comes back
 const RESTED := 25.0 ## who has used up everything cannot run before this
 const WORLD_EDGE := 1100.0 ## how far one can fly
 const CEILING := 110.0
+const FAR_CEILING := 230.0 ## the same in the outer sky, where the isles are higher
 const LANDING_SPEED := 2.5 ## Slower touchdowns are just uneven ground.
 const HARD_LANDING := 17.0 ## faster ones hurt, that is a fall of more than 6.5 m
 const FALL_HARM := 7.0 ## for each m/s above it: 20 m can knock one out
@@ -73,6 +74,7 @@ var surface := -1000.0 ## height of the water here
 var survival: Node ## hunger, meals and the bed, see survival.gd; null when only some parts are created
 var healing := 1.0 ## how fast health comes back; hunger and meals change this and the next three
 var recovery := 1.0 ## how fast breath comes back
+var comfort := 1.0 ## a home of crystal: how much faster both come back, see building_upgrade.gd
 var effort := 1.0 ## how much of it running and swimming takes
 var protection := 0.0 ## the share of a blow that is not felt
 var hurried := false ## ran or swam fast in this step
@@ -103,6 +105,7 @@ var _tilt := Vector2.ZERO # of the glider, forwards and sideways
 var _leap := 0.0
 var _stroke := 0.0 # until the next small splash
 var _air_jumps := 0 # that are left before the ground
+var world_edge := WORLD_EDGE ## further where there is an outer sky, see outer.gd
 var swung := false ## still has the speed of the hook
 var _still := 0.0 # seconds without moving
 
@@ -297,6 +300,16 @@ func afflict(what: String) -> void:
 		_harm["slow"] = 1.4
 
 
+## Out in the wide sky the high winds carry, so that a mount gets to the far isles without a rest.
+func far_effort() -> float:
+	return lerpf(1.0, 0.4, smoothstep(450.0, 700.0, Vector2(global_position.x, global_position.z).length())) if world_edge > WORLD_EDGE else 1.0
+
+
+## How high one can fly here.
+func ceiling() -> float:
+	return lerpf(CEILING, FAR_CEILING, smoothstep(WORLD_EDGE - 250.0, WORLD_EDGE + 50.0, Vector2(global_position.x, global_position.z).length())) if world_edge > WORLD_EDGE else CEILING
+
+
 func safe_place() -> Vector3:
 	return _safe if _safe.is_finite() else spawn_point
 
@@ -359,11 +372,11 @@ func _physics_process(delta: float) -> void:
 	_still = _still + delta if is_on_floor() and velocity.length_squared() < 0.05 else 0.0
 	var rests := wears.has("rest") and _still > REST
 	if (_calm <= 0.0 or rests) and healing > 0.0 and health < most_health():
-		health = minf(health + HEALING * healing * delta * (float(wears["rest"]) if rests else 1.0), most_health())
+		health = minf(health + HEALING * healing * comfort * delta * (float(wears["rest"]) if rests else 1.0), most_health())
 		health_changed.emit(health, 0.0)
 	_breath -= delta
 	if _breath <= 0.0 and stamina < MAX_STAMINA:
-		refresh(RECOVERY * recovery * delta * (0.5 if swimming and mount == null else 1.0))
+		refresh(RECOVERY * recovery * comfort * delta * (0.5 if swimming and mount == null else 1.0))
 	hurried = false
 	var typing := asleep or get_viewport().gui_get_focus_owner() is LineEdit # the name of a creature
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if not typing else Vector2.ZERO
@@ -494,10 +507,11 @@ func _feel_water(delta: float) -> void:
 		swimming = immersed > deep - 0.05
 	else:
 		swimming = immersed > deep - (0.18 if is_on_floor() else 0.45)
-	var head_under := immersed > FLOAT_DEPTH + (0.35 if diving else 0.5)
-	if diving and not (swimming and mount == null and head_under): # up again
+	var head_under := immersed > deep + (0.35 if diving else 0.5)
+	var may_dive := mount == null or riding.dives()
+	if diving and not (swimming and may_dive and head_under): # up again
 		splashed.emit(Vector3(global_position.x, level, global_position.z), 0.25)
-	diving = swimming and mount == null and head_under and (diving or _wants_down())
+	diving = swimming and may_dive and head_under and (diving or _wants_down())
 	if swimming and not before:
 		if velocity.y < -2.5:
 			splashed.emit(Vector3(global_position.x, level, global_position.z), clampf(-velocity.y / 12.0, 0.3, 1.0))

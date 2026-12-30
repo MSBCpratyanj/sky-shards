@@ -23,6 +23,8 @@ scaled down as a whole. The UI scale of the settings only changes the display du
 | Build key | Build |
 | Map key | Map |
 
+Using a gate that is awake opens a small window of its own ("Gate of the ancients", `scripts/outer/travel_page.gd`): goals at the left, the chosen one at the right.
+
 The same key, Esc, the close button or a click beside the page closes it. While a main page is open, the key of another one
 goes there. Away from a workbench the Crafting tab only shows the recipes and says so; mending works everywhere, as before.
 

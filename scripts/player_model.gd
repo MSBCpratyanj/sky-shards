@@ -1072,6 +1072,8 @@ func _update_shadows(feet: Array[Transform3D]) -> void:
 
 func _place_blob(i: int, at: Vector3, normal: Vector3, strength: float) -> void:
 	var blob := _blobs[i]
+	if normal.is_zero_approx(): # the ray began inside of something, for one frame after being put elsewhere
+		normal = Vector3.UP
 	blob.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, normal)) * Basis(Vector3.UP, rotation.y), at + normal * 0.012)
 	if blob is Decal:
 		(blob as Decal).modulate = Color(1, 1, 1, strength)
