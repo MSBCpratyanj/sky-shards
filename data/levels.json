@@ -31,7 +31,7 @@
   "relics": {"each": 15},
   "puzzle *": {"each": 30},
   "fragment *": {"each": 30},
-  "guardian *": {"each": 50},
+  "guardian *": {"each": 50}, "boss *": { "each": 90, "fresh": 3, "least": 0.4 },
   "species seen": {"each": 5},
   "species tamed": {"each": 20},
   "species ridden": {"each": 8},

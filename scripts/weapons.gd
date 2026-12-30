@@ -283,7 +283,7 @@ func _strike(rule: Dictionary, strength: float, meant: Creature) -> void:
 	var victims := in_arc(rule, meant)
 	for victim in victims:
 		var way: Vector3 = ((victim.global_position - _player.global_position) * Vector3(1, 0, 1)).normalized()
-		var at := victim.middle() - way * victim.radius() * 0.6
+		var at := victim.middle() - way * victim.radius() * 0.6 if not victim.apart else victim.hit_place(_player.global_position + Vector3.UP, float(rule["reach"]))
 		_blow(rule, strength, victim, way, at)
 		_burst(rule, at, way)
 	if not victims.is_empty():
@@ -304,12 +304,13 @@ func in_arc(rule: Dictionary, meant: Creature = null) -> Array[Creature]:
 	for c: Creature in _creatures.all:
 		if not c.dangerous() or c.buried:
 			continue
-		var to := c.middle() - chest
+		var centre := c.middle() if not c.apart else c.near_part(chest)
+		var to := centre - chest
 		var gap := _gap(c, chest)
 		var flat := to * Vector3(1, 0, 1)
-		if gap > float(rule["reach"]) or flat.length() > c.radius() + 0.5 and flat.normalized().dot(ahead) < narrow:
+		if gap > float(rule["reach"]) or flat.length() > (c.radius() if not c.apart else 0.3) + 0.5 and flat.normalized().dot(ahead) < narrow:
 			continue
-		if not _creatures._ray(chest, c.middle()).is_empty() and not _creatures._ray(chest, c.middle() + Vector3.UP * float(c.info["size"][1]) * 0.4).is_empty():
+		if not _creatures._ray(chest, centre).is_empty() and not _creatures._ray(chest, c.middle() + Vector3.UP * float(c.info["size"][1]) * 0.4).is_empty():
 			continue
 		gaps[c] = gap
 		list.append(c)
@@ -323,6 +324,8 @@ func in_arc(rule: Dictionary, meant: Creature = null) -> Array[Creature]:
 
 ## Metres of air between somebody's chest and a creature.
 func _gap(c: Creature, chest: Vector3) -> float:
+	if c.apart:
+		return maxf(c.near_part(chest).distance_to(chest) - 0.25, 0.0)
 	return minf((c.middle() - chest).length() - c.radius(), (c.global_position - _player.global_position).length() - c.radius())
 
 
@@ -339,7 +342,9 @@ func _burst(rule: Dictionary, at: Vector3, way: Vector3) -> void:
 
 func _blow(rule: Dictionary, strength: float, victim: Creature, way: Vector3, at: Vector3) -> void:
 	_creatures.struck.emit(at)
-	victim.hurt(float(rule["harm"]) * strength, _player.global_position, _player)
+	if victim.apart:
+		victim.struck_at = at
+	victim.hurt(float(rule["harm"]) * strength * (1.0 + (main.bosses.more_harm() if main.bosses else 0.0)), _player.global_position, _player)
 	var push := float(rule["push"]) * strength
 	if push > 0.0 and victim.alive() and not victim.dazed():
 		victim.throw(way * push + Vector3.UP * push * 0.4)
@@ -439,6 +444,8 @@ func aim_point(far: float) -> Dictionary:
 
 ## Where on the way from `a` to `b` a creature is touched first (0..1), or 2. It is an egg as tall and wide as the creature.
 static func meets(c: Creature, a: Vector3, b: Vector3, extra := 0.0) -> float:
+	if c.apart:
+		return c.met(a, b, extra)
 	var tall := float(c.info["size"][1]) * c._scale
 	var size := Vector3(maxf(c.radius(), 0.25) * 1.15 + extra, tall * 0.55 + extra, maxf(c.radius(), 0.25) * 1.15 + extra)
 	var centre := c.global_position + Vector3.UP * lerpf(tall * 0.5, float(c.info["size"][2]) * c._scale, 0.5)

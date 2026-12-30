@@ -139,7 +139,7 @@ func pass_night() -> void:
 	for creature: Node3D in _main.creatures.all.duplicate():
 		if creature.night_guest and not creature.tamed():
 			creature.leave()
-		elif creature.alive():
+		elif creature.alive() and not creature.apart:
 			var food: float = creature.r.hunger
 			if creature.r.live(seconds):
 				creature._grown()
