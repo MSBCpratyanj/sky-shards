@@ -43,6 +43,10 @@ inside (`atmosphere.indoors`). The light of all lamps is worked out once for eac
 **Making the rooms.** `build()` and the light run on a thread, `jobs()` makes the nodes in pieces of a few milliseconds. The first two cells are made during the fade, the
 others while one plays. A wall of darkness stands before a room that is not ready.
 
+**Speed.** Medium preset, Intel UHD 770, 1280 x 720 in a hidden window, look of the dunes, middle of 200 frames, while other tests ran on the same computer:
+all halls, ways, court and treasure 9.5 to 14 ms with 8 to 31 draws. With a second game window on the same graphics chip the same rooms took 20 to 25 ms.
+The entrance costs 6 draws and about 5 % of the frame of its isle.
+
 ## Changing something
 
 - **A new room:** a script in `rooms/` that extends `room.gd` with `static design()` (pure, only what can be solved), `build()`, `furnish()`, `step()`, `settle()`, `clue()`; then `KINDS` and `PUZZLES` in `plan.gd`, `words` in the data, a sign in `goal.gd`, a name in `plan_page.gd`, a solver in the test.

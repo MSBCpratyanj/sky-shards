@@ -295,7 +295,7 @@ func act(room: Node3D, word: String, spot := Vector3.INF, walk_there := true) ->
 		return false
 	var body: Node3D = list[0]
 	var place := room.to_local(body.global_position)
-	if walk_there and not await go(room, place, 2.4):
+	if walk_there and not await go(room, place, 2.4) and not await go(room, place, 3.0):
 		print("INFO no way to \"%s\" at %s from %s" % [word, place, at(room)])
 		return false
 	look_to(room, place)

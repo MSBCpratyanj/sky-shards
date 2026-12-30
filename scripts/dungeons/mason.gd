@@ -522,7 +522,7 @@ func bake(ambient := Color(0, 0, 0)) -> void:
 			if at != last or up != last_up:
 				last = at
 				last_up = up
-				sum = Vector3(ambient.r, ambient.g, ambient.b)
+				sum = Vector3(ambient.r, ambient.g, ambient.b) * gain / 3.3
 				for k in count:
 					var way := fresh[k] - at
 					var r := reach[k]

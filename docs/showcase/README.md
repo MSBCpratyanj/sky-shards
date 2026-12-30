@@ -191,6 +191,15 @@ All pages: folder [menus_new](menus_new), taken with `tests/shot_menus.gd`, join
 These are new, so there is nothing before them; more in the folder [homes](homes). How they work:
 [HOMES_AND_MODES.md](../HOMES_AND_MODES.md), [PHOTO_MODE.md](../PHOTO_MODE.md).
 
+## Dungeons
+
+![The way down](dungeons/entrance_before_after.jpg)
+![One for each kind of isle](dungeons/entrances.jpg)
+![Halls](dungeons/halls.jpg)
+
+"Before" is the same place with the entrance hidden. The isle in the pictures is a stand-in, the real isles were being made at the same
+time. Taken with `tests/shot_dungeons.gd`. How they work: [DUNGEONS.md](../DUNGEONS.md).
+
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 

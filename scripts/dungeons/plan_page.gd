@@ -6,6 +6,8 @@ const Plan = preload("res://scripts/dungeons/plan.gd")
 
 const NAMES := { "hall": "Entrance", "light": "Hall of light", "weights": "Hall of weights", "water": "Flooded hall", "leaps": "Chasm", "song": "Hall of chimes", "guards": "Hall of guards", "goal": "Great door", "court": "Court", "treasure": "Treasure", "secret": "Hidden chamber" }
 
+const LARGEST := 9.0 ## pixels for a metre
+
 var _run: Node
 var _system: Node
 var _known := {}
@@ -48,11 +50,17 @@ func _draw() -> void:
 	var shown := known()
 	var all: Rect2 = Plan.rect_of(cells[0])
 	for cell: Dictionary in cells:
-		all = all.merge(Plan.rect_of(cell))
+		if shown.has(cell["index"]): # as large as what is known allows
+			all = all.merge(Plan.rect_of(cell))
 	var room := Rect2(Vector2(60, 120), size - Vector2(120, 210))
-	var scale_ := minf(room.size.x / all.size.x, room.size.y / all.size.y)
+	var scale_ := minf(minf(room.size.x / all.size.x, room.size.y / all.size.y), LARGEST)
 	var middle := room.get_center()
 	var put := func(p: Vector2) -> Vector2: return middle + (p - all.get_center()) * scale_
+	var step := 10.0 * scale_
+	for i in ceili(size.x / step): # squares of ten metres
+		draw_line(Vector2(fmod(middle.x, step) + i * step, 0), Vector2(fmod(middle.x, step) + i * step, size.y), Color(Style.RIM, 0.13))
+	for i in ceili(size.y / step):
+		draw_line(Vector2(0, fmod(middle.y, step) + i * step), Vector2(size.x, fmod(middle.y, step) + i * step), Color(Style.RIM, 0.13))
 	for cell: Dictionary in cells:
 		_draw_cell(cell, shown, put, scale_)
 		if cell.has("chamber") and _run.state["secrets"].has(cell["index"]):
@@ -61,6 +69,7 @@ func _draw() -> void:
 		if shown.has(cell["index"]) and NAMES.has(cell["kind"]):
 			var at: Vector2 = put.call(Plan.rect_of(cell).get_center())
 			var done: bool = cell.has("number") and _run.is_solved(cell["number"])
+			at.y -= minf(26.0, Plan.rect_of(cell).size.y * scale_ * 0.25) # the player stands in the middle more often
 			_words(at + Vector2(0, -4), NAMES[cell["kind"]], 15, Style.TEXT)
 			if cell.has("number"):
 				_words(at + Vector2(0, 15), "solved" if done else "not solved", 13, Style.SECOND if done else Style.MUTED)
