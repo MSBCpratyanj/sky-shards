@@ -255,6 +255,14 @@ func _fight(f: Node3D, here: Vector2) -> void:
 		_face(goal)
 
 
+## Out of the wind in good time.
+func _play_sandmaw(f: Node3D, here: Vector2) -> bool:
+	if f.attacking != "swallow" or f.since() < 2.9:
+		return false
+	_go(f, f.court.inside(here + (here - f.court._pull).normalized() * 6.0, 1.0), true)
+	return true
+
+
 func say_report(id: String) -> void:
 	print("INFO %s: %.0f s, %d hits taken, %d openings, %d staggers, shortest warning %.2f s, attacks %s, %d meals, left %.0f health" % [id, report["time"], report["hits"], report["opened"], report["staggers"], report["shortest"], " ".join(report["attacks"].keys()), report.get("food", 0), player.health])
 
@@ -307,7 +315,8 @@ func _parts_of(id: String, info: Dictionary) -> void:
 	await wait(20)
 	check(f.body.skeleton != null, "%s has a model" % id)
 	for zone: Dictionary in f.zones:
-		check(f.body.has_bone(zone["bone"]), "zone on the bone %s" % zone["bone"])
+		if not zone.has("along"):
+			check(f.body.has_bone(zone["bone"]), "zone on the bone %s" % zone["bone"])
 	check(f.zones.any(func(z: Dictionary) -> bool: return z["weak"]), "it has a weak point")
 	for thing: String in info["drops"].keys() + [info["trophy"]]:
 		check(main.building.items.has(thing) or thing in ["wood", "stone", "crystal"], "%s is a thing that there is" % thing)

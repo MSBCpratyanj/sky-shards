@@ -9,10 +9,12 @@ const Marks = preload("res://scripts/bosses/marks.gd")
 const Target = preload("res://scripts/bosses/target.gd")
 const Modes = preload("res://scripts/modes.gd")
 const Gfx = preload("res://scripts/gfx.gd")
+const Pieces = preload("res://scripts/bosses/pieces.gd")
 
 const FRIENDS := 0.35 ## share of a blow that friends feel: they do not step aside
 const MOUNT := 0.7
 const LOW := 0.38 ## a wave does not reach somebody whose feet are higher than this
+const STREAKS := { "dust": [Color("d8b57a"), 0.55, 0.16], "frost": [Color("d6f1ff"), 0.6, 0.20], "ember": [Color("ffb04a"), 1.0, 0.09] } ## colour, strength, width
 const POOL_BEAT := 0.55 ## seconds between two burns of a pool
 
 var main: Node
@@ -138,7 +140,8 @@ func circle(at: Vector2, reach: float, seconds: float, harm: float, more := {}) 
 
 func strip(from: Vector2, to: Vector2, half: float, seconds: float, harm: float, more := {}) -> Dictionary:
 	return marks.strip(from, to, half, seconds, _color(more), func() -> void:
-		strike_strip(from, to, half, harm, more.get("tall", 3.2), more.get("does", ""), more.get("push", 0.0))
+		if not more.get("harmless", false):
+			strike_strip(from, to, half, harm, more.get("tall", 3.2), more.get("does", ""), more.get("push", 0.0))
 		_effect(to, half, more))
 
 
@@ -191,8 +194,8 @@ func look(kind: String, mesh: Mesh, material: Material = null, shadow := false) 
 ## stands in it then is hurt. `more` as for circle(), and: arc (metres), size, wait (seconds that it hangs where it starts),
 ## health (it can be shot out of the air: then nothing lands), pool { reach, seconds, harm, color }.
 func hurl(kind: String, from: Vector3, at: Vector2, seconds: float, reach: float, harm: float, more := {}) -> Dictionary:
-	var node := _take(kind)
-	node.scale = Vector3.ONE * float(more.get("size", 1.0))
+	var node := take(kind)
+	node.basis = Basis.from_scale(Vector3.ONE * float(more.get("size", 1.0)))
 	node.position = from
 	var thing := { "node": node, "kind": kind, "from": from, "to": lift(at, 0.2), "time": 0.0, "wait": more.get("wait", 0.0), "length": seconds, "arc": more.get("arc", 3.0), "turn": Vector3(randf(), randf(), randf()) * 6.0 * float(more.get("spin", 1.0)), "on": true, "mark": {}, "target": null }
 	var then := more.duplicate()
@@ -221,6 +224,23 @@ func fall(kind: String, at: Vector2, seconds: float, reach: float, harm: float, 
 	return hurl(kind, lift(at, 15.0), at, seconds, reach, harm, more.merged({ "wait": seconds - flight, "arc": 0.0, "straight": true }))
 
 
+## A streak of dust or light that flies from one place in the court to another and does nothing.
+func stream(from: Vector2, to: Vector2, seconds: float, up := 1.2, end := 2.0, kind := "dust") -> void:
+	var key := "streak " + kind
+	if not _looks.has(key):
+		var paint := ShaderMaterial.new()
+		paint.shader = preload("res://shaders/boss_streak.gdshader")
+		paint.set_shader_parameter("color", STREAKS[kind][0])
+		paint.set_shader_parameter("strength", STREAKS[kind][1])
+		look(key, Pieces.streak(1.9, STREAKS[kind][2]), paint)
+	var node := take(key)
+	var a := lift(from, up * randf_range(0.2, 1.6))
+	var b := lift(to, end)
+	node.position = a
+	node.basis = Basis(Quaternion(Vector3.UP, (b - a).normalized()))
+	_things.append({ "node": node, "kind": key, "from": a, "to": b, "time": 0.0, "wait": 0.0, "length": seconds, "arc": 0.0, "turn": Vector3.ZERO, "on": true, "mark": {}, "target": null })
+
+
 func _fly(delta: float) -> void:
 	for thing: Dictionary in _things.duplicate():
 		thing["time"] += delta
@@ -246,7 +266,7 @@ func _land(thing: Dictionary) -> void:
 		return
 	thing["on"] = false
 	_things.erase(thing)
-	_give(thing["kind"], thing["node"])
+	give(thing["kind"], thing["node"])
 	if thing["target"] != null:
 		remove(thing["target"])
 
@@ -376,6 +396,11 @@ func _run_waves() -> void:
 	for mark: Dictionary in marks.waves:
 		if mark["hit"].is_empty():
 			var reach: float = mark["reach"]
+			var gap := here().distance_to(mark["at"]) - reach
+			var before: float = mark.get("gap", gap)
+			mark["gap"] = gap
+			if gap > 0.0 or before <= 0.0: # it counts only in the moment when it passes, also for one who runs with it
+				continue
 			if strike(mark["at"], func(p: Vector2) -> bool: return absf(p.distance_to(mark["at"]) - reach) < 0.45, mark["harm"], mark["tall"], mark["does"], mark["push"]):
 				mark["hit"].append(1) # each wave hurts once
 	for ring: Dictionary in _rings.duplicate():
@@ -393,7 +418,7 @@ func _run_waves() -> void:
 
 # --- Looks ----------------------------------------------------------------------
 
-func _take(kind: String) -> MeshInstance3D:
+func take(kind: String) -> MeshInstance3D:
 	var spare: Array = _spare.get_or_add(kind, [])
 	if not spare.is_empty():
 		return spare.pop_back()
@@ -409,7 +434,7 @@ func _take(kind: String) -> MeshInstance3D:
 	return node
 
 
-func _give(kind: String, node: MeshInstance3D) -> void:
+func give(kind: String, node: MeshInstance3D) -> void:
 	node.visible = false
 	_spare.get_or_add(kind, []).append(node)
 
@@ -417,7 +442,7 @@ func _give(kind: String, node: MeshInstance3D) -> void:
 static var _ring_mesh: ArrayMesh
 static var _ring_looks := {}
 
-const RING_COLORS := { "sand": [Color("d9a766"), Color("ffe2a6"), 0.25], "fire": [Color("ff5a1a"), Color("ffe08a"), 2.2], "ice": [Color("8fd4ff"), Color("f2fbff"), 0.9], "wind": [Color("a8f0dc"), Color("ffffff"), 0.7] }
+const RING_COLORS := { "sand": [Color("b07f42"), Color("ecc888"), 0.10], "fire": [Color("ff5a1a"), Color("ffe08a"), 2.2], "ice": [Color("8fd4ff"), Color("f2fbff"), 0.9], "wind": [Color("8fdcc8"), Color("f0fff8"), 0.45] }
 
 
 ## Look of a wave of another kind: dark colour, light colour, how much it shines.

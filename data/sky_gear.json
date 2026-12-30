@@ -28,7 +28,9 @@
 		{ "id": "charm_spring", "from": "puzzle quarry", "gives": { "jump": 1.9 } },
 		{ "id": "charm_rain", "from": "puzzle marsh", "gives": { "swim": 1.7, "swim_effort": 0.0 } },
 		{ "id": "charm_quiet", "from": "puzzle hollow", "gives": { "rest": 5.0 } },
-		{ "id": "charm_feather", "from": "puzzle storm", "gives": { "slow_fall": 6.5 } }
+		{ "id": "charm_feather", "from": "puzzle storm", "gives": { "slow_fall": 6.5 } },
+		{ "id": "charm_dune", "from": "boss sandmaw", "gives": { "run": 1.15 } },
+		{ "id": "charm_ember", "from": "boss rimehorn", "gives": { "last_ember": 0.35 } }
 	]
 }
 }

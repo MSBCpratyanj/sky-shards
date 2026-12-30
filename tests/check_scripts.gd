@@ -4,9 +4,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var bad := 0
-	for folder: String in ["res://scripts", "res://scripts/creatures", "res://scripts/ruins", "res://scripts/journal", "res://scripts/sky", "res://scripts/wrecks", "res://scripts/guardians", "res://tests"]:
-		if not DirAccess.dir_exists_absolute(folder):
-			continue
+	for folder in _folders("res://scripts") + _folders("res://tests"):
 		for file in DirAccess.get_files_at(folder):
 			if file.ends_with(".gd"):
 				var script: GDScript = load(folder.path_join(file))
@@ -15,3 +13,11 @@ func _initialize() -> void:
 					print("FAIL ", folder.path_join(file))
 	print("Results: %d failed" % bad)
 	quit(1 if bad > 0 else 0)
+
+
+## The folder and all folders in it, so that a new one is not forgotten.
+func _folders(at: String) -> Array[String]:
+	var all: Array[String] = [at]
+	for inner in DirAccess.get_directories_at(at):
+		all.append_array(_folders(at.path_join(inner)))
+	return all
