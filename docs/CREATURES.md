@@ -97,7 +97,19 @@ To have young, open the page of one parent and choose **Have young**. It needs:
 - 3 pieces of their favourite food
 - a rest of 10 minutes since the last time
 
-The young one belongs to you. It gets each talent from one of its parents, a little better or worse.
+The pair lays an **egg** in a nest beside them, in the colours of the parents. The young one that comes out belongs to you. It gets each
+talent from one of its parents, a little better or worse.
+
+Look at the egg to see how long it still needs and how warm it is. It needs 2 to 7 minutes, depending on the species, and less when it is warm:
+
+| Beside the egg | How fast it goes |
+|---|---|
+| Nothing | 1 |
+| A parent within 6 m | half as much again |
+| A campfire or a burning lamp within 5.5 m | 2.5 times |
+| Both | 3 times |
+
+Time that passes while you sleep in a bed counts as well. An egg cannot break or be lost, and it counts as one of your 40 friends.
 
 | Rare variant | Bonus |
 |---|---|
@@ -106,7 +118,7 @@ The young one belongs to you. It gets each talent from one of its parents, a lit
 | Golden | Carries 20% more |
 | Prismatic | 8% faster, 10% more health |
 
-3 of 100 wild ones are a rare variant, and 8 of 100 young ones. A parent can also hand down its own variant. A variant counts as
+They shine a little at night. 3 of 100 wild ones are a rare variant, and 8 of 100 young ones. A parent can also hand down its own variant. A variant counts as
 one step rarer, Prismatic as two.
 
 ## Saddles and equipment
@@ -149,11 +161,30 @@ Fiber comes from trees and berry bushes that you gather yourself.
 | Underground | **X** dives into the ground and comes up again. Under the ground it is 45% faster, but cannot jump or use its other attacks |
 
 Each mount has three moves: **left** and **right mouse button** for its attacks, **X** for its special ability. The panel shows when they
-are ready. All but the first cost stamina. Mounts that work with wood, stone or crystal also gather that with the left mouse button.
+are ready. All but the first cost stamina. **Q** is its boost, see below. Mounts that work with wood, stone or crystal also gather that with the left mouse button.
+
+### Boosts
+
+**Q** in the saddle. Each species has its own; it costs stamina and then rests for some seconds. The panel shows its name and when it is ready.
+
+| Boost | What it does | Who |
+|---|---|---|
+| Burst | Shoots ahead in the air, about twice as fast. Look down to dive much faster | Petalfin, Lanternmoth, Dewbell (short and often), Wyrmcoil, Tempest Kite (the fastest dive) |
+| Sprint | Runs faster for 2 to 3.5 s | Coralstrider, Rootling, Riftclaw, Ashstalker, Shardback, Hollowjaw (under the ground too) |
+| Wall rush | The same, up walls as well | Prismtail, Sporefang, Gloomskitter |
+| Charge | Straight ahead, knocks foes over | Mossback, Bramblekin, Honeydrift, Cloudbison (the longest), Thornmaw, Stormshell |
+| Leap | A long jump ahead | Reedhopper, Obsidian Warden, Bloomsnare |
+| Spring | 5.5 m high. In the air it shoots ahead, then hold **Space** to glide | Skyrill |
+
+In the water **Q** is a surge for every mount: they all swim faster for a moment, those that are at home there twice as fast.
+
+Reedhopper, Thornmaw, Stormshell, Wyrmcoil and Dewbell are **at home in the water**. They dive with you: **C** goes down, **Space** up. As
+friends they also dive after you. The others stay at the surface. Every mount can jump out of the water onto a bank.
 
 ## Tasks
 
-Set them on the page of a friend.
+Set them on the page of a friend, on Orders. The first line there and the card say what it is doing now, or what it is missing, such as
+"No crate nearby".
 
 | Task | What it does |
 |---|---|
@@ -164,10 +195,24 @@ Set them on the page of a friend.
 | Patrol | Walks around its place and fights hostile ones |
 | Go home | Goes to the workbench, unloads and stays |
 | Get wood, stone, crystal, berries | Gathers within 26 m of its place and brings it home. Only species with that work |
-| Transport | Fetches what other workers have gathered |
+| Transport | Fetches things that lie around, what other workers have gathered and what is ready in machines, and puts it into a crate |
+| Drive machines | Stands at a machine or generator and gives it its power. Only species with that talent, see below |
+| Guard the base | Goes its rounds and fights what comes at night, up to 24 m from its place. It goes back to it afterwards |
 | Work here | Does the work of its species, see below |
 
 "Home" is a workbench. Without one it is a place near the middle of the home island.
+
+What they bring home goes into the nearest **crate with room**, up to 32 m from their place or the workbench. If there is none, it goes to you as before.
+
+| Power | Species that can drive machines |
+|---|---|
+| Lightning | Stormshell, Wyrmcoil, Tempest Kite |
+| Fire | Ashstalker |
+| Crystals | Shardback, Prismtail, Obsidian Warden |
+| Light | Lanternmoth |
+
+A machine within 18 m that a friend drives needs no energy from the net and works half as fast again. A generator gives 3 more energy. Both
+are a little more with each level of the creature. It costs stamina: when a friend is tired it rests.
 
 | Work | What happens |
 |---|---|
@@ -216,6 +261,7 @@ They can be changed in the pause menu, on the page Controls.
 | V | Friends attack the hostile one you look at | The same |
 | K | Creature screen | The same |
 | X | | Special ability |
+| Q | Put away what one holds | Boost |
 | Left / right mouse button | Strike / | First / second attack |
 | Shift, Space, C | Sprint, jump | Faster, jump or fly up, fly down |
 | H | Eat to heal | |
@@ -267,7 +313,10 @@ The first 12 are friendly, the last 12 hostile. Hostile ones come to the home is
 | `scripts/creatures/creature.gd` | One creature in the world: what it does, where it walks |
 | `scripts/creatures/taming.gd` | The ways of taming, and their hints |
 | `scripts/creatures/moves.gd` | Attacks and abilities, and what they look like |
-| `scripts/creatures/work.gd` | Tasks |
+| `scripts/creatures/work.gd` | Tasks: where it walks and what it does there, `says` and `trouble` for the card |
+| `scripts/creatures/jobs.gd` | What there is to do at home: crates, machines, things that lie around, plants, foes |
+| `scripts/creatures/nests.gd`, `egg.gd`, `shaders/egg.gdshader` | Eggs: warmth, hatching, card, saving; the model of nest and shell |
+| `scripts/creatures/boosts.gd`, `shaders/fx_streak.gdshader` | Boosts of mounts: which one counts now, what it costs, what one sees. `riding.gd` moves the mount |
 | `scripts/creatures/rig.gd` | The model and its movement. All poses are calculated, there are no recorded animations |
 | `scripts/riding.gd` | How each kind of mount moves, and where the rider sits |
 | `scripts/keys.gd` | Keys |
@@ -289,7 +338,10 @@ The first 12 are friendly, the last 12 hostile. Hostile ones come to the home is
 | `gait` | `two`, `four`, `six`, `eight`, `hop`, `float`, `serpent` or `worm` |
 | `hover` | Always a little above the ground |
 | `speed` | Walking and running by itself, in m/s |
-| `ride` | `mode` (`walk`, `fly`, `glide`, `climb`, `burrow`), `speed` (normal, fast), and `jump` (m), `air` (normal, fast), `glide` or `climb` (m/s), `hover`, `swim` (share of the speed in water, 0.62 if missing) |
+| `ride` | `mode` (`walk`, `fly`, `glide`, `climb`, `burrow`), `speed` (normal, fast), and `jump` (m), `air` (normal, fast), `glide` or `climb` (m/s), `hover`, `swim` (share of the speed in water, 0.62 if missing; from 1 on it dives), `boost` |
+| `ride.boost` | `kind` (`burst`, `spring`, `sprint`, `scramble`, `charge`, `leap`), `name`, `cost`, `pause`, and its numbers, see the head of `boosts.gd`. `surge`: other numbers for the water. `color` of the lines |
+| `power` | It can drive machines: `storm`, `crystal`, `fire` or `light` |
+| `egg` | `look` (`spots`, `bands`, `veins`, `scales`) and `minutes` without warmth |
 | `health`, `stamina`, `damage`, `carry` | At level 1 |
 | `food` | What it eats, and how much it counts. The highest is its favourite (not `balm`) |
 | `tame` | `way`, `count` (pieces of food of value 1 at level 1), and `gift` or `tries` |
@@ -360,9 +412,13 @@ godot --headless --fixed-fps 60 --path . --script res://tests/test_home_life.gd 
 | `test_taming.gd` | Every species is won over in its own way, and not without it |
 | `test_riding.gd` | Every saddle, seat, way to move and move; and who cannot be ridden |
 | `test_friend_page.gd` | Every button on the page of a friend, and the card |
+| `test_jobs.gd` | Hauling into crates, driving machines, gardens, guarding, and the card. `--only=haul,crates,power,garden,guard,save` |
+| `test_eggs.gd` | Laying, warmth, hatching, card, saving |
+| `test_boosts.gd` | `--part=1`: the boost of every species, its cost and rest, the panel. `--part=2`: every mount in the deep lake and out of it, diving, friends in the water |
 | `test_home_life.gd` | `--part=1`: growing up, young ones, equipment, tasks. `--part=2`: fights, night visitors. `--part=3`: saving, old saves |
 
-Options after `--`: `--only=mossback,riftclaw` for some species (taming, riding, pictures), `--limit=400` for more time than 240 seconds.
+Options after `--`: `--only=mossback,riftclaw` for some species (taming, riding, pictures), `--limit=400` for more time than 240 seconds. Riding and taming
+with all 24 species take longer than that: give a limit, or run them in groups of 8.
 
 Pictures need a window. `run_hidden.ps1` opens it on a hidden Windows desktop, so nothing appears on the screen or takes the keyboard:
 
@@ -373,6 +429,10 @@ powershell -ExecutionPolicy Bypass -File tools\run_hidden.ps1 -Limit 110 -GodotA
 
 `shot_creatures.gd` photographs species without a saddle, with it, ridden and moving. `shot_interface.gd` photographs the card, the creature
 screen, the workbench, the mount panel and the keys. The folder must exist.
+
+`shot_jobs.gd`, `shot_eggs.gd` and `shot_boosts.gd` photograph friends at work, eggs and boosts; `--hud=1` leaves the display on for the last one.
+
+What creatures cost: `creature_cost.gd` measures the scripts without a window, `creature_frame.gd` the whole picture with twelve of them near.
 
 All of them use their own save folder and never touch the player's save.
 

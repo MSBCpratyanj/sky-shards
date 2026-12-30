@@ -229,6 +229,7 @@ func _save() -> void:
 	check("Order_power" in names and "Order_guard" in names and "Order_transport" in names, "the orders are on its page %s" % [names])
 	await wait(40)
 	var doing: Node = hud._page._friend._side.get_node("Doing")
+	await until(func() -> bool: return doing.get_child(1).text == creatures.sign_of(c)[1], 2.0) # it is renewed every 0.4 s
 	check(doing.get_child(1).text == creatures.sign_of(c)[1], "with what it does now: %s" % doing.get_child(1).text)
 	hud.close_creature_page()
 	await wait(30)

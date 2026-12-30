@@ -378,7 +378,7 @@ func _kinds() -> void:
 		var fine := true
 		for part: String in page.PAGES:
 			page.show_page(part)
-			fine = fine and friend_page._side.get_child_count() > 2
+			fine = fine and friend_page._side.get_child_count() >= 2 # the page of values is two groups
 		await wait(2)
 		var box: AABB = friend_page.stage._box
 		fine = fine and friend_page.stage._rig.id == id and box.size.y > 0.4 and box.size.y < 8.0

@@ -38,7 +38,7 @@ func setup(manager: Node3D, player: CharacterBody3D) -> void:
 
 func _ready() -> void:
 	var line := QuadMesh.new()
-	line.size = Vector2(0.085, 2.8)
+	line.size = Vector2(0.05, 2.8)
 	_look = ShaderMaterial.new()
 	_look.shader = load("res://shaders/fx_streak.gdshader")
 	line.material = _look
@@ -65,7 +65,7 @@ func _ready() -> void:
 	_lines.lifetime = 0.42
 	_lines.local_coords = false
 	_lines.emitting = false
-	_lines.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
+	_lines.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
 	_lines.process_material = _way
 	_lines.draw_pass_1 = line
 	_lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

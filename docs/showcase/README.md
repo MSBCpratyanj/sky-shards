@@ -191,6 +191,21 @@ All pages: folder [menus_new](menus_new), taken with `tests/shot_menus.gd`, join
 These are new, so there is nothing before them; more in the folder [homes](homes). How they work:
 [HOMES_AND_MODES.md](../HOMES_AND_MODES.md), [PHOTO_MODE.md](../PHOTO_MODE.md).
 
+## Friends: jobs, eggs and boosts
+
+![Hauling](friends/haul.jpg)
+![Driving machines](friends/power.jpg)
+![Guarding](friends/guard.jpg)
+![Card and orders](friends/orders.jpg)
+![Eggs](friends/eggs.jpg)
+![Hatching](friends/hatching.jpg)
+![Boost in the air](friends/boost_flying.jpg)
+![Boost on land](friends/boost_running.jpg)
+![Boost under water](friends/boost_water.jpg)
+![Panel of the mount](friends/boost_panel.jpg)
+
+Taken with `tests/shot_jobs.gd`, `tests/shot_eggs.gd` and `tests/shot_boosts.gd`. How they work: [CREATURES.md](../CREATURES.md).
+
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 
