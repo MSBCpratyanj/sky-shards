@@ -6,6 +6,7 @@ extends "res://scripts/creatures/rig.gd"
 ## - `bend`, `shift` and `swell` for single bones, set by the script of the boss in every frame
 ## - parts of the model with their own light or that can be hidden: every mesh of the GLB whose name is given to light() or show_part()
 
+const Gfx = preload("res://scripts/gfx.gd")
 const EASES := { "soft": 0, "strike": 1, "heavy": 2 } ## soft in and out, fast at the end, fast at the start
 
 var bend := {} ## bone -> Vector3 (radians)
@@ -110,6 +111,8 @@ func animate(delta: float, _detail := 2) -> void:
 
 ## How brightly a part of the model shines, instead of `glow`.
 func light(part: String, strength: float) -> void:
+	if not Gfx.is_forward(): # without a wide range of light red would turn yellow, and yellow white
+		strength = 0.95 * strength / (1.0 + strength)
 	_lights[part.to_lower()] = strength
 
 

@@ -191,6 +191,16 @@ All pages: folder [menus_new](menus_new), taken with `tests/shot_menus.gd`, join
 These are new, so there is nothing before them; more in the folder [homes](homes). How they work:
 [HOMES_AND_MODES.md](../HOMES_AND_MODES.md), [PHOTO_MODE.md](../PHOTO_MODE.md).
 
+## Bosses
+
+![Sandmaw](bosses/sandmaw.jpg)
+![Rimehorn](bosses/rimehorn.jpg)
+![Cinderjaw](bosses/cinderjaw.jpg)
+![Trophies](bosses/trophies.jpg)
+
+These are new, so there is nothing before them. Taken with `tests/shot_bosses.gd` on a court made for the pictures; the
+dungeons have their own. How they work: [BOSSES.md](../BOSSES.md).
+
 ## The Mycel Matron, Tidecrown, Facet
 
 ![The Mycel Matron](bosses/mycel_matron.jpg)

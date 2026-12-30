@@ -32,11 +32,16 @@ void fragment() {
 	float cloud = noise(inside * vec3(2.6, 0.9, 2.6));
 	float vein = 1.0 - smoothstep(0.0, 0.07, abs(noise(inside * vec3(3.4, 1.7, 3.4) + 7.0) - 0.5));
 	vein *= smoothstep(0.52, 0.80, noise(inside * vec3(2.1, 1.3, 2.1) + 31.0)); // cracks that end somewhere, not a net
-	vec3 ice = mix(color * 0.42, color, 0.25 + 0.75 * cloud) + color * vein * 0.35;
+	vec3 ice = mix(color * 0.42, color, 0.25 + 0.75 * cloud) + color * vein * 0.2;
 	float grain = 0.80 + 0.30 * noise(spot * 7.0) + 0.12 * noise(spot * 26.0);
 	color = mix(color * mix(grain, 1.0, clamp(shine * 4.0, 0.0, 1.0)), ice, clear);
 	ALBEDO = color;
 	ROUGHNESS = mix(0.88, 0.18, clamp(shine * 3.0, 0.0, 1.0));
 	SPECULAR = 0.45;
-	EMISSION = color * (shine * mix(2.2, 1.1, clear) + edge * clamp(shine * 3.0, 0.0, 1.0) * 0.5 + vein * clear * 0.25);
+	EMISSION = color * (shine * mix(2.2, 1.1, clear) + edge * clamp(shine * 3.0, 0.0, 1.0) * 0.5 + vein * clear * 0.12);
+	if (OUTPUT_IS_SRGB) { // no range above white there: keep the hue of what shines
+		float most = max(max(EMISSION.r, EMISSION.g), max(EMISSION.b, 0.01));
+		EMISSION *= min(1.0, 0.9 / most);
+		ALBEDO *= 1.0 - 0.75 * smoothstep(0.5, 0.9, shine);
+	}
 }

@@ -107,6 +107,7 @@ func stand_at(at: Vector3) -> void:
 func enter(id: String, level := 7, tier := 0) -> void:
 	release()
 	stand_at(floor_.global_transform * Vector3(0, 0.2, RADIUS * 0.6))
+	player.more_health = 0.12 * tier # whoever comes again has eaten and learned better by then
 	player.health = player.most_health()
 	player.stamina = 100.0
 	give({ "blade": 1, "star_blade": 1, "spear": 1, "crossbow": 1, "bolt": 400 })
@@ -322,7 +323,7 @@ func say_report(id: String) -> void:
 func _boss(id: String) -> void:
 	var info: Dictionary = bosses.rules["bosses"][id]
 	var level := int(options.get("level", str(int(info["level"]))))
-	weapon = options.get("weapon", "blade")
+	weapon = options.get("weapon", "blade" if int(options.get("tier", "0")) < 2 else "star_blade")
 	print("--- %s, level %d" % [id, level])
 	careful = true
 	still = false
@@ -603,7 +604,7 @@ func _base() -> void:
 	main.building.inventory["charm_bell"] = 0
 	main.building.inventory["crystal"] = 0
 	await enter("trial", 7, 2)
-	check(bosses.fight.r.full > full * 1.5, "a higher tier has more health")
+	check(bosses.fight.r.full > full * (1.0 + 1.9 * float(bosses.rules["all"]["health_per_tier"])), "a higher tier has more health")
 	await wait(200)
 	for i in 3:
 		bosses.fight.hurt(1e6, player.global_position, player)
