@@ -40,11 +40,12 @@ static func surface(name: String, tiles_per_metre := 0.5, tint := Color.WHITE,
 # --- Building parts ---------------------------------------------------------
 
 ## What the pieces of part_builder.gd can be made of. All of them share one material, building().
-## name -> [layer of the build_* textures, tiles per metre, tint, spread between pieces, metallic, worn edges]
+## name -> [layer of the build_* textures (and a bit more for polished stone), tiles per metre, tint, spread between pieces, metallic, worn edges]
 const TIMBER := 0
 const ASHLAR := 1
 const SLATE := 2
 const FORGED := 3
+const CUT := 4 ## crystal: no layer of the textures, the shader makes it
 const LOOKS := {
 	"plank": [TIMBER, 0.75, Color(0.66, 0.51, 0.39), 0.16, 0.0, 0.55],
 	"beam": [TIMBER, 0.75, Color(0.82, 0.645, 0.45), 0.10, 0.0, 0.85],
@@ -57,6 +58,10 @@ const LOOKS := {
 	"tile_stone": [SLATE, 0.9, Color(0.36, 0.45, 0.60), 0.20, 0.0, 0.5],
 	"iron": [FORGED, 1.5, Color(0.26, 0.26, 0.32), 0.05, 0.35, 0.7],
 	"bronze": [FORGED, 1.5, Color(0.95, 0.66, 0.30), 0.06, 0.25, 0.9],
+	"moon": [ASHLAR + 0.25, 0.6, Color(1.20, 1.17, 1.13), 0.05, 0.0, 0.9],
+	"gem": [CUT, 0.5, Color(0.42, 0.76, 0.80), 0.14, 0.0, 1.0],
+	"gem_deep": [CUT, 0.5, Color(0.27, 0.52, 0.62), 0.12, 0.0, 0.7],
+	"tile_crystal": [CUT, 0.5, Color(0.26, 0.47, 0.60), 0.20, 0.0, 0.8],
 }
 
 static var _building: ShaderMaterial

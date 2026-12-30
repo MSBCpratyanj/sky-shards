@@ -8,7 +8,9 @@ const Stock = preload("res://scripts/hud_stock.gd")
 const CARD := Vector2(88, 96)
 const WIDE := 236.0 ## of the right side
 const GROUPS_PER_ROW := [["Base", "Walls", "Roof"], ["Movement", "Home"], ["Energy", "Sky"], ["Machines", "Decoration"]]
-const STYLE_NAMES := { "wood": "Wood", "stone": "Stone" }
+const STYLE_NAMES := { "wood": "Wood", "stone": "Stone", "crystal": "Crystal" }
+
+const STYLE_ABOUT := { "crystal": "Glows at night, and night creatures keep away from it. Near 12 crystal parts health and stamina come back twice as fast." }
 
 var icons := {} ## "id/style" -> Texture2D, filled while the game starts
 var _building: Node
@@ -68,6 +70,8 @@ func show_part(card: Card) -> void:
 	_side.add_child(title)
 	_side.add_child(Style.divider())
 	_side.add_child(Style.words(def.get("about", ""), Style.BODY, Style.TEXT.darkened(0.12), WIDE))
+	if STYLE_ABOUT.has(card.style):
+		_side.add_child(Style.words(STYLE_ABOUT[card.style], Style.SMALL, Style.SECOND, WIDE))
 	if card.locked != "":
 		_side.add_child(Style.words("Research %s in the journal first." % card.locked, Style.BODY, Style.ACCENT, WIDE))
 	var price: Dictionary = def["styles"][card.style]

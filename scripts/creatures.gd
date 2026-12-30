@@ -566,7 +566,7 @@ func radius_of(who: Node3D) -> float:
 
 
 func lit(at: Vector3) -> bool:
-	return _building.light_near(at) != null and night() > 0.05 or _lantern_shines(at)
+	return (_building.light_near(at) != null or _building.upgrade.glows(at)) and night() > 0.05 or _lantern_shines(at)
 
 
 func _lantern_shines(at: Vector3) -> bool:

@@ -73,6 +73,7 @@ var surface := -1000.0 ## height of the water here
 var survival: Node ## hunger, meals and the bed, see survival.gd; null when only some parts are created
 var healing := 1.0 ## how fast health comes back; hunger and meals change this and the next three
 var recovery := 1.0 ## how fast breath comes back
+var comfort := 1.0 ## a home of crystal: how much faster both come back, see building_upgrade.gd
 var effort := 1.0 ## how much of it running and swimming takes
 var protection := 0.0 ## the share of a blow that is not felt
 var hurried := false ## ran or swam fast in this step
@@ -359,11 +360,11 @@ func _physics_process(delta: float) -> void:
 	_still = _still + delta if is_on_floor() and velocity.length_squared() < 0.05 else 0.0
 	var rests := wears.has("rest") and _still > REST
 	if (_calm <= 0.0 or rests) and healing > 0.0 and health < most_health():
-		health = minf(health + HEALING * healing * delta * (float(wears["rest"]) if rests else 1.0), most_health())
+		health = minf(health + HEALING * healing * comfort * delta * (float(wears["rest"]) if rests else 1.0), most_health())
 		health_changed.emit(health, 0.0)
 	_breath -= delta
 	if _breath <= 0.0 and stamina < MAX_STAMINA:
-		refresh(RECOVERY * recovery * delta * (0.5 if swimming and mount == null else 1.0))
+		refresh(RECOVERY * recovery * comfort * delta * (0.5 if swimming and mount == null else 1.0))
 	hurried = false
 	var typing := asleep or get_viewport().gui_get_focus_owner() is LineEdit # the name of a creature
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if not typing else Vector2.ZERO

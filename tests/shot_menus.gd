@@ -196,6 +196,10 @@ func _build() -> void:
 	rich()
 	hud.open_build_menu()
 	await shot("build")
+	hud._build.set_style("crystal")
+	hud._build.show_part(hud._build._cards.filter(func(card: Control) -> bool: return card.def["id"] == "window")[0])
+	await shot("build_crystal")
+	hud._build.set_style("wood")
 	hud.close_build_menu()
 	await frames(12)
 

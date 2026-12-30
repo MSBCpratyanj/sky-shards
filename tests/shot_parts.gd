@@ -1,5 +1,6 @@
 extends SceneTree
-## Pictures of building parts. -- --out=C:/folder [--scene=studio|parts|houses|yard] [--only=wall,roof]
+## Pictures of building parts. -- --out=C:/folder [--scene=studio|parts|houses|yard] [--only=wall,roof] [--crystal]
+## --crystal: the studio shows stone above crystal, the yard and the houses are of crystal.
 ## studio: wood above stone in front of a plain wall, no game needed; it also checks the meshes and lists triangles.
 ## yard: every joint between parts, wood next to stone. parts: all of them on the island. houses: a wooden and a stone house, built like a player does it.
 
@@ -40,7 +41,7 @@ func _initialize() -> void:
 func _studio() -> void:
 	const SHAPES := ["foundation", "floor", "wall", "window", "doorway", "door", "half_wall", "railing", "arch", "post", "roof", "roof_corner", "ridge", "gable_right", "gable_full",
 			"stairs", "ramp", "bridge", "leg", "short_post", "lamp", "campfire", "crate", "planter", "pillar"]
-	const ONE_STYLE := { "door": "wood", "lamp": "wood", "campfire": "wood", "crate": "wood", "pillar": "stone" }
+	var ONE_STYLE := { "lamp": "wood", "campfire": "wood", "crate": "wood", "pillar": "stone" }
 	var wanted := SHAPES
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
@@ -66,8 +67,9 @@ func _studio() -> void:
 	root.add_child(camera)
 	camera.make_current()
 	var begin := Time.get_ticks_msec()
+	var pair := ["stone", "crystal"] if "--crystal" in OS.get_cmdline_user_args() else ["wood", "stone"]
 	for shape: String in wanted:
-		for style: String in ["wood", "stone"]:
+		for style: String in pair:
 			Shapes.get_shape(shape, style)
 	print("shapes made in %d ms" % (Time.get_ticks_msec() - begin))
 	var page := 0
@@ -76,7 +78,7 @@ func _studio() -> void:
 		for i in mini(3, wanted.size() - page * 3):
 			for row in 2:
 				var shape: String = wanted[page * 3 + i]
-				var style: String = ["wood", "stone"][row]
+				var style: String = pair[row]
 				if ONE_STYLE.has(shape) and ONE_STYLE[shape] != style:
 					continue
 				var model := MeshInstance3D.new()
@@ -150,7 +152,8 @@ func _houses(main: Node) -> void:
 	main.player.position = Vector3(6.0, 1.0, 9.0)
 	var plot: Transform3D = await Houses.clear_plot(building, Vector3(0, 0, 2.1), 3.0)
 	print("plot at ", plot.origin)
-	var cottage: Dictionary = await Houses.build(building, plot, "wood", Houses.cottage())
+	var crystal := "--crystal" in OS.get_cmdline_user_args()
+	var cottage: Dictionary = await Houses.build(building, plot, "crystal" if crystal else "wood", Houses.cottage())
 	print("cottage: %d parts, refused %s" % [cottage["count"], cottage["refused"]])
 	await _wait(30)
 	await _shot("cottage.png", Vector3(4.8, 2.6, 11.5), Vector3(-0.4, 1.5, 2.0))
@@ -160,7 +163,7 @@ func _houses(main: Node) -> void:
 		if is_instance_valid(body):
 			building.remove(body)
 	await _wait(80)
-	var tall: Dictionary = await Houses.build(building, plot, "stone", Houses.tower_house())
+	var tall: Dictionary = await Houses.build(building, plot, "crystal" if crystal else "stone", Houses.tower_house())
 	print("tower house: %d parts, refused %s" % [tall["count"], tall["refused"]])
 	await _wait(30)
 	for thing: Array in [["campfire", Vector3(2.6, 0, 7.6)], ["lamp", Vector3(0.6, 0, 6.6)], ["workbench", Vector3(-3.6, 0, 7.2)], ["crate", Vector3(-1.9, 0, 6.6)]]:
@@ -199,6 +202,8 @@ func _yard(main: Node) -> void:
 			["roof", 0, 2, 0, S, 0], ["roof", 0, 2, -1, S, 2], ["roof", 1, 1, 0, S, 0], ["roof", 1, 1, -1, S, 2], ["roof_corner", 2, 1, 0, S, 0], ["roof_corner", 2, 1, -1, S, 1],
 			["stairs", 3, 0, -1, S, 0], ["bridge", 3, 0, 1, F, 0], ["bridge", 3, 0, 2, F, 0]])
 	var spots := { "wood": Vector3(-3.0, 0, -1.0), "stone": Vector3(-3.0, 0, 14.0) }
+	if "--crystal" in OS.get_cmdline_user_args():
+		spots = { "crystal": spots["wood"] }
 	for style: String in spots:
 		var middle: Vector3 = spots[style] + Vector3(4.5, 0, 0)
 		await Houses.clear_plot(building, middle, 7.5)
