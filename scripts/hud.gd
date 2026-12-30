@@ -833,7 +833,7 @@ func _process(delta: float) -> void:
 	var low := 0.0
 	if _health.value < _health.most * 0.3:
 		low = 0.38 + 0.14 * sin(Time.get_ticks_msec() * 0.005)
-	var swims: bool = _player.swimming and not _riding
+	var swims: bool = _player.swimming and (not _riding or _player.riding.dives())
 	_stop_hint.visible = _building.selected >= 0 and not _riding and not swims
 	_dive_hint.visible = swims and not _player.diving
 	_rise_hint.visible = swims and _player.diving
@@ -1505,7 +1505,7 @@ func _controls() -> Array:
 		[[g.call("rotate_part")], "Rotate"], [[g.call("raise_part")], "Raise a foundation, feed a friend"], [[g.call("switch_material")], "Material, hold to rebuild; stay or come"], [[g.call("descend"), "or", g.call("empty_hands")], "Stop building, fly down, dive"],
 		[[g.call("use")], "Use, open, cook, sleep, feed, ride"], [[g.call("eat")], "Eat what fits best"], [[g.call("inventory"), "or", "Tab"], "Inventory"],
 		[[g.call("journal")], "Journal"], [[g.call("map")], "Map and pins"], [[g.call("creature_page")], "Creatures and bestiary"], [[g.call("call_creatures")], "Call friends"], [[g.call("creature_attack")], "Friends attack"],
-		[["mouse_left", "mouse_right", g.call("creature_special")], "Attacks of the mount"], [[g.call("hook")], "Grappling hook"], [[g.call("build_view")], "Building: view from above"],
+		[["mouse_left", "mouse_right", g.call("creature_special"), g.call("empty_hands")], "Attacks and boost of the mount"], [[g.call("hook")], "Grappling hook"], [[g.call("build_view")], "Building: view from above"],
 		[["Ctrl", "+", "mouse_wheel"], "Zoom"],
 		[[g.call("photo")], "Photo mode"], [["F1"], "Show or hide this list"], [["F2", "F3"], "Shadows, FPS counter"],
 		[["F11"], "Fullscreen"], [["Esc"], "Pause and settings"],

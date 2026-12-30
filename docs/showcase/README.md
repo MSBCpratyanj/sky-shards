@@ -195,6 +195,21 @@ These are new, so there is nothing before them; more in the folder [homes](homes
 
 ![Tunnel of the Hollow](caves/hollow_tunnel.jpg)
 
+## Friends: jobs, eggs and boosts
+
+![Hauling](friends/haul.jpg)
+![Driving machines](friends/power.jpg)
+![Guarding](friends/guard.jpg)
+![Card and orders](friends/orders.jpg)
+![Eggs](friends/eggs.jpg)
+![Hatching](friends/hatching.jpg)
+![Boost in the air](friends/boost_flying.jpg)
+![Boost on land](friends/boost_running.jpg)
+![Boost under water](friends/boost_water.jpg)
+![Panel of the mount](friends/boost_panel.jpg)
+
+Taken with `tests/shot_jobs.gd`, `tests/shot_eggs.gd` and `tests/shot_boosts.gd`. How they work: [CREATURES.md](../CREATURES.md).
+
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 

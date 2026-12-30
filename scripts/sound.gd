@@ -588,6 +588,7 @@ func _on_message(text: String) -> void:
 func _connect_world() -> void:
 	var creatures: Node3D = main.creatures
 	creatures.bonded.connect(func(_creature: Node3D) -> void: play("new_friend"))
+	creatures.hatched.connect(func(_at: Vector3) -> void: play("new_friend"))
 	creatures.loved.connect(func(at: Vector3) -> void: play("hearts", at))
 	creatures.struck.connect(func(at: Vector3) -> void: play("shot_hit" if clock - _shot < 1.2 else "strike", at))
 	main.discovery.read.connect(func(at: Vector3) -> void: play("magic", at))

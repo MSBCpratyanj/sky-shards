@@ -340,7 +340,7 @@ func _built() -> Array[Dictionary]:
 
 
 func _friend(friend: Node3D) -> Dictionary:
-	var doing: String = { "follow": "Comes along", "stay": "Waits here", "gather": "Gathers", "work": "Works", "patrol": "Keeps watch", "defend": "Guards", "transport": "Carries things" }.get(friend.r.task, "Friend")
+	var doing: String = { "follow": "Comes along", "stay": "Waits here", "gather": "Gathers", "work": "Works", "patrol": "Keeps watch", "defend": "Guards", "transport": "Carries things", "power": "Drives machines", "guard": "Guards the base" }.get(friend.r.task, "Friend")
 	var place := _place("friend " + friend.r.uid, "friend", friend.r.name, "%s. %s" % [friend.r.info["name"], doing], friend.r.species, Color("9fe8a0"), friend)
 	place["face"] = true
 	return place

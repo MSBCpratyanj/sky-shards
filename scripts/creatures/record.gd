@@ -8,7 +8,7 @@ const Save = preload("res://scripts/save_game.gd")
 const BABY := 0.34 ## growth below this
 const MOST_LEVEL := 30
 const SKILLS := ["health", "stamina", "damage", "speed", "carry"]
-const TASKS := ["follow", "stay", "patrol", "defend", "passive", "gather", "transport", "work", "return"]
+const TASKS := ["follow", "stay", "patrol", "defend", "passive", "gather", "transport", "work", "return", "power", "guard"]
 const MUTATIONS := {
 	"": { "name": "", "chance": 0.0 },
 	"albino": { "name": "Snow", "shift": Vector3(0.0, 0.12, 1.45), "boost": { "stamina": 1.1 } },
@@ -146,7 +146,7 @@ func most(skill: String) -> float:
 		value *= 1.5
 	if skill == "carry" and task == "transport" and "haul" in info["work"]:
 		value *= 1.5
-	if skill == "damage" and tamed and task in ["defend", "patrol"] and "guard" in info["work"]:
+	if skill == "damage" and tamed and task in ["defend", "patrol", "guard"] and "guard" in info["work"]:
 		value *= 1.3
 	if skill == "damage" and tamed:
 		value *= lerpf(0.75, 1.15, loyalty / 100.0) * (1.0 + might)

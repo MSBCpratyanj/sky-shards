@@ -96,6 +96,24 @@ func collect_all() -> void:
 		_arrive(thing)
 
 
+# --- Friends who carry things ------------------------------------------------
+
+## What lies on the ground around a place, see creatures/jobs.gd. Whoever wants a thing keeps its "time" up until he is there.
+func lying(at: Vector3, reach: float) -> Array[Dictionary]:
+	return _things.filter(func(thing: Dictionary) -> bool: return thing["state"] == Do.LIE and (thing["to"] as Vector3).distance_to(at) < reach)
+
+
+## Somebody picked it up. `left` of it did not fit and stays.
+func taken(thing: Dictionary, left := 0) -> void:
+	if left > 0 or not thing in _things:
+		thing["amount"] = left
+		return
+	_things.erase(thing)
+	thing["node"].visible = false
+	_free.append(thing["node"])
+	collected.emit(thing["id"], int(thing["amount"]), thing["to"])
+
+
 # --- Every frame -------------------------------------------------------------
 
 func _process(delta: float) -> void:

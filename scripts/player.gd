@@ -482,10 +482,11 @@ func _feel_water(delta: float) -> void:
 		swimming = immersed > deep - 0.05
 	else:
 		swimming = immersed > deep - (0.18 if is_on_floor() else 0.45)
-	var head_under := immersed > FLOAT_DEPTH + (0.35 if diving else 0.5)
-	if diving and not (swimming and mount == null and head_under): # up again
+	var head_under := immersed > deep + (0.35 if diving else 0.5)
+	var may_dive := mount == null or riding.dives()
+	if diving and not (swimming and may_dive and head_under): # up again
 		splashed.emit(Vector3(global_position.x, level, global_position.z), 0.25)
-	diving = swimming and mount == null and head_under and (diving or _wants_down())
+	diving = swimming and may_dive and head_under and (diving or _wants_down())
 	if swimming and not before:
 		if velocity.y < -2.5:
 			splashed.emit(Vector3(global_position.x, level, global_position.z), clampf(-velocity.y / 12.0, 0.3, 1.0))
