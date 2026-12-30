@@ -38,6 +38,8 @@ Needs: Windows 10 or 11, 64 bit, and a graphics card with Vulkan or OpenGL 3.3.
 Slow? Press Esc and choose a lower preset under Graphics.
 If the picture stays black, start it from a command window with:
     SkyShards.exe --rendering-method gl_compatibility
+If it became black after you chose another renderer in the menu, delete
+renderer.cfg in the folder of the saves (see below).
 
 F1 shows the controls. The game saves by itself.
 Saves are in %APPDATA%\\Godot\\app_userdata\\Sky Shards
