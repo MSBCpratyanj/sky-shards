@@ -76,3 +76,16 @@ Leaves **Heart of a Prism** (trophy, 5 % more energy) and once the charm **Splin
 - **Things of a fight** (bubbles, sporelings, mirrors) are targets of the court. `court.clear()` removes them when a phase ends, so
   every list in a script checks whether its target is still in `court.targets`.
 - A double must never be harder to tell than by light: the real one has its glow (`weak`) and, for Facet, its shadow.
+
+## Speed
+
+`shot_boss_b.gd --bench` on an Intel UHD 770, medium preset, 20 s in each phase, in the court made for the pictures. Other
+programs ran at the same time, and single runs fell to 33 to 59 fps, the empty court too. The best run of each phase:
+
+| Boss | Phase 1 | Phase 2 | Phase 3 |
+|---|---|---|---|
+| The Mycel Matron | 14.2 ms (70 fps) | 14.9 ms (67 fps) | 12.7 ms (79 fps) |
+| Tidecrown | 14.0 ms (71 fps) | 13.3 ms (75 fps) | 13.1 ms (77 fps) |
+| Facet | 14.3 ms (70 fps) | 14.7 ms (68 fps) | 13.6 ms (73 fps) |
+
+Needs verification: the same on a quiet machine, and in the real dungeons.
