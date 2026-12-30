@@ -95,7 +95,7 @@ func _isle(island: Node3D, id: String) -> void:
 			var at: Vector3 = item["at"].origin
 			return Vector2(at.x - landing.x, at.z - landing.z).length() < 18.0 and not item["variant"].get("shapes", []).is_empty())
 		check(trees.is_empty(), "nothing stands within 18 m of the landing (%d)" % trees.size())
-		var middle: Vector3 = island.to_global(landing + Vector3.UP * 0.5)
+		var middle: Vector3 = island.to_global(landing + Vector3(-8.5, 0.5, 2)) # not on the road
 		main.player.global_position = middle
 		await wait(20)
 		var plot: Transform3D = await Houses.clear_plot(main.building, middle, 3.6)
@@ -130,7 +130,7 @@ func _level(island: Node3D, name_: String, wide: float) -> void:
 			ray.exclude = [main.player.get_rid()]
 			var hit := root.get_world_3d().direct_space_state.intersect_ray(ray)
 			if hit.is_empty() or absf(hit["position"].y - middle.y) > 0.6:
-				bad.append(island.to_local(at).snappedf(0.1))
+				bad.append([island.to_local(at if hit.is_empty() else hit["position"]).snappedf(0.1), hit.get("collider")])
 	check(bad.is_empty(), "the %s is level and free for %.0f m %s" % [name_, wide, str(bad.slice(0, 4))])
 
 
@@ -201,7 +201,7 @@ func _caves(island: Node3D) -> void:
 func _room() -> void:
 	var anchor: Node3D = main.anchor
 	var berths: Array = main.world.berths()
-	var islands: Array = main.world.sky_islands
+	var islands: Array = main.world.sky_islands.filter(func(i: Node3D) -> bool: return not i.outer) # those of the outer sky never dock
 	var bad := []
 	for a: Node3D in islands:
 		for b: Node3D in islands:

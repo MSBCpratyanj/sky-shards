@@ -80,7 +80,7 @@ clay = np.maximum(clay, step(1.75, 1.25, lake + fine * 0.2) * 0.9)
 green = step(2.3, 1.45, lake + fine * 0.35) * step(1.02, 1.12, lake)
 I.moss = np.clip(clay, 0, 1) * (1 - I.road_dirt) * (1 - green)
 I.dirt = I.dirt * 0.85
-I.bare = np.maximum(1 - green * 0.9, I.keep)
+I.bare = np.maximum(1 - green * 0.72, I.keep)
 I.rock = rocky * step(0.42, 0.62, I.slope())
 I.gravel = np.maximum(rocky * 0.35 * step(-0.2, 0.3, fbm(x, z, 14, SEED + 31, 3)), step(8, 5, far) * step(-6, 0, inward) * 0.30)
 rock = I.paint(loose=np.maximum(1 - rocky, step(9, 7, far)))
@@ -113,7 +113,7 @@ for i in range(3, len(line) - 1):  # what is left of a paved road
         I.things.setdefault("dunes_paving", []).append([line[i, 0], float(I.at(I.h, line[i, 0], line[i, 1])) - 0.05, line[i, 1], float(np.arctan2(d[0], d[1])), 1.0])
 for turn, wide in ((2.62, 7.0), (0.42, 6.0), (-0.28, 5.0), (1.98, 5.0)):
     I.spill("sand", turn, wide)
-I.sow("dunes_tuft", 5200, (I.patch(20, 42, -0.1, 0.35) * 0.35 * (1 - rocky) + damp * 0.9 + clay * 0.12) * sand, (0.8, 1.7), I.rng, 0.6)
+I.sow("dunes_tuft", 4200, (I.patch(20, 42, -0.1, 0.35) * 0.35 * (1 - rocky) + damp * 0.5 + clay * 0.12) * sand, (0.8, 1.7), I.rng, 0.6)
 I.sow("dunes_bloom", 1500, (damp * 0.8 + low * I.patch(12, 43, 0.1, 0.35) * 0.5) * sand, (0.8, 1.5), I.rng, 0.5)
 I.sow("reed", 420, step(1.16, 1.05, lake) * step(0.93, 1.0, lake) * I.patch(9, 44, -0.2, 0.1), (0.9, 1.5), I.rng, 0.9)
 I.sow("dunes_pebbles", 3400, (0.03 + rocky * 0.5 + I.gravel + clay * 0.2) * (I.edge < 0.97), (0.8, 2.6), I.rng, 1.2)

@@ -113,7 +113,7 @@ static func fir(tall: float, rng_seed: int, detail: int) -> ArrayMesh:
 		var t := (ring + 0.2) / rings
 		var y := lerpf(tall * 0.15, tall * 0.96, t)
 		var wide := lerpf(tall * 0.27, 0.25, pow(t, 0.85))
-		var count := int(lerpf(9.0, 5.0, t) * [0.0, 0.75, 1.15, 1.7][detail])
+		var count := int(lerpf(9.0, 5.0, t) * [0.0, 0.75, 1.15, 1.4][detail])
 		var turn := rng.randf() * TAU
 		for i in count:
 			var angle := turn + TAU * i / count + rng.randf_range(-0.2, 0.2)
@@ -123,16 +123,21 @@ static func fir(tall: float, rng_seed: int, detail: int) -> ArrayMesh:
 			var up := (Vector3.UP + out * droop).normalized()
 			var long := wide * rng.randf_range(0.85, 1.12)
 			var from := Vector3(0.08, y, 0) + out * 0.05
-			var width: float = long * [0.0, 0.92, 0.52, 0.30][detail]
+			var width: float = long * [0.0, 0.92, 0.52, 0.22][detail]
 			var tone := dark.lerp(green, clampf(t * 0.5 + rng.randf_range(0.05, 0.45), 0.0, 1.0))
 			leaves.leaf(from, along, up, long, width, tone, (up + out * 0.8).normalized(), 0.006, lerpf(0.55, 0.95, t))
 			var load := rng.randf_range(0.62, 0.90)
 			leaves.leaf(from + along * long * 0.10 + up * long * 0.055, along, up, long * load, width * 0.70, white.darkened(rng.randf_range(0.0, 0.10)), (up + Vector3.UP * 0.4).normalized(), 0.004, lerpf(0.82, 1.0, t))
 			if detail > 2:
-				for side: float in [-1.0, 1.0]:
-					var way := (along + out.cross(Vector3.UP) * side * 0.75).normalized()
-					leaves.leaf(from + along * long * 0.40, way, up, long * 0.5, width * 0.6, tone.lightened(0.05), (up + way * 0.5).normalized(), 0.008, lerpf(0.6, 1.0, t))
-					leaves.leaf(from + along * long * 0.44 + up * long * 0.05, way, up, long * 0.36, width * 0.48, white, (up + Vector3.UP * 0.4).normalized(), 0.006, 1.0)
+				for side: float in [-1.0, 1.0]: # twigs like a comb, shorter towards the tip, each with its own snow
+					for twig in 4:
+						var k := 0.16 + twig * 0.20
+						var way := (along + out.cross(Vector3.UP) * side * rng.randf_range(0.75, 1.0) + Vector3.DOWN * 0.12).normalized()
+						var reach := long * (0.50 - k * 0.34) * rng.randf_range(0.85, 1.15)
+						var root := from + along * long * k
+						leaves.leaf(root, way, up, reach, reach * 0.42, tone.lightened(rng.randf_range(0.0, 0.10)), (up + way * 0.5).normalized(), 0.008, lerpf(0.6, 1.0, t))
+						if twig % 2 == 0 or rng.randf() < 0.4:
+							leaves.leaf(root + up * long * 0.035, way, up, reach * 0.74, reach * 0.30, white, (up + Vector3.UP * 0.4).normalized(), 0.006, 1.0)
 	leaves.leaf(Vector3(0.05, tall * 0.9, 0), Vector3.UP, Vector3.BACK, tall * 0.14, 0.22, white, Vector3.UP, 0.006, 1.0)
 	if wood != leaves:
 		wood.add_smooth(mesh, Wild.bark("frost", Color(0.80, 0.80, 0.92), 0.7), true)

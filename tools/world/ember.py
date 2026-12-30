@@ -126,7 +126,7 @@ dust = np.clip(1 - I.road_dirt, 0, 1) * (I.edge < 0.97) * (near_lava > 2.5)
 I.sow("ember_grass", 4200, I.patch(15, 41, -0.05, 0.3) * dust * (0.25 + woods) * (1 - volcano * 0.7), (0.8, 1.6), I.rng, 0.6)
 I.sow("ember_bloom", 900, (sulphur * 0.7 + woods * I.patch(10, 42, 0.1, 0.3) * 0.5) * dust * (spring > 1.1), (0.8, 1.5), I.rng, 0.5)
 I.sow("ember_cinders", 4200, (0.10 + volcano * 0.3 + I.gravel) * dust, (0.8, 2.6), I.rng, 1.1)
-I.cliffs(260, 0, np.maximum.reduce([hot, free("dungeon", 16), step(9, 7, far), step(4.5, 4.0, I.road)]), size=(0.9, 1.8), kind="ember_cliff", open_rim=0.70)
+I.cliffs(200, 0, np.maximum.reduce([hot, free("dungeon", 16), step(9, 7, far), step(4.5, 4.0, I.road)]), size=(0.9, 1.8), kind="ember_cliff", open_rim=0.70)
 I.meta["look"] = {"grass": "ash", "moss": "crust", "dirt": "clay", "rock": "basalt", "grass_hue": [0.98, 0.90, 0.98], "rock_tint": [0.62, 0.54, 0.60], "earth_tint": [0.80, 0.63, 0.24],
                   "gravel_tint": [1.15, 1.0, 1.0], "gravel_moss": 1.0, "drift_share": 0.4, "heat": 1.0}
 I.judge()

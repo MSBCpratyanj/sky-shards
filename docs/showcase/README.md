@@ -191,6 +191,16 @@ All pages: folder [menus_new](menus_new), taken with `tests/shot_menus.gd`, join
 These are new, so there is nothing before them; more in the folder [homes](homes). How they work:
 [HOMES_AND_MODES.md](../HOMES_AND_MODES.md), [PHOTO_MODE.md](../PHOTO_MODE.md).
 
+## The Long Dunes, Frostcrown and Emberfell
+
+![The Long Dunes](isles_sand_ice_fire/dunes.jpg)
+![Frostcrown](isles_sand_ice_fire/frost.jpg)
+![Emberfell](isles_sand_ice_fire/ember.jpg)
+
+Three new isles, so there is nothing before them. Folder [isles_sand_ice_fire](isles_sand_ice_fire): also at night, with OpenGL, from
+500 m, their maps and the icons of what is found there. Taken with `tests/shot_islands.gd`. How they work:
+[ISLES_SAND_ICE_FIRE.md](../ISLES_SAND_ICE_FIRE.md).
+
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 

@@ -334,6 +334,9 @@ class Island:
         # A skirt hides the cracks between levels of detail.
         ring = np.concatenate([ids[0, :], ids[1:, -1], ids[-1, -2::-1], ids[-2:0:-1, 0]])
         low = points[ring] - [0, by * 1.1 + 0.3, 0]
+        if getattr(self, "whole_rim", False):  # near the rim a deep skirt would look out of the cliff below
+            inside = (rim - r).ravel()[ring]
+            low[:, 1] = points[ring, 1] - np.clip(inside * 0.4, 0.2, by * 1.1 + 0.3)
         first = len(points)
         nxt = np.roll(np.arange(len(ring)), -1)
         s1 = np.stack([ring, first + np.arange(len(ring)), ring[nxt]], 1)

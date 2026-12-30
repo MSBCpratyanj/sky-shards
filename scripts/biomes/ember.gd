@@ -284,7 +284,7 @@ static func smoke() -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED + 1
 	var b := MeshBuilder.new()
-	const COUNT := 24
+	const COUNT := 18
 	for i in COUNT:
 		var angle := rng.randf() * TAU
 		var at := Vector3(cos(angle) * rng.randf_range(1.0, 7.0), 88.0 * i / COUNT, sin(angle) * rng.randf_range(1.0, 7.0))
