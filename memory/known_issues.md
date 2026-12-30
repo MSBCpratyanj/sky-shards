@@ -34,8 +34,8 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 - SDFGI is off on Intel graphics (white surfaces).
 - Animations are calculated and simpler than handmade ones.
 - Models differ from the concept art in some places, listed in `docs/CREATURES.md`, "Test results and limits".
-- Binary assets are in git without LFS, so the repository grows with each new model build, and by about 260 MB with each
-  packed game in `play/`. Put a new one there only when the user asks.
+- Binary assets are in git without LFS, so the repository grows with each new model build, and by the size of the package (395 MB
+  on 31 December 2026) with each packed game in `play/`. Put a new one there only when the user asks.
 
 ## Not tested
 

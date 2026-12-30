@@ -119,4 +119,7 @@ the frozen isle, 14.5 ms at that of the jungle isle.
 Bosses (`shot_boss_b.gd --bench`, Facet, Mycel Matron and Tidecrown in all three phases): 72 to 89 fps on average, the slowest 1 % of the frames 15 to 27 ms.
 The other three bosses were not measured with this method. The hall and boss numbers come from one launch each.
 
+The packed game: with Vulkan on the UHD 770 73 fps at the lake, 65 at the first dive (longest frame 21 ms), 92 in the fight with Sandmaw. With OpenGL on
+the GT 730 42 fps at the lake, 35 at the first dive, 53 in the fight.
+
 Nothing was measured on an RTX card.

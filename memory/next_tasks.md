@@ -21,7 +21,7 @@ Later: balance after real play (prices, damage, knowledge, how far one walks).
 |---|---|
 | More wild creatures on the large islands | numbers are as before, for speed |
 | Make 12 creatures at once faster | 49 fps, below 60 |
-| Host packages outside git (release page, shared drive) | each one adds about 260 MB for good |
+| Host packages outside git (release page, shared drive) | each one adds about 400 MB for good |
 
 ## Not planned
 

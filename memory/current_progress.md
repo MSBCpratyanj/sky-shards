@@ -6,7 +6,8 @@ Snapshot: 31 December 2026, night, branch `creature-updates`. Trust `git log` an
 
 31 December 2026: **the outer sky (nine isles), dungeons, six bosses, round 4 and uses for the materials of the isles are done** and on `main`.
 They were played by a bot and read through by two reviews; what these found is fixed, see "Found by playing and reading" in
-[completed_work.md](completed_work.md). The user has not played them yet: expect remarks on difficulty, prices and looks.
+[completed_work.md](completed_work.md). The packed game in `play/` (395 MB) was made from `21db097` and tested with Vulkan (UHD 770) and OpenGL (GT 730): all isles of a home, a dungeon,
+a boss, saving, and `PLAY.bat` over an older unpacked version. The user has not played them yet: expect remarks on difficulty, prices and looks.
 
 The five findings of the [playtest of c281223](../docs/qa/c281223/README.md) are fixed.
 
