@@ -163,7 +163,7 @@ func _run(delta: float, direction: Vector3, fast: bool) -> float:
 			rate = BRAKES
 	_gliding = move_toward(_gliding, 0.0, delta * 3.0)
 	if _p.swimming:
-		wanted *= 0.62
+		wanted *= float(_ride.get("swim", 0.62)) # those that live in the water are quicker there
 		if _leaping > 0.0:
 			_p.velocity.y -= GRAVITY * delta
 	elif not floor:

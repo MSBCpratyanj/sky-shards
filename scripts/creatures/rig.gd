@@ -195,6 +195,15 @@ func _pose_charm() -> void:
 	_charm.scale = Vector3.ONE * size
 
 
+## How much room its body takes at rest, unscaled, with its feet at 0.
+func bounds() -> AABB:
+	var box := AABB()
+	for i in _body_meshes.size():
+		var part := skeleton.transform * _body_meshes[i].get_aabb()
+		box = part if i == 0 else box.merge(part)
+	return box
+
+
 func shows(layer: String) -> bool:
 	return _parts.has(layer) and _parts[layer].visible
 
