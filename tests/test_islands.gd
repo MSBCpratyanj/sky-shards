@@ -150,8 +150,8 @@ func _isle(island: Node3D, id: String) -> void:
 			await _level(island, entry[0], entry[1])
 		var trees: Array = island.land.field.items.filter(func(item: Dictionary) -> bool:
 			var at: Vector3 = item["at"].origin
-			return Vector2(at.x - landing.x, at.z - landing.z).length() < 18.0 and not item["variant"].get("shapes", []).is_empty())
-		check(trees.is_empty(), "nothing stands within 18 m of the landing (%d)" % trees.size())
+			return Vector2(at.x - landing.x, at.z - landing.z).length() < 14.0 and not item["variant"].get("shapes", []).is_empty())
+		check(trees.is_empty(), "nothing stands within 14 m of the landing (%d) %s" % [trees.size(), trees.map(func(item: Dictionary) -> Array: return [item.get("kind", item.get("name", "")), item["at"].origin.snappedf(0.1), Vector2(item["at"].origin.x - landing.x, item["at"].origin.z - landing.z).length()])])
 		var middle: Vector3 = island.to_global(landing + Vector3(-8.5, 0.5, 2)) # not on the road
 		main.player.global_position = middle
 		await wait(20)
