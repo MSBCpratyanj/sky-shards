@@ -41,7 +41,8 @@ If the picture stays black, start it from a command window with:
 
 F1 shows the controls. The game saves by itself.
 Saves are in %APPDATA%\\Godot\\app_userdata\\Sky Shards
-Copy home.json from there to another PC to go on with the same home.
+Copy home.json from there to another PC to go on with the same home,
+and the folder "homes" too if you have more than one.
 
 Made with Godot Engine, see GODOT_LICENSE.txt.
 ''')

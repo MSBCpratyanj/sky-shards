@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-set SUM=6cef1950e4ea139af5059c9be95cd80eb1094ca0970872ca0db6b1d4190802cc
+set SUM=ad584811dbdf6913b8358ba23360bf4cd995c310bb26e6e7767b7cb18e0f93c9
 if exist "SkyShards\version.txt" (
   findstr /c:"%SUM%" "SkyShards\version.txt" >nul && goto start
 )

@@ -12,9 +12,6 @@ Double-click **`play/PLAY.bat`**. It unpacks the game the first time and starts 
 
 Needs Windows 10 or 11 (64 bit) and a graphics card with Vulkan or OpenGL 3.3. Integrated graphics are enough for the medium preset.
 
-> The packed game in `play` is older than the source. It does not have survival, weapons, levels, crates, the grappling hook and
-> charms yet, nor what stands below under "New". To play the newest state, start it from the source.
-
 **From the source:** install [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/), then in this folder:
 
 ```

@@ -91,3 +91,6 @@ Everything together against round 2, two launches each: weapon in the hand 62.0 
 
 At the lake of the home island (`shot_water.gd --show=speed`), two measurements: camera above the water 76.5 and 76.5 fps, below it 62.0 and
 62.3 fps, 386 and 388 draw calls.
+
+The packed game: with Vulkan on the UHD 770 one hitch of about 0.15 s at the very first dive, then 54 fps under water. With OpenGL on the
+GT 730 1.9 s once, then 36 fps (45 above the lake).

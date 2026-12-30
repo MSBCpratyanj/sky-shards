@@ -7,6 +7,7 @@
 Needs Windows 10 or 11 (64 bit), about 1 GB of space, and Vulkan or OpenGL 3.3. No internet, no installation.
 **Too slow?** Esc > Graphics > a lower preset. **Controls:** F1. More: `SkyShards/README.txt`.
 
-To go on with the home from another PC, copy `home.json` from `%APPDATA%\Godot\app_userdata\Sky Shards` to the same folder.
+To go on with the home from another PC, copy `home.json` from `%APPDATA%\Godot\app_userdata\Sky Shards` to the same folder,
+and the folder `homes` too if there is more than one.
 
 Made by `tools/make_game.py` and `tools/share_game.py`.

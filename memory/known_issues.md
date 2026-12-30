@@ -13,6 +13,7 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 | The GT 730 with OpenGL lost a quarter of its speed with the large islands (low: 37 fps) | land, trees | `docs/PERFORMANCE_BASELINE.md` |
 | One small opening in the mountain of the Hollow shows daylight inside the hall | `tools/world/hollow.py` | seen in pictures |
 | Lakes are opaque from above; the depth is only seen by diving. Mounts and friends do not dive. The pool in the cave of the Hollow is waded through | `player.gd`, `underwater.gd` | `docs/WORLD.md` |
+| The very first dive stops the picture for 0.15 s (UHD 770, Vulkan) or 1.9 s (GT 730, OpenGL), once | `underwater.gd` | test of the packed game, 30 December 2026 |
 | "Too many instances" messages in the log with OpenGL on some islands, without visible effect | `berries.gdshader` | log |
 | About 50 fps with 12 creatures close to the camera (medium, UHD 770), below the target of 60 | creatures | `docs/PERFORMANCE_BASELINE.md` |
 | High (16.5 fps) and Ultra (about 10 fps before the last change) are not playable on the UHD 770; they are for dedicated cards | presets | `docs/PERFORMANCE_BASELINE.md` |
@@ -49,4 +50,4 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 
 ## Technical improvements that nobody has planned
 
-- No CI: tests are started by hand. No root `README.md` and no license file for the project.
+- No CI: tests are started by hand. No license file for the project.
