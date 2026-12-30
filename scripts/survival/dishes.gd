@@ -1,0 +1,182 @@
+extends RefCounted
+## How the dishes look: their icons, what is seen in the hand, and the pot and the skewer over the fire. Also the icons
+## for what a meal does. The names are those of data/items.json, data/cooking.json and data/survival.json.
+
+const Props = preload("res://scripts/world_props.gd")
+const Style = preload("res://scripts/hud_style.gd")
+const MeshBuilder = preload("res://scripts/world_mesh.gd")
+
+const PALM := Vector3(0, -0.075, -0.075) ## up is up the arm, as in world_props.gd in_hand()
+const WOOD := Color(0.62, 0.40, 0.22, 0.0)
+const CLAY := Color(0.42, 0.50, 0.62, 0.0)
+const MEAT := Color(0.72, 0.36, 0.18, 0.0)
+const CRUST := Color(0.42, 0.17, 0.09, 0.0)
+const BONE := Color(0.98, 0.93, 0.80, 0.0)
+const HONEY := Color(1.0, 0.72, 0.20, 0.0)
+const RED := Color(1.0, 0.38, 0.40, 0.0)
+const ORANGE := Color(1.0, 0.62, 0.24, 0.0)
+const GREEN := Color(0.40, 0.78, 0.46, 0.0)
+const IRON := Color(0.24, 0.25, 0.33, 0.0)
+
+static var _models := {}
+
+
+## Makes all of this known to the game.
+static func enter() -> void:
+	for id: String in ART:
+		Style.more_art[id] = ART[id]
+	for id: String in ["roast_meat", "fruit_skewer", "baked_fruit", "honey_roast", "hearty_stew", "berry_tea", "sky_feast"]:
+		Props.hand_models[id] = in_hand.bind(id)
+
+
+static func _finish(b: MeshBuilder, id: String) -> Mesh:
+	var mesh := ArrayMesh.new()
+	b.add_raw(mesh, Props.material("feather"))
+	_models[id] = mesh
+	return mesh
+
+
+## A round body from a profile of [height, radius] around a point.
+static func _turned(b: MeshBuilder, at: Vector3, profile: Array, low: Color, high: Color, sides := 14) -> void:
+	var points := PackedVector3Array()
+	var radii := PackedFloat32Array()
+	for step: Array in profile:
+		points.append(at + Vector3.UP * float(step[0]))
+		radii.append(float(step[1]))
+	b.tube(points, radii, sides, low, high)
+
+
+static func _bar(b: MeshBuilder, from: Vector3, to: Vector3, radius: float, low: Color, high: Color, sides := 7) -> void:
+	b.tube(PackedVector3Array([from, from.lerp(to, 0.001), from.lerp(to, 0.999), to]), PackedFloat32Array([0.0, radius, radius, 0.0]), sides, low, high)
+
+
+static func _ball(b: MeshBuilder, at: Vector3, size: Vector3, color: Color, rings := 6, sides := 10) -> void:
+	b.ball(at, size, rings, sides, color.lightened(0.12), color.darkened(0.28))
+
+
+static func _bowl(b: MeshBuilder, at: Vector3, wide: float, soup: Color) -> void:
+	_turned(b, at, [[-0.050, 0.0], [-0.049, wide * 0.55], [-0.020, wide * 0.88], [0.022, wide], [0.028, wide * 0.94], [0.014, wide * 0.90]], CLAY.darkened(0.25), CLAY.lightened(0.2))
+	_turned(b, at, [[0.010, wide * 0.92], [0.014, wide * 0.6], [0.016, 0.0]], soup, soup.lightened(0.12))
+
+
+static func _haunch(b: MeshBuilder, at: Vector3, color: Color) -> void:
+	_bar(b, at + Vector3(0, -0.085, 0), at + Vector3(0, 0.02, 0), 0.013, BONE, BONE)
+	for x: float in [-0.012, 0.012]:
+		_ball(b, at + Vector3(x, -0.090, 0), Vector3.ONE * 0.017, BONE, 5, 8)
+	_ball(b, at + Vector3(0, 0.055, 0), Vector3(0.060, 0.072, 0.054), color, 8, 12)
+
+
+static func in_hand(id: String) -> Mesh:
+	if _models.has(id):
+		return _models[id]
+	var b := MeshBuilder.new()
+	var at := PALM
+	match id:
+		"roast_meat":
+			_haunch(b, at, MEAT)
+			for i in 3: # where it lay over the flames
+				_bar(b, at + Vector3(-0.034, 0.030 + 0.026 * i, -0.046), at + Vector3(0.034, 0.036 + 0.026 * i, -0.046), 0.005, CRUST, CRUST, 5)
+		"honey_roast":
+			_haunch(b, at, Color(0.86, 0.46, 0.14, 0.0))
+			_ball(b, at + Vector3(0, 0.092, 0), Vector3(0.048, 0.036, 0.044), HONEY)
+			for spot: Array in [[0.4, 0.050], [2.2, 0.036], [4.1, 0.056], [5.3, 0.040]]:
+				var out := Vector3(cos(spot[0]), 0, sin(spot[0]))
+				_ball(b, at + out * 0.050 + Vector3.UP * float(spot[1]), Vector3(0.013, 0.026, 0.013), HONEY, 5, 8)
+		"fruit_skewer":
+			_bar(b, at + Vector3(0, -0.11, 0), at + Vector3(0, 0.21, 0), 0.006, WOOD, WOOD.lightened(0.2))
+			for i in 5:
+				_ball(b, at + Vector3(0, 0.015 + 0.040 * i, 0), Vector3(0.031, 0.023, 0.031), [RED, ORANGE, GREEN, RED, ORANGE][i])
+		"baked_fruit":
+			_bowl(b, at, 0.068, HONEY.darkened(0.12))
+			for i in 4:
+				var angle := TAU * i / 4.0
+				var spot := at + (Vector3(cos(angle), 0, sin(angle)) * 0.031 if i < 3 else Vector3.UP * 0.026) + Vector3.UP * 0.028
+				_ball(b, spot, Vector3(0.028, 0.025, 0.028), [ORANGE.darkened(0.15), RED.darkened(0.1), ORANGE, RED][i])
+			_ball(b, at + Vector3(0, 0.076, 0), Vector3(0.019, 0.010, 0.019), HONEY, 5, 8)
+		"hearty_stew":
+			_bowl(b, at, 0.076, Color(0.66, 0.30, 0.13, 0.0))
+			for spot: Array in [[0.3, MEAT], [1.7, ORANGE], [2.9, GREEN], [4.0, MEAT], [5.2, RED]]:
+				_ball(b, at + Vector3(cos(spot[0]) * 0.040, 0.020, sin(spot[0]) * 0.040), Vector3(0.018, 0.012, 0.018), spot[1], 5, 8)
+			_bar(b, at + Vector3(0.02, 0.012, 0.0), at + Vector3(0.095, 0.085, 0.01), 0.007, WOOD, WOOD.lightened(0.15))
+		"berry_tea":
+			_turned(b, at, [[-0.060, 0.0], [-0.059, 0.036], [-0.010, 0.046], [0.040, 0.050], [0.044, 0.045], [0.026, 0.043]], CLAY.darkened(0.2), CLAY.lightened(0.25))
+			_turned(b, at, [[0.024, 0.045], [0.027, 0.0]], Color(0.90, 0.32, 0.42, 0.0), Color(0.98, 0.48, 0.50, 0.0))
+			for i in 6: # the handle
+				var from := -1.25 + 0.42 * i
+				_bar(b, at + Vector3(0.044 + 0.030 * cos(from), 0.030 * sin(from) - 0.004, 0), at + Vector3(0.044 + 0.030 * cos(from + 0.44), 0.030 * sin(from + 0.44) - 0.004, 0), 0.007, CLAY, CLAY, 6)
+			b.blade(at + Vector3(0.0, 0.028, 0), Vector3(0.5, 0.35, -0.3).normalized(), Vector3.UP, 0.055, 0.030, GREEN, Vector3.UP, 0.0, 1.0)
+		"sky_feast":
+			_turned(b, at, [[-0.030, 0.0], [-0.029, 0.060], [-0.010, 0.105], [-0.004, 0.105], [-0.010, 0.085], [-0.011, 0.0]], WOOD.darkened(0.1), WOOD.lightened(0.25), 18)
+			_ball(b, at + Vector3(-0.022, 0.030, 0.010), Vector3(0.056, 0.044, 0.044), Color(0.84, 0.44, 0.16, 0.0), 7, 12)
+			_bar(b, at + Vector3(-0.070, 0.030, 0.010), at + Vector3(-0.115, 0.052, 0.012), 0.010, BONE, BONE)
+			_ball(b, at + Vector3(-0.118, 0.054, 0.012), Vector3.ONE * 0.016, BONE, 5, 8)
+			for spot: Array in [[Vector3(0.050, 0.014, -0.030), RED], [Vector3(0.062, 0.014, 0.018), ORANGE], [Vector3(0.036, 0.014, 0.054), RED], [Vector3(0.048, 0.042, -0.002), GREEN]]:
+				_ball(b, at + spot[0], Vector3.ONE * 0.026, spot[1])
+			b.blade(at + Vector3(-0.02, 0.066, 0.01), Vector3(0.5, 0.7, -0.4).normalized(), Vector3.UP, 0.055, 0.030, GREEN, Vector3.UP, 0.0, 1.0)
+	return _finish(b, id)
+
+
+## What stands over a campfire: "pot" or "skewer".
+static func over_fire(kind: String) -> Mesh:
+	if _models.has(kind):
+		return _models[kind]
+	var b := MeshBuilder.new()
+	if kind == "pot":
+		var top := Vector3(0, 1.52, 0)
+		for i in 3:
+			var angle := TAU * i / 3.0 + 0.5
+			var foot := Vector3(cos(angle) * 0.72, 0.0, sin(angle) * 0.72)
+			_bar(b, foot, top + (top - foot) * 0.07, 0.030, WOOD.darkened(0.35), WOOD)
+		_ball(b, top, Vector3(0.065, 0.055, 0.065), Color(0.82, 0.68, 0.42, 0.0), 5, 9)
+		_bar(b, top, Vector3(0, 1.17, 0), 0.010, IRON, IRON, 5)
+		for side: float in [-1.0, 1.0]:
+			_bar(b, Vector3(0, 1.18, 0), Vector3(0.235 * side, 0.94, 0), 0.010, IRON, IRON, 5)
+		_turned(b, Vector3.ZERO, [[0.56, 0.0], [0.565, 0.15], [0.64, 0.25], [0.78, 0.28], [0.91, 0.235], [0.95, 0.26], [0.965, 0.24], [0.92, 0.215]], IRON.darkened(0.3), IRON.lightened(0.18), 18)
+		_turned(b, Vector3.ZERO, [[0.915, 0.225], [0.925, 0.12], [0.93, 0.0]], Color(0.72, 0.34, 0.14, 0.0), Color(0.86, 0.46, 0.20, 0.0), 18)
+		for spot: Array in [[0.4, MEAT], [2.3, ORANGE], [4.2, RED]]:
+			_ball(b, Vector3(cos(spot[0]) * 0.12, 0.93, sin(spot[0]) * 0.12), Vector3(0.05, 0.03, 0.05), spot[1])
+	else:
+		for side: float in [-1.0, 1.0]: # forked sticks
+			_bar(b, Vector3(0.74 * side, 0, 0), Vector3(0.70 * side, 0.92, 0), 0.032, WOOD.darkened(0.35), WOOD)
+			for z: float in [-0.08, 0.08]:
+				_bar(b, Vector3(0.703 * side, 0.86, 0), Vector3(0.70 * side, 1.02, z), 0.022, WOOD.darkened(0.2), WOOD)
+		_bar(b, Vector3(-0.90, 0.93, 0), Vector3(0.90, 0.93, 0), 0.016, WOOD.darkened(0.1), WOOD.lightened(0.2))
+		for i in 5:
+			_ball(b, Vector3(-0.30 + 0.15 * i, 0.93, 0), Vector3(0.085, 0.10, 0.10), [MEAT, RED, MEAT.lightened(0.1), ORANGE, MEAT][i], 7, 11)
+	return _finish(b, kind)
+
+
+const ART := {
+	"roast_meat": '''
+<path d="M38 38 L52 52" stroke="#5a3115" stroke-width="11" stroke-linecap="round"/><path d="M38 38 L52 52" stroke="#fff0d4" stroke-width="6" stroke-linecap="round"/><circle cx="56" cy="50" r="5" fill="#fff0d4" stroke="#5a3115" stroke-width="2.500"/><circle cx="50" cy="56" r="5" fill="#fff0d4" stroke="#5a3115" stroke-width="2.500"/>
+<path d="M7 22 Q8 5 26 5 Q46 8 46 28 Q46 45 31 45 Q9 43 7 22Z" fill="#b5602c" stroke="#4a210f" stroke-width="3"/><path d="M14 19 Q17 11 26 11" stroke="#f0ad6c" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M15 29 L28 16 M21 36 L36 21 M30 39 L40 29" stroke="#5c2812" stroke-width="3.500" stroke-linecap="round"/>''',
+	"honey_roast": '''
+<path d="M38 40 L52 54" stroke="#5a3115" stroke-width="11" stroke-linecap="round"/><path d="M38 40 L52 54" stroke="#fff0d4" stroke-width="6" stroke-linecap="round"/><circle cx="56" cy="52" r="5" fill="#fff0d4" stroke="#5a3115" stroke-width="2.500"/><circle cx="50" cy="58" r="5" fill="#fff0d4" stroke="#5a3115" stroke-width="2.500"/>
+<path d="M7 24 Q8 7 26 7 Q46 10 46 30 Q46 47 31 47 Q9 45 7 24Z" fill="#c4652a" stroke="#4a210f" stroke-width="3"/><path d="M8 24 Q8 8 26 8 Q45 10 45 27 Q43 33 40 27 Q36 23 34 31 Q32 41 27 33 Q25 25 20 30 Q17 39 13 32Z" fill="#ffb52e" stroke="#a35a10" stroke-width="2"/><path d="M14 20 Q17 13 25 13" stroke="#fff3c4" stroke-width="4" stroke-linecap="round" fill="none"/>''',
+	"fruit_skewer": '''
+<path d="M6 58 L58 6" stroke="#5a3115" stroke-width="6" stroke-linecap="round"/><path d="M6 58 L58 6" stroke="#d79a55" stroke-width="2.600" stroke-linecap="round"/>
+<circle cx="20" cy="44" r="9.500" fill="#ff5f6d" stroke="#5e1524" stroke-width="2.600"/><circle cx="32" cy="32" r="9.500" fill="#ffab45" stroke="#6b3d1b" stroke-width="2.600"/><circle cx="44" cy="20" r="9.500" fill="#7fd67c" stroke="#1d5b44" stroke-width="2.600"/><path d="M15 42 q1 -4 5 -4 M27 30 q1 -4 5 -4 M39 18 q1 -4 5 -4" stroke="#ffffff" stroke-width="2.600" stroke-linecap="round" fill="none" opacity="0.800"/>''',
+	"baked_fruit": '''
+<circle cx="21" cy="26" r="11" fill="#ffab45" stroke="#6b3d1b" stroke-width="2.600"/><circle cx="43" cy="26" r="11" fill="#ff5f6d" stroke="#5e1524" stroke-width="2.600"/><circle cx="32" cy="20" r="11" fill="#ff8a4a" stroke="#6b2a1b" stroke-width="2.600"/>
+<path d="M21 18 Q32 4 43 18 Q42 27 38 22 Q34 18 32 26 Q29 30 27 22 Q23 19 21 18Z" fill="#ffc73a" stroke="#a35a10" stroke-width="1.800"/><path d="M6 32 H58 Q56 56 32 57 Q8 56 6 32Z" fill="#6f86a8" stroke="#26324a" stroke-width="3" stroke-linejoin="round"/><path d="M12 38 Q15 49 25 52" stroke="#c3d4ea" stroke-width="3.500" stroke-linecap="round" fill="none"/>''',
+	"hearty_stew": '''
+<path d="M44 26 L58 7" stroke="#5a3115" stroke-width="7" stroke-linecap="round"/><path d="M44 26 L58 7" stroke="#d79a55" stroke-width="3" stroke-linecap="round"/><path d="M20 16 q-5 -5 0 -10 M32 14 q-5 -5 0 -10" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.700"/>
+<ellipse cx="32" cy="30" rx="27" ry="9" fill="#a34b1e" stroke="#26324a" stroke-width="3"/><circle cx="20" cy="29" r="4.500" fill="#e8905a"/><circle cx="31" cy="32" r="4.500" fill="#ff6d6d"/><circle cx="42" cy="29" r="4" fill="#8bd67c"/><path d="M5 31 Q32 46 59 31 Q58 57 32 58 Q6 57 5 31Z" fill="#6f86a8" stroke="#26324a" stroke-width="3" stroke-linejoin="round"/><path d="M12 42 Q15 50 24 53" stroke="#c3d4ea" stroke-width="3.500" stroke-linecap="round" fill="none"/>''',
+	"berry_tea": '''
+<path d="M20 15 q-5 -5 0 -11 M32 15 q-5 -5 0 -11" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.750"/><path d="M44 30 Q60 28 58 41 Q55 52 42 49" stroke="#26324a" stroke-width="8" fill="none"/><path d="M44 30 Q60 28 58 41 Q55 52 42 49" stroke="#8ba2c4" stroke-width="3.500" fill="none"/>
+<path d="M7 24 H47 L43 56 Q27 63 11 56Z" fill="#6f86a8" stroke="#26324a" stroke-width="3" stroke-linejoin="round"/><ellipse cx="27" cy="24" rx="20" ry="6.500" fill="#f2596a" stroke="#26324a" stroke-width="3"/><path d="M25 23 Q29 13 41 14 Q39 25 25 23Z" fill="#7fd67c" stroke="#1d5b44" stroke-width="2"/><path d="M13 35 L16 51" stroke="#c3d4ea" stroke-width="3.500" stroke-linecap="round"/>''',
+	"sky_feast": '''
+<ellipse cx="32" cy="46" rx="29" ry="12" fill="#a8683a" stroke="#4a210f" stroke-width="3"/><ellipse cx="32" cy="43" rx="22" ry="7" fill="#d79a55"/><path d="M17 37 L6 28" stroke="#5a3115" stroke-width="8" stroke-linecap="round"/><path d="M17 37 L6 28" stroke="#fff0d4" stroke-width="4" stroke-linecap="round"/>
+<path d="M12 36 Q14 20 30 20 Q43 23 42 36 Q36 45 26 44 Q14 44 12 36Z" fill="#c4652a" stroke="#4a210f" stroke-width="3"/><path d="M19 32 Q21 26 28 25" stroke="#ffcf7a" stroke-width="3.500" stroke-linecap="round" fill="none"/><circle cx="46" cy="40" r="7" fill="#ff5f6d" stroke="#5e1524" stroke-width="2.500"/><circle cx="50" cy="30" r="6.500" fill="#ffab45" stroke="#6b3d1b" stroke-width="2.500"/>
+<path d="M32 2 L34.500 9 L42 9.500 L36 14 L38 21 L32 17 L26 21 L28 14 L22 9.500 L29.500 9Z" fill="#8df5f0" stroke="#1d5b69" stroke-width="2" stroke-linejoin="round"/>''',
+	"warmth": '''
+<path d="M33 4 Q53 22 51 40 Q49 59 32 60 Q14 59 13 41 Q14 30 22 22 Q23 31 28 32 Q34 20 33 4Z" fill="#ff8a3c" stroke="#5a1f0c" stroke-width="3.500" stroke-linejoin="round"/><path d="M33 28 Q43 38 41 46 Q39 54 32 54 Q24 54 23 46 Q24 41 28 38 Q31 40 33 28Z" fill="#ffd75a"/>''',
+	"vigour": '''
+<path d="M8 40 Q22 40 26 14 L39 17 Q38 30 46 35 Q58 38 58 50 H10Z" fill="#6fd6a0" stroke="#164a3a" stroke-width="3.500" stroke-linejoin="round"/><path d="M8 50 H59 V57 H8Z" fill="#f6f3ec" stroke="#164a3a" stroke-width="3" stroke-linejoin="round"/><path d="M30 29 L38 27 M29 36 L39 34" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><path d="M4 16 H16 M2 26 H13" stroke="#c9f5dc" stroke-width="3.500" stroke-linecap="round"/>''',
+	"mending": '''
+<path d="M32 58 C10 42 5 32 5 22 A13.500 13.500 0 0 1 32 18 A13.500 13.500 0 0 1 59 22 C59 32 54 42 32 58Z" fill="#ff6b78" stroke="#4a0f22" stroke-width="3.500" stroke-linejoin="round"/><path d="M32 23 V45 M21 34 H43" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>''',
+	"content": '''
+<path d="M5 31 H59 Q58 57 32 58 Q6 57 5 31Z" fill="#7f97ba" stroke="#26324a" stroke-width="3.500" stroke-linejoin="round"/><path d="M12 30 Q14 17 32 17 Q50 17 52 30Z" fill="#e0934a" stroke="#26324a" stroke-width="3.500" stroke-linejoin="round"/><path d="M22 41 Q32 50 42 41" stroke="#ffffff" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M25 11 q-4 -4 0 -8 M38 11 q-4 -4 0 -8" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/>''',
+	"asleep": '''
+<path d="M44 6 A27 27 0 1 0 58 44 A23 23 0 0 1 44 6Z" fill="#ffe9a8" stroke="#3a3320" stroke-width="3" stroke-linejoin="round"/>''',
+}

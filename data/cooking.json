@@ -1,0 +1,12 @@
+{
+  "fruit": "any fruit",
+  "dishes": [
+    {"id": "roast_meat", "needs": {"meat": 1}, "seconds": 10, "look": "skewer"},
+    {"id": "fruit_skewer", "needs": {"any fruit": 3}, "seconds": 8, "look": "skewer"},
+    {"id": "berry_tea", "needs": {"any fruit": 2, "fiber": 1}, "seconds": 10, "look": "pot"},
+    {"id": "baked_fruit", "needs": {"any fruit": 3, "honey": 1}, "seconds": 12, "look": "skewer"},
+    {"id": "honey_roast", "needs": {"meat": 1, "honey": 1}, "seconds": 14, "look": "skewer"},
+    {"id": "hearty_stew", "needs": {"meat": 2, "any fruit": 3}, "seconds": 20, "look": "pot"},
+    {"id": "sky_feast", "needs": {"meat": 2, "any fruit": 4, "honey": 2}, "seconds": 30, "look": "pot"}
+  ]
+}

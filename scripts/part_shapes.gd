@@ -64,6 +64,7 @@ static func _build(b: Builder, shape: String, style: String) -> void:
 		"planter": _planter(b, style)
 		"pillar": _pillar(b)
 		"vault": _vault(b)
+		"bed": _bed(b, style)
 		"generator": _generator(b)
 		"relay": _relay(b)
 		"energy_lamp": _energy_lamp(b)
@@ -1052,6 +1053,37 @@ static func _pillar(b: Builder) -> void:
 	b.piece("trim", Vector3(0, 2.45, 0), Vector3(0.60, 0.16, 0.60), "rrrnrr", 0.05)
 	b.piece("trim", Vector3(0, 2.64, 0), Vector3(0.74, 0.24, 0.74), "rrrrrr", 0.045)
 	b.solid(Vector3(0, 1.38, 0), Vector3(0.66, 2.76, 0.66))
+
+
+## The head is at -z.
+static func _bed(b: Builder, style: String) -> void:
+	var stone := style == "stone"
+	const WIDE := 1.24
+	const LONG := 2.14
+	for z: float in [-1.0, 1.0]:
+		var end := z * (LONG * 0.5 - 0.06)
+		var high := 1.02 if z < 0.0 else 0.62
+		for x: float in [-1.0, 1.0]:
+			var post := Vector3(x * (WIDE * 0.5 - 0.06), high * 0.5, end)
+			b.piece("trim" if stone else "beam", post, Vector3(0.15, high, 0.15), "rrnrrr", 0.026)
+			b.piece("bronze", post + Vector3(0, high * 0.5 - 0.09, 0), Vector3(0.17, 0.05, 0.17), "rrrrrr", 0.012)
+			b.gem("crystal" if stone else "ember", post + Vector3(0, high * 0.5 + 0.05, 0), 0.045, 0.12)
+		if stone:
+			b.piece("ashlar", Vector3(0, high * 0.5 - 0.02, end), Vector3(WIDE - 0.24, high - 0.10, 0.11), "nnnrrr", 0.03)
+			b.piece("trim", Vector3(0, high - 0.05, end), Vector3(WIDE - 0.22, 0.10, 0.15), "nnrrrr", 0.024)
+		else:
+			for i in 5:
+				b.piece("plank", Vector3(-0.42 + 0.21 * i, high * 0.5 - 0.02, end), Vector3(0.205, high - 0.14, 0.055), "ssrrrr", 0.012)
+			b.piece("beam", Vector3(0, high - 0.07, end), Vector3(WIDE - 0.24, 0.11, 0.10), "nnrrrr", 0.02)
+	for x: float in [-1.0, 1.0]:
+		b.piece("trim" if stone else "beam", Vector3(x * (WIDE * 0.5 - 0.06), 0.25, 0), Vector3(0.11, 0.20, LONG - 0.26), "rrrrnn", 0.022)
+	b.piece("plank", Vector3(0, 0.24, 0), Vector3(WIDE - 0.24, 0.08, LONG - 0.26), "nnrrnn", 0.01)
+	b.box("linen", Vector3(0, 0.37, 0), Vector3(WIDE - 0.20, 0.19, LONG - 0.24), 0.06)
+	b.box("linen", Vector3(0, 0.50, -0.70), Vector3(0.74, 0.17, 0.38), 0.075, Basis(Vector3.RIGHT, 0.18))
+	b.box("blanket_blue" if stone else "blanket", Vector3(0, 0.405, 0.27), Vector3(WIDE - 0.10, 0.20, 1.38), 0.065)
+	b.box("linen", Vector3(0, 0.425, -0.40), Vector3(WIDE - 0.09, 0.19, 0.17), 0.06) # the edge that is turned over
+	b.solid(Vector3(0, 0.26, 0), Vector3(WIDE, 0.52, LONG))
+	b.solid(Vector3(0, 0.51, -LONG * 0.5 + 0.06), Vector3(WIDE, 1.02, 0.15))
 
 
 static func _vault(b: Builder) -> void:
