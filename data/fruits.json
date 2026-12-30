@@ -1,0 +1,19 @@
+{
+  "share": 24,
+  "trees": ["Bloomwood Tree", "Broadleaf Tree"],
+  "regrow": 420,
+  "fruits": [
+    {"id": "sunplum", "tree": "Sunplum Tree", "shape": "plum", "color": "ffc02e", "low": "ff7a1c", "least": 2, "most": 4},
+    {"id": "emberfig", "tree": "Emberfig Tree", "shape": "fig", "color": "ff4a3d", "low": "b3143f", "least": 2, "most": 3},
+    {"id": "mistpear", "tree": "Mistpear Tree", "shape": "pear", "color": "c9f7d6", "low": "58d6cf", "least": 1, "most": 3},
+    {"id": "duskmelon", "tree": "Duskmelon Tree", "shape": "melon", "color": "8f6bff", "low": "4a2fb0", "least": 1, "most": 2}
+  ],
+  "islands": {
+    "home": {"sunplum": 6, "emberfig": 2, "mistpear": 1, "duskmelon": 1},
+    "grove": {"emberfig": 6, "sunplum": 2, "mistpear": 1},
+    "quarry": {"duskmelon": 5, "sunplum": 2},
+    "marsh": {"mistpear": 6, "duskmelon": 1, "emberfig": 1},
+    "hollow": {"duskmelon": 4, "mistpear": 3},
+    "storm": {"duskmelon": 3, "emberfig": 3, "sunplum": 1}
+  }
+}

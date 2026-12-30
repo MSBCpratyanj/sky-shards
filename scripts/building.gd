@@ -62,6 +62,7 @@ var busy := false ## the anchor is using the mouse, so building waits
 var forbidden: Callable ## (place) -> why nothing can be built there, or ""
 var cheap_bench: Callable ## whether the bench in use has energy
 var progress: Node ## progress.gd: technologies and bonuses; null in small tests
+var gathering: Node ## gathering.gd: the harvest tool; null in small tests, then a click gathers at once
 
 var _player: CharacterBody3D
 var _world: Node3D
@@ -778,9 +779,10 @@ func _update_lights() -> void:
 # --- Gathering --------------------------------------------------------------
 
 ## `at` is where the effects appear; by default the middle of the prop. A bush gives its berries
-## and stays; without berries it is dug up. `more` is how much more a creature gets out of it.
-func harvest(body: Node, at := Vector3.INF, more := 1.0) -> bool:
-	var got := take(body, at)
+## and stays; without berries it is dug up. `more` is how much more a creature or a good tool gets out of it. A tree is
+## felled together with its fruit; with `fruit_only` only that is picked, if there is any.
+func harvest(body: Node, at := Vector3.INF, more := 1.0, fruit_only := false) -> bool:
+	var got := take(body, at, fruit_only)
 	if got.is_empty():
 		return false
 	var amount := roundi(int(got["amount"]) * (more + bonus("gather")))
@@ -789,13 +791,18 @@ func harvest(body: Node, at := Vector3.INF, more := 1.0) -> bool:
 	var fiber := int(got["fiber"])
 	if fiber > 0:
 		inventory["fiber"] = int(inventory.get("fiber", 0)) + fiber
+	for fruit: String in got.get("fruit", {}):
+		var count := roundi(int(got["fruit"][fruit]) * (more + bonus("gather")))
+		inventory[fruit] = int(inventory.get(fruit, 0)) + count
+		get_tree().create_timer(0.45).timeout.connect(harvested.emit.bind(fruit, count, got["at"])) # after the wood, or one covers the other
 	inventory_changed.emit()
 	harvested.emit(got["resource"], amount, got["at"])
 	return true
 
 
-## Gathers something without giving it to anyone: { resource, amount, fiber, at }, or {}.
-func take(body: Node, at := Vector3.INF) -> Dictionary:
+## Gathers something without giving it to anyone: { resource, amount, fiber, at }, or {}. A felled tree with fruit also has
+## { fruit: { id: amount } }.
+func take(body: Node, at := Vector3.INF, fruit_only := false) -> Dictionary:
 	if not is_instance_valid(body) or not body.is_in_group("harvestable"):
 		return {}
 	if body.is_queued_for_deletion() or body.has_meta("harvested"):
@@ -803,6 +810,11 @@ func take(body: Node, at := Vector3.INF) -> Dictionary:
 	if body.has_method("pick") and body.ripe():
 		body.pick()
 		return { "resource": "berry", "amount": int(body.get_meta("amount")), "fiber": 1, "at": at if at.is_finite() else body.global_position + Vector3.UP * 0.5 }
+	var crop: Node = body.get_meta("fruit") if body.has_meta("fruit") else null
+	var hangs: bool = crop != null and crop.ripe()
+	if fruit_only and hangs:
+		crop.pick()
+		return { "resource": crop.fruit["id"], "amount": crop.amount, "fiber": 0, "at": at if at.is_finite() else body.global_position + Vector3.UP * 2.0 }
 	body.set_meta("harvested", true)
 	body.remove_from_group("harvestable")
 	if _world and _world.has_method("remember_gathered"):
@@ -819,7 +831,10 @@ func take(body: Node, at := Vector3.INF) -> Dictionary:
 	else:
 		at = Vector3.ZERO
 		body.queue_free()
-	return { "resource": resource, "amount": amount, "fiber": 1 if resource == "wood" else 0, "at": at }
+	var got := { "resource": resource, "amount": amount, "fiber": 1 if resource == "wood" else 0, "at": at }
+	if hangs:
+		got["fruit"] = { crop.fruit["id"]: crop.amount }
+	return got
 
 
 # --- Crafting ---------------------------------------------------------------
@@ -1039,6 +1054,8 @@ func _physics_process(delta: float) -> void:
 		_view.show_outline(null, null)
 		_set_aim(null, NO_AIM)
 		_loosen(null, 0.0)
+		if gathering:
+			gathering.work(null, Vector3.ZERO, delta, false)
 		return
 	_read_keys()
 
@@ -1063,6 +1080,8 @@ func _physics_process(delta: float) -> void:
 				"resource": resource, "amount": int(tree.get_meta("amount", 0)) }, true)
 		if tree.has_method("pick") and not tree.ripe(): # only cleared away while building
 			info.merge({ "verb": "Dig up", "resource": "wood", "amount": 1 } if not held().is_empty() else { "note": "The berries are growing back" }, true)
+		if gathering:
+			gathering.describe(tree, info)
 	elif part != null:
 		info.merge({ "kind": "part", "name": _defs[part.get_meta("part")]["name"] }, true)
 		if part.has_node("Door"):
@@ -1081,6 +1100,8 @@ func _physics_process(delta: float) -> void:
 
 	# Empty hands never damage a building.
 	_loosen(part if can_act and tree == null and not claimed and not held().is_empty() else null, delta)
+	if gathering:
+		gathering.work(tree, hit.get("position", Vector3.ZERO), delta, can_act and not claimed)
 	if not can_act:
 		return
 	if Input.is_action_just_pressed("use") and info["door"] != "":
@@ -1100,7 +1121,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("break_block") and not claimed:
 		if tree != null and info["note"] != "":
 			message.emit(info["note"])
-		elif tree != null:
+		elif tree != null and gathering == null:
 			harvest(tree, hit["position"])
 	elif Input.is_action_just_pressed("place_block") and not held().is_empty():
 		if spec.is_empty() or not place(spec):

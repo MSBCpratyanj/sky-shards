@@ -86,7 +86,7 @@ func jump() -> void:
 
 
 func play_action(kind: String) -> void:
-	if ACTION_TIME.has(kind):
+	if ACTION_TIME.has(kind) and _point < 0.5: # a tool that points at something stays there
 		_action = kind
 		_last_action = kind
 		_action_time = 0.0
@@ -121,6 +121,50 @@ func hold(tool: Mesh) -> void:
 		_tool.rotation.x = 0.25
 		_hand.add_child(_tool)
 	_tool.mesh = tool
+
+
+# --- Pointing a tool ------------------------------------------------------------------------
+
+var _point := 0.0 ## 1 = the right arm holds its tool towards _point_at
+var _point_for := 0.0 # seconds
+var _point_at := Vector3.ZERO
+
+
+## Holds the tool in the hand towards a place in the world. Call it again as long as it lasts.
+func point(at: Vector3) -> void:
+	_point_at = at
+	_point_for = 0.15
+	_face_aim = maxf(_face_aim, 0.3)
+
+
+## What is in the right hand, for the place of its tip; null before there was anything.
+func tool_node() -> MeshInstance3D:
+	return _tool
+
+
+func _point_arm(delta: float) -> void:
+	_point_for -= delta
+	_point = _damp(_point, 1.0 if _point_for > 0.0 and not _riding else 0.0, 14.0, delta)
+	const UPPER := 0.247
+	const FORE := 0.235
+	var first := Bone.UPPER_ARM_R
+	var shoulder := _globals[first].origin
+	var goal := to_local(_point_at) - shoulder + Vector3(0, 0.10, 0) # the tool hangs below the hand
+	goal.z = minf(goal.z, -0.35 * Vector2(goal.x, goal.y).length()) # never backwards through the body
+	goal = goal.normalized()
+	var way := goal * 0.33 + Vector3(-0.03, -0.12, 0)
+	var distance := way.length()
+	way /= distance
+	var out := Vector3(0.75, -0.65, 0.25) # the elbow points down and out
+	out = (out - way * out.dot(way)).normalized()
+	var along := (UPPER * UPPER + distance * distance - FORE * FORE) / (2.0 * distance)
+	var elbow := shoulder + way * along + out * sqrt(maxf(UPPER * UPPER - along * along, 0.0))
+	var wrist := shoulder + way * distance
+	_set_bone(first, Transform3D(_globals[first].basis.orthonormalized().slerp(_limb_basis(elbow - shoulder, -out).orthonormalized(), _point), shoulder))
+	_set_bone(first + 1, Transform3D(_globals[first + 1].basis.orthonormalized().slerp(_limb_basis(wrist - elbow, -out).orthonormalized(), _point), _child(first + 1, Basis.IDENTITY).origin))
+	var hum := Vector3(sin(_time * 71.0), sin(_time * 57.0), 0) * 0.012 if _point_for > 0.0 else Vector3.ZERO
+	var hand := Basis.looking_at(goal, Vector3.UP) * Basis.from_euler(hum) * Basis(Vector3.RIGHT, -_tool.rotation.x if _tool else 0.0)
+	_set_bone(first + 2, Transform3D(_globals[first + 2].basis.orthonormalized().slerp(hand, _point), _child(first + 2, Basis.IDENTITY).origin))
 
 
 ## 1 is solid, 0 is invisible. The shadow always stays.
@@ -173,6 +217,8 @@ func animate(delta: float, at: Vector3, velocity: Vector3, grounded: bool, wish:
 	for i in 2:
 		_pose_leg(i, feet[i])
 		_pose_arm(i, aim.y)
+		if i == 0 and (_point_for > 0.0 or _point > 0.01):
+			_point_arm(delta)
 		if _riding and _seat > 0.01:
 			_reach(i)
 	_pose_secondary(delta)
