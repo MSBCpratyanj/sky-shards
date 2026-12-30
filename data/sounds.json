@@ -106,7 +106,7 @@
 },
 "voice": {"volume": -9, "pitch": [0.95, 1.05], "distance": 34, "bus": "Effects", "gap": 0.35, "most": 2, "rank": 2},
 "notices": {"quest": "quest_done", "tech": "knowledge", "record": "knowledge", "fragment": "fragment", "island": "discovery", "level": "level_up", "charm": "discovery", "event": "ui_note"},
-"good_news": ["!", " made", "You got ", "of stone now", "is now part of"],
+"good_news": ["!", " made", "You got ", "of stone now", "of crystal now", "is now part of"],
 "voices": {
 	"mossback": {"kind": "hum"},
 	"petalfin": {"kind": "coo"},

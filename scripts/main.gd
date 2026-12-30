@@ -10,7 +10,8 @@ extends Node3D
 const Keys = preload("res://scripts/keys.gd")
 const Outer = preload("res://scripts/outer.gd")
 
-const PLAYER_SYSTEMS: Array[String] = ["atlas", "gathering", "weapons", "survival", "storage", "hook", "levels"]
+const Loading = preload("res://scripts/loading.gd")
+const PLAYER_SYSTEMS: Array[String] = ["atlas", "gathering", "weapons", "survival", "storage", "hook", "levels", "supply", "tips"]
 
 var gfx: Node
 var atmosphere: Node3D
@@ -41,6 +42,8 @@ var atlas: Node3D ## the map and its marks
 var storage: Node3D ## the crates
 var hook: Node3D ## the grappling hook
 var levels: Node3D ## experience and levels of the player
+var supply: Node3D ## supply pods that fall from the sky
+var tips: Node3D ## short hints at the right moment
 var sound: Node3D ## everything that is heard; null when only some parts are created
 var photo: Node ## the photo mode
 var save_game: Node ## saves and loads the home; null when only some parts are created
@@ -53,6 +56,12 @@ var _only := PackedStringArray()
 
 func _ready() -> void:
 	Keys.setup()
+	var loading: Node
+	if Loading.wanted():
+		loading = Loading.new()
+		add_child(loading)
+		for i in 2: # so that it is on the screen before the work begins
+			await get_tree().process_frame
 	var hour := -1.0
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--parts="):
@@ -190,6 +199,10 @@ func _ready() -> void:
 			hud.show_toast("A hard landing. Hold %s in the air to open the glider" % hud.Keys.glyph("jump") if progress.knows("glider") else "A hard landing. Water breaks a fall"))
 	if save_game:
 		save_game.restore()
+	if hud and save_game:
+		preload("res://scripts/renderer_choice.gd").begin(get_tree(), hud.show_toast)
+	if loading:
+		loading.finish()
 
 
 func _process(_delta: float) -> void:

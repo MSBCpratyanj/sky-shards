@@ -74,7 +74,7 @@ var storage: Node ## storage.gd: what lies in crates; null in small tests
 var workplace: Node3D ## the bench or fire whose page is open: prices look at the crates around it. null = around the player
 var bench: Node3D ## the bench that was used last
 var overview: Overview ## the view from above
-var upgrade: Upgrade ## rebuilds wooden parts in stone
+var upgrade: Upgrade ## rebuilds parts in stone or crystal
 var gathering: Node ## gathering.gd: the harvest tool; null in small tests, then a click gathers at once
 
 var _player: CharacterBody3D
@@ -773,7 +773,7 @@ func _add_legs(body: Node3D, part_style: String) -> void:
 # --- Doors and lights -------------------------------------------------------
 
 func _add_door(body: Node3D) -> void:
-	var data := Shapes.get_shape("door", "wood")
+	var data := Shapes.get_shape("door", Upgrade.door_style(body.get_meta("style")))
 	var leaf := AnimatableBody3D.new()
 	leaf.name = "Door"
 	leaf.sync_to_physics = false
@@ -1050,6 +1050,7 @@ func load_data(data: Dictionary) -> void:
 			things[i].set_meta("on", things[below[0]])
 		elif below.size() == 5 and below[0] >= 0 and below[0] < by_index.size() and by_index[below[0]] != null:
 			things[i].set_meta("on", by_index[below[0]].bodies.get(Vector4i(below[1], below[2], below[3], below[4])))
+	upgrade.look_again()
 
 
 func _load_building(data: Dictionary) -> Building:

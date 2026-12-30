@@ -4,6 +4,7 @@ config_version=5
 
 config/name="Sky Shards"
 run/main_scene="res://main.tscn"
+config/project_settings_override="user://renderer.cfg"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [display]

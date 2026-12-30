@@ -35,6 +35,9 @@ static func _build(b: Builder, shape: String, style: String) -> void:
 	if Machines.has(shape):
 		Machines.build(b, shape, style)
 		return
+	if style == "crystal": # not preloaded, as it uses the pieces of this file
+		load("res://scripts/crystal_shapes.gd").build(b, shape)
+		return
 	match shape:
 		"foundation": _foundation(b, style)
 		"leg": _leg(b, style)
@@ -136,6 +139,9 @@ static func _backing(b: Builder, look: String, area: Rect2, at: Transform3D, dep
 ## upper and left border, `caps` of the back and the front. `slope` is a line [point, direction to keep].
 static func _masonry(b: Builder, look: String, area: Rect2, depth: float, at := Transform3D.IDENTITY, edges := "nfnf", caps := "rr",
 		course := 0.38, longest := 0.92, slope := [], bevel := 0.028) -> void:
+	if b.cut:
+		load("res://scripts/crystal_shapes.gd").fill(b, look, area, depth, at, edges, caps, slope)
+		return
 	var rows := maxi(roundi(area.size.y / course), 1)
 	var weights := []
 	var sum := 0.0
@@ -626,6 +632,9 @@ static func _slope(turn: Basis) -> Transform3D:
 
 ## Overlapping tiles. `hip` cuts them along the diagonal of a corner: 1 at the right end, -1 at the left, 0 not.
 static func _tiles(b: Builder, style: String, turn: Basis, hip: float) -> void:
+	if b.cut:
+		load("res://scripts/crystal_shapes.gd").scales(b, turn, hip)
+		return
 	const ROWS := 7
 	var plane := _slope(turn)
 	var look := "tile_" + style

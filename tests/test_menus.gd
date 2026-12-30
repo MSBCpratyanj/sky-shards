@@ -201,7 +201,7 @@ func _reach() -> void:
 
 	hud.show_tab("journal")
 	var titles: Array = hud._journal.PAGES.map(func(p: Array) -> String: return p[0])
-	check(titles == ["story", "islands", "resonance", "research", "sky", "companions", "energy", "records"], "the journal has its eight pages")
+	check(titles == ["story", "islands", "resonance", "research", "sky", "companions", "energy", "records", "tips"], "the journal has its nine pages")
 	check(hud._journal._tabs["research"].disabled and hud._journal._tabs["energy"].disabled, "what the story has not opened yet is locked")
 	unlock_journal()
 	hud._journal.show_page("story")
