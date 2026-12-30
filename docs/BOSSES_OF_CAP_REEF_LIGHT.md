@@ -86,6 +86,6 @@ programs ran at the same time, and single runs fell to 33 to 59 fps, the empty c
 |---|---|---|---|
 | The Mycel Matron | 14.2 ms (70 fps) | 14.9 ms (67 fps) | 12.7 ms (79 fps) |
 | Tidecrown | 14.0 ms (71 fps) | 13.3 ms (75 fps) | 13.1 ms (77 fps) |
-| Facet | 14.3 ms (70 fps) | 14.7 ms (68 fps) | 13.6 ms (73 fps) |
+| Facet | 13.6 ms (73 fps) | 14.1 ms (71 fps) | 13.6 ms (73 fps) |
 
 Needs verification: the same on a quiet machine, and in the real dungeons.
