@@ -101,7 +101,17 @@ func _isle(island: Node3D, id: String) -> void:
 			var at: Vector3 = item["at"].origin
 			return Vector2(at.x - landing.x, at.z - landing.z).length() < 18.0 and not item["variant"].get("shapes", []).is_empty())
 		check(trees.is_empty(), "nothing stands within 18 m of the landing (%d)" % trees.size())
-	var ways: Dictionary = island.land.meta["ways"]
+		var middle: Vector3 = island.to_global(landing + Vector3(-8.5, 0.5, 2)) # not on the road
+		main.player.global_position = middle
+		await wait(20)
+		var plot: Transform3D = await Houses.clear_plot(main.building, middle, 3.6)
+		main.building.inventory = { "wood": 400, "stone": 200, "crystal": 6 }
+		main.player.global_position = plot.origin + Vector3(0, 3.0, 9.0)
+		await wait(4)
+		var hut: Dictionary = await Houses.build(main.building, plot.translated(Vector3.UP * 0.5), "wood", Houses.cottage())
+		check(hut["refused"].is_empty(), "a house can be built there %s" % str(hut["refused"]))
+	var ways: Dictionary = island.land.meta["ways"].duplicate()
+	ways.merge(island.land.meta.get("caves", {}))
 	for name_: String in ways:
 		if not options.has("ways") or name_ in options["ways"].split(","):
 			if options.has("ways") or name_ in ["gate", "dungeon"]:

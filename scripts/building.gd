@@ -358,7 +358,7 @@ func problem(spec: Dictionary) -> String:
 		return forbidden.call(spec["at"].origin)
 	if def["slot"] in ["base", "free"] and _world and _world.has_method("drifting_at"):
 		var island: Node3D = _world.drifting_at(spec["at"].origin)
-		if island != null:
+		if island != null and not island.outer: # the isles of the outer sky stay where they are
 			return "Pull %s home first" % island.title
 	if spec["building"] != null:
 		var trouble: String = spec["building"].grid.problem(spec["place"], def["slot"], spec["turn"])

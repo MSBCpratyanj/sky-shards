@@ -220,6 +220,16 @@ Taken with `tests/shot_jobs.gd`, `tests/shot_eggs.gd` and `tests/shot_boosts.gd`
 Taken on a stand-in island with the land of Storm, before the real isles existed. How it works: [OUTER_ADVENTURE.md](../OUTER_ADVENTURE.md).
 Pictures: `tests/shot_outer.gd`.
 
+## The Long Dunes, Frostcrown and Emberfell
+
+![The Long Dunes](isles_sand_ice_fire/dunes.jpg)
+![Frostcrown](isles_sand_ice_fire/frost.jpg)
+![Emberfell](isles_sand_ice_fire/ember.jpg)
+
+Three new isles, so there is nothing before them. Folder [isles_sand_ice_fire](isles_sand_ice_fire): also at night, with OpenGL, from
+500 m, their maps and the icons of what is found there. Taken with `tests/shot_islands.gd`. How they work:
+[ISLES_SAND_ICE_FIRE.md](../ISLES_SAND_ICE_FIRE.md).
+
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 

@@ -1,13 +1,13 @@
 extends "res://tests/expansion_test.gd"
 ## The isles of the outer sky: which ones a home gets, that they stay where they are, and that one can walk on them.
 ## Then the adventure: gates and the journey, what one finds, the climate, building, coming to, map, journal and story.
-## --only=plan, files, isle, save, gates, travel, wake, base, finds, climate, story or pages
+## --only=plan, files, isle, ground (lava and ice: --isles=ember), save, gates, travel, wake, base, finds, climate, story or pages
 
 const Outer = preload("res://scripts/outer.gd")
 const Biomes = preload("res://scripts/biomes.gd")
 const Modes = preload("res://scripts/modes.gd")
 const Record = preload("res://scripts/creatures/record.gd")
-const PARTS := ["plan", "files", "isle", "save", "gates", "travel", "wake", "base", "finds", "climate", "story", "pages"]
+const PARTS := ["plan", "files", "isle", "ground", "save", "gates", "travel", "wake", "base", "finds", "climate", "story", "pages"]
 
 
 func _run() -> void:
@@ -100,6 +100,47 @@ func _isle() -> void:
 		check(main.discovery.here == id and main.progress.has("visited " + id), "%s is known now" % id)
 		check(main.creatures.all.any(func(c: Node3D) -> bool: return c.r.island == id), "creatures live on %s" % id)
 	check(main.progress.fact("islands discovered") == 0.0, "they are not counted with the five islands of the story")
+
+
+## Lava hurts, throws one out and is no water. Frozen lakes carry.
+func _ground() -> void:
+	for isle: Node3D in main.outer.isles():
+		var lakes: Array = isle.land.meta.get("crusts", [])
+		if lakes.is_empty():
+			continue
+		var id: String = isle.info["id"]
+		var player: CharacterBody3D = main.player
+		player.velocity = Vector3.ZERO
+		player.set_physics_process(false)
+		player.global_position = isle.to_global(isle.place("landing") + Vector3.UP * 40.0)
+		for i in 1500:
+			if isle.solid:
+				break
+			await physics_frame
+		for lake: Dictionary in lakes:
+			var at: Vector3 = isle.place("crater" if lake["look"] == "lava" else "lake")
+			var spot: Vector3 = isle.to_global(at)
+			check(main.world.water_level(spot) < -500.0, "the %s of %s is no water" % [lake["look"], id])
+			player.velocity = Vector3.ZERO
+			player.health = player.most_health()
+			player.global_position = spot + Vector3.UP * 1.5
+			player.set_physics_process(true)
+			if lake["look"] == "ice":
+				await wait(60)
+				check(player.is_on_floor() and absf(player.global_position.y - spot.y) < 0.25, "one can walk on the ice (%.2f m)" % (player.global_position.y - spot.y))
+				continue
+			check(absf(main.world.lava_level(spot) - spot.y) < 0.2, "the world knows how high the lava is")
+			var creature: Node3D = main.creatures.all.filter(func(c: Node3D) -> bool: return not c.info.get("flies", false))[0]
+			check(creature.ground(spot + Vector3.UP * 2.0) == Vector3.INF, "creatures do not go there")
+			for i in 900:
+				await physics_frame
+				player.health = maxf(player.health, 40.0)
+				var here: Vector3 = isle.to_local(player.global_position)
+				if player.is_on_floor() and isle.land.lava_at(here.x, here.z) < -900.0:
+					break
+			var end: Vector3 = isle.to_local(player.global_position)
+			check(player.health < player.most_health(), "lava hurts")
+			check(isle.land.lava_at(end.x, end.z) < -900.0 and isle.land.inside(end.x, end.z, 0.0), "it throws one back to the shore, at %s" % end)
 
 
 func _save() -> void:

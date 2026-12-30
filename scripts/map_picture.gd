@@ -9,6 +9,9 @@ const Style = preload("res://scripts/hud_style.gd")
 const Props = preload("res://scripts/world_props.gd")
 const Land = preload("res://scripts/land.gd")
 const Biomes = preload("res://scripts/biomes.gd")
+const SAND := Color(0.93, 0.78, 0.52)
+const LAVA := Color(1.0, 0.46, 0.16)
+const ICE := Color(0.66, 0.88, 0.97)
 
 const SHADERS := { "map_island": preload("res://shaders/map_island.gdshader"), "map_fog": preload("res://shaders/map_fog.gdshader") }
 const ROOM := 62.0 ## metres around the island for the cliff and the haze
@@ -225,7 +228,24 @@ func _read_streams() -> void:
 		colors.resize(points.size())
 		for i in points.size():
 			points[i] = Vector3(points[i].x, points[i].z, 0.0)
-			colors[i] = Color(0.36, 0.76, 0.84).lerp(Color(0.92, 0.98, 1.0), clampf(foam[i].r * 0.8, 0.0, 0.8)) if i < foam.size() else Color(0.36, 0.76, 0.84)
+			colors[i] = { "lava": LAVA, "sand": SAND }[one["look"]] if one.has("look") else Color(0.36, 0.76, 0.84).lerp(Color(0.92, 0.98, 1.0), clampf(foam[i].r * 0.8, 0.0, 0.8)) if i < foam.size() else Color(0.36, 0.76, 0.84)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = points
+		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_INDEX] = parts["i"].to_int32_array()
+		_streams.append(arrays)
+	for one: Dictionary in meta.get("crusts", []):
+		var parts := {}
+		for part: String in ["v", "i"]:
+			var entry: Array = meta["blobs"][one["key"] + part]
+			file.seek(8 + size + int(entry[0]))
+			parts[part] = file.get_buffer(int(entry[1])).decompress(int(entry[2]), FileAccess.COMPRESSION_DEFLATE)
+		var points: PackedVector3Array = parts["v"].to_vector3_array()
+		var colors := PackedColorArray()
+		for i in points.size():
+			points[i] = Vector3(points[i].x, points[i].z, 0.0)
+			colors.append(LAVA if one["look"] == "lava" else ICE)
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = points

@@ -367,6 +367,17 @@ func _water_of(ground: Land, at: Vector3) -> float:
 	return level + at.y - here.y if level > -900.0 and here.y > ground.height_at(here.x, here.z) - 1.5 else -1000.0
 
 
+## Height of the lava at this place, or far below where there is none.
+func lava_level(at: Vector3) -> float:
+	for island in sky_islands:
+		if island.land and not island.land._hot.is_empty():
+			var here := island.to_local(at)
+			var level: float = island.land.lava_at(here.x, here.z)
+			if level > -900.0:
+				return level + at.y - here.y
+	return -1000.0
+
+
 ## The grounds that come from files: home and the large ones among the others.
 func lands() -> Array[Land]:
 	var list: Array[Land] = [land]

@@ -1,0 +1,3 @@
+{ "id": "frost", "biome": "frost", "name": "Frostcrown", "about": "A lake that has not moved for a thousand years, and above it a crown of ice that nobody wears.",
+  "level": [9, 14], "wild": [4, 3], "lives": { "cloudbison": 2, "dewbell": 1, "lanternmoth": 1, "skyrill": 1, "shardback": 1, "stormshell": 1, "gloomskitter": 1, "hollowjaw": 1 },
+  "boss": "rimehorn", "climate": "cold", "tone": "dfeaf4", "stone": "7fb2d4" }

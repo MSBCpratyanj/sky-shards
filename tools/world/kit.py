@@ -81,8 +81,10 @@ class Design(Island):
         self.gap = (rx, rz)
         return curve(points, 0.7)
 
-    def roads(self, ways, steepest=0.36, wide=1.7, middle=17):
-        """Lays paths over the ground: `ways` is name -> points. They cut into hills so that one can always walk."""
+    def roads(self, ways, steepest=0.36, wide=1.7, middle=17, pinned=None):
+        """Lays paths over the ground: `ways` is name -> points. They cut into hills so that one can always walk.
+        `pinned(x, z)`: metres in which a path keeps the height that is there at its end, so that it does not lift a place or a
+        path from which it starts."""
         before = self.h.copy()
         lines = {}
         for name, points in ways.items():
@@ -92,9 +94,13 @@ class Design(Island):
                 if len(p) > 2:
                     y[np.argmin(np.hypot(line[:, 0] - p[0], line[:, 1] - p[1]))] = p[2]
             k = np.ones(17) / 17
+            raw, along = y, np.arange(len(y))
+            keeps = (along < pinned(*line[0, :2])) | (along[::-1] < pinned(*line[-1, :2])) if pinned else None
             for _ in range(3):
                 y = np.convolve(np.pad(y, 8, mode="edge"), k, "valid")
             for _ in range(900):
+                if pinned:
+                    y = np.where(keeps, raw, y)
                 d = np.clip(np.diff(y), -steepest, steepest) - np.diff(y)
                 y[1:] += d * 0.5
                 y[:-1] -= d * 0.5

@@ -229,6 +229,7 @@ class Island:
         self.waters, self.falls, self.things, self.flora, self.blobs = [], [], {}, {}, {}
         self.sheets = []  # the waters as they are drawn
         self.cave_waters = []  # level, where, floor
+        self.crusts, self.flows = [], {}  # lava and ice: look, level, where, depth; number of a fall -> what it is instead of water
         self.deep = {}  # chunks with caves, see caves.py
 
     # The outline is a function of the angle, so a point is either inside or outside.
@@ -276,6 +277,29 @@ class Island:
         """A ribbon of running water along [x, z, height] points."""
         self.falls.append((np.asarray(line, float), width))
 
+    def crust(self, look, level, where, depth=None):
+        """A lake that is no water: "lava", which hurts, or "ice", which one walks on. `where` is a mask. The ground of lava must
+        lie lower than `level`; ice covers level ground, and `depth` is how deep it looks there."""
+        self.crusts.append((look, float(level), where, depth))
+        self.keep[blur(np.asarray(where, float), 1.0) > 0.05] = 1
+
+    def flow(self, look, line, width):
+        """Like river(), of "lava" or "sand"."""
+        self.flows[len(self.falls)] = look
+        self.river(line, width)
+
+    def _heat(self):
+        """How high lava stands at each point of the grid, or -1000: lakes and streams."""
+        heat = np.full((self.n, self.n), -1000.0)
+        for look, level, where, _ in self.crusts:
+            if look == "lava":
+                heat = np.where((where > 0) & (self.h < level), level, heat)
+        for i in [i for i, look in self.flows.items() if look == "lava"]:
+            line, width = self.falls[i]
+            far, index = near_line(self.x, self.z, line)
+            heat = np.where((far < np.max(width) * 0.45) & (self.edge < 1.0), np.maximum(heat, line[index, 2] + 0.05), heat)
+        return heat
+
     # --- Meshes ---
 
     def _grid_mesh(self, cx, cz, by):
@@ -305,11 +329,15 @@ class Island:
         tris = np.vstack([t1[some], t2[some]])
         # Triangles whose three corners were all moved onto the rim have no area worth drawing.
         moved = out.ravel()[tris].all(1)
-        tris = tris[~moved]
+        if not getattr(self, "whole_rim", False):  # isles without rocks on their rim keep them: there one would see gaps
+            tris = tris[~moved]
         inner = points
         # A skirt hides the cracks between levels of detail.
         ring = np.concatenate([ids[0, :], ids[1:, -1], ids[-1, -2::-1], ids[-2:0:-1, 0]])
         low = points[ring] - [0, by * 1.1 + 0.3, 0]
+        if getattr(self, "whole_rim", False):  # near the rim a deep skirt would look out of the cliff below
+            inside = (rim - r).ravel()[ring]
+            low[:, 1] = points[ring, 1] - np.clip(inside * 0.4, 0.2, by * 1.1 + 0.3)
         first = len(points)
         nxt = np.roll(np.arange(len(ring)), -1)
         s1 = np.stack([ring, first + np.arange(len(ring)), ring[nxt]], 1)
@@ -497,7 +525,7 @@ class Island:
             foam[i] = max(foam[i - 1] * np.exp(-ds[i] / 3.0), fall[i] * min(foam[i - 1] + 0.40 * drop, 1.0) if fall[i] > 0.2 else 0)
         there = np.ones(n)
         into_sky = line[-1, 2] < -20
-        lakes = [level for level, _ in self.waters]
+        lakes = [level for level, _ in self.waters] + [c[1] for c in self.crusts]
         def inside(rows):
             """How far the stream runs at the height of the lake it begins or ends in: there it melts into it."""
             level = min(lakes, key=lambda v: abs(line[rows[0], 2] - v))
@@ -613,7 +641,19 @@ class Island:
         for i, (line, width) in enumerate(self.falls):
             v, uv, uv2, color, t, mist = self._stream(line, width)
             self.blobs.update({"r%dv" % i: v, "r%du" % i: uv, "r%dw" % i: uv2, "r%dc" % i: color, "r%dm" % i: mist, "r%di" % i: t})
-            self.meta["falls"].append({"key": "r%d" % i})
+            self.meta["falls"].append({"key": "r%d" % i} | ({"look": self.flows[i]} if i in self.flows else {}))
+        if self.crusts:
+            self.meta["crusts"] = []
+        for i, (look, level, where, depth) in enumerate(self.crusts):
+            keep = self.h
+            if depth is not None:
+                self.h = np.where(where > 0, level - depth, np.maximum(keep, level + 0.05))
+            v, uv, t = self._water_mesh(level, (where > 0) & (self.h < level))
+            self.h = keep
+            self.blobs.update({"l%dv" % i: v, "l%du" % i: uv, "l%di" % i: t})
+            self.meta["crusts"].append({"look": look, "level": level, "key": "l%d" % i})
+        if "lava" in self.flows.values() or any(c[0] == "lava" for c in self.crusts):
+            self.blobs["hot"] = self._heat().astype(np.float32)
         for kind, rows in self.things.items():
             self.blobs["t_" + kind] = np.asarray(rows, np.float32).reshape(-1, 5)  # x, y, z, turn, size
         self.meta["things"] = {k: len(v) for k, v in self.things.items()}
@@ -664,6 +704,8 @@ class Island:
         c *= light[..., None]
         for level, wet in self.waters:
             c[wet] = mix(np.array((70, 170, 180.0)), np.array((24, 86, 120.0)), np.clip(level - self.h[wet], 0, 2.5)[:, None] / 2.5)
+        for look, level, where, _ in self.crusts:
+            c[(where > 0) & (self.h < level + 0.02)] = (255, 120, 30) if look == "lava" else (150, 205, 235)
         c[self.edge > 1] = (196, 214, 232)
         im = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).resize((self.n * scale,) * 2, Image.BICUBIC)
         d = ImageDraw.Draw(im)

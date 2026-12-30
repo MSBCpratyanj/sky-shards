@@ -18,6 +18,7 @@ uniform float brightness = 1.35;
 uniform float tiles = 0.55;
 uniform float living_color = 1.0; // how much of the texture's own colour is kept
 uniform float moss_amount = 0.6;
+uniform vec3 cover_tint = vec3(1.0); // for isles whose meadows are not green
 uniform vec3 rune_color : source_color = vec3(0.25, 1.0, 0.92);
 
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
@@ -116,7 +117,7 @@ void fragment() {
 		vec4 cover = mix(textureLod(moss_albedo, p.xz * 1.4, lod + 0.5),
 			textureLod(grass_albedo, p.xz * 1.4, lod + 0.5) * 1.15, smoothstep(0.35, 0.6, fract(seed * 5.1 + drift * 0.6)));
 		// The textures only give light and dark; the colour is the green of the meadow.
-		cover.rgb = dot(cover.rgb, vec3(0.30, 0.50, 0.20)) * mix(vec3(0.62, 1.02, 0.42), vec3(0.74, 1.18, 0.40), drift);
+		cover.rgb = dot(cover.rgb, vec3(0.30, 0.50, 0.20)) * mix(vec3(0.62, 1.02, 0.42), vec3(0.74, 1.18, 0.40), drift) * cover_tint;
 		float k = smoothstep(0.35, 0.65, mossy + (cover.a - stone.a) * 0.35);
 		color = mix(color, cover.rgb, k);
 		ao_rough = mix(ao_rough, vec2(0.7 + 0.3 * cover.a, 0.95), k);
