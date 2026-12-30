@@ -761,17 +761,12 @@ static func _list(price: Dictionary) -> String:
 
 ## The first thing of a price that there is not enough of, or "".
 func missing(price: Dictionary) -> String:
-	for thing: String in price:
-		if int(_building.inventory.get(thing, 0)) < int(price[thing]):
-			return thing
-	return ""
+	return _building.missing(price)
 
 
 func pay(price: Dictionary) -> bool:
-	if missing(price) != "":
+	if not _building.pay(price):
 		return false
-	for thing: String in price:
-		_building.inventory[thing] -= int(price[thing])
 	_building.inventory_changed.emit()
 	return true
 

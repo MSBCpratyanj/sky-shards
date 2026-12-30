@@ -4,6 +4,7 @@ extends Control
 signal closed
 
 const Style = preload("res://scripts/hud_style.gd")
+const Stock = preload("res://scripts/hud_stock.gd")
 
 var _survival: Node3D
 var _cooking: Node3D
@@ -147,8 +148,7 @@ func _add_row(parent: Node, dish: Dictionary) -> void:
 	var amounts := {}
 	for what: String in dish["needs"]:
 		price.add_child(Style.picture(Style.resource_icon(what if _building.items.has(what) else "berry"), 20.0))
-		var amount := Style.label("", Style.SMALL, Style.TEXT, 600)
-		amount.custom_minimum_size.x = 104
+		var amount := Stock.new(104.0, Style.SMALL)
 		price.add_child(amount)
 		amounts[what] = amount
 	var button := Button.new()
@@ -166,10 +166,7 @@ func refresh() -> void:
 		var dish: Dictionary = row["dish"]
 		for what: String in row["amounts"]:
 			var have: int = _cooking.has(what)
-			var need := int(dish["needs"][what])
-			var label: Label = row["amounts"][what]
-			label.text = "%d / %d %s" % [have, need, _building.item(what)["name"].to_lower()]
-			label.add_theme_color_override("font_color", Style.TEXT if have >= need else Style.DANGER)
+			row["amounts"][what].tell(have, have - _cooking.carried(what), int(dish["needs"][what]), _building.item(what)["name"].to_lower())
 		var problem: String = _cooking.problem(dish, _cooking.here)
 		row["button"].disabled = problem != ""
 		row["button"].text = "Fire is full" if problem == "The fire is full" else "Cook  %d s" % int(dish["seconds"])
@@ -205,6 +202,7 @@ func _process(delta: float) -> void:
 func open() -> void:
 	_done_for = 0.0
 	_cooking.page_open = true
+	_building.work_at(_cooking.here)
 	refresh()
 	_scroll.custom_minimum_size = Vector2(minf(760.0, size.x - 70.0), minf(558.0, size.y - 130.0))
 	_scroll.scroll_vertical = 0
@@ -214,6 +212,7 @@ func open() -> void:
 
 func close() -> void:
 	_cooking.page_open = false
+	_building.work_at(null)
 	_fade(0.0)
 	_tween.tween_callback(hide)
 
