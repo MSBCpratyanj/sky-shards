@@ -348,7 +348,7 @@ func _friend(friend: Node3D) -> Dictionary:
 
 func _mark(id: String) -> Dictionary:
 	var one: Dictionary = marks[id]
-	var look: Array = { "bag": ["map_bag", Color("ffd479"), "What you lost lies here"], "bed": ["map_bed", Color("b9a7ff"), "You wake up here"] }.get(one["kind"], ["map_mark", Style.TEXT, ""])
+	var look: Array = { "bag": ["map_bag", Color("ffd479"), "What you lost lies here"], "bed": ["map_bed", Color("b9a7ff"), "You wake up here"], "supply": ["map_supply", Color("ffb35e"), "Go there and hold the use key to open it"] }.get(one["kind"], ["map_mark", Style.TEXT, ""])
 	return _place("mark " + id, "bag", one["title"], look[2], look[0], look[1], null, one["at"])
 
 

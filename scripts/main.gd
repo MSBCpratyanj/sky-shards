@@ -8,7 +8,7 @@ extends Node3D
 
 const Keys = preload("res://scripts/keys.gd")
 
-const PLAYER_SYSTEMS: Array[String] = ["atlas", "gathering", "weapons", "survival", "storage", "hook", "levels"]
+const PLAYER_SYSTEMS: Array[String] = ["atlas", "gathering", "weapons", "survival", "storage", "hook", "levels", "supply"]
 
 var gfx: Node
 var atmosphere: Node3D
@@ -38,6 +38,7 @@ var atlas: Node3D ## the map and its marks
 var storage: Node3D ## the crates
 var hook: Node3D ## the grappling hook
 var levels: Node3D ## experience and levels of the player
+var supply: Node3D ## supply pods that fall from the sky
 var sound: Node3D ## everything that is heard; null when only some parts are created
 var photo: Node ## the photo mode
 var save_game: Node ## saves and loads the home; null when only some parts are created
@@ -165,6 +166,8 @@ func _ready() -> void:
 			hud.show_toast("A hard landing. Hold %s in the air to open the glider" % hud.Keys.glyph("jump") if progress.knows("glider") else "A hard landing. Water breaks a fall"))
 	if save_game:
 		save_game.restore()
+	if hud and save_game:
+		preload("res://scripts/renderer_choice.gd").begin(get_tree(), hud.show_toast)
 
 
 func _process(_delta: float) -> void:

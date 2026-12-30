@@ -25,7 +25,7 @@ const PICTURE_PLAY := 300.0 ## and during play, where taking one costs a moment
 
 ## Systems of the expansion, in the order in which they are put back. Each has save_data() and load_data(),
 ## and copes with an empty dictionary, which is what an older home gives it.
-const SYSTEMS: Array[String] = ["discovery", "restoration", "ruins", "energy", "sky", "companions", "wrecks", "guardians", "spire", "atlas", "gathering", "weapons", "survival", "storage", "hook", "levels"]
+const SYSTEMS: Array[String] = ["discovery", "restoration", "ruins", "energy", "sky", "companions", "wrecks", "guardians", "spire", "atlas", "gathering", "weapons", "survival", "storage", "hook", "levels", "supply"]
 
 static var folder := "user://" ## tests use another one. The first home lies in it, the others below it
 static var forced := false ## tests turn this on; otherwise only real play is saved
