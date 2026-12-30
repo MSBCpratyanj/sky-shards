@@ -468,7 +468,7 @@ func _waltz(t: float) -> bool:
 			spot = _from.lerp(_to, smoothstep(at + 1.05, at + 1.55, t))
 			court.strike_circle(spot, 3.0, power(), 3.4, "", 8.0)
 		if now(at + 1.55):
-			if i % 2 == 1: # a ring after every second step
+			if i == 1: # one ring in the middle
 				court.wave(spot, 6.2, power("", 0.7), "spore")
 			court.puff("dust", spot, 3.0)
 			court.sound("swing", spot, 4.0, 0.6)

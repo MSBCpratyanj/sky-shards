@@ -188,25 +188,25 @@ func attack(id: String, t: float) -> bool:
 func _sweep(t: float) -> bool:
 	var times := 2 if phase < 3 else 3
 	for i in times:
-		var at := 1.4 * i
+		var at := 1.6 * i
 		var right := i % 2 == 0
 		if t >= at and t < at + 0.4:
 			turn_to(court.here(), 150.0)
 		if now(at):
 			pose("right" if right else "left", 0.75)
 		if now(at + 0.3):
-			court.fan(spot, court.here() - spot, 66.0, 8.4, secs(1.05), power(), { "look": "", "push": 9.0, "shake": 0.3 })
-		if now(at + 1.17):
+			court.fan(spot, court.here() - spot, 60.0, 7.6, secs(1.15), power(), { "look": "", "push": 9.0, "shake": 0.3 })
+		if now(at + 1.27):
 			pose("right_hit" if right else "left_hit", 0.18, "strike")
 			court.sound("swing", spot, 4.0, 0.6)
-	return t > 1.4 * times + 0.35
+	return t > 1.6 * times + 0.25
 
 
 ## The crusher comes down on the player; the last time it cannot get it out again.
 func _pin(t: float) -> bool:
 	var times := phase
 	for i in times:
-		var at := 1.75 * i
+		var at := 1.95 * i
 		if t >= at and t < at + 0.55:
 			turn_to(court.here(), 220.0)
 		if now(at):
@@ -214,12 +214,12 @@ func _pin(t: float) -> bool:
 		if now(at + 0.6):
 			_hit_at = court.here()
 			walk(court.inside(_hit_at - (_hit_at - spot).normalized() * 5.4, 2.0), 7.5)
-			court.circle(_hit_at, 2.8, secs(1.0), power(), { "look": "stone", "shake": 0.7, "does": "root" if i == times - 1 else "", "push": 3.0, "tall": 3.6, "sound": "boss_break" })
-		if t > at + 0.6 and t < at + 1.4:
+			court.circle(_hit_at, 2.6, secs(1.1), power(), { "look": "stone", "shake": 0.7, "does": "root" if i == times - 1 else "", "push": 3.0, "tall": 3.6, "sound": "boss_break" })
+		if t > at + 0.6 and t < at + 1.5:
 			turn_to(_hit_at, 200.0)
-		if now(at + 1.42):
+		if now(at + 1.52):
 			pose("slam", 0.18, "strike")
-	if t > 1.75 * times + 0.1:
+	if t > 1.95 * times + 0.1:
 		_stuck = true
 		say("stuck")
 		return true
@@ -342,7 +342,8 @@ func _geysers(t: float) -> bool:
 	var last := 0.4 + 0.5 * (5 + 2 * phase)
 	if each(0.5, 0.4, last):
 		var pace := court.global_basis.inverse() * _player.velocity
-		_geyser(court.inside(court.here() + Vector2(pace.x, pace.z).limit_length(6.0) * 0.45, 1.0))
+		var aside := Vector2.from_angle(randf() * TAU) * randf_range(3.0, 5.0) if int(_attack_time / 0.5) % 3 == 2 else Vector2.ZERO # every third one misses
+		_geyser(court.inside(court.here() + aside + Vector2(pace.x, pace.z).limit_length(6.0) * 0.45, 1.0))
 		if phase > 1:
 			_geyser(court.anywhere(2.0))
 	return t > last + 1.2
@@ -451,23 +452,23 @@ func _spin(t: float) -> bool:
 		_spinning = true
 	yaw += get_physics_process_delta_time() * tempo * 13.0 * smoothstep(0.3, 1.2, t)
 	for i in times:
-		var at := 0.7 + 2.0 * i
+		var at := 0.7 + 2.2 * i
 		if now(at):
 			_from = spot
 			_to = _far_edge(spot, (court.here() - spot).normalized(), 3.6)
 			_run_time = clampf(_from.distance_to(_to) / 20.0, 0.3, 0.8)
-			court.strip(_from, _to + (_to - _from).normalized() * 3.0, 3.0, secs(1.1), 0.0, { "look": "" })
-		if t >= at + 1.1 and t <= at + 1.1 + _run_time:
-			spot = _from.lerp(_to, clampf((t - at - 1.1) / _run_time, 0.0, 1.0))
+			court.strip(_from, _to + (_to - _from).normalized() * 3.0, 3.0, secs(1.25), 0.0, { "look": "" })
+		if t >= at + 1.25 and t <= at + 1.25 + _run_time:
+			spot = _from.lerp(_to, clampf((t - at - 1.25) / _run_time, 0.0, 1.0))
 			court.strike_circle(spot, 3.0, power(), 3.6, "", 12.0)
-		if now(at + 1.1 + _run_time):
+		if now(at + 1.25 + _run_time):
 			spot = _to
-			if i % 2 == 1: # a ring after every second run
+			if i == 1: # one ring in the middle
 				court.wave(spot, 6.2, power("", 0.6), "water")
 			court.puff("stone", spot, 3.0)
 			court.sound("boss_break", spot, 2.0, 0.6)
 			_player.shake(0.4)
-	if t > 0.7 + 2.0 * times:
+	if t > 0.7 + 2.2 * times:
 		_spinning = false
 		return true
 	return false

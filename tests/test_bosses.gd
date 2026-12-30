@@ -29,6 +29,7 @@ var floor_: Node3D
 var events: Array[String] = []
 var careful := true
 var still := false
+var _around := 1.0 ## which way round the boss
 var weapon := "blade"
 var bow := "crossbow"
 var report := {}
@@ -148,7 +149,7 @@ func play(most: float) -> void:
 		if is_instance_valid(f) and is_instance_valid(f.court) and f.court.hits > hits:
 			report["hits"] += 1
 			if options.has("talk"):
-				print("INFO %.1f s: hit in %s (%s), health %d, boss %.0f %%" % [report["time"], f.attacking, f.part, player.health, f.r.health / f.r.full * 100.0])
+				print("INFO %.1f s: hit in %s (%s), health %d, boss %.0f %%, %.1f m above the floor, %.1f m away, waves %s" % [report["time"], f.attacking, f.part, player.health, f.r.health / f.r.full * 100.0, f.court.to_local(player.global_position).y, f.court.here().distance_to(f.spot), f.court.marks.waves.map(func(mark: Dictionary) -> float: return snappedf(mark["reach"], 0.1))])
 		if not still and player.health < player.most_health() * 0.35 and report.get("food", 0) < 4: # eats something, as people do
 			report["food"] = report.get("food", 0) + 1
 			player.heal(60.0)
@@ -190,6 +191,9 @@ func _think(f: Node3D) -> void:
 	if still:
 		return
 	var here: Vector2 = f.court.here()
+	if careful and f.part == "attack" and [f.r.species, f.attacking] in [["tidecrown", "geysers"], ["facet", "rain"], ["mycel_matron", "spores"]]:
+		_keep_moving(f, here)
+		return
 	if careful and has_method("_first_" + f.r.species) and call("_first_" + f.r.species, f, here):
 		return
 	if careful:
@@ -379,6 +383,22 @@ var _beat := 0
 
 
 ## Out of the bubble, and into the gap between the walls of water.
+## Around the boss, as long as things burst out or fall where one stands. Turns around where the way is not free.
+func _keep_moving(f: Node3D, here: Vector2) -> void:
+	var out: Vector2 = here - f.spot
+	if out.length() < 1.0:
+		out = Vector2(0, 1)
+	for i in 12: # ahead first, then more and more to both sides
+		var turn: float = PI * 0.5 * _around + (i + 1) / 2 * 0.5 * (1.0 if i % 2 == 0 else -1.0)
+		var there: Vector2 = here + out.normalized().rotated(turn) * 3.2
+		if there.length() < f.court.radius - 1.0 and f.court.safe(there, 1.6, 0.4) and there.distance_to(f.spot) > 3.5:
+			if i > 6:
+				_around = -_around
+			_go(f, there, true)
+			return
+	_go(f, here + out.normalized().rotated(PI * 0.5 * _around) * 3.0, true)
+
+
 func _first_tidecrown(f: Node3D, here: Vector2) -> bool:
 	_beat += 1
 	if f.held > 0.0:
