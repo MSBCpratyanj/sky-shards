@@ -456,6 +456,7 @@ func _build_graphics() -> Control:
 	_slider(list, "ui_scale", "Size of the display", 0.7, 1.4, 0.05, percent)
 	_stepper(list, "hud_items", "Counters of things", [["recent", "When they change"], ["always", "Always"], ["never", "Never"]])
 	_toggle(list, "hud_less", "Show less", "", "Hides the clock, the quest, and bars and slots that are not needed")
+	_toggle(list, "tips", "Tips", "", "Short hints while you play. The journal keeps them")
 
 	_section(list, "View")
 	_slider(list, "fov", "Field of view", 55.0, 100.0, 1.0, func(v: float) -> String: return "%d°" % roundi(v), 0.05)

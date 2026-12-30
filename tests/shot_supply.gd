@@ -1,5 +1,5 @@
 extends "res://tests/expansion_test.gd"
-## Pictures of the supply pods. --only=pods, light, fall or map
+## Pictures of the supply pods. --only=pods, light, fall or map. --before: light also without the pod
 
 
 func _run() -> void:
@@ -47,6 +47,13 @@ func _light() -> void:
 			view(at + Vector3(34, 9, 40), at + Vector3(0, 14, 0), 70.0)
 			await frames(50)
 			await save("near_%s_%02d" % [id, int(hour)])
+			if options.has("before"): # the same view without it
+				main.supply._pod.visible = false
+				main.supply._beam.visible = false
+				await frames(8)
+				await save("empty_%s_%02d" % [id, int(hour)])
+				main.supply._pod.visible = true
+				main.supply._beam.visible = true
 			view(at + Vector3(150, 50, 190), at + Vector3(0, 45, 0), 70.0)
 			await frames(50)
 			await save("far_%s_%02d" % [id, int(hour)])

@@ -195,14 +195,23 @@ func find_spot(id: String, near: Vector3, tries: int) -> Vector3:
 	var range_: Array = rules["distance"]
 	var room := float(rules["from_buildings"])
 	for attempt in tries:
-		var at: Vector3 = main.sky.spot_near(island, near, float(range_[0]), float(range_[1]), _rng)
+		var at := _open_ground(island, near, float(range_[0]), float(range_[1]))
 		if not at.is_finite() or at.distance_to(main.player.global_position) < float(rules["from_player"]):
 			continue
 		if parts.any(func(part: Node3D) -> bool: return Vector2(part.global_position.x - at.x, part.global_position.z - at.z).length() < room):
 			continue
+		main.world.wake(at, 4.0) # last, as it makes trees and stones real there
 		if _is_free(at):
 			return at
 	return Vector3.INF
+
+
+func _open_ground(island: Node3D, near: Vector3, from: float, to: float) -> Vector3:
+	if island != main.world:
+		return island.to_global(island.open_spot(_rng, 0.6))
+	var middle := Vector2(near.x, near.z)
+	var at: Vector3 = main.world.land.open_spot(_rng, from, to, middle)
+	return at if main.world.land.inside(at.x, at.z, 3.0) and Vector2(at.x, at.z).distance_to(middle) > from * 0.9 else Vector3.INF
 
 
 func _is_free(at: Vector3) -> bool:
