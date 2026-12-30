@@ -174,7 +174,7 @@ func _show_end() -> void:
 	var f: Node3D = await _begin(3)
 	f.hurt(999999.0, player.global_position, player)
 	look(f, Vector3(6.0, 3.6, -13.0))
-	await _sheet("end", 0.5, func() -> bool: return is_instance_valid(f) and f.part == "end", false)
+	await _sheet("end", 0.5, func() -> bool: return bosses.fight != null and bosses.fight.part == "end", false)
 	await wait(200)
 
 
@@ -196,6 +196,7 @@ func _show_things() -> void:
 		made.append_array([one, small])
 	for one in made:
 		floor_.add_child(one)
+	main.hud.visible = false
 	eye.fov = 45.0
 	eye.global_position = floor_.global_transform * Vector3(0, 2.6, 15.0)
 	eye.look_at(floor_.global_transform * Vector3(0, 2.0, 8))
@@ -277,10 +278,45 @@ func _show_speed() -> void:
 			f.hurt(99999.0, player.global_position, player)
 
 
+## What costs the graphics card its time while the boss stands there: everything in turns, so that other programs disturb all alike.
+func _show_cost() -> void:
+	var f: Node3D = await _begin(int(options.get("phase", "1")))
+	player.get_camera().make_current()
+	var view := root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	var all := {
+		"all": func(_on: bool) -> void: main.hud.visible = true,
+		"no display": func(on: bool) -> void: main.hud.visible = on,
+		"no boss": func(on: bool) -> void: f.body.visible = on,
+		"no shadow of it": func(on: bool) -> void:
+			for mesh: MeshInstance3D in f.body._body_meshes:
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"no court": func(on: bool) -> void: f.court.visible = on,
+	}
+	var sums := {}
+	for round_ in 14:
+		for what: String in all:
+			all[what].call(false)
+			for i in 24:
+				player.health = player.most_health()
+				_face(f.middle())
+				await process_frame
+				if i >= 8:
+					sums.get_or_add(what, []).append(RenderingServer.viewport_get_measured_render_time_gpu(view))
+			all[what].call(true)
+	for what: String in sums:
+		sums[what].sort()
+		print("BENCH %s %s: graphics card %.2f ms (middle), %.2f (a quarter is under)" % [id, what, sums[what][sums[what].size() / 2], sums[what][sums[what].size() / 4]])
+
+
 func _measure(seconds: float, f: Node3D) -> String:
 	var times: Array[float] = []
 	var from := Time.get_ticks_usec()
 	var last := from
+	var view := root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	var parts := { "gpu": 0.0, "draw": 0.0, "process": 0.0, "physics": 0.0 }
+	var worst := {} # attack -> [sum, count]
 	while Time.get_ticks_usec() - from < seconds * 1e6:
 		if f and is_instance_valid(f):
 			player.health = player.most_health()
@@ -289,6 +325,19 @@ func _measure(seconds: float, f: Node3D) -> String:
 		var t := Time.get_ticks_usec()
 		times.append((t - last) / 1000.0)
 		last = t
+		parts["gpu"] += RenderingServer.viewport_get_measured_render_time_gpu(view)
+		parts["draw"] += RenderingServer.viewport_get_measured_render_time_cpu(view) + RenderingServer.get_frame_setup_time_cpu()
+		parts["process"] += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		parts["physics"] += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		if f and is_instance_valid(f):
+			var what: String = f.attacking if f.attacking != "" else f.part
+			var one: Array = worst.get_or_add(what, [0.0, 0, 0.0])
+			one[0] += times[-1]
+			one[1] += 1
+			one[2] += RenderingServer.viewport_get_measured_render_time_gpu(view)
+	for what: String in worst:
+		print("BENCH    %s: %.1f ms, graphics card %.1f, %d pictures" % [what, worst[what][0] / worst[what][1], worst[what][2] / worst[what][1], worst[what][1]])
+	print("BENCH    graphics card %.2f ms, drawing %.2f, process %.2f, physics %.2f" % [parts["gpu"] / times.size(), parts["draw"] / times.size(), parts["process"] / times.size(), parts["physics"] / times.size()])
 	times.sort()
 	var sum := 0.0
 	for t in times:

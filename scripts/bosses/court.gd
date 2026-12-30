@@ -155,7 +155,7 @@ func fan(at: Vector2, way: Vector2, wide: float, reach: float, seconds: float, h
 
 ## A low ring that runs outwards over the floor: one jumps over it. `kind`: look of its body ("sand", "fire", "ice").
 func wave(at: Vector2, speed: float, harm: float, kind := "sand", more := {}) -> Dictionary:
-	var mark := marks.wave(at, speed, more.get("far", radius + 2.0), more.get("color", Color(1.0, 0.86, 0.55)), harm, more.get("tall", LOW))
+	var mark := marks.wave(at, speed, more.get("far", radius + 2.0), more.get("color", (RING_COLORS.get(kind, RING_COLORS["sand"])[1] as Color).lerp(RING_COLORS.get(kind, RING_COLORS["sand"])[0], 0.3)), harm, more.get("tall", LOW))
 	mark["does"] = more.get("does", "")
 	mark["push"] = more.get("push", 0.0)
 	_rings.append({ "mark": mark, "node": _take_ring(kind) })
@@ -547,7 +547,7 @@ func clear() -> void:
 func safe(at: Vector2, ahead := 1.5, gap := 0.7, seen := 0.0) -> bool:
 	for mark in marks.circles:
 		var far := at.distance_to(mark["at"])
-		if _counts(mark, ahead, seen) and far < float(mark["reach"]) + gap and far > float(mark["inner"]) - (gap if mark["inner"] > 0.0 else 0.0):
+		if _counts(mark, ahead, seen) and far < float(mark["reach"]) + gap and (mark["inner"] <= 0.0 or far > float(mark["inner"]) - gap):
 			return false
 	for mark in marks.strips:
 		if _counts(mark, ahead, seen) and beside(at, mark["from"], mark["to"]) < float(mark["half"]) + gap:

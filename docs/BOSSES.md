@@ -57,7 +57,7 @@ Six large creatures wait in the dungeons of the outer sky. A dungeon wakes one i
 2. **Data**: an entry in `data/bosses.json`, see below. Not in `species.json`.
 3. **Script**: `scripts/bosses/<id>.gd` with `extends "res://scripts/bosses/boss.gd"`. `tests/boss_trial.gd` is a small
    complete example.
-4. **Gifts**: the trophy and the gift in `data/items.json`, the building part `trophy_<id>` in `data/parts.json` with a shape in
+4. **Gifts**: the trophy and the gift in `data/items.json`, the building part `trophy_<id>` in `data/parts.json` (group `Trophies`) with a shape in
    `scripts/bosses/trophies.gd`. A charm needs only a line in `data/sky_gear.json` with `"from": "boss <id>"` (it is given by itself).
 5. **Test**: `tests/test_bosses.gd -- --only=<id>` plays it. A special way of playing it goes into `_play_<id>()` there.
 
@@ -130,7 +130,15 @@ Every blow needs a warning of at least 0.7 s (the test measures it). `buried = t
 `boss_break`, `boss_dig`, `boss_burst`, `boss_wind`, `boss_swing`, `boss_spit`, `boss_splat`, `boss_vent`, `boss_rumble`, `boss_ice`,
 `boss_shatter`, `boss_shield`, `boss_shield_hit`, `boss_snort`, `boss_breath`. Music `boss`. All in `tools/make_sounds.py`.
 
+## Difficulty
+
+`all` in the data: health +22 % and harm +18 % for each tier, a third of the drops more. The scripted player of the test
+(blade and crossbow, 100 health, eats four times) needs 3 to 5 minutes at the level of the boss.
+
 ## Tests
 
-`test_bosses.gd` (`--only=base` or a boss; `--level=`, `--tier=`, `--weapon=`, `--rounds=`, `--talk` tells every hit),
-pictures and cost: `shot_bosses.gd` (`--show=wake,phases,attacks,open,end,hud,speed`; attacks as sheets, seen by the player).
+`test_bosses.gd` (`--only=base` or a boss; `--level=`, `--tier=`, `--weapon=`, `--rounds=`, `--seed=`, `--talk` tells every
+hit, `--trace` also what the player did in the second before, `--most=` ends the fight after so many seconds). From tier 2 on
+the player has the star blade and more health. If it cannot win, look at the trace first: it may be the player who is at fault.
+Pictures and cost: `shot_bosses.gd` (`--show=wake,phases,attacks,open,end,hud,things,speed,cost`; attacks as sheets, seen by
+the player).

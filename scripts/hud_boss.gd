@@ -28,6 +28,7 @@ var _won := false
 var _title := "" # kept for the last seconds
 var _sub := ""
 var _color := Style.DANGER
+var _shade := Style.panel(Color(Style.INK, 0.62))
 
 
 func _init() -> void:
@@ -137,7 +138,7 @@ func _draw_bar() -> void:
 	var left := middle - _half
 	var wide := _half * 2.0
 	# Name, on a soft shade so that it can be read on bright sand too.
-	draw_rect(Rect2(left - 10, TOP - 6, wide + 20, 24 + BAR + 14), Color(Style.INK, 0.42))
+	draw_style_box(_shade, Rect2(left - 12, TOP - 6, wide + 24, 24 + BAR + 14))
 	var size_ := Style.LARGE
 	var text := _title
 	var full := _title + ("  ·  " + _sub if _sub != "" else "")
