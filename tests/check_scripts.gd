@@ -4,7 +4,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var bad := 0
-	for folder: String in ["res://scripts", "res://scripts/creatures", "res://scripts/ruins", "res://scripts/journal", "res://scripts/sky", "res://scripts/wrecks", "res://scripts/guardians", "res://tests"]:
+	for folder: String in ["res://scripts", "res://scripts/creatures", "res://scripts/ruins", "res://scripts/journal", "res://scripts/sky", "res://scripts/wrecks", "res://scripts/guardians", "res://scripts/bosses", "res://tests"]:
 		if not DirAccess.dir_exists_absolute(folder):
 			continue
 		for file in DirAccess.get_files_at(folder):

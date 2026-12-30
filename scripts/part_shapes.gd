@@ -7,6 +7,7 @@ extends RefCounted
 ##
 ## A new part needs a function here (see _build) and an entry in data/parts.json.
 
+const TrophiesB = preload("res://scripts/bosses/trophies_b.gd")
 const Builder = preload("res://scripts/part_builder.gd")
 const Grid = preload("res://scripts/building_grid.gd")
 const Machines = preload("res://scripts/machine_shapes.gd")
@@ -33,6 +34,9 @@ static func get_shape(shape: String, style: String) -> Dictionary:
 static func _build(b: Builder, shape: String, style: String) -> void:
 	if Machines.has(shape):
 		Machines.build(b, shape, style)
+		return
+	if TrophiesB.has(shape):
+		TrophiesB.build(b, shape)
 		return
 	match shape:
 		"foundation": _foundation(b, style)

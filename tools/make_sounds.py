@@ -1075,6 +1075,11 @@ def add_voices():
         for call in CALLS:
             make = lambda r, i, s=species, c=call: voice(s, data[s["id"]], c, r)
             SOUNDS[f"voice_{species['id']}_{call}"] = ("voices", make, 0, voice_rate(data[species["id"]]), False, LEVEL["voices"])
+    for boss in ["mycel_matron", "tidecrown", "facet"]: # they are not in species.json
+        about = { "id": boss, "size": [3.0, 6.0, 4.0], "temper": "Ancient", "hostile": True }
+        for call in CALLS:
+            make = lambda r, i, s=about, c=call: voice(s, data[s["id"]], c, r)
+            SOUNDS[f"voice_{boss}_{call}"] = ("voices", make, 0, voice_rate(data[boss]), False, LEVEL["voices"])
 
 
 add_voices() # here, so that the helper processes know them too

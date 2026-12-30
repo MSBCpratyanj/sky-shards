@@ -130,6 +130,9 @@
 	"obsidian_warden": {"kind": "rumble", "pitch": 62},
 	"bloomsnare": {"kind": "growl", "pitch": 134, "rough": 0.3},
 	"gloomskitter": {"kind": "click"},
-	"stormshell": {"kind": "rumble", "pitch": 78}
+	"stormshell": {"kind": "rumble", "pitch": 78},
+	"mycel_matron": {"kind": "song", "pitch": 124, "rough": 0.12},
+	"tidecrown": {"kind": "rumble", "pitch": 54, "rough": 0.5},
+	"facet": {"kind": "song", "pitch": 208, "rough": 0.0, "shine": 0.38}
 }
 }
