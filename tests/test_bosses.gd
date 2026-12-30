@@ -36,6 +36,7 @@ var _seen := {} # start of a mark -> when it was seen first
 var _dodge := Vector2.INF
 var _dodge_for := 0.0
 var _stuck := 0
+var _trail: Array[String] = [] # with --trace
 
 
 func _initialize() -> void: # as in expansion_test.gd, but a fight is longer than its limit
@@ -144,10 +145,15 @@ func play(most: float) -> void:
 			if not mark["stays"]:
 				report["shortest"] = minf(report["shortest"], mark["length"])
 		var hits: int = f.court.hits
+		if options.has("trace"):
+			_trail.append("%.2f at %s up %.1f speed %.1f stamina %.0f, dodge %s, %d marks, wave %.2f, danger %s, out %s, floor %s, jump %s, part %s" % [report["time"], f.court.here().snapped(Vector2(0.1, 0.1)), f.court.above(), Vector2(player.velocity.x, player.velocity.z).length(), player.stamina, _dodge.snapped(Vector2(0.1, 0.1)) if _dodge.is_finite() else Vector2.INF, f.court.marks.circles.size() + f.court.marks.strips.size() + f.court.marks.fans.size(), f.court.wave_in(f.court.here()), _danger(f, f.court.here(), 1.6), _way_out(f, f.court.here()), player.is_on_floor(), Input.is_action_pressed("jump"), f.part])
 		await wait(1)
 		if is_instance_valid(f) and is_instance_valid(f.court) and f.court.hits > hits:
 			report["hits"] += 1
 			if options.has("talk"):
+				for i in range(maxi(_trail.size() - 84, 0), _trail.size(), 6): # what it did before
+					print("   ", _trail[i])
+				_trail.clear()
 				print("INFO %.1f s: hit in %s (%s), health %d, boss %.0f %%" % [report["time"], f.attacking, f.part, player.health, f.r.health / f.r.full * 100.0])
 		if not still and player.health < player.most_health() * 0.35 and report.get("food", 0) < 4: # eats something, as people do
 			report["food"] = report.get("food", 0) + 1
@@ -179,33 +185,43 @@ func _go(f: Node3D, to: Vector2, run := false) -> void:
 
 ## What the scripted player knows of: marks that have been there for a moment.
 func _danger(f: Node3D, at: Vector2, ahead: float) -> bool:
-	for mark: Dictionary in f.court.marks.circles + f.court.marks.strips + f.court.marks.fans:
-		if not mark["stays"] and float(mark["length"]) - float(mark["left"]) < REACTION:
-			return false if not mark["left"] < 0.4 else not f.court.safe(at, ahead)
-	return not f.court.safe(at, ahead)
+	return not f.court.safe(at, ahead, 0.7, REACTION)
 
 
 func _think(f: Node3D) -> void:
-	Input.action_release("jump")
 	if still:
 		return
 	var here: Vector2 = f.court.here()
+	var jumps := false
 	if careful:
 		var wave: float = f.court.wave_in(here)
 		if wave < 0.22 and player.is_on_floor():
+			jumps = true
+		if jumps and not Input.is_action_pressed("jump"): # let go in the same step it would not count as pressed
 			Input.action_press("jump")
+		elif not jumps:
+			Input.action_release("jump")
 		_dodge_for -= 1.0 / 60.0
-		if _danger(f, here, 1.6) or _dodge_for > 0.0 and _dodge.is_finite():
+		if _danger(f, here, 2.4 if f.attacking == "charge" else 1.6) or _dodge_for > 0.0 and _dodge.is_finite():
 			if not _dodge.is_finite() or not f.court.safe(_dodge, 1.6):
 				_dodge = _way_out(f, here)
 				_dodge_for = 0.25
 			if _dodge.is_finite():
-				_go(f, _dodge, true)
+				_go(f, _dodge, here.distance_to(_dodge) > 4.2 * _soonest(f, here)) # keeps its breath when a walk will do
 				return
 		_dodge = Vector2.INF
 	if has_method("_play_" + f.r.species) and call("_play_" + f.r.species, f, here):
 		return
 	_fight(f, here)
+
+
+## Seconds until something comes down here.
+func _soonest(f: Node3D, here: Vector2) -> float:
+	var least := 1.6
+	for i in 8:
+		if not f.court.safe(here, i * 0.2):
+			return maxf(i * 0.2 - 0.2, 0.0)
+	return least
 
 
 func _way_out(f: Node3D, here: Vector2) -> Vector2:
@@ -244,12 +260,14 @@ func _fight(f: Node3D, here: Vector2) -> void:
 		_face(goal)
 		if rest <= 0.0:
 			main.weapons.attack(weapon)
-	elif f.weak_open and flat.y < 3.3 or f.part in ["rest", "attack"] and gap < 9.0 and careful and flat.y < 3.0:
+	elif careful and not f.weak_open and f.part == "attack" and gap < 5.0 and here.length() < f.court.radius - 2.0: # not too near while it is at it
+		_go(f, f.court.inside(here + (here - f.spot).normalized() * 3.0, 1.5))
+	elif f.weak_open and flat.y < 3.3 or f.part == "rest" and gap < 7.0 and careful and flat.y < 3.0:
 		_go(f, Vector2(flat.x, flat.z), f.weak_open)
 	else:
 		Input.action_release("move_forward")
 		_face(goal)
-		if rest <= 0.0:
+		if rest <= 0.0 and (player.stamina > 35.0 or f.weak_open): # keeps some breath to run
 			main.weapons.attack(bow)
 	if f.weak_open and rest > 0.0:
 		_face(goal)
@@ -260,6 +278,29 @@ func _play_sandmaw(f: Node3D, here: Vector2) -> bool:
 	if f.attacking != "swallow" or f.since() < 2.9:
 		return false
 	_go(f, f.court.inside(here + (here - f.court._pull).normalized() * 6.0, 1.0), true)
+	return true
+
+
+## Breaks the crystals of the shield, and stands behind the ice when it wants to charge.
+func _play_rimehorn(f: Node3D, here: Vector2) -> bool:
+	if f.attacking == "charge" and f.stage in [0, 3]:
+		var best := Vector2.INF
+		for one: Dictionary in f.court.pillars:
+			var behind: Vector2 = one["at"] + (one["at"] - f.spot).normalized() * 3.0
+			if behind.length() < f.court.radius - 0.5 and behind.distance_to(here) < minf(best.distance_to(here), 9.0):
+				best = behind
+		if best.is_finite():
+			_go(f, best, true)
+			return true
+	if f.shield <= 0.0 or f.weak_open or f._feeds.is_empty():
+		return false
+	var near: Node3D = f._feeds[0]
+	for feed: Node3D in f._feeds:
+		if feed.global_position.distance_to(player.global_position) < near.global_position.distance_to(player.global_position):
+			near = feed
+	if near.global_position.distance_to(player.global_position) < 13.0:
+		return false
+	_go(f, Vector2(near.spot.x, near.spot.z))
 	return true
 
 
@@ -280,7 +321,7 @@ func _boss(id: String) -> void:
 	for round_ in int(options.get("rounds", "1")):
 		await enter(id, level, int(options.get("tier", "0")))
 		check(bosses.busy() and bosses.fight.r.species == id, "%s wakes" % id)
-		await play(400.0)
+		await play(float(options.get("most", "400")))
 		say_report(id)
 		check(is_instance_valid(bosses.fight) and bosses.fight != null and bosses.fight.part == "end", "one who dodges beats it")
 		check(report["time"] > 100.0 and report["time"] < 320.0, "in two to five minutes (%.0f s)" % report["time"])

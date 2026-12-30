@@ -442,7 +442,7 @@ func give(kind: String, node: MeshInstance3D) -> void:
 static var _ring_mesh: ArrayMesh
 static var _ring_looks := {}
 
-const RING_COLORS := { "sand": [Color("b07f42"), Color("ecc888"), 0.10], "fire": [Color("ff5a1a"), Color("ffe08a"), 2.2], "ice": [Color("8fd4ff"), Color("f2fbff"), 0.9], "wind": [Color("8fdcc8"), Color("f0fff8"), 0.45] }
+const RING_COLORS := { "sand": [Color("b07f42"), Color("ecc888"), 0.10], "fire": [Color("ff5a1a"), Color("ffe08a"), 2.2], "ice": [Color("5fb4e8"), Color("d8f3ff"), 0.35], "wind": [Color("8fdcc8"), Color("f0fff8"), 0.45] }
 
 
 ## Look of a wave of another kind: dark colour, light colour, how much it shines.
@@ -544,18 +544,22 @@ func clear() -> void:
 # --- For tests: what somebody who looks would see ---------------------------------
 
 ## Whether a place is going to be hit in the next `ahead` seconds (waves are asked with wave_in()).
-func safe(at: Vector2, ahead := 1.5, gap := 0.7) -> bool:
+func safe(at: Vector2, ahead := 1.5, gap := 0.7, seen := 0.0) -> bool:
 	for mark in marks.circles:
 		var far := at.distance_to(mark["at"])
-		if (mark["stays"] or mark["left"] < ahead) and far < float(mark["reach"]) + gap and far > float(mark["inner"]) - (gap if mark["inner"] > 0.0 else 0.0):
+		if _counts(mark, ahead, seen) and far < float(mark["reach"]) + gap and far > float(mark["inner"]) - (gap if mark["inner"] > 0.0 else 0.0):
 			return false
 	for mark in marks.strips:
-		if mark["left"] < ahead and beside(at, mark["from"], mark["to"]) < float(mark["half"]) + gap:
+		if _counts(mark, ahead, seen) and beside(at, mark["from"], mark["to"]) < float(mark["half"]) + gap:
 			return false
 	for mark in marks.fans:
-		if mark["left"] < ahead and in_fan(at, mark["at"], mark["way"], float(mark["wide"]) + 0.12, float(mark["reach"]) + gap):
+		if _counts(mark, ahead, seen) and in_fan(at, mark["at"], mark["way"], float(mark["wide"]) + 0.12, float(mark["reach"]) + gap):
 			return false
 	return true
+
+
+func _counts(mark: Dictionary, ahead: float, seen: float) -> bool:
+	return mark["stays"] or float(mark["left"]) < ahead and float(mark["length"]) - float(mark["left"]) >= seen
 
 
 ## Seconds until a wave reaches this place, or INF.
