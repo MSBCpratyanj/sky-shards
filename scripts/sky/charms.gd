@@ -1,6 +1,6 @@
 extends Node3D
-## The charms: what each calmed guardian and each opened ruin leaves, once. The player wears two at a time, chosen in the
-## inventory (hud_inventory.gd). Which there are and what they do stands in data/sky_gear.json, names in data/items.json.
+## The charms: what each calmed guardian and each opened ruin leaves, once, and what a workbench makes from the materials of
+## the outer isles. The player wears two at a time, chosen in the inventory (hud_inventory.gd). Which there are and what they do stands in data/sky_gear.json, names in data/items.json.
 ##
 ## A charm is a thing of the inventory like any other. What the worn ones do together is in `player.wears`: name -> number.
 
@@ -33,11 +33,15 @@ func setup(game: Node, data: Dictionary) -> void:
 	for i in int(rules["slots"]):
 		worn.append("")
 	for charm: Dictionary in rules["list"]:
-		_from[charm["from"]] = charm["id"]
+		if charm.has("from"): # the others are made
+			_from[charm["from"]] = charm["id"]
 	_main.progress.noted.connect(func(fact: String, _amount: float) -> void:
 		if _from.has(fact):
 			_due[_from[fact]] = LATER)
 	_main.building.inventory_changed.connect(_check)
+	_main.building.crafted.connect(func(id: String) -> void:
+		if not charm(id).is_empty() and "" in worn:
+			wear(id))
 
 
 func _ready() -> void:
@@ -57,6 +61,14 @@ func charm(id: String) -> Dictionary:
 		if one["id"] == id:
 			return one
 	return {}
+
+
+## The worn charm that gives this, "" if none does.
+func giver(what: String) -> String:
+	for id in worn:
+		if charm(id).get("gives", {}).has(what):
+			return id
+	return ""
 
 
 func owned() -> Array[String]:
@@ -159,7 +171,7 @@ func _process(delta: float) -> void:
 
 func _look_for_dark() -> void:
 	_dark = 0.0
-	if _main.player.wears.has("light"):
+	if _main.player.wears.has("light") or (_main.survival and _main.survival.effects.has("glow")): # a meal can do it too
 		var night: float = _main.atmosphere.night_amount() if _main.atmosphere else 0.0
 		_dark = maxf(smoothstep(0.15, 0.6, night), _main.world.dark_at(_main.player.global_position + Vector3.UP))
 

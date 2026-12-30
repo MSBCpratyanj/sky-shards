@@ -7,7 +7,7 @@ const Parts = preload("res://scripts/hud_creature.gd")
 const Species = preload("res://scripts/creatures/species.gd")
 const GROUPS := [["all", "All"], ["material", "Materials"], ["food", "Food"], ["gear", "Gear"], ["charm", "Charms"]]
 const EMPTY := { "all": "You carry nothing yet.", "material": "Nothing yet. Trees, rocks and crystals give materials.", "food": "No food. Glowberry bushes grow on most islands.",
-	"gear": "No gear yet. A workbench makes it.", "charm": "No charms yet. Every guardian that is calmed and every ruin that is opened leaves one." }
+	"gear": "No gear yet. A workbench makes it.", "charm": "No charms yet. Every guardian that is calmed and every ruin that is opened leaves one, and a workbench makes some from what grows on far isles." }
 const COLUMNS := 7
 const CELL := Vector2(102, 94)
 const WIDE := 340.0 ## of the chosen thing at the right

@@ -29,6 +29,7 @@ there and saves. In the saddle one rides into the light. From the map one can tr
 
 `climate` of an isle: heat, cold, ash, spores (each with a rule and cures), mist, petals, wind, glare, rain (only to be seen). It fades over the shore.
 How strong the rules are is `climate` in `data/modes.json`: 0 in Cozy, 1, 1.5 in Hard. All that floats is one mesh around the camera.
+Charms, a tea, a brazier and a fountain made of the materials of the isles help against them: [ISLE_GOODS.md](ISLE_GOODS.md).
 
 ## Finds
 

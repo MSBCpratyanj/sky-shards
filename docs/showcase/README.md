@@ -296,6 +296,14 @@ Also the [page Tips](crystal_pods_tips/tips_page.jpg) and the [picture while a h
 `shot_parts.gd -- --scene=houses --crystal`, `shot_supply.gd` and `shot_tips.gd`. How they work: [BUILDING.md](../BUILDING.md),
 [SUPPLY.md](../SUPPLY.md), [TIPS.md](../TIPS.md).
 
+## What the far isles are good for
+
+New things, so there is no "before". What they are: [ISLE_GOODS.md](../ISLE_GOODS.md). Taken with `shot_isle_goods.gd`.
+
+![Brazier, fountain, canopy, glowcap lamp and prism lamp by night](isle_goods/courtyard_night.jpg)
+![The prism lamp](isle_goods/prism_lamp_night.jpg)
+![The silk canopy](isle_goods/silk_canopy_day.jpg)
+
 ## Adding the next step
 
 Take the "before" picture **before** changing anything, then the same view afterwards, and join them:

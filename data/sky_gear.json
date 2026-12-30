@@ -32,7 +32,11 @@
 		{ "id": "charm_dune", "from": "boss sandmaw", "gives": { "run": 1.15 } },
 		{ "id": "charm_ember", "from": "boss rimehorn", "gives": { "last_ember": 0.35 } },
 		{ "id": "charm_gill", "from": "boss mycel_matron", "gives": { "rest": 4.0, "cures": 1 } },
-		{ "id": "charm_prism", "from": "boss facet", "gives": { "air_jumps": 1, "light": 1 } }
+		{ "id": "charm_prism", "from": "boss facet", "gives": { "air_jumps": 1, "light": 1 } },
+		{ "id": "charm_rime", "gives": { "no_heat": 1, "no_burn": 1 } },
+		{ "id": "charm_hearth", "gives": { "no_cold": 1, "recovery": 1.25 } },
+		{ "id": "charm_mask", "gives": { "no_spores": 1, "no_ash": 1, "no_poison": 1 } },
+		{ "id": "charm_sail", "gives": { "sink": 0.67, "glide": 1.12 } }
 	]
 }
 }

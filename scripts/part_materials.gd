@@ -29,6 +29,7 @@ const LOOKS := {
 	"glass": ["part_glass", "", Color(0.45, 0.90, 0.95), {}],
 	"ember": ["part_crystal", "", Color(1.0, 0.36, 0.08), {}],
 	"flame": ["part_flame", "", Color(1.0, 0.55, 0.16), {}],
+	"flame_high": ["part_flame", "", Color(1.0, 0.50, 0.14), { "foot": 0.88 }],
 }
 
 static var _cache := {}

@@ -110,6 +110,8 @@ in the shader. Each model has a plain version for the distance and for shadows.
 Test: `test_energy.gd`. Pictures and cost: `shot_new_parts.gd` (`--show=energy,machines,off,close,net,cost,live,menu`).
 On the Intel UHD 770 (Medium, 1280x720) 60 devices in one picture take about 1.8 ms of graphics time.
 
+Parts made of the materials of the far isles: [ISLE_GOODS.md](ISLE_GOODS.md).
+
 ## Add a thing to the inventory
 
 `data/items.json`: `id`, `name`, `group` (`material`, `food`, `gear`), `about`. Food has `verb` ("Eat", "Drink"), `heals`,

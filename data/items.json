@@ -70,5 +70,12 @@
   {"id": "reef_pearl", "name": "Pearl of the Reef", "group": "material", "about": "Left by Tidecrown. Hold it to your ear and you hear a palace. Set it on a stand at home."},
   {"id": "prism_heart", "name": "Heart of a Prism", "group": "material", "about": "Left by Facet. The pieces will not touch each other. Set it on a stand at home."},
   {"id": "charm_gill", "name": "Dreamer's Gill", "group": "charm", "about": "Stand still for three seconds, and wounds close four times as fast. Poison, burns and roots cannot hold you."},
-  {"id": "charm_prism", "name": "Splinter of Facet", "group": "charm", "about": "Jump a second time in the air, and a clear light goes with you when it is dark."}
+  {"id": "charm_prism", "name": "Splinter of Facet", "group": "charm", "about": "Jump a second time in the air, and a clear light goes with you when it is dark."},
+  {"id": "charm_rime", "group": "charm"},
+  {"id": "charm_hearth", "group": "charm"},
+  {"id": "charm_mask", "group": "charm"},
+  {"id": "charm_sail", "group": "charm"},
+  {"id": "glowcap_soup", "name": "Glowcap Soup", "group": "food", "dish": true, "verb": "Eat", "feeds": 45, "heals": 25, "stamina": 30, "worth": 14, "effects": {"glow": 600}, "about": "It shines through your skin. For 10 minutes a soft light goes with you in the dark."},
+  {"id": "amber_tea", "name": "Amber Tea", "group": "food", "dish": true, "verb": "Drink", "feeds": 10, "heals": 20, "stamina": 60, "worth": 16, "effects": {"fresh": 600}, "about": "Resin and petals in hot water. For 10 minutes heat, cold, ash and spores do nothing to you."},
+  {"id": "tide_broth", "name": "Tide Broth", "group": "food", "dish": true, "verb": "Eat", "feeds": 50, "heals": 35, "stamina": 40, "worth": 12, "effects": {"tide": 480}, "about": "Salty as the first sea. For 8 minutes you swim and dive half as fast again, with a third less breath."}
 ]

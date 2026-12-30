@@ -18,5 +18,9 @@
   {"id": "hook_1", "name": "Grappling Hook", "about": "Look at a rock, tree, wall or cliff and press the hook key: the line pulls you there, also when you fall off an island. Jumping lets go. Reaches 18 m.", "most": 1, "price": {"wood": 6, "stone": 4, "fiber": 6, "crystal": 3}},
   {"id": "hook_2", "name": "Storm Line", "about": "A grappling hook with lightning in its line. Reaches 30 m and pulls faster.", "most": 1, "price": {"hook_1": 1, "charged_crystal": 2, "crystal": 12, "hide": 2}},
   {"id": "glider_2", "name": "Leaf Wing", "about": "A wider glider. Faster, sinks a quarter less, and rising air lifts it a quarter more.", "most": 1, "tech": "glider", "price": {"wood": 16, "fiber": 14, "hide": 3, "crystal": 6}},
-  {"id": "glider_3", "name": "Storm Wing", "about": "The best glider: glides more than twice as far as the first one, rides every wind, and rising air lifts it half as much again.", "most": 1, "tech": "glider", "price": {"glider_2": 1, "charged_crystal": 2, "hide": 4, "chitin": 4, "crystal": 16}}
+  {"id": "glider_3", "name": "Storm Wing", "about": "The best glider: glides more than twice as far as the first one, rides every wind, and rising air lifts it half as much again.", "most": 1, "tech": "glider", "price": {"glider_2": 1, "charged_crystal": 2, "hide": 4, "chitin": 4, "crystal": 16}},
+  {"id": "charm_rime", "name": "Rime Pendant", "about": "Heat cannot reach you, and no burn goes on. It never melts.", "most": 1, "price": {"rime": 4, "marrowstone": 2, "fiber": 4}},
+  {"id": "charm_hearth", "name": "Hearth Pendant", "about": "Cold cannot reach you, and breath comes back a quarter faster everywhere. A small fire that you carry.", "most": 1, "price": {"emberstone": 3, "resin": 3, "fiber": 4}},
+  {"id": "charm_mask", "name": "Silk Mask", "about": "Neither spores nor ash get through it, and no poison holds. It smells of blossoms.", "most": 1, "price": {"silkpetal": 6, "glowcap": 2, "resin": 2}},
+  {"id": "charm_sail", "name": "Petal Sail", "about": "Your glider sinks a third less and flies a little faster. With it you glide much further.", "most": 1, "price": {"silkpetal": 6, "sunglass": 3, "pearl": 1}}
 ]

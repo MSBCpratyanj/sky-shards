@@ -7,6 +7,9 @@
     {"id": "baked_fruit", "needs": {"any fruit": 3, "honey": 1}, "seconds": 12, "look": "skewer"},
     {"id": "honey_roast", "needs": {"meat": 1, "honey": 1}, "seconds": 14, "look": "skewer"},
     {"id": "hearty_stew", "needs": {"meat": 2, "any fruit": 3}, "seconds": 20, "look": "pot"},
-    {"id": "sky_feast", "needs": {"meat": 2, "any fruit": 4, "honey": 2}, "seconds": 30, "look": "pot"}
+    {"id": "sky_feast", "needs": {"meat": 2, "any fruit": 4, "honey": 2}, "seconds": 30, "look": "pot"},
+    {"id": "glowcap_soup", "needs": {"glowcap": 2, "any fruit": 1, "fiber": 1}, "seconds": 16, "look": "pot"},
+    {"id": "tide_broth", "needs": {"prism_salt": 1, "meat": 1, "any fruit": 1}, "seconds": 16, "look": "pot"},
+    {"id": "amber_tea", "needs": {"resin": 1, "silkpetal": 1, "honey": 1}, "seconds": 12, "look": "pot"}
   ]
 }

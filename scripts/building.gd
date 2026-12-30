@@ -822,6 +822,8 @@ func _add_light(body: Node3D, info: Dictionary) -> void:
 	light.position.y = info["height"]
 	light.set_meta("energy", info["energy"])
 	body.add_child(light)
+	if info.has("throws"): # the prism lamp
+		Shapes.Goods.throw_colors(light)
 	_lights.append(light)
 	_update_lights()
 

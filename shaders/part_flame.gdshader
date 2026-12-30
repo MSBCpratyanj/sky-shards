@@ -2,6 +2,7 @@ shader_type spatial;
 // Campfire flame on a cone: licks upwards and thins out towards the tip and the sides.
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 uniform vec4 tint : source_color = vec4(1.0, 0.55, 0.16, 1.0);
+uniform float foot = 0.0; // height at which it begins
 
 varying float v_height;
 
@@ -10,7 +11,7 @@ float wave(vec2 p) {
 }
 
 void vertex() {
-	v_height = clamp(VERTEX.y / 0.9, 0.0, 1.0);
+	v_height = clamp((VERTEX.y - foot) / 0.9, 0.0, 1.0);
 	float t = TIME * 5.0 + NODE_POSITION_WORLD.x * 7.0;
 	VERTEX.xz += vec2(sin(t + VERTEX.y * 7.0), cos(t * 0.83 + VERTEX.y * 6.0)) * 0.09 * v_height;
 }
