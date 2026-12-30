@@ -12,6 +12,7 @@ const Stage = preload("res://scripts/hud_creature_stage.gd")
 const Species = preload("res://scripts/creatures/species.gd")
 const Record = preload("res://scripts/creatures/record.gd")
 const Work = preload("res://scripts/creatures/work.gd")
+const Boosts = preload("res://scripts/creatures/boosts.gd")
 
 const PAGES := { "stats": "Stats", "bag": "Bag and gear", "orders": "Orders", "skills": "Skills", "family": "Family" }
 const SIDE := 432.0 ## width of the right part
@@ -693,8 +694,10 @@ func _egg_line(egg: Node3D) -> Control:
 
 func _skills() -> void:
 	_side.add_child(Parts.heading("Moves in the saddle"))
-	for row: Array in [["primary", "break_block"], ["secondary", "place_block"], ["special", "creature_special"]]:
-		var move: Dictionary = _r.info[row[0]]
+	for row: Array in [["primary", "break_block"], ["secondary", "place_block"], ["special", "creature_special"], ["boost", Boosts.KEY]]:
+		var move: Dictionary = _r.info[row[0]] if row[0] != "boost" else _r.info["ride"].get("boost", {})
+		if move.is_empty():
+			continue
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 10)
 		_side.add_child(line)
@@ -708,6 +711,8 @@ func _skills() -> void:
 		line.add_child(texts)
 		texts.add_child(Style.label(move["name"], Style.BODY, Style.TEXT, 700))
 		var facts := PackedStringArray()
+		if row[0] == "boost":
+			facts.append(Boosts.ABOUT[move["kind"]])
 		if move.get("about", "") != "":
 			facts.append(move["about"])
 		facts.append("Every %s s" % String.num(float(move["pause"]), 1).trim_suffix(".0"))
@@ -747,7 +752,7 @@ func _way() -> String:
 	if ride.has("jump"):
 		parts.append("jumps %s m" % String.num(float(ride["jump"]), 1).trim_suffix(".0"))
 	if ride.has("swim"):
-		parts.append("swims fast")
+		parts.append("swims fast and dives" if Boosts.at_home_in_water(_r.info) else "swims well")
 	return ", ".join(parts)
 
 

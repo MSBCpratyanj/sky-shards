@@ -312,6 +312,8 @@ class MoveBox extends Control:
 	var title := ""
 	var wait := 0.0
 	var paid := true
+	var flat := false ## everything in one line, with a note at the end
+	var note := ""
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(98, 40)
@@ -330,6 +332,14 @@ class MoveBox extends Control:
 			draw_style_box(back, Rect2(0, 0, size.x * (1.0 - wait), size.y))
 		var color := Style.TEXT if wait <= 0.0 and paid else Style.MUTED
 		var font := Style.font(600)
+		if flat:
+			var start := 16.0 + font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			draw_string(font, Vector2(8, size.y - 9), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Style.ACCENT)
+			draw_string(font, Vector2(start, size.y - 9), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
+			var room := size.x - start - font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x - 20.0
+			if font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x < room:
+				draw_string(font, Vector2(size.x - room - 8.0, size.y - 9), note, HORIZONTAL_ALIGNMENT_RIGHT, room, 12, Style.MUTED)
+			return
 		draw_string(font, Vector2(8, size.y - 9), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, 13, color)
 		if key.begins_with("mouse_"):
 			draw_texture_rect(Style.mouse_icon(key.trim_prefix("mouse_")), Rect2(5, 2, 19, 19), false, Color(1, 1, 1, color.a))
@@ -344,6 +354,7 @@ class MountPanel extends PanelContainer:
 	var _stamina: Bar
 	var _wear: Label
 	var _moves: Array[MoveBox] = []
+	var _boost: MoveBox
 	var _help: HFlowContainer
 	var _help_key := ""
 	var _picture: TextureRect
@@ -380,6 +391,10 @@ class MountPanel extends PanelContainer:
 			var box := MoveBox.new()
 			line.add_child(box)
 			_moves.append(box)
+		_boost = MoveBox.new()
+		_boost.custom_minimum_size = Vector2(306, 27)
+		_boost.flat = true
+		column.add_child(_boost)
 		_help = HFlowContainer.new()
 		_help.add_theme_constant_override("h_separation", 12)
 		_help.add_theme_constant_override("v_separation", 4)
@@ -404,6 +419,15 @@ class MountPanel extends PanelContainer:
 			box.wait = move[2]
 			box.paid = move[3]
 			box.queue_redraw()
+		var boost: Array = info.get("boost", [])
+		_boost.visible = not boost.is_empty()
+		if not boost.is_empty():
+			_boost.key = Keys.glyph("empty_hands")
+			_boost.title = boost[0]
+			_boost.wait = boost[1]
+			_boost.paid = boost[2]
+			_boost.note = boost[3]
+			_boost.queue_redraw()
 		var rows := [["use", "Get off"], ["sprint", "Faster"]]
 		if info["climbing"]:
 			rows = [["move_forward", "Up"], ["move_back", "Down"], ["jump", "Let go"]]

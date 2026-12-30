@@ -32,6 +32,7 @@ const Species = preload("res://scripts/creatures/species.gd")
 const Moves = preload("res://scripts/creatures/moves.gd")
 const Work = preload("res://scripts/creatures/work.gd")
 const Jobs = preload("res://scripts/creatures/jobs.gd")
+const Boosts = preload("res://scripts/creatures/boosts.gd")
 const Nests = preload("res://scripts/creatures/nests.gd")
 const Passing = preload("res://scripts/creatures/passing.gd")
 const Loot = preload("res://scripts/loot.gd")
@@ -65,6 +66,7 @@ var passing: Passing ## what a beaten creature turns into
 var loot: Loot ## what it leaves
 var jobs := Jobs.new(self) ## crates, machines and plants for friends with a job
 var nests: Nests ## the eggs
+var boosts: Boosts ## what a mount does at the press of a key
 var last_mount := ""
 var spawning := true ## tests turn this off
 
@@ -115,6 +117,9 @@ func _ready() -> void:
 	nests = Nests.new()
 	nests.setup(self)
 	add_child(nests)
+	boosts = Boosts.new()
+	boosts.setup(self, _player)
+	add_child(boosts)
 	_building.harvested.connect(_on_harvested)
 	_player.died.connect(func() -> void:
 		thrown_off()
@@ -1599,6 +1604,8 @@ func _in_the_saddle(delta: float) -> void:
 		for entry: Array in [["break_block", "primary"], ["place_block", "secondary"], ["creature_special", "special"]]:
 			if Input.is_action_pressed(entry[0]) if entry[1] == "primary" else Input.is_action_just_pressed(entry[0]):
 				_player.riding.attack(entry[1], at)
+		if Input.is_action_just_pressed(Boosts.KEY):
+			boosts.go(c)
 		if Input.is_action_just_pressed("creature_attack"):
 			command_attack(_far_foe())
 		if Input.is_action_just_pressed("creature_page"):
@@ -1616,7 +1623,7 @@ func _show(delta: float) -> void:
 	if _player.mount != null:
 		var c: Creature = _player.mount
 		var info := { "name": c.title(), "species": c.r.species, "level": c.r.level, "health": c.r.health / c.r.most("health"), "stamina": c.r.stamina / c.r.most("stamina"),
-				"wear": float(c.r.saddle.get("wear", 0.0)) / 100.0, "mode": c.info["ride"]["mode"], "air": _player.riding.airborne(), "climbing": _player.riding.climbing, "buried": c.buried, "time": _ride_time, "moves": [] }
+				"wear": float(c.r.saddle.get("wear", 0.0)) / 100.0, "mode": c.info["ride"]["mode"], "air": _player.riding.airborne(), "climbing": _player.riding.climbing, "buried": c.buried, "time": _ride_time, "moves": [], "boost": boosts.shown(c) }
 		for kind: String in ["primary", "secondary", "special"]:
 			var move: Dictionary = c.info[kind]
 			info["moves"].append([kind, move["name"], clampf(c.cool[kind] / float(move["pause"]), 0.0, 1.0), c.r.stamina >= float(move.get("cost", 0.0))])
