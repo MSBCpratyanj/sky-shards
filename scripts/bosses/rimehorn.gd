@@ -4,8 +4,8 @@ extends "res://scripts/bosses/boss.gd"
 ## From the second phase on it calls a shield of frost: three crystals on the floor feed it until they are broken.
 
 const Pieces = preload("res://scripts/bosses/pieces.gd")
-const ICE := Color("4f9fd8", 0.10)
-const SNOW := Color("effbff", 0.35)
+const ICE := Color("2c7cc0", 0.12)
+const SNOW := Color("b9e6fb", 0.22)
 const PILLARS := 5
 
 var shield := 0.0 ## what is left of the frost shield

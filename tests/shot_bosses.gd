@@ -1,6 +1,6 @@
 extends "res://tests/test_bosses.gd"
 ## Pictures of the bosses on a court of stone, always from the same places.
-## tools\run_hidden.ps1 -GodotArgs "--fixed-fps 30 --script res://tests/shot_bosses.gd -- --only=sandmaw --out=C:/folder --show=wake,phases,attacks,open,end,hud"
+## tools\run_hidden.ps1 -GodotArgs "--fixed-fps 30 --script res://tests/shot_bosses.gd -- --only=sandmaw --out=C:/folder --show=wake,phases,attacks,open,end,hud,things"
 ## --show=speed measures the time of a picture in the fight instead: with --disable-vsync, without --fixed-fps, nothing else running.
 ## --attacks=burst,lunge only these; --every=0.4 seconds between the pictures of a sheet; --hour=22
 
@@ -14,6 +14,7 @@ var id := ""
 
 func _run() -> void:
 	out = options.get("out", "user://")
+	DirAccess.make_dir_recursive_absolute(out)
 	seed(4)
 	_connect()
 	main.atmosphere.time_of_day = float(options.get("hour", "10"))
@@ -177,8 +178,36 @@ func _show_end() -> void:
 	await wait(200)
 
 
+## The trophies as building parts, and what the bosses leave (five times as large) behind them.
+func _show_things() -> void:
+	var shapes := preload("res://scripts/part_shapes.gd")
+	var models := preload("res://scripts/weapon_models.gd")
+	var made: Array[Node3D] = []
+	var all := ["sandmaw", "rimehorn", "cinderjaw"]
+	for i in all.size():
+		var one := MeshInstance3D.new()
+		one.mesh = shapes.get_shape("trophy_" + all[i], "stone")["mesh"]
+		one.position = Vector3(i * 2.2 - 2.2, 0, 8)
+		one.rotation.y = 0.4
+		var small := MeshInstance3D.new()
+		small.mesh = models.piece(bosses.rules["bosses"][all[i]]["trophy"])
+		small.position = Vector3(i * 2.2 - 2.2, 3.4, 7)
+		small.scale = Vector3.ONE * 4.0
+		made.append_array([one, small])
+	for one in made:
+		floor_.add_child(one)
+	eye.fov = 45.0
+	eye.global_position = floor_.global_transform * Vector3(0, 2.6, 15.0)
+	eye.look_at(floor_.global_transform * Vector3(0, 2.0, 8))
+	eye.make_current()
+	await wait(30)
+	await shoot("things")
+	for one in made:
+		one.free()
+
+
 func _show_hud() -> void:
-	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1024, 768)]:
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)]:
 		root.size = size
 		var f: Node3D = await _begin(2)
 		main.hud.visible = true
