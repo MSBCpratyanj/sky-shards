@@ -40,6 +40,8 @@ var velocity := Vector3.ZERO
 var lantern := false
 var glad := 0.0 ## jumps for joy this long
 var leaving := false ## fades away and is gone
+var apart := false ## a boss or a part of its fight: not a wild creature, see scripts/bosses/foe.gd
+var struck_at := Vector3.INF ## where the blow landed that hurt() is told about next, only for those apart
 var night_guest := false ## one that comes with the dark and leaves at dawn
 var angry := 0.0
 var order: Node3D ## told to attack this one
@@ -134,6 +136,19 @@ func radius() -> float:
 
 func middle() -> Vector3:
 	return global_position + Vector3.UP * float(info["size"][2]) * _scale
+
+
+## Bosses have several places where they can be hit, see scripts/bosses/foe.gd. These three are only asked when it is `apart`.
+func near_part(_to: Vector3) -> Vector3:
+	return middle()
+
+
+func hit_place(_from: Vector3, _reach: float) -> Vector3:
+	return middle()
+
+
+func met(_a: Vector3, _b: Vector3, _extra := 0.0) -> float:
+	return 2.0
 
 
 func mouth() -> Vector3:

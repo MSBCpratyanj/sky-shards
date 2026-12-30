@@ -164,7 +164,7 @@ func populate() -> void:
 
 
 func _count(place: String, hostile: bool) -> int:
-	return all.filter(func(c: Creature) -> bool: return not c.tamed() and not c.night_guest and c.alive() and c.r.island == place and Species.hostile(c.info) == hostile).size()
+	return all.filter(func(c: Creature) -> bool: return not c.tamed() and not c.night_guest and not c.apart and c.alive() and c.r.island == place and Species.hostile(c.info) == hostile).size()
 
 
 ## One more of a kind that lives there and is not there in full number yet. Kinds that the player
@@ -525,7 +525,7 @@ func _discover() -> void:
 	if Engine.get_physics_frames() % 20 != 0:
 		return
 	for creature in all:
-		if creature.alive() and not seen.has(creature.r.species) and creature.global_position.distance_to(_player.global_position) < 14.0:
+		if creature.alive() and not creature.apart and not seen.has(creature.r.species) and creature.global_position.distance_to(_player.global_position) < 14.0:
 			seen[creature.r.species] = { "tamed": 0, "beaten": 0, "ridden": false }
 			noted.emit(creature.r.species, "seen")
 			message.emit("New in the bestiary: %s" % creature.info["name"])
@@ -536,7 +536,7 @@ func _discover() -> void:
 ## Large creatures are not walked through.
 func _make_room() -> void:
 	for creature in all:
-		if not creature.alive() or creature.radius() < 0.3 or creature.buried:
+		if not creature.alive() or creature.apart or creature.radius() < 0.3 or creature.buried:
 			continue
 		var way := _player.global_position - creature.global_position
 		var gap := creature.radius() * 0.75 + 0.35
@@ -809,7 +809,7 @@ func _in_view() -> Creature:
 	var least := 1.0
 	for creature in all:
 		var middle := creature.middle()
-		if not creature.alive() or creature.buried or chest.distance_to(middle) > REACH + creature.radius() + (4.0 if creature.hostile() else 1.5):
+		if not creature.alive() or creature.buried or creature.apart or chest.distance_to(middle) > REACH + creature.radius() + (4.0 if creature.hostile() else 1.5):
 			continue
 		var along := (middle - camera.global_position).dot(way)
 		var off := (camera.global_position + way * along).distance_to(middle) / maxf(0.62, creature.radius() * 1.5)
@@ -1023,8 +1023,8 @@ func _in_front(reach: float) -> Creature:
 	for creature in all:
 		if not creature.dangerous() or creature.buried:
 			continue
-		var to := creature.global_position - _player.global_position
-		var gap := to.length() - creature.radius()
+		var to := (creature.global_position if not creature.apart else creature.near_part(_player.global_position + Vector3.UP)) - _player.global_position
+		var gap := to.length() - (creature.radius() if not creature.apart else 0.8)
 		if gap < nearest and (to * Vector3(1, 0, 1)).normalized().dot(way) > 0.35:
 			nearest = gap
 			best = creature
@@ -1663,7 +1663,7 @@ func recall(c: Creature) -> void:
 func save_data() -> Dictionary:
 	var rows := []
 	for creature in all:
-		if creature.night_guest or creature.leaving or creature.state == Creature.Do.OUT and not creature.tamed():
+		if creature.night_guest or creature.apart or creature.leaving or creature.state == Creature.Do.OUT and not creature.tamed():
 			continue
 		var island := creature.get_parent() as Node3D
 		creature.r.place = creature.floor_point() if creature.tamed() else island.to_local(creature.floor_point())

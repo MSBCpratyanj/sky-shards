@@ -32,6 +32,7 @@ var wrecks: Node3D ## what drifts past
 var guardians: Node3D ## the guardians of the ruins
 var ruins: Node3D ## the ruins behind the islands
 var outer: Node3D ## the isles of the outer sky
+var bosses: Node3D ## the fights in the dungeons of the isles
 var resonance: Node3D ## what docked islands do for each other
 var spire: Node3D ## the monument at home
 var gathering: Node3D ## the harvest tool
@@ -155,6 +156,9 @@ func _ready() -> void:
 		outer.number = sky_number
 		outer.setup(self)
 		add_child(outer)
+		bosses = _create("bosses")
+		bosses.setup(self)
+		add_child(bosses)
 		for system: String in PLAYER_SYSTEMS:
 			var node := _create(system)
 			node.setup(self)
@@ -173,6 +177,8 @@ func _ready() -> void:
 		if atlas:
 			for system: String in PLAYER_SYSTEMS:
 				get(system).join(hud)
+		if bosses:
+			bosses.join(hud)
 		if atmosphere:
 			photo = _create("photo_mode")
 			photo.setup(self)

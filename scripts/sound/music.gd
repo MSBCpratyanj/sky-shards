@@ -108,7 +108,9 @@ func _in_danger() -> bool:
 
 func _choose() -> void:
 	var wish := _place
-	if _sound.main.guardians.busy():
+	if _sound.main.bosses and _sound.main.bosses.busy():
+		wish = "boss" if _tracks.has("boss") else "guardian"
+	elif _sound.main.guardians.busy():
 		wish = "guardian"
 	elif _danger >= ALARM or mood == "danger" and _calm < CALM:
 		wish = "danger"

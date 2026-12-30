@@ -1,0 +1,10 @@
+{
+"all": {
+  "health_per_level": 0.07, "health_per_tier": 0.35, "harm_per_level": 0.035, "harm_per_tier": 0.18,
+  "gentle_after": [2, 4], "gentle_health": [1.0, 0.88, 0.78], "gentle_harm": [1.0, 0.85, 0.7], "gentle_time": [1.0, 1.12, 1.25],
+  "rest_by_phase": [1.0, 0.85, 0.7],
+  "weak_factor": 2.0, "friend_share": 0.3, "mount_share": 0.6, "loot_per_tier": 0.3
+},
+"bosses": {
+}
+}
