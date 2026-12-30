@@ -80,7 +80,20 @@ Everything is explained in `docs/SURVIVAL.md`.
 - Friends that are beaten come back after 45 seconds; they are never lost.
 - A docked island cannot be moved again.
 
+## Wishes of issue 1, round 2 (30 December 2026)
+
+| Wish | Done | Document |
+|---|---|---|
+| Levels | 30, from almost everything one does; each gives knowledge points for the research page | `docs/STORY_AND_PROGRESSION.md` |
+| Creature menu and card | the living creature in 3D, five tabs, one key at most beside K on the card; farmers tend garden beds; three fast swimmers | `docs/CREATURES.md` |
+| Building | crates with 500 places, paying from crates within 20 m, wood to stone in place, view from above | `docs/BUILDING.md` |
+| Sky | two better gliders, two grappling hooks, rain waters beds, wind carries, lightning leaves crystals, 11 charms | `docs/SKY_GEAR.md` |
+
 ## Test results
+
+30 December 2026, round 2 with all four parts together, all with 0 failed: 2184 checks in 73 groups without a window (every test of the list in
+[coding_standards.md](coding_standards.md)), and in a hidden window save 26, build 29, game 7, anchor 19, settings 3. Looked at with Vulkan and OpenGL.
+**Needs verification:** hours of play: how the hook feels, how fast levels come.
 
 30 December 2026, round 1 with all four parts together, all with 0 failed: gathering 75, weapons 146 in three parts, survival 129 in two,
 map 67, inventory 52, grid 20, seams 10, stuck 3, water 20, old home 42, story 12, progress 41, ruins 71, restoration 31, energy 81,

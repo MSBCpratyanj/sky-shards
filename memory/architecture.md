@@ -56,6 +56,7 @@ Options after `--`: `--parts=a,b` (create only these; then there is no saving), 
 | `atlas.gd`, `hud_map.gd`, `hud_compass.gd`, `map_*.gd` | map, pins, compass, light over a place |
 | `levels.gd`, `hud_level.gd` | experience and levels of the player, the badge |
 | `storage.gd`, `hud_crate.gd`, `building_upgrade.gd`, `building_overview.gd` | crates, rebuilding in stone, view from above |
+| `hook.gd`, `sky/charms.gd`, `sky/charged.gd` | grappling hook, charms, charged crystals, `docs/SKY_GEAR.md` |
 | `building_grid.gd` | rules for what fits where and what falls; no nodes |
 | `building_view.gd`, `part_shapes.gd`, `part_builder.gd`, `part_materials.gd` | hologram and models of parts |
 | `anchor.gd`, `anchor_view.gd` | choosing, placing and pulling an island |

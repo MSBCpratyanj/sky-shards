@@ -52,6 +52,11 @@ Written in `docs/TECHNICAL_ARCHITECTURE.md` and `scripts/progress.gd`:
 - Save version 3; what an older home contains counts as done (`recognise()`).
 - The ground in the old middle of each island never changes, because homes stand on it. Around it the islands were made
   large on request of the user (`docs/WORLD.md`); save version 4 moves docked islands with everything on them.
+- Levels of the player give the knowledge points that exist already, no second kind of points (decided by the user).
+- Every price is checked and paid by `building.missing()` and `pay()`, so crates work everywhere. Research, machines and quests use the inventory
+  only, so that nothing is taken from a crate unasked.
+- Rebuilding in stone has no way back: one sweep could undo a house.
+- The rewards of guardians and ruins are called charms, because "relic" is already a kind of record in the story.
 - No new per-instance shader values: OpenGL allows about 256.
 - Lights only in the Vulkan renderer and at night. Pools instead of new nodes in play.
 

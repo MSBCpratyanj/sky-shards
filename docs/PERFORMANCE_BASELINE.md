@@ -61,3 +61,12 @@ inventory and the stamina bar: medium 58.8 and 57.5.
 The first seconds after the start are about 3 fps slower, the reason was not looked for. Later there is no clear difference. Switched off one at a
 time in the running game, the compass, the fruit, the hunger bar and the new systems each make less than 0.3 ms of a frame of 16 ms, which is no more
 than two equal measurements differ.
+
+## After round 2 of issue 1 (30 December 2026)
+
+The same, two launches of each version in turn. The first two were disturbed by other programs on the computer (52 to 60 fps for both versions); the last:
+
+| | First measurement | Second measurement | Draw calls |
+|---|---|---|---|
+| before | 60.0 fps | 61.8 fps | 701 |
+| after | 60.3 fps | 61.7 fps | 715 |

@@ -141,7 +141,25 @@ The button is held for three seconds; before, one click was enough.
 At 140 % the quest, the messages and the numbers of what came in no longer cover the card of a creature or each other. The leaves
 of a tree that was just gathered stay open around the camera while it sinks away.
 
-Every menu as it is now, before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
+## 38. to 48. Levels, creature menu, crates, view from above, hook and charms
+
+![Card of a friend](38_creature_card.jpg)
+![Page of a friend](39_creature_page.jpg)
+![More tabs](40_creature_tabs.jpg)
+![Levels](41_levels.jpg)
+![Crates](42_crates.jpg)
+![Rebuilding in stone](43_rebuild_in_stone.jpg)
+![View from above](44_view_from_above.jpg)
+![Grappling hook](45_grappling_hook.jpg)
+![Gliders](46_storm_wing.jpg)
+![Charms](47_charms.jpg)
+![Light](48_light_charm.jpg)
+
+38, 39, 43 and 48 show the same before and after or with and without; the others are new. How it works:
+[STORY_AND_PROGRESSION.md](../STORY_AND_PROGRESSION.md) (levels), [CREATURES.md](../CREATURES.md), [BUILDING.md](../BUILDING.md),
+[SKY_GEAR.md](../SKY_GEAR.md).
+
+Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
 
 The single pictures without labels are in this folder too (`*_before.png`, `*_after.png`).

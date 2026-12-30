@@ -18,6 +18,7 @@ save. "Foreign keys" are ids that must exist in another file.
 | `weapons.json` | a weapon, and `fist` | same | `weapons.gd` |
 | `survival.json` | numbers of hunger, meals, sleep, bags | same | `survival.gd` |
 | `cooking.json` | a dish (7) | same | `survival/cooking.gd` |
+| `sky_gear.json` | gliders, hook, charged crystals, charms | `docs/SKY_GEAR.md` | `hook.gd`, `sky/*` |
 | `levels.json` | highest level, points for each, knowledge, rules for experience | `docs/STORY_AND_PROGRESSION.md` | `levels.gd` |
 | `quests.json` | a quest (58) - expansion | below | `progress.gd` |
 | `research.json` | `categories` (9) and `techs` (36) - expansion | below | `progress.gd` |
@@ -65,6 +66,7 @@ islands, so `restore()` lets `scripts/save_moves.gd` do it before anything is pu
 | `atlas` | `pins`, `followed`, `hidden`, `known` (island -> bits of what was seen) | `atlas.gd` |
 | `survival` | `hunger`, `effects`, `bed`, `bags`, `cooking` | `survival.gd` |
 | `storage` | `crates`: `[{at: [x, y, z], things: {id: amount}}]`; what belongs to no crate any more goes to the player | `storage.gd` |
+| `hook` | `charms` {`worn`, `caught`}, `charged` {`lying`, `storm`} | `hook.gd` |
 | `levels` | `level`, `xp`, `counts` (what was already done how often) | `levels.gd` |
 | `discovery`, `spire`, ... (3) | one key for each system named in `SYSTEMS` | the system |
 

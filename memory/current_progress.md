@@ -6,9 +6,12 @@ Snapshot: 29 December 2026, evening, branch `creature-updates`. Trust `git log` 
 
 The five findings of the [playtest of c281223](../docs/qa/c281223/README.md) are fixed.
 
+30 December 2026, evening: **round 2 of issue 1 is done**: levels, page and card of creatures, crates, rebuilding in stone, view from above,
+better gliders, grappling hook, weather that matters, charms. See [completed_work.md](completed_work.md).
+
 30 December 2026: the seven bugs of issue 1 are fixed (trees, High/Ultra, waterfalls, lake edges, swimming, fall damage, holding to
 take down, C). Stamina, the inventory, food and tools in the hotbar, the size of the display and round 1 (gathering, weapons, survival, map;
-`docs/SURVIVAL.md`) are done too. Round 2 has not begun. Next: [next_tasks.md](next_tasks.md).
+`docs/SURVIVAL.md`) are done too. Next: [next_tasks.md](next_tasks.md).
 
 The expansion "The Shattered Sky" and the overhaul "World scale, terrain and structures" are complete and tested; nothing is half
 done. Tracker with tests and limits: `docs/IMPLEMENTATION_PROGRESS.md`. Speed: `docs/PERFORMANCE_BASELINE.md`.
