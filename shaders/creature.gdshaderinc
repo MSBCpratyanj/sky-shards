@@ -1,5 +1,7 @@
 // Skin of all creatures and saddles. The maps are baked in Blender (tools/creatures):
 // albedo.a = how much a place glows, orm = occlusion, roughness, metal.
+// FADES: can leave out pixels. Only creatures that come or go use that version, as the card then has to work out the
+// whole skin once more for the depth and once more for the shadow.
 
 global uniform float night_amount;
 
@@ -13,6 +15,7 @@ uniform float fade = 0.0; // 1 = gone
 uniform float dissolve = 0.0; // 1 = turned into light, eaten away in patches with a bright edge
 uniform vec4 light_color : source_color = vec4(1.0, 0.85, 0.6, 1.0);
 
+#ifdef FADES
 float patch_noise(vec3 at) {
 	vec3 cell = floor(at);
 	vec3 f = fract(at);
@@ -23,9 +26,11 @@ float patch_noise(vec3 at) {
 	vec4 x = mix(low, high, f.x);
 	return mix(mix(x.x, x.y, f.y), mix(x.z, x.w, f.y), f.z);
 }
+#endif
 
 void fragment() {
 	float ember = 0.0;
+#ifdef FADES
 	if (dissolve > 0.0) {
 		vec3 place = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float left = patch_noise(place * 5.0) * 0.6 + patch_noise(place * 14.0) * 0.4 - dissolve * 1.12 + 0.06;
@@ -40,6 +45,7 @@ void fragment() {
 			discard;
 		}
 	}
+#endif
 	vec4 skin = texture(albedo_map, UV);
 	vec3 orm = texture(orm_map, UV).rgb;
 	// The maps have deep shade painted where parts touch. Parts move here, so most of it is taken out again.

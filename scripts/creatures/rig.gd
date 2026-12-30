@@ -8,6 +8,7 @@ const Charm = preload("res://scripts/creatures/charm.gd")
 
 const FOLDER := "res://assets/creatures/"
 const STRIKE := 0.4 ## the moment of an attack at which it hits, as part of its length
+const DETAIL := 0.5 ## how soon simpler versions of the meshes are used; at 0.5 they are off by two pixels at most
 const LAYERS := ["saddle", "reinforced", "advanced", "armor", "bags", "decor"]
 const WALK := { "four": [0.0, 0.5, 0.75, 0.25], "six": [0.0, 0.5, 0.5, 0.0, 0.0, 0.5], "eight": [0.0, 0.5, 0.55, 0.05, 0.1, 0.6, 0.65, 0.15], "two": [0.0, 0.5], "hop": [0.12, 0.16, 0.0, 0.04] }
 const RUN := { "four": [0.0, 0.14, 0.52, 0.64], "six": [0.0, 0.5, 0.42, 0.92, 0.84, 0.34] }
@@ -39,7 +40,9 @@ var skeleton: Skeleton3D
 var seat := Vector3(0, 1.5, 0) ## at rest, unscaled
 var id := ""
 
+static var calm_step := 1.0 / 25.0 ## seconds between two poses of one that only breathes or is some way off
 static var _scenes := {}
+static var _skins: Array[Shader] = [] # the usual one, and the one that can leave out pixels
 static var _saddle_materials := {}
 
 var _bones := {} # name -> index
@@ -79,6 +82,12 @@ var _blink := 2.0
 var _saddle_key := ""
 var _fading := 0.0
 var _waiting := 0
+var _since := randf() * calm_step # seconds since the last pose; by chance, so that not all of them move in the same frame
+var _upper := PackedInt32Array() # the bones that the legs hang on, those before them first
+var _positions := PackedByteArray() # bones that are not at their place of rest
+var _grown: MeshInstance3D # what only a grown up one has
+var _shown := Vector4.ZERO # flash and glow that the materials have now
+var _fades := false
 var _charm: MeshInstance3D # sign of its mastery
 var _charm_lift := 0.0 # what grows higher than its head: spikes, tails
 var _rank := 0
@@ -102,10 +111,13 @@ func setup(species: Dictionary) -> void:
 		mesh.owner = null
 		var material := _material(id, mesh.name.to_lower().begins_with("membrane"))
 		mesh.material_override = material
+		mesh.lod_bias = DETAIL
 		if mesh.name.to_lower().begins_with("membrane"):
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_materials.append(material)
 		_body_meshes.append(mesh)
+		if mesh.name == "Grown":
+			_grown = mesh
 	_find_bones()
 	_time = randf() * 50.0
 
@@ -119,10 +131,26 @@ static func _scene(file: String) -> PackedScene:
 
 static func _material(file: String, membrane := false) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/creature_membrane.gdshader" if membrane else "res://shaders/creature.gdshader")
+	material.shader = load("res://shaders/creature_membrane.gdshader") if membrane else skin(false)
 	for map: String in ["albedo", "normal", "orm"]:
 		material.set_shader_parameter(map + "_map", load("%s%s_%s.png" % [FOLDER, file, map]))
 	return material
+
+
+## The skin that can fade cannot be drawn into depth and shadows the short way, so it is only used while something fades.
+static func skin(fades: bool) -> Shader:
+	if _skins.is_empty():
+		_skins = [load("res://shaders/creature.gdshader"), load("res://shaders/creature_fading.gdshader")]
+	return _skins[int(fades)]
+
+
+func _let_fade(yes: bool) -> void:
+	if yes == _fades:
+		return
+	_fades = yes
+	for material in _materials:
+		if material.shader in _skins:
+			material.shader = skin(yes)
 
 
 ## Colours of this individual: hue 0..1 turns around, saturation, brightness.
@@ -259,6 +287,16 @@ func _find_bones() -> void:
 		_hip = _g[_legs[0]["bones"][0]].origin.y
 	if _bones.has("seat"):
 		seat = _g[_bones["seat"]].origin
+	var needed := {}
+	for leg in _legs:
+		var bone := _parent[leg["bones"][0]]
+		while bone >= 0:
+			needed[bone] = true
+			bone = _parent[bone]
+	for i in count: # a parent always comes before its children
+		if needed.has(i):
+			_upper.append(i)
+	_positions.resize(count)
 
 
 func _chain(prefix: String) -> PackedInt32Array:
@@ -316,6 +354,7 @@ func flinch(strength := 1.0) -> void:
 
 func fade(amount: float) -> void:
 	_fading = amount
+	_let_fade(amount > 0.0)
 	for material in _materials:
 		material.set_shader_parameter("fade", amount)
 	for layer: String in _parts:
@@ -328,6 +367,7 @@ func fade(amount: float) -> void:
 
 ## Turns into light of a colour, 1 = gone.
 func dissolve(amount: float, color := Color.WHITE) -> void:
+	_let_fade(amount > 0.0 or _fading > 0.0)
 	for material in _materials:
 		material.set_shader_parameter("dissolve", amount)
 		material.set_shader_parameter("light_color", color)
@@ -351,9 +391,12 @@ func animate(delta: float, detail := 2) -> void:
 			_advance(delta)
 			return
 	_advance(delta)
-	for i in _q.size():
-		_q[i] = Quaternion.IDENTITY
-		_offset[i] = Vector3.ZERO
+	_since += delta
+	if (detail < 2 or _calm()) and _since < calm_step:
+		return
+	_since = fmod(_since, maxf(calm_step, 0.001))
+	_q.fill(Quaternion.IDENTITY)
+	_offset.fill(Vector3.ZERO)
 	var t := _move_time / _move_length if _move != "" else 0.0
 	var wind := _bump(t, 0.0, 0.27, STRIKE)
 	var hit := _bump(t, 0.28, STRIKE + 0.03, 1.0)
@@ -365,26 +408,36 @@ func animate(delta: float, detail := 2) -> void:
 	if detail == 2 or not _tents.is_empty():
 		_pose_soft()
 	# Bones above the legs first, then the legs reach for their places on the ground.
-	for i in _g.size():
+	for i in _upper:
 		var local := Transform3D(Basis(_q[i]), _rest[i] + _offset[i])
 		_g[i] = local if _parent[i] < 0 else _g[_parent[i]] * local
 	for leg_number in _legs.size():
 		_pose_leg(leg_number, wind, hit)
 	for i in _q.size():
 		skeleton.set_bone_pose_rotation(i, _q[i])
-		skeleton.set_bone_pose_position(i, _rest[i] + _offset[i])
+		var moved := _offset[i] != Vector3.ZERO
+		if moved or _positions[i] != 0:
+			skeleton.set_bone_pose_position(i, _rest[i] + _offset[i])
+			_positions[i] = int(moved)
 	if _rank > 0:
 		_pose_charm()
 	_pose_eyes(delta)
 	if _bones.has("head"):
 		skeleton.set_bone_pose_scale(_bones["head"], Vector3.ONE * lerpf(1.42, 1.0, growth))
-	for mesh in _body_meshes:
-		if mesh.name == "Grown":
-			mesh.visible = growth >= 1.0
-	var flash_color := Color(1.0, 0.35, 0.25, _flash)
-	for material in _materials:
-		material.set_shader_parameter("flash", flash_color)
-		material.set_shader_parameter("glow", glow * (1.0 + 2.0 * (wind if _move in ["cast", "shock", "spit"] else 0.0) + 2.5 * (hit if _move in ["cast", "shock"] else 0.0)) * (1.0 - 0.75 * sleep))
+	if _grown:
+		_grown.visible = growth >= 1.0
+	var light := glow * (1.0 + 2.0 * (wind if _move in ["cast", "shock", "spit"] else 0.0) + 2.5 * (hit if _move in ["cast", "shock"] else 0.0)) * (1.0 - 0.75 * sleep)
+	var shown := Vector4(_flash, light, 1.0, 0.0)
+	if not shown.is_equal_approx(_shown):
+		_shown = shown
+		for material in _materials:
+			material.set_shader_parameter("flash", Color(1.0, 0.35, 0.25, _flash))
+			material.set_shader_parameter("glow", light)
+
+
+## Only breathes and looks about, so nobody sees that it does not move in every frame.
+func _calm() -> bool:
+	return _moving < 0.05 and _move == "" and joy < 0.05 and _flinch <= 0.0 and flight < 0.05 and kneel <= 0.0 and buried <= 0.0 and dying <= 0.0 and falling <= 0.0 and dazed < 0.05 and climb <= 0.0 and absf(turning) < 0.15
 
 
 func _advance(delta: float) -> void:
