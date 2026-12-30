@@ -127,7 +127,16 @@ func awaken(id: String, place: Transform3D, radius: float, level: int, tier: int
 	if display:
 		display.begin(fight)
 	_look_at_it()
+	_draw_weapon(float(info.get("wake", 3.5)) + 1.0)
 	began.emit(id)
+
+
+## The weapon is in the hand from the entrance on. Its model loads then, not when the boss is near for the first time.
+func _draw_weapon(seconds: float) -> void:
+	var weapons: Node = main.creatures.weapons
+	if weapons and weapons.best() != "fist":
+		weapons.drawn = weapons.best()
+		weapons._shown_for = maxf(weapons._shown_for, seconds)
 
 
 ## Ends the fight without a winner, for example when the dungeon closes.

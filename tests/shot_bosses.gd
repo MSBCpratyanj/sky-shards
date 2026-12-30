@@ -10,6 +10,7 @@ const MeshBuilder = preload("res://scripts/world_mesh.gd")
 var out := ""
 var eye: Camera3D
 var id := ""
+var _built := 0
 
 
 func _run() -> void:
@@ -329,6 +330,12 @@ func _measure(seconds: float, f: Node3D) -> String:
 		parts["draw"] += RenderingServer.viewport_get_measured_render_time_cpu(view) + RenderingServer.get_frame_setup_time_cpu()
 		parts["process"] += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 		parts["physics"] += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		var built := 0
+		for kind in [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]:
+			built += int(Performance.get_monitor(kind))
+		if times[-1] > 60.0 and f and is_instance_valid(f):
+			print("BENCH    stopped for %.0f ms in %s after %.2f s, %d new pipelines" % [times[-1], f.attacking if f.attacking != "" else f.part, f.since() if f.attacking != "" else f.part_time, built - _built])
+		_built = built
 		if f and is_instance_valid(f):
 			var what: String = f.attacking if f.attacking != "" else f.part
 			var one: Array = worst.get_or_add(what, [0.0, 0, 0.0])

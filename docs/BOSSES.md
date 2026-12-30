@@ -133,7 +133,7 @@ Every blow needs a warning of at least 0.7 s (the test measures it). `buried = t
 ## Difficulty
 
 `all` in the data: health +22 % and harm +18 % for each tier, a third of the drops more. The scripted player of the test
-(blade and crossbow, 100 health, eats four times) needs 3 to 5 minutes at the level of the boss.
+(blade and crossbow, 100 health, eats four times) needs about 3 to 5 minutes at the level of the boss (measured: 163 to 308 s).
 
 ## Tests
 
