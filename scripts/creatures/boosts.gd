@@ -20,7 +20,7 @@ const ABOUT := {
 	"burst": "Bursts ahead through the air. Look down to dive much faster", "spring": "Springs up high. In the air it shoots ahead", "sprint": "Runs much faster for a moment",
 	"scramble": "Rushes ahead, and up walls too", "charge": "Rushes straight ahead and knocks foes over", "leap": "One long leap ahead",
 }
-const HINTS := { "burst": "look down to dive", "spring": "then hold jump", "sprint": "run", "scramble": "works on walls", "charge": "knocks foes over", "leap": "far ahead" }
+const HINTS := { "burst": "look down to dive", "spring": "then hold jump", "sprint": "keep running", "scramble": "works on walls", "charge": "knocks foes over", "leap": "far ahead" }
 
 var _m: Node3D
 var _player: CharacterBody3D
@@ -38,7 +38,7 @@ func setup(manager: Node3D, player: CharacterBody3D) -> void:
 
 func _ready() -> void:
 	var line := QuadMesh.new()
-	line.size = Vector2(0.055, 1.9)
+	line.size = Vector2(0.085, 2.8)
 	_look = ShaderMaterial.new()
 	_look.shader = load("res://shaders/fx_streak.gdshader")
 	line.material = _look
@@ -61,7 +61,7 @@ func _ready() -> void:
 	_way.color_ramp = GradientTexture1D.new()
 	_way.color_ramp.gradient = fade
 	_lines = GPUParticles3D.new()
-	_lines.amount = 34
+	_lines.amount = 52
 	_lines.lifetime = 0.42
 	_lines.local_coords = false
 	_lines.emitting = false
@@ -160,7 +160,7 @@ func _show(c: Node3D, boost: Dictionary, seconds: float) -> void:
 	var wide: float = c.radius() + 0.9
 	_way.emission_ring_radius = wide + 1.2
 	_way.emission_ring_inner_radius = wide * 0.75
-	_lines.amount_ratio = 1.0 if boost["kind"] in ["burst", "spring", "surge"] else 0.6
+	_lines.amount_ratio = 1.0 if boost["kind"] in ["burst", "spring", "surge"] else 0.8
 	_lines.emitting = true
 	_player.shake(0.14)
 	if _player.is_on_floor():
@@ -182,6 +182,8 @@ func _process(delta: float) -> void:
 	if going.length() < 2.0:
 		return
 	var way := going.normalized()
+	if not _player.flying and not _player.diving: # a leap still goes ahead
+		way = (going * Vector3(1.0, 0.3, 1.0)).normalized()
 	_lines.global_transform = Transform3D(Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.97 else Vector3.RIGHT), c.middle() + way * 2.0)
 	_puff -= delta
 	if _puff <= 0.0:

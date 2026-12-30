@@ -176,7 +176,7 @@ func follow(delta: float, at: Vector3, velocity: Vector3, grounded: bool) -> voi
 		camera.position += Vector3(sin(time * 47.0), sin(time * 59.0 + 1.0), 0.0) * 0.045 * _shake * _shake * space
 		camera.rotation.z += sin(time * 41.0) * 0.006 * _shake * _shake
 
-	_sprint = _damp(_sprint, smoothstep(5.5, 7.8, speed) * (1.0 + 0.6 * smoothstep(10.0, 20.0, speed)), 5.0, delta)
+	_sprint = _damp(_sprint, smoothstep(5.5, 7.8, speed) * (1.0 + 0.6 * smoothstep(10.0, 20.0, speed) + 0.5 * smoothstep(22.0, 40.0, speed)), 5.0, delta)
 	camera.fov = float(Gfx.instance.value("fov")) + SPRINT_FOV * _sprint
 	_risen = move_toward(_risen, 1.0 if _wants_above else 0.0, delta / RISE)
 	if _risen > 0.0:
