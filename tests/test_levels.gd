@@ -201,6 +201,7 @@ func display() -> void:
 	Gfx.instance.set_value("hud_less", true)
 	l.earn("test", 1.0)
 	check(not badge.visible, "with a small display it is hidden")
+	p.claimed.erase("level %d" % (l.level + 1)) # an earlier part may have reached it already
 	l.earn("test", l.total(l.level + 1) - l.xp)
 	await wait(3)
 	check(badge.visible, "except for a new level")

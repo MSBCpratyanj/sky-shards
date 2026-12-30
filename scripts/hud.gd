@@ -641,7 +641,7 @@ func _next_notice() -> void:
 		body.custom_minimum_size.x = 340
 		column.add_child(body)
 	_overlay.add_child(box)
-	box.position = Vector2(EDGE, 96.0)
+	box.position = Vector2(EDGE, 96.0 if _overlay.size.x > 1240.0 else 170.0) # below the messages where these reach over it
 	box.modulate.a = 0.0
 	var stay := 2.2 + String(entry[2]).length() * 0.035
 	var tween := box.create_tween()
@@ -1386,7 +1386,13 @@ func show_toast(text: String) -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_theme_stylebox_override("panel", Style.panel(Style.INK, 12, Style.EDGE, Vector2(18, 8)))
-	box.add_child(Style.label(text, 16))
+	var label := Style.label(text, 16)
+	var room := minf(440.0, _overlay.size.x * 0.45) # between the large cards and the quest
+	if label.get_minimum_size().x > room:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.custom_minimum_size.x = room
+	box.add_child(label)
 	_toasts.add_child(box)
 	box.modulate.a = 0.0
 	box.scale = Vector2.ONE * 0.92

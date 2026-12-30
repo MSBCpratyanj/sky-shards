@@ -111,7 +111,7 @@ func _add(amount: float) -> void:
 ## Raises the level to what the experience is worth. Each level pays once, whatever happens to the save.
 func _climb() -> int:
 	var paid := 0
-	while level < most() and xp >= total(level + 1):
+	while level < most() and xp + 0.001 >= total(level + 1): # sums of fractions can lack a hair
 		level += 1
 		if main.progress.claim("level %d" % level):
 			paid += knowledge_for(level)
