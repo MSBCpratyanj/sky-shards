@@ -45,7 +45,8 @@ for name in names:
             file = os.path.join(root, 'assets', 'creatures', f)
             if f.startswith(name + '_') and f.endswith('.png') and (not os.path.exists(file + '.import') or 'compress/mode=2' not in open(file + '.import').read()):
                 open(file + '.import', 'w', newline='\n').write('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\nsource_file="res://assets/creatures/%s"\n\n[params]\n\ncompress/mode=2\ncompress/high_quality=false\ncompress/normal_map=%d\nmipmaps/generate=true\nprocess/fix_alpha_border=false\ndetect_3d/compress_to=0\n' % (f, 1 if f.endswith('_normal.png') else 2))
-        subprocess.run([sys.executable, os.path.join(here, 'fill_gaps.py'), name] + ([name + '_saddle'] if os.path.exists(os.path.join(root, 'assets', 'creatures', name + '_saddle.glb')) else []))
+        made = [n for n in (name, name + '_saddle') if os.path.exists(os.path.join(root, 'assets', 'creatures', n + '_orm.png'))]  # a boss has no saddle
+        subprocess.run([sys.executable, os.path.join(here, 'fill_gaps.py'), *made])
         continue
     ref = [os.path.join(root, 'docs', 'reference', name + s + '.png') for s in ('', '_saddle')]
     shots = [os.path.join(out, '%s_%s.png' % (name, c)) for c in ('abcdefgh'[:len(a.angles)] if a.angles else 'abcd')]

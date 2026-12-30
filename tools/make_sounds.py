@@ -495,6 +495,238 @@ def weapon_empty(r, i):
     return x
 
 
+# --- Bosses -----------------------------------------------------------------------------------------------------
+
+def blow(r, seconds, sr, low, body, long, grit=0.5):
+    """Something very heavy meets stone: a deep push, the floor that answers, crumbs."""
+    t = times(seconds, sr)
+    x = 1.5 * np.sin(TAU * np.cumsum(low * (1.0 + 0.9 * np.exp(-t / 0.05))) / sr) * hit(t, 0.004, long)
+    x += 1.1 * band(len(t), sr, r, body, 0.9, -3) * hit(t, 0.004, long * 0.45)
+    x += 0.5 * band(len(t), sr, r, body * 0.35, 0.7) * hit(np.maximum(t - 0.05, 0), 0.05, long * 1.3)
+    for k in range(int(26 * grit)):
+        put(x, grit * 0.35 * r.random() * modes(0.09, sr, [(420 + 1900 * r.random(), 1, 0.012), (900 + 2600 * r.random(), 0.5, 0.006)]), 0.05 + (seconds - 0.25) * r.random() ** 2, sr)
+    return x
+
+
+@sound("boss_roar", count=2, rate=WARM, level=-13.0)
+def boss_roar(r, i):
+    """Two throats at once, one of them too deep to be sung, in a hall of stone."""
+    long = [2.5, 2.1][i]
+    x = np.zeros(int((long + 0.6) * WARM))
+    for pitch, power, late in [(41, 1.0, 0.0), (62, 0.8, 0.03), (98, 0.42, 0.06)]:
+        part = syllable(WARM, r, long - late, [(0, pitch * 0.8), (0.14, pitch * 1.32), (0.55, pitch * 1.12), (1, pitch * 0.62)],
+            [((330, 720), 170, 1.0), (1180, 260, 0.6), (2500, 420, 0.14)], 1.05, 0.85, 24.0, 0.16, 0.0, 5.0, 0.10, 0.9)
+        put(x, power * part / (np.abs(part).max() + 1e-9), late, WARM)
+    t = np.arange(len(x)) / WARM
+    x += 0.35 * moving(len(x), WARM, r, lambda s: 330 + 520 * np.sin(np.pi * min(s / long, 1)), 0.7) * swell(t, long + 0.4, 0.15, 1.2)
+    return room(x, WARM, 2.4, 0.42, r, 2200)
+
+
+@sound("boss_slam", count=3, level=-13.0)
+def boss_slam(r, i):
+    return room(blow(r, 1.5, SR, 38 + 4 * i, 420 + 60 * i, 0.26, 0.9), SR, 1.6, 0.25, r, 1800)
+
+
+@sound("boss_step", count=3, level=-17.0)
+def boss_step(r, i):
+    return blow(r, 0.7, SR, 46 + 3 * i, 300, 0.12, 0.35)
+
+
+@sound("boss_break", count=2, level=-14.0)
+def boss_break(r, i):
+    """A plate or a pillar gives way: a crack, then the pieces."""
+    x = np.zeros(int(1.9 * SR))
+    put(x, 1.0 * modes(0.4, SR, [(210, 1, 0.06), (530, 0.9, 0.035), (1240, 0.6, 0.018), (2900, 0.35, 0.008)], 0.0015), 0, SR)
+    put(x, 0.8 * blow(r, 1.0, SR, 52, 600, 0.16, 0.5), 0.05, SR)
+    for k in range(16):
+        s = 0.7 + 0.9 * r.random()
+        put(x, (0.6 - 0.025 * k) * r.random() * modes(0.22, SR, [(260 * s, 1, 0.03), (690 * s, 0.6, 0.018), (1650 * s, 0.3, 0.008)], 0.002), 0.16 + 1.3 * (k / 16.0) ** 1.3 + 0.06 * r.random(), SR)
+    return room(x, SR, 1.2, 0.2, r)
+
+
+@sound("boss_dig", rate=WARM, level=-15.0)
+def boss_dig(r, i):
+    """Sand closes over something long."""
+    t = times(2.2, WARM)
+    x = moving(len(t), WARM, r, lambda s: 1500 - 1150 * min(s / 1.6, 1), 1.0) * swell(t, 2.2, 0.12, 1.3) * (0.75 + 0.25 * np.sin(TAU * 7.0 * t))
+    return x + 0.9 * band(len(t), WARM, r, 70, 0.6) * swell(t, 2.2, 0.3, 1.1)
+
+
+@sound("boss_burst", count=2, level=-13.0)
+def boss_burst(r, i):
+    """It breaks out of the floor: push, tear, and the sand that comes down again."""
+    x = np.zeros(int(2.3 * SR))
+    put(x, 1.2 * blow(r, 1.2, SR, 44, 520, 0.24, 0.8), 0, SR)
+    t = times(2.2, SR)
+    put(x, 0.75 * moving(len(t), SR, r, lambda s: 700 + 2400 * np.exp(-s * 3), 1.0) * hit(t, 0.03, 0.34), 0, SR)
+    put(x, 0.22 * band(len(t), SR, r, 3200, 0.7) * swell(t, 2.2, 0.7, 1.2), 0.05, SR)
+    return room(x, SR, 1.4, 0.22, r)
+
+
+@sound("boss_wind", rate=WARM, level=-16.0)
+def boss_wind(r, i):
+    """Air that is drawn in or thrown."""
+    t = times(2.4, WARM)
+    x = moving(len(t), WARM, r, lambda s: 320 + 1300 * np.sin(np.pi * min(s / 2.4, 1)) ** 1.5, 0.45) * swell(t, 2.4, 0.7, 0.9)
+    return x + 0.5 * band(len(t), WARM, r, 190, 0.5) * swell(t, 2.4, 0.5, 1.0)
+
+
+@sound("boss_swing", count=2, level=-16.0)
+def boss_swing(r, i):
+    t = times(0.8, SR)
+    return moving(len(t), SR, r, lambda s: 240 + 1300 * np.exp(-((s - 0.34) / 0.13) ** 2), 0.6) * swell(t, 0.8, 0.28, 0.4)
+
+
+@sound("boss_spit", count=2, level=-15.0)
+def boss_spit(r, i):
+    t = times(0.9, SR)
+    x = 0.8 * moving(len(t), SR, r, lambda s: 2600 * np.exp(-s * 5) + 420, 0.7) * hit(t, 0.012, 0.14)
+    return x + 1.2 * np.sin(TAU * np.cumsum(70 + 150 * np.exp(-t / 0.06)) / SR) * hit(t, 0.006, 0.11)
+
+
+@sound("boss_splat", count=2, level=-16.0)
+def boss_splat(r, i):
+    """Something molten lands and goes on hissing."""
+    x = np.zeros(int(1.8 * SR))
+    t = times(1.8, SR)
+    x += 0.9 * band(len(t), SR, r, 380, 0.9, -2) * hit(t, 0.006, 0.09) + 0.28 * band(len(t), SR, r, 3600, 0.8) * hit(np.maximum(t - 0.05, 0), 0.06, 0.45)
+    for k in range(12):
+        put(x, drop(130 + 260 * r.random(), SR, 0.5 * r.random(), 0.04 + 0.05 * r.random(), 0.6), 0.05 + 1.1 * r.random(), SR)
+    return x
+
+
+@sound("boss_vent", rate=WARM, level=-15.0)
+def boss_vent(r, i):
+    """Steam under pressure, and the fire behind it."""
+    t = times(2.8, WARM)
+    x = 0.8 * moving(len(t), WARM, r, lambda s: 2600 - 900 * min(s / 2.5, 1), 0.7) * swell(t, 2.8, 0.06, 1.9)
+    x += 0.8 * band(len(t), WARM, r, 150, 0.7) * swell(t, 2.8, 0.2, 1.2) * (0.7 + 0.3 * np.interp(t, np.linspace(0, 2.8, 40), r.standard_normal(40)))
+    return x
+
+
+@sound("boss_rumble", rate=BED, level=-15.0)
+def boss_rumble(r, i):
+    t = times(2.6, BED)
+    x = 1.2 * band(len(t), BED, r, 55, 0.6) * swell(t, 2.6, 0.7, 1.0)
+    x += 0.4 * band(len(t), BED, r, 210, 0.8, -3) * swell(t, 2.6, 1.0, 0.8)
+    return x * (0.8 + 0.2 * np.sin(TAU * 9.0 * t))
+
+
+@sound("boss_ice", count=2, level=-15.0)
+def boss_ice(r, i):
+    """Ice shoots up: a rising crackle and a clear ring."""
+    x = np.zeros(int(1.5 * SR))
+    for k in range(18):
+        s = 0.8 + 1.1 * k / 18.0 + 0.2 * r.random()
+        put(x, 0.55 * r.random() * modes(0.16, SR, [(980 * s, 1, 0.018), (2310 * s, 0.6, 0.010), (3720 * s, 0.3, 0.005)], 0.0012), 0.30 * (k / 18.0) + 0.02 * r.random(), SR)
+    put(x, 0.35 * glass(midi(79 + 3 * i), SR, 1.0, 0.5), 0.26, SR)
+    return room(x, SR, 1.3, 0.3, r, 4200) + 0.0
+
+
+@sound("boss_shatter", count=2, level=-14.0)
+def boss_shatter(r, i):
+    """Glass or crystal bursts."""
+    x = np.zeros(int(1.7 * SR))
+    t = times(0.4, SR)
+    put(x, 0.6 * band(len(t), SR, r, 3000, 0.8) * hit(t, 0.002, 0.05), 0, SR)
+    for k in range(26):
+        s = 0.6 + 1.6 * r.random()
+        put(x, 0.5 * r.random() * modes(0.35, SR, [(1250 * s, 1, 0.05), (2870 * s, 0.5, 0.025), (4400 * s, 0.2, 0.01)], 0.0015), 0.9 * r.random() ** 2.2, SR)
+    return room(x, SR, 1.2, 0.25, r, 4500)
+
+
+@sound("boss_shield", level=-15.0)
+def boss_shield(r, i):
+    """A crust closes over it."""
+    x = np.zeros(int(2.2 * SR))
+    for k, note in enumerate([50, 57, 62, 69, 74]):
+        put(x, 0.4 * glass(midi(note), SR, 1.0, 0.8, 0.05), 0.12 * k, SR)
+    t = times(1.4, SR)
+    put(x, 0.5 * moving(len(t), SR, r, lambda s: 700 + 2400 * min(s / 1.2, 1), 0.6) * swell(t, 1.4, 0.5, 0.4), 0, SR)
+    return room(x, SR, 1.8, 0.35, r, 3800)
+
+
+@sound("boss_shield_hit", count=2, level=-16.0)
+def boss_shield_hit(r, i):
+    """It does nothing: dull and glassy."""
+    return modes(0.5, SR, [(410 + 40 * i, 1, 0.05), (1130 + 90 * i, 0.7, 0.05), (2020, 0.35, 0.03)], 0.002)
+
+
+@sound("boss_snort", rate=WARM, level=-15.0)
+def boss_snort(r, i):
+    x = np.zeros(int(1.0 * WARM))
+    for at, power in [(0.0, 0.8), (0.34, 1.0)]:
+        t = times(0.42, WARM)
+        put(x, power * (band(len(t), WARM, r, 620, 0.7) + 0.5 * band(len(t), WARM, r, 1700, 0.5)) * (0.7 + 0.3 * np.sin(TAU * 31 * t)) * swell(t, 0.42, 0.03, 0.3), at, WARM)
+    return x
+
+
+@sound("boss_breath", rate=WARM, level=-15.0)
+def boss_breath(r, i):
+    """A long breath of frost with grains in it."""
+    t = times(3.0, WARM)
+    x = moving(len(t), WARM, r, lambda s: 900 + 1100 * np.sin(np.pi * min(s / 3.0, 1)), 0.7) * swell(t, 3.0, 0.35, 0.8)
+    for k in range(60):
+        put(x, 0.10 * r.random() * modes(0.05, WARM, [(2500 + 3000 * r.random(), 1, 0.006)]), 0.2 + 2.4 * r.random(), WARM)
+    return x
+
+
+@sound("boss_weak", level=-14.0)
+def boss_weak(r, i):
+    """Now! Three clear notes that go up."""
+    x = np.zeros(int(1.6 * SR))
+    for k, note in enumerate([74, 81, 86]):
+        put(x, (0.6 + 0.15 * k) * glass(midi(note), SR, 1.0, 0.7), 0.085 * k, SR)
+        put(x, 0.4 * mallet(midi(note - 12), SR, 1.0, 0.3, 0.8), 0.085 * k, SR)
+    return room(x, SR, 1.0, 0.25, r, 4500)
+
+
+@sound("boss_weak_hit", count=3, level=-15.0)
+def boss_weak_hit(r, i):
+    """A blow that counts: a wet crack with a ring."""
+    x = np.zeros(int(0.7 * SR))
+    put(x, 1.0 * modes(0.3, SR, [(170, 1.2, 0.05), (640, 0.7, 0.02), (1500, 0.5, 0.012)], 0.0015), 0, SR)
+    put(x, 0.55 * glass(midi([81, 83, 86][i]), SR, 1.0, 0.3, 0.004), 0.004, SR)
+    return x
+
+
+@sound("boss_stagger", level=-13.0)
+def boss_stagger(r, i):
+    """It loses its footing: a bell of stone, then the fall."""
+    x = np.zeros(int(2.6 * SR))
+    put(x, 0.9 * bell_of_stone(r), 0, SR)
+    put(x, 1.2 * blow(r, 1.6, SR, 36, 380, 0.32, 0.9), 0.42, SR)
+    return room(x, SR, 1.8, 0.3, r, 2600)
+
+
+def bell_of_stone(r):
+    return modes(1.6, SR, [(147, 1, 0.5), (294, 0.7, 0.4), (441, 0.5, 0.3), (613, 0.35, 0.2), (1210, 0.2, 0.08)], 0.003)
+
+
+@sound("boss_phase", rate=WARM, level=-13.0)
+def boss_phase(r, i):
+    """The fight turns: drums, low voices, something cracks."""
+    x = np.zeros((int(3.6 * WARM), 2))
+    for at, power in [(0.0, 1.0), (0.22, 0.6), (0.44, 1.1)]:
+        put(x, power * drum(46, WARM, 1.0, 0.4, 0.2, r), at, WARM)
+    for note in (38, 45, 50, 53):
+        put(x, 0.4 * choir(midi(note), WARM, 2.9, r, attack=0.35, release=1.6), 0.4, WARM)
+    return room(x, WARM, 2.2, 0.4, r, 2600)
+
+
+@sound("boss_end", rate=WARM, level=-13.0)
+def boss_end(r, i):
+    """It comes apart into light: the low goes out, a wide chord stays."""
+    x = np.zeros((int(6.5 * WARM), 2))
+    put(x, 1.2 * drum(40, WARM, 1.0, 0.7, 0.2, r), 0, WARM)
+    for k, note in enumerate((38, 50, 57, 62, 66, 69, 74)):
+        put(x, 0.45 * choir(midi(note), WARM, 5.0 - 0.12 * k, r, attack=0.5 + 0.12 * k, release=2.6), 0.15 + 0.12 * k, WARM)
+    for k, note in enumerate((62, 66, 69, 74, 78, 81, 86, 90)):
+        put(x, 0.32 * glass(midi(note), WARM, 1.0, 1.2), 0.6 + 0.16 * k, WARM, 0.2 + 0.08 * k)
+    x = room(x, WARM, 3.0, 0.5, r, 3200)
+    return x * smooth(6.5, 4.8, np.arange(len(x)) / WARM)[:, None]
+
+
 # --- Creatures, apart from their voices ------------------------------------------------------------
 
 @sound("heavy_step", count=4)
@@ -950,6 +1182,29 @@ def music_guardian(r, i):
     return room(x, BED, 3.0, 0.4, r, 1500, loop=True)
 
 
+@sound("music_boss", folder="music", loop=True, rate=BED)
+def music_boss(r, i):
+    """A fight with something larger than you: large drums in threes and twos, a driven low string, voices above it."""
+    beat = 0.44
+    bar = beat * 4
+    x = bed(r, bar, 16, [(0, 4, (38, 45, 50, 53)), (4, 2, (34, 46, 50, 53)), (6, 2, (36, 48, 52, 55)), (8, 4, (38, 45, 50, 57)), (12, 2, (31, 43, 50, 58)), (14, 2, (33, 45, 49, 57))], 700, 0.35, 1.0, 0.42)
+    roots = [38, 38, 38, 38, 34, 34, 36, 36, 38, 38, 38, 38, 31, 31, 33, 33]
+    for n, root in enumerate(roots):
+        for k, step in enumerate([0, 0, 12, 0, 0, 12, 0, 7]): # accents on 1, 2+, 4: three, three, two
+            play(x, [(n * 4 + k * 0.5, root + 12 + step, 1.0 if k in (0, 3, 6) else 0.5)], beat, pluck, BED, 0.30, True, r, 0.3, 0.006, bright=0.6, long=0.35)
+        for at, power in [(0, 1.0), (1.5, 0.75), (3, 0.85), (3.5, 0.45 if n % 2 else 0.0)]:
+            if power > 0:
+                put(x, power * drum(50, BED, 0.95, 0.24, 0.16, r), (n * 4 + at) * beat, BED, 0.5, True)
+        for at in (1, 2.5, 3.5): # small skins to both sides
+            put(x, 0.34 * drum(118, BED, 0.7, 0.07, 0.3, r), (n * 4 + at) * beat, BED, 0.25 if at < 2 else 0.75, True)
+    for first, notes in [(0, (62, 69)), (4, (62, 65)), (6, (60, 67)), (8, (65, 69)), (12, (62, 67)), (14, (61, 69))]:
+        for note in notes:
+            put(x, 0.42 * choir(midi(note), BED, bar * (4 if first in (0, 8) else 2) + 0.5, r, attack=0.5, release=1.1), first * bar, BED, loop=True)
+    theme = [(32, 74, 1.0), (35, 72, 0.7), (36, 69, 0.9), (40, 74, 1.0), (43, 77, 0.8), (44, 76, 0.9), (48, 74, 0.9), (52, 70, 0.9), (56, 73, 1.0), (60, 69, 0.9)]
+    play(x, theme, beat, mallet, BED, 0.30, True, r, 0.5, 0.008, soft=0.35, long=1.4)
+    return room(x, BED, 1.6, 0.24, r, 1900, loop=True)
+
+
 def melody(r, beat, notes, instrument, seconds, wet=0.45, second=None, **more):
     x = np.zeros((int(seconds * BED), 2))
     play(x, notes, beat, instrument, BED, 0.6, False, r, 0.35, 0.015, **more)
@@ -1075,11 +1330,11 @@ def add_voices():
         for call in CALLS:
             make = lambda r, i, s=species, c=call: voice(s, data[s["id"]], c, r)
             SOUNDS[f"voice_{species['id']}_{call}"] = ("voices", make, 0, voice_rate(data[species["id"]]), False, LEVEL["voices"])
-    for boss in ["mycel_matron", "tidecrown", "facet"]: # they are not in species.json
-        about = { "id": boss, "size": [3.0, 6.0, 4.0], "temper": "Ancient", "hostile": True }
-        for call in CALLS:
-            make = lambda r, i, s=about, c=call: voice(s, data[s["id"]], c, r)
-            SOUNDS[f"voice_{boss}_{call}"] = ("voices", make, 0, voice_rate(data[boss]), False, LEVEL["voices"])
+    for id in json.loads((ROOT / "data" / "bosses.json").read_text(encoding="utf-8"))["bosses"]:
+        if id in data: # as large as a house and never friendly
+            for call in CALLS:
+                make = lambda r, i, s={ "id": id, "size": [3.0, 4.0], "temper": "Fierce", "hostile": True }, c=call: voice(s, data[s["id"]], c, r)
+                SOUNDS[f"voice_{id}_{call}"] = ("voices", make, 0, voice_rate(data[id]), False, LEVEL["voices"] + 1)
 
 
 add_voices() # here, so that the helper processes know them too

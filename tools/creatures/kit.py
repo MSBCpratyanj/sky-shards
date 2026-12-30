@@ -387,6 +387,10 @@ KINDS = {
     'metal':   dict(cell=.12, crease=0, jitter=.05, tilt=.07, noise=11, grain=.18, edge=.70, width=.007, rough=.34, metal=.85),
     'rope':    dict(cell=.02, crease=.45, jitter=.08, tilt=.2, noise=30, grain=.25, edge=.2, width=.004, rough=.92),
 }
+def large(f):
+    """Coarser surfaces, for bodies f times as large as a common creature."""
+    for o in KINDS.values():
+        o['cell'] *= f; o['noise'] /= f; o['width'] *= f; o['fine'] = o.get('fine', .001) * f
 GOLD, IRON, BROWN, DARK, RED, CREAM, WOOD = '#c9a24a', '#8d8a92', '#6b4338', '#4a2f2c', '#7a4148', '#d9c3a0', '#8a5a3c'
 
 class _Nodes:
@@ -505,7 +509,7 @@ class Kit:
             parent = n
 
     # -- parts
-    def add(s, mesh, color, kind='skin', bone='body', smooth=None, glow=0.0, mirror=False, vary=0.0, fit=False, power=4.0, layer=None):
+    def add(s, mesh, color, kind='skin', bone='body', smooth=None, glow=0.0, mirror=False, vary=0.0, fit=False, power=4.0, layer=None, group=None):
         """color  '#hex', a function(v, n) from grad()/along()/your own, or an array (linear, one per vertex)
         kind   a surface from KINDS
         bone   'head' = rigid; ['a', 'b'] = weights spread by distance to these bones;
@@ -514,7 +518,8 @@ class Kit:
         glow   0..1, number, or function(v, n), or array: light of its own (colour = color)
         mirror also adds the mirror image, with _l bones swapped for _r
         vary   random lightness of the whole part, +- this much
-        fit    straps are laid on parts with fit=True (see girth, on_body)"""
+        fit    straps are laid on parts with fit=True (see girth, on_body)
+        group  a mesh of its own with this name, that the game can light or hide (bosses: 'weak', 'cracks2'...)"""
         if isinstance(mesh, list): mesh = join(mesh)
         layer = layer or s.layer
         me = _to_bl(mesh); me.update()
@@ -526,9 +531,9 @@ class Kit:
         g = glow(v, n) if callable(glow) else np.broadcast_to(np.asarray(glow, float), (len(v),))
         if smooth is None: smooth = {'stone': False, 'chitin': 30, 'crystal': False, 'metal': 35, 'wood': 35, 'leather': 40, 'bone': 40, 'claw': 40, 'feather': 40, 'leaf': 40, 'bark': 45}.get(kind, True)
         w = s._weights(v, bone, power)
-        s.parts.append(dict(mesh=mesh, color=np.clip(c, 0, 1), kind=kind, weights=w, smooth=smooth, glow=np.clip(g, 0, 1), layer=layer, fit=fit))
+        s.parts.append(dict(mesh=mesh, color=np.clip(c, 0, 1), kind=kind, weights=w, smooth=smooth, glow=np.clip(g, 0, 1), layer=layer, fit=fit, group=group))
         if mirror:
-            s.parts.append(dict(mesh=mesh.mirror(), color=np.clip(c, 0, 1), kind=kind, weights={swap(b): x for b, x in w.items()}, smooth=smooth, glow=np.clip(g, 0, 1), layer=layer, fit=fit))
+            s.parts.append(dict(mesh=mesh.mirror(), color=np.clip(c, 0, 1), kind=kind, weights={swap(b): x for b, x in w.items()}, smooth=smooth, glow=np.clip(g, 0, 1), layer=layer, fit=fit, group=group))
         if fit: s._bvh = None
         s._kd = None if layer is None else s._kd
 
@@ -858,7 +863,7 @@ def make_objects(k):
     objects = {}
     groups = {}
     for p in k.parts:
-        groups.setdefault(p['layer'] or ('membrane' if p['kind'] == 'membrane' else 'body'), []).append(p)
+        groups.setdefault(p['layer'] or p['group'] or ('membrane' if p['kind'] == 'membrane' else 'body'), []).append(p)
     for layer, parts in groups.items():
         made = []
         for p in parts:
@@ -955,6 +960,7 @@ def shoot(path, k, objects, shown, angle=0, size=(600, 500), samples=9, box_=Non
         bpy.ops.mesh.primitive_plane_add(size=60); g = bpy.context.object; g.name = 'ShotFloor'; gm = bpy.data.materials.new('floor'); gm.use_nodes = True
         gm.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (.30, .40, .30, 1); g.data.materials.append(gm)
     sign = -1 if k.view == 'left' else 1
+    box_ = getattr(k, 'preview_box', None) if box_ is None else box_
     pts = np.array([p for part in k.parts if part['layer'] is None for p in part['mesh'].v]) if box_ is None else np.array(box_)
     lo, hi = pts.min(0), pts.max(0); mid = (lo + hi) / 2; far = np.linalg.norm(hi - lo) * 1.72 / k.zoom
     a = math.radians(38 + angle); d = V(sign * math.cos(a), math.sin(a), .20)
@@ -965,6 +971,16 @@ def shoot(path, k, objects, shown, angle=0, size=(600, 500), samples=9, box_=Non
     sc.render.resolution_x, sc.render.resolution_y = size; sc.render.filepath = path; sc.render.image_settings.file_format = 'PNG'
     bpy.ops.render.render(write_still=True)
     for ob in objects.values(): ob.hide_render = False
+
+def pose(arm, turns, k=None):
+    """Bends bones for the preview pictures: {bone: (x, y, z) degrees around the axes of the model}. The export stays at rest."""
+    for name, t in turns.items():
+        b = arm.pose.bones[name]; B = np.array(b.bone.matrix_local.to_3x3()); R = rot('z', t[2]) @ rot('y', t[1]) @ rot('x', t[0])
+        b.rotation_mode = 'QUATERNION'; b.rotation_quaternion = Matrix((B.T @ R @ B).tolist()).to_quaternion()
+    bpy.context.view_layer.update()
+    if k is not None and getattr(k, 'preview_low', None) is not None: # sets it on the floor and looks at what stands up
+        at = np.array([tuple(b.head) for b in arm.pose.bones]); up = k.preview_low - at[:, 2].min(); arm.location = (0, 0, up); at[:, 2] += up
+        seen = at[at[:, 1] > k.preview_from]; k.preview_box = [seen.min(0) - 1.2, seen.max(0) + 1.2]; bpy.context.view_layer.update()
 
 def report(k, objects):
     tris = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in objects.items()}

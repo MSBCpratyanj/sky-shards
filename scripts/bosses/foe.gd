@@ -23,7 +23,7 @@ class Numbers extends "res://scripts/creatures/record.gd":
 	var full := 100.0
 
 	func most(skill: String) -> float:
-		return full if skill == "health" else 100.0
+		return full if skill == "health" else 1.0 if skill == "speed" else 100.0
 
 	func scale() -> float:
 		return size

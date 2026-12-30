@@ -34,9 +34,11 @@ var mark_color := Color(1.0, 0.36, 0.26)
 var attacking := "" ## id of the attack that runs
 var body: BossRig ## the same as rig
 var tempo := 1.0 ## how fast time runs in an attack
+var stage := 0 ## part of an attack that is made of several, see step()
 
 var _attack_time := 0.0
 var _attack_before := -1.0
+var _stage_from := 0.0
 var _rest := 1.0
 var _waits := {} # attack -> seconds
 var _last: Array[String] = []
@@ -195,6 +197,23 @@ func full_title() -> String:
 ## True in the one step in which this moment of the attack passes.
 func now(moment: float) -> bool:
 	return _attack_before < moment and _attack_time >= moment
+
+
+## For attacks of several stages: begins the next one (or a certain one). `since()` and `then()` count from there.
+func step(to := -1) -> void:
+	stage = to if to >= 0 else stage + 1
+	_stage_from = _attack_time
+
+
+func since() -> float:
+	return _attack_time - _stage_from
+
+
+## Like now(), in this stage. The first step of a stage is then(0.0).
+func then(moment: float) -> bool:
+	if moment <= 0.0:
+		return _attack_before <= _stage_from and _attack_time > _stage_from
+	return _attack_before < _stage_from + moment and _attack_time >= _stage_from + moment
 
 
 ## Every `beat` seconds between two moments of the attack.
@@ -374,6 +393,10 @@ func _go(to: String) -> void:
 
 func _stop_attack() -> void:
 	attacking = ""
+	stage = 0
+	_stage_from = 0.0
+	if court:
+		court.pull(Vector2.ZERO, 0.0, 0.0)
 	_attack_time = 0.0
 	_attack_before = -1.0
 
