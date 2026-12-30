@@ -31,6 +31,7 @@
   "relics": {"each": 15},
   "puzzle *": {"each": 30},
   "fragment *": {"each": 30},
+  "boss *": {"each": 90, "fresh": 3, "least": 0.4},
   "guardian *": {"each": 50}, "gate *": {"each": 25}, "isles surveyed": {"each": 10}, "isle treasures": {"each": 10}, "camps found": {"each": 8}, "shrines": {"each": 5},
   "species seen": {"each": 5},
   "species tamed": {"each": 20},

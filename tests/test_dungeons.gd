@@ -794,6 +794,45 @@ func _fight(court: Node3D) -> bool:
 	return await leave_room(court)
 
 
+## The real boss of the isle in the real court: it knocks out who stands still, it can be tried again, and its fall opens
+## the treasure. How it is fought: tests/test_bosses.gd.
+func _boss() -> void:
+	await _to_door()
+	var id: String = dungeons.island(isle).info["boss"]
+	check(main.bosses != null and main.bosses.all().has(id), "%s is the boss of %s" % [id, isle])
+	await _to_court()
+	check(dungeons._bosses() == main.bosses and main.bosses.busy(), "%s wakes" % main.bosses.title(id))
+	var foe: Node3D = main.bosses.fight
+	check(foe != null and foe.global_position.y > dungeons.ABOVE - 50.0 and foe.r.level >= dungeons.strength(isle), "it stands in the court, level %d" % (foe.r.level if foe else 0))
+	for i in 60 * 90: # whoever stands still
+		if not dungeons.inside():
+			break
+		await physics_frame
+	check(not dungeons.inside() and not main.bosses.busy() and not dungeons.state_of(isle)["beaten"], "who stands still is knocked out")
+	await wait(60)
+	check(player.health > 0.0 and at(dungeons.entrances[isle]).distance_to(Vector3(0, 2.4, -2.6)) < 1.5, "and comes to at the entrance")
+	check(int(main.bosses.tries.get(id, 0)) == 1, "the boss remembers it")
+	await _to_court()
+	var court := await the("court")
+	check(await _fight(court), "one can go on to the treasure")
+	check(main.progress.fact("boss " + id) == 1.0 and main.progress.fact("bosses beaten") == 1.0 and main.progress.fact("dungeons cleared") == 1.0, "the facts for quests are there")
+	var trophy: String = main.bosses.rules["bosses"][id]["trophy"]
+	check(int(main.building.inventory.get(trophy, 0)) == 1 or main.creatures.loot.find_children("*", "", true, false).size() > 0, "it leaves its trophy")
+	check(main.bosses.owns(id), "and its gift")
+
+
+func _to_court() -> void:
+	await enter(["song"])
+	for kind: String in ["song", "goal"]:
+		var room := await the(kind)
+		if kind == "song" and not room.solved:
+			room.solve()
+		room.gate.open(true)
+	var court := await the("court")
+	player._put_back(court.to_global(court.middle + Vector3(0, 0, -12)))
+	await wait(60)
+
+
 # --- Rules ------------------------------------------------------------------
 
 func _to_door() -> void:

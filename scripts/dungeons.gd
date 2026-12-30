@@ -221,6 +221,8 @@ func _physics_process(delta: float) -> void:
 		_fighting = true
 		var one := island(isle)
 		_bosses().awaken(String(one.info.get("boss", "")), court.court(), court.FREE, run.level, tier(isle))
+		if not _bosses().busy(): # there is none: nobody shall be locked in because of that
+			_won()
 
 
 func _bosses() -> Node:
@@ -288,6 +290,8 @@ func enter(id: String, only: Array = []) -> void:
 	run.position = Vector3(one.global_position.x, ABOVE, one.global_position.z)
 	add_child(run)
 	run.begin(0)
+	if _bosses().has_method("prepare"):
+		_bosses().prepare(String(one.info.get("boss", "")))
 	await _fade(1.0)
 	while run and not (run.is_made(0) and run.is_made(1)):
 		await get_tree().process_frame
@@ -353,8 +357,8 @@ func _out(walk: bool) -> void:
 		return
 	var id := isle
 	var old := run
-	if bosses and bosses.busy() and bosses.has_method("give_up"):
-		bosses.give_up()
+	if bosses and bosses.busy() and bosses.has_method("send_away"):
+		bosses.send_away()
 	_fighting = false
 	if old.rooms.has(old.here):
 		old.rooms[old.here].leave()

@@ -20,6 +20,8 @@ if mode == 'full':
     kit.export(arm, [objects[n] for n in own], path + '.glb')
     if gear: kit.export(arm, [objects[n] for n in gear], path + '_saddle.glb')
     print('TIME baked %.0f s' % (time.time() - begin)); sys.exit(0)
+if getattr(k, 'preview', None): kit.pose(arm, k.preview, k)
+own = [n for n in own if n not in getattr(k, 'preview_hide', ())] # meshes that the game shows only at times
 shots = [('a', own, 0), ('b', own + gear, 0), ('c', own, 95), ('d', own + gear, 50)]
 if len(args) > 3: shots = [(chr(97 + i), own + (gear if a.endswith('s') else []), float(a.rstrip('s'))) for i, a in enumerate(args[3:])]
 for tag, shown, angle in shots:

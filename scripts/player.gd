@@ -24,6 +24,7 @@ const Modes := preload("res://scripts/modes.gd")
 
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.0
+const EMBER := 300.0 ## seconds that a charm needs until it holds the player up again
 const ACCELERATION := 40.0
 const AIR_ACCELERATION := 18.0
 const GRAVITY := 22.0
@@ -96,6 +97,7 @@ var _shape := CollisionShape3D.new()
 var _calm := 0.0
 var _breath := 0.0
 var _shield := 0.0 # cannot be hurt again for a moment
+var _ember := 0.0 # seconds until the ember of Rimehorn glows again
 var _harm := {} # poison and the like -> seconds left
 var _safe := Vector3.INF # where the player last stood
 var _glider: Glider
@@ -170,6 +172,10 @@ func take_damage(amount: float, from: Vector3) -> bool:
 	_calm = CALM
 	amount *= (1.0 - protection) * Modes.number("harm")
 	health = maxf(health - amount, 0.0)
+	if health <= 0.0 and wears.has("last_ember") and _ember <= 0.0: # a charm holds the player up once
+		health = most_health() * float(wears["last_ember"])
+		_ember = EMBER
+		_shield = 1.6
 	health_changed.emit(health, -amount)
 	_pivot.shake(0.55)
 	if health <= 0.0:
@@ -368,6 +374,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	_previous_position = global_position
 	_shield -= delta
+	_ember = maxf(_ember - delta, 0.0)
 	_calm -= delta
 	_still = _still + delta if is_on_floor() and velocity.length_squared() < 0.05 else 0.0
 	var rests := wears.has("rest") and _still > REST
@@ -606,7 +613,7 @@ func _walk(delta: float) -> void:
 	if _glide_wanted:
 		_glide(delta)
 		return
-	var speed := SPRINT_SPEED if _hurries(SPRINT_COST * float(wears.get("run_effort", 1.0)), delta) else WALK_SPEED
+	var speed := SPRINT_SPEED * float(wears.get("run", 1.0)) if _hurries(SPRINT_COST * float(wears.get("run_effort", 1.0)), delta) else WALK_SPEED
 	if _harm.has("slow"):
 		speed *= 0.4
 	speed *= 1.0 - 0.45 * clampf(immersed / FLOAT_DEPTH, 0.0, 1.0) # wading

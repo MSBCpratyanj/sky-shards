@@ -61,10 +61,10 @@ func _physics_process(_delta: float) -> void:
 		foe.foe = main.player
 	var gap: Vector3 = main.player.global_position - _court.origin
 	if Vector2(gap.x, gap.z).length() > _radius + 8.5 or absf(gap.y) > 20.0:
-		give_up()
+		send_away()
 
 
-func give_up() -> void:
+func send_away() -> void:
 	if foe == null:
 		return
 	foe.vanish()

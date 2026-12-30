@@ -17,6 +17,7 @@ const PATIENCE := 26.0 ## seconds until it comes by itself
 const SOON := 1.5 ## the same when a friend has earned it, or the player rides
 const HOP := 0.55 ## seconds that it flies through the air at first
 const COLORS := { "wood": "ffb070", "stone": "c9bfff", "crystal": "6ff0ff", "fiber": "b8f07a", "hide": "ffc08a", "chitin": "b79bff", "meat": "ff9a8a", "honey": "ffd04a", "seedling": "8df0a0",
+	"sandmaw_fang": "ffc870", "rimehorn_tine": "9fe0ff", "cinderjaw_core": "ff8a3a", "matron_gill": "ffc890", "reef_pearl": "b8fff0", "prism_heart": "c9c4ff",
 		"marrowstone": "ffb75a", "prism_salt": "ffc4ee", "resin": "ffae35", "sunglass": "ffc24a", "rime": "b4e4ff", "emberstone": "ff6a3a",
 		"glowcap": "5ff0dc", "pearl": "ffe6f2", "silkpetal": "ff9ccb" }
 

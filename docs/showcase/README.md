@@ -191,6 +191,26 @@ All pages: folder [menus_new](menus_new), taken with `tests/shot_menus.gd`, join
 These are new, so there is nothing before them; more in the folder [homes](homes). How they work:
 [HOMES_AND_MODES.md](../HOMES_AND_MODES.md), [PHOTO_MODE.md](../PHOTO_MODE.md).
 
+## Bosses
+
+![Sandmaw](bosses/sandmaw.jpg)
+![Rimehorn](bosses/rimehorn.jpg)
+![Cinderjaw](bosses/cinderjaw.jpg)
+![Trophies](bosses/trophies.jpg)
+
+These are new, so there is nothing before them. Taken with `tests/shot_bosses.gd` on a court made for the pictures; the
+dungeons have their own. How they work: [BOSSES.md](../BOSSES.md).
+
+## The Mycel Matron, Tidecrown, Facet
+
+![The Mycel Matron](bosses/mycel_matron.jpg)
+![Tidecrown](bosses/tidecrown.jpg)
+![Facet](bosses/facet.jpg)
+![Their trophies](bosses/trophies_b.jpg)
+
+New, so there is nothing before them. Taken with `tests/shot_boss_b.gd`. How to beat them:
+[BOSSES_OF_CAP_REEF_LIGHT.md](../BOSSES_OF_CAP_REEF_LIGHT.md).
+
 ## Caves
 
 ![Tunnel of the Hollow](caves/hollow_tunnel.jpg)
@@ -238,6 +258,15 @@ Three new isles, so there is nothing before them. Folder [isles_sand_ice_fire](i
 
 "Before" is the same place with the entrance hidden. The isle in the pictures is a stand-in, the real isles were being made at the same
 time. Taken with `tests/shot_dungeons.gd`. How they work: [DUNGEONS.md](../DUNGEONS.md).
+
+## Sporewood, the Risen Reef and Thousand Petals
+
+![Sporewood](isles_b/sporewood.jpg)
+![Sporewood at night](isles_b/sporewood_night.jpg)
+![The Risen Reef](isles_b/risen_reef.jpg)
+![Thousand Petals](isles_b/thousand_petals.jpg)
+
+Three new isles, so there is nothing before them. Taken with `tests/shot_islands.gd`.
 
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.

@@ -66,3 +66,13 @@ of the seat and 0.15 - 0.35 m above it, 0.14 - 0.25 m to the side; the foot is a
 All together look like the concept art. The seat faces forward, nothing covers the mouth, eyes, wings or joints, straps lie on
 the body (use `k.girth`, `k.loop`, `k.on_body`), and nothing sticks through the place of the rider: 0.5 m wide and
 1.1 m high above the seat.
+
+## Bosses
+
+As a creature, without saddle and `sockets`. What helps with a body of 5 to 9 m (see `species/sandmaw.py`):
+
+| Call | Does |
+|---|---|
+| `large(2.5)` at the start | Coarser pieces of all kinds, so that the size does not cost triangles |
+| `k.add(..., group='plate1')` | A mesh of its own with this name: it can be hidden or lit in the game |
+| `k.preview`, `k.preview_hide`, `k.preview_box`, `k.preview_low`, `k.preview_from` | Pose, hidden meshes and view of the pictures only |

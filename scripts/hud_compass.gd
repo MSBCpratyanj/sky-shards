@@ -52,7 +52,7 @@ static func bearing(way: Vector3) -> float:
 
 ## Whether it is wanted now.
 func wanted() -> bool:
-	return not _hud._covered() and (_atlas.followed != "" or not Gfx.instance.value("hud_less"))
+	return not _hud._covered() and not (_atlas.main.bosses and _atlas.main.bosses.busy()) and (_atlas.followed != "" or not Gfx.instance.value("hud_less"))
 
 
 # --- Its place --------------------------------------------------------------
