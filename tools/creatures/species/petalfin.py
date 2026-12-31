@@ -91,7 +91,8 @@ def build(k):
     knob = left_half(Clay(.012).limb([(-.255, 1.05, 1.45), (-.268, 1.075, 1.565), (-.280, 1.115, 1.665), (-.283, 1.165, 1.690)], [.064, .052, .060, .066], .02).mesh(620))
     k.add(knob, grad('z', (1.47, VIOLET), (1.58, '#a86a9c'), (1.72, '#cf7a9c')), 'silk', ['head', 'fin1_l'], mirror=True, smooth=True)
     for x, y, s in ((590, 418, .92), (657, 432, 1.0), (717, 457, .84)):                                   # shining gills, lying in a soft rim
-        p, n = seen(x, y); a, b = seen(x - 42, y + 32)[0], seen(x + 38, y - 32)[0]; p = p - n * .004; fr = frame(p, n, b - a); slit = lambda v: v + np.outer(-.9 * (v[:, 1] / s) ** 2, V(1, 0, 0))
+        p, n = seen(x, y); up_ = look.r * .50 + look.u * .86; up_ = up_ - look.d * ((up_ @ n) / (look.d @ n)); p = p - n * .004; fr = frame(p, n, up_);  # all lean the same way in the picture
+        slit = lambda v: v + np.outer(-.9 * (v[:, 1] / s) ** 2, V(1, 0, 0))
         k.add(hug(k, orb((0, 0, 0), (.066 * s, .152 * s, .012), 14, 7).bend(slit).at(fr), p, n, .003, .09), '#d8a48e', 'smooth', 'skin', mirror=True, smooth=True)
         k.add(hug(k, orb((0, 0, 0), (.055 * s, .138 * s, .022), 14, 7).bend(slit).at(fr), p, n, .007, .09), along(p - fr[:3, 1] * .13, p + fr[:3, 1] * .13, (0, '#2fc4cc'), (1, '#8dfbf0')), 'glow', 'skin', glow=.55, mirror=True, smooth=True)
     r = np.random.default_rng(3)
@@ -100,7 +101,7 @@ def build(k):
 
     # Wings: great petals ------------------------------------------------------
     m, W = fin([(-.70, .40, 1.27)] + F[3:], B, 52, 7, .05, .010); u, w = W.uv.T
-    col = mix('#ffc4a0', '#fba4c8', smooth(.16, .46, u + .20 * (1 - w))); col = mix(col, '#d29adc', .65 * smooth(.40, .62, u) * smooth(1.05, .35, w)); col = mix(col, '#f69abc', .8 * smooth(.74, 1.0, u)); col = mix(col, '#ffd0c0', .85 * smooth(.68, 1.0, w))
+    col = mix('#ffb99c', '#fb9cc6', smooth(.06, .34, u + .20 * (1 - w))); col = mix(col, '#d29adc', .65 * smooth(.40, .62, u) * smooth(1.05, .35, w)); col = mix(col, '#f69abc', .8 * smooth(.74, 1.0, u)); col = mix(col, '#ffbcb4', .75 * smooth(.76, 1.0, w))
     col = mix(col, '#9d7cc0', .85 * smooth(.20, .06, w + .10 * u) * smooth(.75, .35, u))
     k.add(m, col, 'veil', wing, glow=.075, mirror=True, smooth=True)
     k.add(tube(W.B, .011, 4, 70, .8), along((-.4, 0, 0), (-2.7, 0, 0), (0, '#f9d3b6'), (1, '#ffc0c4')), 'smooth', wing, glow=.10, mirror=True, smooth=True)

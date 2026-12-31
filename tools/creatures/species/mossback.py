@@ -2,7 +2,7 @@ from sculpt import *
 import sculpt
 
 # Colours of the field guide
-DUSK, MAUVE, SAND, NAIL = '#866c8c', '#a48ea6', '#e2b48e', '#4c3642'
+DUSK, MAUVE, SAND, NAIL = '#7f6680', '#a18a9b', '#e2b48e', '#4c3642'
 SLAB, SLAB2, STONE, SEAM = '#54486a', '#6d5876', '#93839a', '#33253a'
 MOSS, PETAL, ICE = ('#246a60', '#4fa084', '#a9d684'), '#f28098', '#4cd0da'
 SKIN = ['body', 'neck1', 'neck2', 'head', 'tail1', 'tail2'] + [f'leg{i}_{s}_{p}' for i in (1, 2) for s in 'lr' for p in 'abc']
@@ -61,7 +61,7 @@ def split(m, seed, by=.14):
     for q in m.f: o = len(v); v += [m.v[i] for i in q]; t += [m.t[i] for i in q]; g += [r.uniform(1 - by, 1 + by)] * len(q); f.append(range(o, o + len(q)))
     o = M(v, f); o.t = np.array(t); return o, np.array(g)[:, None]
 
-def cushion(k, lay, count, bone='body', seed=0, size=.165, hang=.6, strands=(), colors=MOSS, thick=.05, group=None, mirror=False, pale=0.0, cover=True):
+def cushion(k, lay, count, bone='body', seed=0, size=.135, hang=.6, strands=(), colors=MOSS, thick=.05, group=None, mirror=False, pale=0.0, cover=True):
     """Fluffy moss. lay(q, a) -> (point, normal) on what is there; q = 0 in the middle, 1 at the border, a = angle in turns.
     Sprigs flow from the middle over the border and hang down there. strands = (a, length) of long tufts."""
     r = np.random.default_rng(seed + 70); down = V(0, 0, -1); ms, cs, ns = [], [], []
@@ -76,6 +76,7 @@ def cushion(k, lay, count, bone='body', seed=0, size=.165, hang=.6, strands=(), 
     def put(p, w, n, L, wd, droop, tone, soft, teeth=4):
         m = fern(p, w, n, L, wd, droop, teeth, r.uniform(-.25, .25)); ms.append(m); t = m.t
         cs.append(mix(mix(colors[0], colors[1], np.clip(.10 + .50 * tone + t * .70, 0, 1)), colors[2], np.clip(t * .9 - .25, 0, 1) * np.clip(tone + pale, 0, 1))); ns.append(np.tile(unit(soft), (len(m.v), 1)) + r.normal(0, .06, 3))
+    count = round(count * 1.3)
     for i in range(count):
         q = math.sqrt((count - i - .5) / count); a = (i * .381966 + r.uniform(-.03, .03)) % 1; p, n = lay(q, a); o, _ = lay(min(q + .10, 1.08), a); w = o - p; w = unit(w - n * (w @ n)) if np.linalg.norm(w) < .30 else down
         w = unit(w * (1.1 - .3 * q) + (down - n * (down @ n)) * hang * (.4 + .8 * q) + V(*r.uniform(-.28, .28, 3))); L = size * r.uniform(.75, 1.30) * (.85 + .35 * q)
@@ -162,10 +163,10 @@ def build(k):
     c.floor(); body = mend(c.mesh(7100))
     def hide(v, n):
         x, y, z = np.abs(v[:, 0]), v[:, 1] + .07 * smooth(.7, 1.1, v[:, 1]), v[:, 2] + .09 * smooth(.7, 1.1, v[:, 1]); leg, trunk, neck, head = (c.near(t, v) for t in ('leg', 'trunk', 'neck', 'head'))
-        legs = mix(mix(SAND, MAUVE, smooth(.12, .44, z)), DUSK, smooth(.40, .74, z))
+        legs = mix(mix(SAND, MAUVE, smooth(.16, .46, z)), DUSK, smooth(.40, .70, z))
         rest = mix(mix('#ffcfa6', SAND, smooth(.20, .60, z)), MAUVE, smooth(.62, .84, z + .10 * n[:, 2]))
-        thro = mix(SAND, mix(MAUVE, DUSK, .5), smooth(-.10, .36, -n[:, 1] * .35 + n[:, 2] * .55 + (x - .20) * 1.1))
-        t = (z - 1.165) - .15 * smooth(1.70, 1.2, y); face = mix(SAND, mix(MAUVE, DUSK, .30 + .60 * smooth(1.28, 1.60, z)), smooth(-.21, .07, t + .05 * n[:, 2]))
+        thro = mix(SAND, mix(MAUVE, DUSK, .5), smooth(.04, .42, -n[:, 1] * .35 + n[:, 2] * .55 + (x - .20) * 1.1))
+        t = (z - 1.165) - .15 * smooth(1.70, 1.2, y); face = mix(SAND, mix(MAUVE, DUSK, .30 + .60 * smooth(1.28, 1.60, z)), smooth(-.10, .07, t + .05 * n[:, 2]))
         out = mix(rest, thro, smooth(.05, -.05, neck - trunk)); out = mix(out, face, smooth(.06, -.06, head - neck)); return mix(out, legs, smooth(.05, -.02, leg - np.minimum(trunk, neck)))
     k.add(body, hide, 'tortoise', SKIN, fit=True, smooth=True)
     skin_of(k, body)

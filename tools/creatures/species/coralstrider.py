@@ -8,7 +8,7 @@ LEATHER, EDGE = '#63403a', '#a9683f'
 # Broad soft feathers: they lie close together, so the shade between them is mild
 PAINT['vane'] = dict(PAINT['quill'], ao=.62, lay=.5, veins=0, vein=.66, tint=(.56, .58, .54), grain=.07, rim=.60, mottle=.10, sky=.10, edge=.08); kit.PAINTED['vane'] = sculpt._painted('vane')
 PAINT['twig'] = dict(PAINT['coral2'], line=.03, relief=.0006, stroke=.08); kit.PAINTED['twig'] = sculpt._painted('twig')
-PAINT['down'] = dict(PAINT['plume'], ao=.50, lay=.7, vein=.08, tint=(.84, .80, .78), grain=.02, stroke=.05, rim=.34, edge=.05, sky=.10); kit.PAINTED['down'] = sculpt._painted('down')
+PAINT['down'] = dict(PAINT['plume'], ao=.50, lay=.7, vein=.08, tint=(.84, .80, .78), grain=.0, stroke=.02, mottle=.05, bump=.0003, rim=.34, edge=.05, sky=.10); kit.PAINTED['down'] = sculpt._painted('down')
 PAINT['skin2'] = dict(PAINT['velvet'], mottle=.05, stroke=.07, fine=80, bump=.0006, ao=.8, sky=.14); kit.PAINTED['skin2'] = sculpt._painted('skin2')
 PAINT['shank'] = dict(PAINT['hide'], line=.05, relief=.0002, lip=.05, facet=.03, mottle=.10, ao=.8, sky=.12); kit.PAINTED['shank'] = sculpt._painted('shank')
 
@@ -122,8 +122,8 @@ def build(k):
             a_ = 2 * math.pi * (i + .5 * (j % 2)) / count + r.uniform(-.07, .07); o = V(math.sin(a_), math.cos(a_), 0)          # 0 = in front
             if o[1] < (-.45 if j < 8 else .25): continue
             p, n = k.on_body(V(0, spine(z), z) + o * .9, -o, -.008); w = V(o[0] * .10, -.04, -1); w = unit(w - n * (w @ n)) + n * (out * .8 + r.uniform(-.02, .06)); low = smooth(1.70, 1.50, z) * smooth(.2, .8, o[1]); L_ = L * r.uniform(.92, 1.10) * (1 - .30 * low)
-            t_ = .35 * smooth(-.1, -.45, o[1]); m = plume(p, w, n, L_, wd * r.uniform(.95, 1.06), DOWN, .06, .02 + .22 * low, 5, 4, .04, .03, twist=r.uniform(-7, 7))
-            k.add(m, mix(mix('#c69c80', '#f3ceb2', np.clip(m.t * 1.5 + .05 + r.uniform(-.12, .10), 0, 1)), '#8dbfa2', t_), 'down', NECK, smooth=70)
+            t_ = .35 * smooth(-.1, -.45, o[1]); m = plume(p, w, n, L_, wd * r.uniform(.95, 1.06), DOWN, .08, .02 + .22 * low, 5, 4, .03, .015, twist=r.uniform(-3, 3))
+            k.add(m, mix(mix('#c69c80', '#f3ceb2', np.clip(m.t * 1.3 + .12 + r.uniform(-.05, .05), 0, 1)), '#8dbfa2', t_), 'down', NECK, smooth=70)
     MANE = ('#4c8f79', '#5b9c85', '#7fb79c')
     for z, L in ((2.37, .25), (2.27, .27), (2.16, .28), (2.04, .30), (1.92, .32), (1.82, .30)):                               # green mane down the neck
         for x in (-.070, .070, 0):

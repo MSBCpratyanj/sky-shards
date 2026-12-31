@@ -14,7 +14,9 @@ os.makedirs(OUT, exist_ok=True)
 
 def drawing(name):
     picture = Image.open(f'tools/creatures/preview/{name}_guide.png').convert('RGB')
-    return picture.crop((0, 0, {'stormshell': 612, 'obsidian_warden': 612}.get(name, 720), picture.height)) # the first field is the drawing
+    scale = 1.5 if picture.width >= 2160 and picture.width % 1080 == 0 and picture.height > 800 else 1 # made with GUIDE_SCALE=1.5
+    width = {'stormshell': 612, 'obsidian_warden': 612}.get(name, 720) * scale
+    return picture.crop((0, 0, round(width), picture.height)) # the first field is the drawing
 
 
 for name in ids:
