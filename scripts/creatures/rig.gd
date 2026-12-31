@@ -71,6 +71,7 @@ var _time := 0.0
 var _moving := 0.0
 var _run := 0.0
 var _coil := 0.0 # a serpent that hangs still: 1 = the S of the drawing
+var _drawn := 0.0 # 1 = calm and without a rider: it holds itself as in the drawing of the field guide
 var _flap := 0.0
 var _move := ""
 var _move_time := 0.0
@@ -466,6 +467,8 @@ func _advance(delta: float) -> void:
 	var walks: float = info["speed"][0]
 	_moving = _toward(_moving, clampf(pace / 0.7, 0.0, 1.0), 9.0, delta)
 	_run = _toward(_run, smoothstep(walks * 1.6, maxf(float(info["speed"][1]) * 0.9, walks * 2.0), flat), 6.0, delta)
+	var busy := ridden or _moving > 0.15 or _move != "" or speed.length() > 0.8 or maxf(maxf(sleep, kneel), maxf(dazed, maxf(dying, falling))) > 0.05
+	_drawn = move_toward(_drawn, 0.0 if busy else 1.0, delta * 1.5)
 	if _gait == "serpent":
 		var still := not ridden and _move == "" and sleep < 0.05 and dazed < 0.05 and dying <= 0.0 and falling <= 0.0
 		_coil = _toward(_coil, 1.0 - smoothstep(0.15, 0.9, _moving) if still else 0.0, 2.0, delta)
@@ -761,8 +764,14 @@ func _pose_wings(wind: float, hit: float) -> void:
 		var up := [0.0, 0.0, 0.0]
 		var back := [0.0, 0.0, 0.0]
 		var size := lerpf(0.62, 0.10, glide)
+		var twist := 0.0
 		if info.get("hover", false):
 			size = lerpf(0.26, 0.50, clampf(-speed.z / 8.0 + flight * 0.4, 0.0, 1.0)) * lerpf(1.0, 0.45, glide)
+			if id == "petalfin": # spread and raised, turned so that one sees their colours
+				var held := smoothstep(0.0, 1.0, _drawn)
+				size *= 1.0 - 0.45 * held
+				up = [0.16 * held, 0.10 * held, 0.08 * held]
+				twist = 0.34 * held
 		elif id == "lanternmoth":
 			beat = _time * (5.0 + 17.0 * flight) - (0.6 if second else 0.0)
 			size = lerpf(0.10, 0.75, flight)
@@ -802,6 +811,8 @@ func _pose_wings(wind: float, hit: float) -> void:
 				back[k] = lerpf(back[k], [0.18, 0.20, 0.15][k], limp)
 		for k in bones.size():
 			_q[bones[k]] = Quaternion(Vector3.UP, -s * back[k]) * Quaternion(Vector3.BACK, s * up[k])
+		if twist > 0.0:
+			_q[bones[0]] = _q[bones[0]] * Quaternion(Vector3.RIGHT, twist)
 
 
 func _pose_soft() -> void:
@@ -852,6 +863,8 @@ func _pose_leg(number: int, wind: float, hit: float) -> void:
 		var s := (p - duty) / (1.0 - duty)
 		target += step * (smoothstep(0.0, 1.0, s) - 0.5)
 		lift = sin(s * PI) * reach * lerpf(0.16, 0.30, _run) * _moving
+	if id == "coralstrider": # one foot ahead of the other
+		target.z += leg["side"] * -0.16 * reach * smoothstep(0.0, 1.0, _drawn) * (1.0 - flight)
 	target.y += lift
 	var ankle := lift / reach * -1.2
 	if joy > 0.0:

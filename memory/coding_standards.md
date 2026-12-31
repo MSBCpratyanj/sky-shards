@@ -72,7 +72,7 @@ they never touch the player's save or mouse. Creature tests share `tests/support
 | `test_jobs.gd`, `test_eggs.gd`, `test_boosts.gd`, `test_supply.gd`, `test_tips.gd`, `test_renderer.gd` | round 4: work at home, eggs, boosts, pods, tips, remembered renderer | `--headless --fixed-fps 60` |
 | `test_outer.gd`, `test_biomes.gd` | the outer sky (`--only=`), what is special about three isles (`--isles=1,mushroom,coral,blossom`) | `--headless --fixed-fps 60` |
 | `test_dungeons.gd` | `--only=plan,light,weights,water,leaps,song,guards,play,boss,rules,save` (one of them), `--isles=1,<isle>`, `--dice=N` | `--headless --fixed-fps 60` |
-| `test_bosses.gd` | `--only=base` or a boss: the whole fight is played by a simple bot | `--headless --fixed-fps 60` |
+| `test_bosses.gd` | `--only=base` or a boss, one for each run (all in one run end out of time): the whole fight is played by a simple bot | `--headless --fixed-fps 60` |
 | `test_isle_goods.gd` | charms, dishes and parts of isle materials (`--isles=1`) | `--headless --fixed-fps 60` |
 | `test_journey.gd` | one long day: gate in the saddle, knock-outs, friends in a dungeon, saving inside | `--headless --fixed-fps 60` |
 | `test_release_home.gd` | a home of an earlier version opens with everything in it, also after a journey (`--isles=1,dunes`, `--home=` for another file) | `--headless --fixed-fps 60` |

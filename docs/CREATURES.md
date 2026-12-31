@@ -482,7 +482,7 @@ What is still limited:
 - The models follow the drawings but are not copies. The largest differences: stirrups hang higher, because the rider's legs must reach them;
   saddles have plain panels instead of fine quilting; Skyrill's cheek fur is quieter; Cloudbison's wool lumps are rounder; Bloomsnare's
   leaves are more even and its back rises less; the stance in the game differs from the drawn pose. Wyrmcoil hangs in an S only while it
-  rests without a rider (`_coil` in `rig.gd`). Drawing, before and now of each: `docs/showcase/field_guide`.
+  rests without a rider (`_coil` in `rig.gd`); in the same way a calm Petalfin spreads and raises its wings and a Coralstrider puts one foot ahead (`_drawn`). Drawing, before and now of each: `docs/showcase/field_guide`.
 - Armor, bags and ornaments were designed for this game where the drawings show none.
 - The first saddles need hide and chitin, which come from hostile creatures.
 - Triangles without saddle: Mossback 49 000, Honeydrift 37 500, Coralstrider 37 000, the grown Rootling 36 500, Bramblekin and Cloudbison 36 000,
