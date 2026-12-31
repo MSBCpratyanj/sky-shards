@@ -1,12 +1,12 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-set SUM=ceb7cf16d8817488db5635c2ec68b8449a0d4f4794483003763e994f5ec6a317
+set SUM=ae24a5fe977755c16e732333cbd031407eff8c844a1caf11168a187f02a4dcb8
 if exist "SkyShards\version.txt" (
   findstr /c:"%SUM%" "SkyShards\version.txt" >nul && goto start
 )
 echo Joining the pieces of Sky Shards...
-copy /b SkyShards.zip.001 + SkyShards.zip.002 + SkyShards.zip.003 + SkyShards.zip.004 + SkyShards.zip.005 + SkyShards.zip.006 + SkyShards.zip.007 + SkyShards.zip.008 + SkyShards.zip.009 SkyShards.zip >nul || goto broken
+copy /b SkyShards.zip.001 + SkyShards.zip.002 + SkyShards.zip.003 + SkyShards.zip.004 + SkyShards.zip.005 + SkyShards.zip.006 + SkyShards.zip.007 + SkyShards.zip.008 + SkyShards.zip.009 + SkyShards.zip.010 + SkyShards.zip.011 + SkyShards.zip.012 SkyShards.zip >nul || goto broken
 certutil -hashfile SkyShards.zip SHA256 | findstr /i /c:"%SUM%" >nul || goto broken
 echo Unpacking, this takes a moment...
 "%SystemRoot%\System32\tar.exe" -xf SkyShards.zip || goto broken

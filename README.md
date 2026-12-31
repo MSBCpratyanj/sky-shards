@@ -21,8 +21,7 @@ godot --path .
 
 The first line is needed once and prepares the models and pictures.
 
-The packed game in `play/` is older than the source: it still has the creatures and bosses as they were before they were made again.
-Start from the source to see the new ones.
+The packed game in `play/` is of 31 December 2026 and has all the new creatures and bosses.
 
 ## What there is
 

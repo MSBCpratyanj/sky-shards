@@ -8,7 +8,7 @@ Snapshot: 31 December 2026, night, branch `creature-updates`. Trust `git log` an
 skin, real moss, fur, feathers, stone). The first six (Mossback to Honeydrift) got a second round, and on 31 December 2026 a third
 (soft moss, knee of the Coralstrider, honey like glass, see-through wings; speed not measured again),
 closer still to the drawings. In the game, all tests of creatures and bosses pass. Committed on `creature-updates` and merged into `main`. The packed game in `play/`
-still has the old models. Pictures: `docs/showcase/README.md`, "The field guide". The user has not judged the last 18 and the bosses yet.
+(545 MB, most of it textures of the creatures) was made from `67ce8f1`; it unpacks with `PLAY.bat`, starts with Vulkan (UHD 770) and saves. Not tried again: OpenGL. Pictures: `docs/showcase/README.md`, "The field guide". The user has not judged the last 18 and the bosses yet.
 
 31 December 2026, later: **all files were sorted into folders by feature** (scripts, shaders, creatures, tests, tools). Nothing in the game
 changed. The map is "Where things are" in [CLAUDE.md](../CLAUDE.md), the reasons are in [technical_decisions.md](technical_decisions.md).
@@ -16,7 +16,7 @@ Old names in commits before this one: `scripts/x.gd` is now `scripts/<feature>/x
 
 31 December 2026: **the outer sky (nine isles), dungeons, six bosses, round 4 and uses for the materials of the isles are done** and on `main`.
 They were played by a bot and read through by two reviews; what these found is fixed, see "Found by playing and reading" in
-[completed_work.md](completed_work.md). The packed game in `play/` (395 MB) was made from `21db097` and tested with Vulkan (UHD 770) and OpenGL (GT 730): all isles of a home, a dungeon,
+[completed_work.md](completed_work.md). The packed game before it (395 MB, from `21db097`) was tested with Vulkan (UHD 770) and OpenGL (GT 730): all isles of a home, a dungeon,
 a boss, saving, and `PLAY.bat` over an older unpacked version. The user has not played them yet: expect remarks on difficulty, prices and looks.
 
 The five findings of the [playtest of c281223](../docs/qa/c281223/README.md) are fixed.
