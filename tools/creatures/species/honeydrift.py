@@ -10,7 +10,8 @@ _paint('fur2', 'coat', cell=.085, line=.07, thin=.035, lip=.09, fade=.35, tone=.
 _paint('skin2', 'velvet', mottle=.05, stroke=.07, fine=80, bump=.0006, ao=.8, sky=.14)
 _paint('tuft2', 'plume', vein=0, grain=.06, rim=.40, stroke=.06, stretch=(1, .75, .34), fine=78, ao=.62, lay=.5, sky=.10, mottle=.06, bump=.002)
 _paint('blade', 'leaf2', vein=.70, veins=4, slope=1.5, tint=(.56, .50, .58), rim=.62, ao=.75, mottle=.12, big=4)         # large leaves: dark ribs, pale border
-_paint('amber', 'honey', cell=.36, line=-.55, thin=.018, tone=.20, facet=.10, mottle=.10, rough=.08, ao=.10, spec=.7)
+_paint('shell', 'honey', cell=.5, line=0, tone=0, facet=0, mottle=.04, rough=.05, ao=0)
+_paint('amber', 'honey', cell=.30, line=-.80, thin=.024, tone=.26, facet=.16, mottle=.10, rough=.08, ao=.10, spec=.7)
 
 BROAD = (.10, .42, .72, .90, .99, 1.0, .97, .88, .70, .42, .0)
 def feather(points, face, width, shape=BROAD, rows=9, cols=4, puff=.09, ridge=.03, thick=.045, back=True):
@@ -161,9 +162,11 @@ def build(k):
         def col(v, n):
             q = (v - at) / s; z = q[:, 2] + .10 * q[:, 0] + .05 * np.sin(4 * q[:, 1]); mid = np.maximum(np.abs(q[:, 0] + .10 * q[:, 2]), np.abs(q[:, 1]))
             c = mix('#c4612a', '#ec9032', smooth(.45, .80, mid)); c = mix(c, '#ffc648', np.exp(-((z + .34) / .34) ** 2) * smooth(.35, .75, mid)); c = mix(c, '#ffd872', .7 * np.exp(-((z - .10) / .10) ** 2) * smooth(.3, .1, np.abs(q[:, 1] - .30)))
-            c = mix(c, '#d97c38', .45 * np.exp(-((z - .34) / .14) ** 2)); c = mix(c, '#ffdf9a', .85 * np.exp(-((z - .565) / .035) ** 2)); return mix(c, mix('#c86c3a', '#dc9468', smooth(.60, .98, z)), smooth(.57, .62, z))
+            c = mix(c, '#d97c38', .45 * np.exp(-((z - .34) / .14) ** 2)); c = mix(c, '#ffdf9a', .85 * np.exp(-((z - .565) / .035) ** 2)); return mix(c, mix('#e08a44', '#eba77c', smooth(.60, .98, z)), smooth(.57, .62, z))
         n_ = (28, 20) if s > .3 else (22, 15) if s > .2 else (15, 10)
-        k.add(orb((0, 0, 0), (s, s, s * .97), *n_).move(at), col, 'amber', 'body', smooth=True, glow=lambda v, n: .05 + .30 * np.exp(-(((v[:, 2] - at[2]) / s + .40) / .42) ** 2))
+        k.add(orb((0, 0, 0), (s, s, s * .97), *n_).move(at), lambda v, n: mix('#ec8a34', '#f2ab7c', smooth(.1, .9, (v[:, 2] - at[2]) / s)), 'shell', 'body', smooth=True, group='membrane_clear', glow=.03)
+        g_ = np.random.default_rng(int(s * 1000)).normal(size=(44 if s > .2 else 24, 3)); g_ = g_ / np.linalg.norm(g_, axis=1)[:, None] * s * .955; g_[:, 2] = np.minimum(g_[:, 2], s * .74)
+        k.add(hull(g_ + at, s * .03), col, 'amber', 'body', smooth=25, glow=lambda v, n: .08 + .34 * np.exp(-(((v[:, 2] - at[2]) / s + .35) / .42) ** 2))
         for q, a, b, g in ((V(-.72, .42, .50), .115, .070, .45), (V(-.50, .66, .52), .045, .040, .4), (V(-.70, -.45, .50), .060, .032, .3), (V(-.80, .05, -.52), .16, .030, .22), (V(.72, .42, .50), .115, .070, .45), (V(.80, .05, -.52), .16, .030, .22)):
             q = unit(q); k.add(orb((0, 0, 0), (s * a, s * b, s * .012), 9, 4).at(frame(at + q * s * V(1, 1, .97) * .994, q, (0, 0, 1))), '#fff0d2', 'eye', 'body', glow=g)
     honey((0, -.61, 1.630), .335); honey((-.33, -.74, 1.310), .265); honey((-.22, -1.16, 1.110), .145); honey((.30, -.84, 1.35), .180)

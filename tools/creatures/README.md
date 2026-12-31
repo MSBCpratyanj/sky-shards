@@ -49,4 +49,6 @@ Look at `tools/creatures/preview/<id>.png` (`<id>_guide.png` with `--guide`) aft
 
 - `group='bare'` (or `k.group = 'bare'` for several parts): what is in the way of the rider. The game hides it while the creature
   wears a saddle (`rig.gd`, `dress()`), for example the crystal of the Mossback or the blanket roll of the Coralstrider.
+- `group='membrane'` (wings of the Lanternmoth, bell of the Dewbell): the game draws it see-through, 70 % solid and more where it glows.
+  `group='membrane_clear'` (honey of the Honeydrift): glass, 36 % solid, with something that glows inside. The numbers are in `rig.gd`.
 - Parts that lie on skin which bends (gills beside a wing) need the bone `'skin'`, else they sink in when it moves.

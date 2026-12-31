@@ -4,14 +4,15 @@ import sculpt
 # Colours of the field guide
 DUSK, MAUVE, SAND, NAIL = '#866c8c', '#a48ea6', '#e2b48e', '#4c3642'
 SLAB, SLAB2, STONE, SEAM = '#54486a', '#6d5876', '#93839a', '#33253a'
-MOSS, PETAL, ICE = ('#2c766a', '#6cc09a', '#cdf0b8'), '#f28098', '#4cd0da'
+MOSS, PETAL, ICE = ('#246a60', '#4fa084', '#a9d684'), '#f28098', '#4cd0da'
 SKIN = ['body', 'neck1', 'neck2', 'head', 'tail1', 'tail2'] + [f'leg{i}_{s}_{p}' for i in (1, 2) for s in 'lr' for p in 'abc']
 
 # Surfaces of its own: skin whose scales differ in tone, split stone, soft moss
 sculpt.PAINT['tortoise'] = dict(sculpt.PAINT['hide'], cell=.150, line=.22, lip=.16, tone=.12, warm=.09, fade=.45, facet=.10, relief=.0018, stroke=.07)
 sculpt.PAINT['splitrock'] = dict(sculpt.PAINT['slate'], cell=.20, line=.20, thin=.020, lip=.16, tone=.13, facet=.12, fade=.45, width=.017, edge=1.15, mottle=.14, stroke=.10)
+sculpt.PAINT['frond'] = dict(sculpt.PAINT['frond'], ao=.22, vein=.10, mottle=.10); sculpt.PAINT['moss2'] = dict(sculpt.PAINT['moss2'], ao=.3, line=.12)
 sculpt.PAINT['clearstone'] = dict(sculpt.PAINT['gem'], line=0, tone=.08, facet=.03, edge=3.2, width=.013, cell=.3)
-for _s in ('tortoise', 'splitrock', 'clearstone'): kit.PAINTED[_s] = sculpt._painted(_s)
+for _s in ('tortoise', 'splitrock', 'clearstone', 'frond', 'moss2'): kit.PAINTED[_s] = sculpt._painted(_s)
 
 class Look:
     """The camera of the drawing: turns a place in the picture (docs/reference/mossback.png, cut at 150, 60 and enlarged 1.8 times)
@@ -45,13 +46,13 @@ def fern(at, way, up, length, width, droop, teeth=4, bend=0.0):
     def spot(t, x): return V(at) + w * length * t * (1 - .15 * droop * t) + s * (x * width + bend * length * t * t) + n * (-droop * length * t * t * .8 - abs(x) ** 1.5 * width * .55 + .14 * length * math.sin(math.pi * min(t, 1)))
     g = .76 / teeth
     for i in range(teeth):
-        t = i * g; half = (.44, .56, .46, .30, .2)[i]; b = i * 3
-        for tt, x in ((t, 0), (t + g * 1.75, half), (t + g * 1.75, -half)): v.append(spot(tt, x)); a_.append(tt * .8 + abs(x) * .5); c_.append(x * 1.4)
-        f += [(b, b + 1, b + 3), (b, b + 3, b + 2)]
-    e = 3 * teeth
-    for tt, x in ((g * teeth, 0), (.86, .09), (1, 0), (.86, -.09)): v.append(spot(tt, x)); a_.append(tt); c_.append(x)
+        t = i * g; half = (.46, .54, .44, .32, .2)[i]; b = i * 5
+        for tt, x in ((t, 0), (t + g * .75, half * .92), (t + g * 1.55, half), (t + g * .75, -half * .92), (t + g * 1.55, -half)): v.append(spot(tt, x)); a_.append(tt * .8 + abs(x) * .5); c_.append(x * 1.4)
+        f += [(b, b + 1, b + 2, b + 5), (b, b + 5, b + 4, b + 3)]
+    e = 5 * teeth
+    for tt, x in ((g * teeth, 0), (.90, .15), (1, 0), (.90, -.15)): v.append(spot(tt, x)); a_.append(tt); c_.append(x)
     f.append((e, e + 1, e + 2, e + 3)); m = M(v, f); p = m.v
-    if np.cross(p[1] - p[0], p[3] - p[0]) @ n < 0: M_flip(m)
+    if np.cross(p[1] - p[0], p[5] - p[0]) @ n < 0: M_flip(m)
     return sculpt._place(m, a_, c_)
 
 def split(m, seed, by=.14):
@@ -71,14 +72,14 @@ def cushion(k, lay, count, bone='body', seed=0, size=.165, hang=.6, strands=(), 
         for i in range(rings):
             for j in range(seg): a, b = i * seg + j, i * seg + (j + 1) % seg; f.append((a, a + seg, b + seg, b))
         m = M(v, f); p = m.v[list(m.f[seg])]; m = M_flip(m) if np.cross(p[1] - p[0], p[2] - p[0]) @ lay(.2, 0)[1] < 0 else m
-        k.add(m, mix(colors[0], colors[1], .30), 'moss2', bone, smooth=True, group=group, mirror=mirror)
+        k.add(m, mix(colors[0], colors[1], .45), 'moss2', bone, smooth=True, group=group, mirror=mirror)
     def put(p, w, n, L, wd, droop, tone, soft, teeth=4):
         m = fern(p, w, n, L, wd, droop, teeth, r.uniform(-.25, .25)); ms.append(m); t = m.t
-        cs.append(mix(mix(colors[0], colors[1], np.clip(.10 + .55 * tone + t * .75, 0, 1)), colors[2], np.clip(t * 1.1 - .30, 0, 1) * np.clip(tone + pale, 0, 1))); ns.append(np.tile(unit(soft), (len(m.v), 1)) + r.normal(0, .10, 3))
+        cs.append(mix(mix(colors[0], colors[1], np.clip(.10 + .50 * tone + t * .70, 0, 1)), colors[2], np.clip(t * .9 - .25, 0, 1) * np.clip(tone + pale, 0, 1))); ns.append(np.tile(unit(soft), (len(m.v), 1)) + r.normal(0, .06, 3))
     for i in range(count):
         q = math.sqrt((count - i - .5) / count); a = (i * .381966 + r.uniform(-.03, .03)) % 1; p, n = lay(q, a); o, _ = lay(min(q + .10, 1.08), a); w = o - p; w = unit(w - n * (w @ n)) if np.linalg.norm(w) < .30 else down
         w = unit(w * (1.1 - .3 * q) + (down - n * (down @ n)) * hang * (.4 + .8 * q) + V(*r.uniform(-.28, .28, 3))); L = size * r.uniform(.75, 1.30) * (.85 + .35 * q)
-        tone = np.clip(.40 + .5 * n[2] * (1 - q) + .28 * math.sin(a * 31 + seed) * q + r.uniform(-.24, .30), 0, 1); put(p + n * (thick * 1.15 * (1 - q ** 2.2) + .010) - w * L * .25, w, n + down * -.15, L, L * r.uniform(.58, .78), .30 + .35 * q, tone, n + V(0, 0, .55) + w * .35)
+        tone = np.clip(.40 + .5 * n[2] * (1 - q) + .28 * math.sin(a * 31 + seed) * q + r.uniform(-.24, .30), 0, 1); put(p + n * (thick * 1.15 * (1 - q ** 2.2) + .010) - w * L * .25, w, n + down * -.15, L, L * r.uniform(.66, .86), .22 + .30 * q, tone, n * 1.6 + V(0, 0, .55) + w * .2, 3)
     for a, L in strands:
         for j in range(3):
             p, n = lay(.93, a + r.uniform(-.012, .012)); out = unit(n * V(1, 1, .1)); p = p + out * (.022 + .01 * j)

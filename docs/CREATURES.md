@@ -485,7 +485,7 @@ What is still limited:
   rests without a rider (`_coil` in `rig.gd`). Drawing, before and now of each: `docs/showcase/field_guide`.
 - Armor, bags and ornaments were designed for this game where the drawings show none.
 - The first saddles need hide and chitin, which come from hostile creatures.
-- Triangles without saddle: Coralstrider and Mossback 37 000, Honeydrift and the grown Rootling 36 500, Bramblekin and Cloudbison 36 000,
+- Triangles without saddle: Mossback 43 000, Honeydrift 37 500, Coralstrider 37 000, the grown Rootling 36 500, Bramblekin and Cloudbison 36 000,
   Lanternmoth 33 000, Tempest Kite and Thornmaw 32 500, Skyrill 31 500, Reedhopper and Sporefang 30 000, Bloomsnare 26 000, Petalfin 20 000, the others 7 500 to
   23 500. All follow the field guide and are made with `tools/creatures/sculpt.py`.
 - The tests drive the game by program. Nobody has played it for hours yet, so prices, damage and taming times may need tuning.

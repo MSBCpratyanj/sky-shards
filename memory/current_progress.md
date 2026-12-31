@@ -5,7 +5,8 @@ Snapshot: 31 December 2026, night, branch `creature-updates`. Trust `git log` an
 ## Now
 
 31 December 2026, latest: **all 24 creatures and the six bosses have new models** that follow the drawings of the field guide (thick bodies of one
-skin, real moss, fur, feathers, stone). The first six (Mossback to Honeydrift) got a second round,
+skin, real moss, fur, feathers, stone). The first six (Mossback to Honeydrift) got a second round, and on 31 December 2026 a third
+(soft moss, knee of the Coralstrider, honey like glass, see-through wings; speed not measured again),
 closer still to the drawings. In the game, all tests of creatures and bosses pass. Committed on `creature-updates` and merged into `main`. The packed game in `play/`
 still has the old models. Pictures: `docs/showcase/README.md`, "The field guide". The user has not judged the last 18 and the bosses yet.
 

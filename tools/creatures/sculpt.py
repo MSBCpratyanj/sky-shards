@@ -476,6 +476,9 @@ def portrait(path, k, objects, shown, angle=0, samples=20):
     f = bpy.data.objects['GuideFloor']; f.scale = (g['wide'] * .42,) * 3; f.location = (0, 0, g.get('floor', 0)); f.hide_render = False
     for n in ('ShotFloor', 'Sun'):
         if n in bpy.data.objects: bpy.data.objects[n].hide_render = True
-    for name, ob in objects.items(): ob.hide_render = name not in shown
+    for name, ob in objects.items():
+        ob.hide_render = name not in shown
+        if name.startswith('membrane'): # as see-through as in the game (solid in rig.gd)
+            for m in ob.data.materials: m.node_tree.nodes['OUT_BSDF'].inputs['Alpha'].default_value = .34 if 'clear' in name else .74
     big = float(os.environ.get('GUIDE_SCALE', 1)); sc.render.resolution_x, sc.render.resolution_y = (round(x * big) for x in g['size']); sc.render.filepath = path; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; bpy.ops.render.render(write_still=True)
     for ob in objects.values(): ob.hide_render = False

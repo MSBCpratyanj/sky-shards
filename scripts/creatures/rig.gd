@@ -113,6 +113,8 @@ func setup(species: Dictionary) -> void:
 	for mesh: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false, false):
 		mesh.owner = null
 		var material := _material(id, mesh.name.to_lower().begins_with("membrane"))
+		if mesh.name.to_lower().begins_with("membrane_clear"): # glass: what lies inside is seen well
+			material.set_shader_parameter("solid", 0.36)
 		mesh.material_override = material
 		mesh.lod_bias = DETAIL
 		if mesh.name.to_lower().begins_with("membrane"):
