@@ -136,8 +136,8 @@ def build(k):
         F = [R + w * length * (t - .02 * (t < .01)) + u_ * chord * f for t, f in zip(T, front)]; B = [R + w * length * t - u_ * chord * b for t, b in zip(T, back)]
         k.chain(bones, [R + w * length * t for t in np.linspace(0, .97, len(bones) + 1)], 'body')
         m, W = fin(F, B, nu, nv, 0); nn = np.cross(w, u_); nn = nn if nn[2] > 0 else -nn; u, v = W.uv.T; m.v += np.outer(.05 * np.sin(v * math.pi) * np.sin(u * math.pi) * chord, nn); m.q[:, 2] = 0; s = np.abs(v - .5) * 2
-        c = mix('#fbba90', '#e8b9b6', smooth(.12, .45, u)); c = mix(c, '#f0adc6', smooth(.40, .88, u)); c = mix(c, '#b4d8d0', .85 * np.exp(-(s / .42) ** 2) * smooth(.03, .22, u) * smooth(.88, .30, u)); c = mix(c, '#c3a6c6', .55 * smooth(.95, .35, s) * smooth(.12, .5, u)); c = mix(c, '#f8b9a4', .85 * smooth(.62, 1.0, s))
-        k.add(m, c, 'fin', ['body'] + bones, glow=.03 + .12 * np.exp(-(s / .40) ** 2) * smooth(1, .3, u) + .22 * smooth(.72, 1, s), mirror=True, smooth=True, group='membrane')
+        c = mix('#ff9f66', '#ec9fa8', smooth(.12, .50, u)); c = mix(c, '#ee86b8', smooth(.40, .88, u)); c = mix(c, '#b4d8d0', .85 * np.exp(-(s / .42) ** 2) * smooth(.03, .22, u) * smooth(.88, .30, u)); c = mix(c, '#b98ccb', .50 * smooth(.95, .35, s) * smooth(.12, .5, u)); c = mix(c, '#f8b9a4', .85 * smooth(.62, 1.0, s))
+        k.add(m, c, 'fin', ['body'] + bones, glow=.07 + .12 * np.exp(-(s / .40) ** 2) * smooth(1, .3, u) + .22 * smooth(.72, 1, s), mirror=True, smooth=True, group='membrane')
         S = lambda a, b: V(W(a, b)) + nn * .05 * math.sin(b * math.pi) * math.sin(a * math.pi) * chord; veins = []
         def vein(uv, r0, r1, rings, sides=4): q = curve([V(*x) for x in uv], rings); veins.append(tube([S(*x) for x in q], list(np.linspace(r0, r1, rings)), sides, rings, .8, cap=False))
         vein([(.05, .50), (.3, .54), (.62, .47), (.94, .5)], main, .005, 18, 5)

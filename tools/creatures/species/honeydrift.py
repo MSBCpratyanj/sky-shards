@@ -3,12 +3,12 @@ import sculpt
 
 # Colours of the field guide
 CREAM_, CREAM2, GOLDF, GOLDF2, TANF, TANF2 = '#cfa286', '#f3c6aa', '#c98548', '#f8b06c', '#cc9672', '#f3bc94'
-PURPLE, PURPLE2, MUZZLE, PINK, HOOF, VINE = '#62435a', '#946a80', '#a47aac', '#c87f7c', '#5a4350', '#744640'
+PURPLE, PURPLE2, MUZZLE, PINK, HOOF, VINE = '#6e4470', '#ac769f', '#a47aac', '#c87f7c', '#5a4350', '#744640'
 LEATHER, EDGE, BEAM = '#5f3f3c', '#8f5f4a', '#96603f'
 def _paint(name, base, **kw): PAINT[name] = dict(PAINT[base], **kw); kit.PAINTED[name] = sculpt._painted(name)
-_paint('fur2', 'coat', cell=.085, line=.07, thin=.035, lip=.09, fade=.35, tone=.03, jag=.035, mottle=.05, stroke=.20, stretch=(1, .85, .30), fine=60, bump=.003, wob=.065, ao=.8, sky=.14)       # short strokes of a brush
+_paint('fur2', 'coat', cell=.085, line=.07, thin=.035, lip=.09, fade=.35, tone=.03, jag=.035, mottle=.05, stroke=.11, stretch=(1, .85, .45), fine=60, bump=.003, wob=.065, ao=.8, sky=.14)       # short strokes of a brush
 _paint('skin2', 'velvet', mottle=.05, stroke=.07, fine=80, bump=.0006, ao=.8, sky=.14)
-_paint('tuft2', 'plume', vein=0, grain=.06, rim=.40, stroke=.06, stretch=(1, .75, .34), fine=78, ao=.62, lay=.5, sky=.10, mottle=.06, bump=.002)
+_paint('tuft2', 'plume', vein=0, grain=.02, rim=.34, stroke=.05, stretch=(1, .75, .45), fine=78, ao=.40, lay=.5, sky=.10, mottle=.06, bump=.002)
 _paint('blade', 'leaf2', vein=.70, veins=4, slope=1.5, tint=(.56, .50, .58), rim=.62, ao=.75, mottle=.12, big=4)         # large leaves: dark ribs, pale border
 _paint('shell', 'honey', cell=.5, line=0, tone=0, facet=0, mottle=.04, rough=.05, ao=0)
 _paint('amber', 'honey', cell=.30, line=-.80, thin=.024, tone=.26, facet=.16, mottle=.10, rough=.08, ao=.10, spec=.7)
@@ -88,8 +88,8 @@ def build(k):
     # Ruff: broad soft tufts from the cheeks down between the forelegs ---------------------------
     TUFT = (.55, .82, .98, 1.0, .90, .68, .38, .03)
     def tuft(p, w, n, L, W, light=0, group=None):
-        m = plume(p, w, n, L * r.uniform(.92, 1.10), W * r.uniform(.95, 1.06), TUFT, .08, .16, 5, 4, .05, .02, twist=r.uniform(-8, 8))
-        k.add(m, mix(CREAM_, '#ffd2b4', np.clip(m.t * 1.0 + .18 + light + r.uniform(-.10, .10), 0, 1)), 'tuft2', ['body', 'neck1', 'head'], smooth=70, group=group)
+        m = plume(p, w, n, L * r.uniform(.97, 1.05), W * r.uniform(1.02, 1.08), TUFT, .11, .10, 5, 4, .03, .0, twist=r.uniform(-2, 2))
+        k.add(m, mix(CREAM_, '#ffd2b4', np.clip(m.t * .8 + .30 + light + r.uniform(-.04, .04), 0, 1)), 'tuft2', ['body', 'neck1', 'head'], smooth=70, group=group)
     c0, c1 = V(0, .50, 1.08), V(0, .93, 1.48); d = unit(c1 - c0); e = V(0, -d[2], d[1])
     for j, (t, count, L, wd, out) in enumerate(((.98, 9, .24, .22, .12), (.74, 10, .31, .26, .17), (.50, 11, .35, .28, .20), (.26, 11, .36, .28, .20))):
         q0 = c0 + (c1 - c0) * t
