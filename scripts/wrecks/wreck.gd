@@ -6,10 +6,10 @@ extends Node3D
 ## The origin is the middle of the deck. +z looks at home; the bridge ends at the spot "dock".
 
 const Kit = preload("res://scripts/wrecks/kit.gd")
-const Props = preload("res://scripts/world_props.gd")
-const Gfx = preload("res://scripts/gfx.gd")
-const Save = preload("res://scripts/save_game.gd")
-const Building = preload("res://scripts/building.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
+const Building = preload("res://scripts/building/building.gd")
 
 const SIGN := 15.0 ## height of the crystal that shows from far away where it lies
 const PREPARE := 3 ## parts that are made per frame while it is still far away
@@ -520,7 +520,7 @@ static func engine(k: Kit, at: Vector3, yaw: float, crystal: Color) -> void:
 static func beam(color: Color) -> ShaderMaterial:
 	if not _beams.has(color):
 		var look := ShaderMaterial.new()
-		look.shader = load("res://shaders/fx_beam.gdshader")
+		look.shader = load("res://shaders/effects/fx_beam.gdshader")
 		look.set_shader_parameter("color", color)
 		look.set_shader_parameter("strength", 0.7)
 		_beams[color] = look

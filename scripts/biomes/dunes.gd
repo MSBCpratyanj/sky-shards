@@ -1,8 +1,8 @@
 extends RefCounted
 ## The Long Dunes: palms, candle cacti, dry shrubs, sunglass, red rock, and what the builders left in the sand.
 
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Props = preload("res://scripts/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
 const Wild = preload("res://scripts/biomes/wild.gd")
 const Kit = preload("res://scripts/ancient/kit.gd")
 const Ancient = preload("res://scripts/ancient/looks.gd")

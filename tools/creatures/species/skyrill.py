@@ -1,136 +1,137 @@
-from kit import *
+from sculpt import *
+import kit, sculpt
 
-FUR, PALE, BACK, CORAL, PEACH, CLAW = '#d2b698', '#ecdcc4', '#94705c', '#ee6f5f', '#f0c69c', '#6b3f3a'
-PLUM, PINK = '#6b4256', '#b56a72'
+# short fur in broad soft strokes, and gliding skin with a few long veins
+PAINT['down'] = dict(PAINT['coat'], lay=.75, cell=.15, tone=.055, facet=.07, line=.0, thin=.05, lip=.03, fade=.6, stroke=.13, bump=.0030, mottle=.12, fine=36)
+PAINT['web'] = dict(PAINT['fin'], cell=.16, tone=.07, facet=.05, mottle=.14, vein=.42, veins=4, rim=.0, stroke=.07, stretch=(1, 1, 1), rough=.72, tint=(.70, .80, .78), ao=.5)
+for _k in ('down', 'web'): kit.PAINTED[_k] = sculpt._painted(_k)
 
-HC = V(0, 1.0, 1.68)
-TILT = rot('x', 11)
-def H(*p): return HC + TILT @ (V(*p) - HC) * 1.2      # the head is larger than first drawn and looks up
+FUR, SHADE, PALE, BACK, BACK2, CORAL, PEACH, CLAW = '#dab8a0', '#b58b79', '#efd3be', '#8d6d60', '#b08e7b', '#ea6f60', '#f3c9a2', '#66393a'
+PLUM, PINK, LEATHER = '#6b4256', '#b56a72', '#553a3c'
+
+HC = V(0, 1.0, 1.78)
+T_ = rot('x', 20)
+def H(*p): return HC + T_ @ (V(*p) - HC)      # the head looks up
+
+EB, EW = H(-.135, .94, 2.045), unit(V(-.42, -.78, .40))      # foot and way of the left ear
+LOCK_ = (.42, .80, 1.0, .96, .72, .38, .02)
+
+def sharp(m, start=.50):
+    """The arch of a plume runs out towards its tip, so that it ends in a point."""
+    t, c = m.q[:, 0], m.q[:, 1] * 2 - 1; rows = np.unique(np.round(t, 4)); ends = lambda r: [m.v[(np.abs(t - r) < 1e-3) & (c * e > .99)].mean(0) for e in (-1, 1)]
+    s = unit(np.subtract(*ends(rows[len(rows) // 2]))); o = m.v.copy()
+    for r in rows[rows > start]:
+        k_ = np.abs(t - r) < 1e-3; mid = np.mean(ends(r), axis=0); d = m.v[k_] - mid; o[k_] = m.v[k_] - (d - np.outer(d @ s, s)) * smooth(start, 1, r) * .92
+    m.v = o; return m
 
 def build(k):
+    k.texture = 2048; k.warm = True
+    k.guide = dict(size=(720, 598), turn=46, high=7, at=(0, -.32, 1.36), wide=4.45, lens=110)
+    k.guide_pose = {'wing_l_a': (0, 0, 14), 'wing_r_a': (0, 4, 10)}
     # Bones ---------------------------------------------------------------
-    k.bone('root', (0, 0, 0)); k.bone('body', (0, -.25, .92), 'root', (0, .25, 1.0)); k.bone('chest', (0, .35, 1.06), 'body', (0, .6, 1.2))
-    k.bone('neck1', (0, .66, 1.26), 'chest'); k.bone('neck2', (0, .82, 1.46), 'neck1'); k.bone('head', (0, .98, 1.66), 'neck2', H(0, 1.45, 1.84))
-    k.bone('jaw', H(0, 1.12, 1.66), 'head', H(0, 1.45, 1.74)); k.bone('eye_l', (-.25, 1.24, 1.88), 'head')
-    k.bone('ear_l', H(-.20, .96, 1.98), 'head', (-.64, .55, 2.30))
-    k.chain(['leg1_l_a', 'leg1_l_b', 'leg1_l_c'], [(-.21, .42, .94), (-.29, .50, .50), (-.31, .42, .11), (-.32, .62, .05)], 'chest')
-    k.chain(['leg2_l_a', 'leg2_l_b', 'leg2_l_c'], [(-.22, -.68, .86), (-.33, -.52, .50), (-.36, -.80, .11), (-.37, -.58, .05)], 'body')
-    arm = [V(-.20, .52, 1.20), V(-.74, .52, 1.27), V(-1.24, .46, 1.13), V(-1.50, .50, 1.03)]
+    k.bone('root', (0, 0, 0)); k.bone('body', (0, -.25, .94), 'root', (0, .25, 1.04)); k.bone('chest', (0, .35, 1.15), 'body', (0, .6, 1.33))
+    k.bone('neck1', (0, .62, 1.39), 'chest'); k.bone('neck2', (0, .78, 1.58), 'neck1'); k.bone('head', (0, .94, 1.76), 'neck2', H(0, 1.45, 1.92))
+    k.bone('jaw', H(0, 1.12, 1.74), 'head', H(0, 1.45, 1.82)); k.bone('eye_l', (-.25, 1.24, 1.88), 'head')
+    k.bone('ear_l', EB, 'head', EB + EW * .66)
+    k.chain(['leg1_l_a', 'leg1_l_b', 'leg1_l_c'], [(-.22, .42, .96), (-.29, .50, .52), (-.31, .42, .11), (-.32, .62, .05)], 'chest')
+    k.chain(['leg2_l_a', 'leg2_l_b', 'leg2_l_c'], [(-.22, -.66, .88), (-.33, -.50, .52), (-.36, -.82, .11), (-.37, -.60, .05)], 'body')
+    arm = [V(-.20, .50, 1.31), V(-.78, .46, 1.30), V(-1.30, .40, 1.11), V(-1.56, .44, 1.01)]
     k.chain(['wing_l_a', 'wing_l_b', 'wing_l_c'], arm, 'chest')
     TAIL = [V(-.10, -.88, 1.02), V(-.24, -1.18, 1.16), V(-.40, -1.42, 1.50), V(-.52, -1.66, 1.92), V(-.66, -2.02, 2.30)]
     k.chain(['tail_l_1', 'tail_l_2', 'tail_l_3', 'tail_l_4'], TAIL, 'body')
 
-    # Skin ----------------------------------------------------------------
-    trunk = [tube([(0, -.98, .92), (0, -.70, .93), (0, -.20, .92), (0, .28, 1.01), (0, .55, 1.17), (0, .78, 1.44), (0, .98, 1.70)], [.10, .30, .325, .345, .33, .275, .25], 16, 26, [.95, 1, 1, 1.05, 1, 1, 1]),
-        ball(H(0, 1.09, 1.81), (.345, .39, .32), 4), ball(H(0, 1.31, 1.78), (.235, .31, .20), 3), ball(H(0, 1.46, 1.835), (.140, .165, .115), 3),
-        ball(H(-.14, 1.10, 1.69), (.22, .27, .20), 3), ball(H(.14, 1.10, 1.69), (.22, .27, .20), 3)]
-    limbs = []
-    for x in (-1, 1):
-        limbs += [tube([(x * .17, .40, 1.02), (x * .25, .46, .74), (x * .29, .49, .50), (x * .30, .44, .28), (x * .31, .42, .10)], [.20, .145, .098, .076, .085], 12, 14),
-            ball((x * .315, .50, .065), (.115, .155, .068), 3),
-            tube([(x * .17, -.68, .92), (x * .27, -.60, .68), (x * .33, -.54, .50), (x * .35, -.70, .30), (x * .36, -.80, .12)], [.27, .205, .12, .072, .08], 12, 14),
-            ball((x * .365, -.70, .065), (.115, .165, .068), 3),
-            tube([p * V(-x, 1, 1) for p in arm[:3]] + [V(x * 1.36, .48, 1.08)], [.165, .105, .068, .075], 12, 16), ball((x * 1.33, .48, 1.085), (.115, .10, .05), 3, ('y', x * 22))]
-    skin = blend(trunk + limbs, .026, 5, 4800)
-    def hide(v, n):
-        y, z = v[:, 1], v[:, 2]
-        spine = np.interp(y, [-1, -.2, .3, .55, .8, 1.0, 1.1, 1.5], [1.1, 1.18, 1.26, 1.36, 1.56, 1.84, 2.0, 1.95])
-        near = np.abs(v[:, 0]) < .45
-        back = np.where(near, smooth(-.10, .03, z - spine) * smooth(.15, .85, n[:, 2] - .5 * n[:, 1]) * (1 - .55 * smooth(.95, 1.15, y)), 0)
-        belly = smooth(.25, -.7, n[:, 2] - .75 * n[:, 1])
-        return mix(mix(FUR, PALE, belly), rgb(BACK), back)
+    # One skin: a proud chest, a long neck, slim limbs -----------------------------
+    c, FIT = Clay(.018), Clay(.03)
+    for q in (c, FIT):
+        q.ball((0, -.62, .89), (.270, .37, .280)); q.ball((0, -.16, .97), (.300, .50, .295), .12); q.ball((0, .32, 1.15), (.325, .37, .40), .14)
+        q.limb([(0, .40, 1.27), (0, .64, 1.52), (0, .86, 1.75)], [.310, .240, .195], .12, 'neck')
+        if q is c:
+            q.ball(H(0, 1.04, 1.905), (.252, .290, .230), .08, turn=T_, tag='head'); q.limb([H(0, 1.14, 1.885), H(0, 1.30, 1.900), H(0, 1.455, 1.930)], [.175, .118, .066], .09, 'head')
+            q.limb([H(0, 1.02, 1.80), H(0, 1.20, 1.805), H(0, 1.36, 1.862)], [.150, .105, .055], .07, 'head'); q.ball(H(-.135, 1.00, 1.83), (.10, .17, .12), .07, turn=T_)
+            q.limb([H(-.085, 1.30, 1.985), H(-.165, 1.18, 2.050), H(-.175, 1.02, 2.060)], [.028, .044, .040], .06, 'head'); q.ball(H(-.245, 1.165, 1.955), (.045, .085, .072), .05, cut=True)
+            q.limb([(-.17, .42, 1.06), (-.25, .47, .78), (-.29, .49, .52), (-.30, .45, .30), (-.31, .42, .11)], [.190, .138, .096, .073, .076], .06, 'leg', count=12); q.ball((-.315, .50, .070), (.105, .150, .068), .04, tag='foot')
+            q.ball((-.22, -.62, .82), (.17, .27, .28), .06, tag='leg'); q.limb([(-.24, -.62, .80), (-.33, -.50, .54), (-.35, -.68, .32), (-.36, -.82, .13)], [.205, .125, .080, .078], .05, 'leg', count=12); q.ball((-.365, -.72, .070), (.105, .160, .068), .04, tag='foot')
+            q.limb([V(-.14, .47, 1.31), arm[0] * .55 + arm[1] * .45 + V(0, 0, .02), arm[1], arm[2], V(-1.42, .41, 1.06)], [.180, .130, .098, .072, .068], .07, 'arm', count=14); q.ball((-1.42, .42, 1.055), (.120, .100, .055), .03, turn=('y', -20), tag='arm')
+    c.floor(0, .02)
+    body = c.mesh(9500); fit = FIT.mesh(2600)
+    def fur(v, n):
+        x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]; a = mix(SHADE, FUR, smooth(-.9, .35, n[:, 2] + .55 * n[:, 1])); a = mix(a, PALE, .7 * smooth(.2, 1, n[:, 2] + .5 * n[:, 1]) * smooth(.9, 1.5, z))
+        return mix(a, '#c9a58d', .5 * smooth(.55, .15, z))
+    def spine(v, n):
+        x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]; half = np.interp(y, [-.95, -.6, -.1, .3, .6, .9, 1.0, 1.1], [.02, .16, .20, .19, .17, .15, .10, -.05]); return np.minimum(half - x, .25 * (n[:, 2] - .8 * n[:, 1] - .18))
     bones = ['body', 'chest', 'neck1', 'neck2', 'head'] + [f'leg{i}_{s}_{p}' for i in (1, 2) for s in 'lr' for p in 'abc'] + [f'wing_{s}_{p}' for s in 'lr' for p in 'abc']
-    k.add(skin, hide, 'feather', bones, fit=True, smooth=True)
-    # Fur in chunks that follow the body
-    r = np.random.default_rng(3)
-    def lock(p, n, way, length, width, bone, tint=None, out=.30, rows=2, mirror=False):
-        w = unit(V(way) - n * (V(way) @ n)); m = leaf(p - n * .012 - w * length * .15, w + n * out, n, length, width, .06, -.25, .02, rows, (.55, .95, 1, .8, .45, .03))
-        c = tint if tint is not None else hide(p[None], n[None])[0]
-        k.add(m, mix(c * .80, np.clip(c * 1.22, 0, 1), m.t) * r.uniform(.92, 1.10), 'feather', bone, mirror=mirror)
-    trunkb = ['body', 'chest', 'neck1', 'neck2', 'head']
-    for sx in (-1, 1):
-        for a, y, z, l in ((0, 1.02, 1.70, .24), (1, 1.06, 1.62, .25), (2, 1.12, 1.56, .23), (3, .98, 1.80, .20), (4, 1.20, 1.60, .19), (5, .94, 1.66, .20), (6, 1.0, 1.55, .20)):   # cheeks
-            p, n = k.on_body(H(sx * 2, y, z), (-sx, 0, 0)); lock(p, n, (0, -.8, -.75), l * 1.25, .17, 'head', rgb(PALE) if a != 3 else None, .40)
-        for i in range(16):                                        # sides of the neck and flanks
-            y, z = ((.74 + .2 * r.random(), 0) if i < 10 else (r.uniform(-.5, .25), .95 + r.uniform(-.12, .12))); z = z or 1.38 + (y - .74) * 1.2 + r.uniform(-.14, .12)
-            p, n = k.on_body((sx * 2, y, z), (-sx, 0, 0)); lock(p, n, (0, -.7, -.6), .26, .14, trunkb)
-        for i in range(10):                                        # upper arms
-            t = r.uniform(.05, .75); q = arm[0] * V(-sx, 1, 1) * (1 - t) + arm[1] * V(-sx, 1, 1) * t; a = r.uniform(-1.1, 1.1)
-            n = unit(V(0, math.sin(a), math.cos(a))); lock(q + n * (.150 - .06 * t), n, (sx, -.25, -.1), .24, .12, [f"wing_{'l' if sx < 0 else 'r'}_a", f"wing_{'l' if sx < 0 else 'r'}_b", 'chest'])
-        side = 'l' if sx < 0 else 'r'
-        for i in range(22):                                        # thighs, flanks and forelegs
-            u = i / 21; y, z = (-.70 + r.uniform(-.17, .17), r.uniform(.62, 1.04)) if i < 11 else ((r.uniform(-.42, .22), r.uniform(.78, 1.08)) if i < 17 else (.45 + r.uniform(-.09, .09), r.uniform(.58, .86)))
-            h = k._fit().find_nearest(Vector((sx * .55, y, z))); p, n = V(tuple(h[0])), V(tuple(h[1]))
-            if p[0] * sx < .5: lock(p, n, (0, -.7, -.7), .22, .13, ['body', 'chest', f'leg1_{side}_a', f'leg2_{side}_a', f'leg1_{side}_b', f'leg2_{side}_b'], None, .22)
-    for i, y in enumerate(np.linspace(.98, -.80, 17)):             # brown ridge
-        for x in ((-.07, .07) if i % 2 else (0,)) if y < .05 else (-.10, 0, .10):
-            p, n = k.on_body((x, y - (0 if y < .6 else .25 * (y - .6)), 3), (0, 0, -1)); lock(p, n, (x * .8, -1, -.1), (.28 if y > .05 else .19), .15, trunkb, rgb(BACK) * r.uniform(.85, 1.15), .24 if y > .05 else .05)
-    for i in range(9):                                             # breast
-        p, n = k.on_body((r.uniform(-.13, .13), 3, 1.12 + i * .045), (0, -1, 0)); lock(p, n, (0, 0, -1), .26, .15, trunkb, rgb(PALE), .24)
+    k.add(body, fur, 'down', bones, fit=True, smooth=True, over=(lambda v, n: mix(BACK, BACK2, smooth(-.2, .6, v[:, 1])), spine, .018)); skin_of(k, body)
 
-    # Face
-    E = k.on_body(H(-1, 1.225, 1.855), (1, 0, 0), -.034); p, n = E; k.bones['eye_l']['at'] = p; k.bones['eye_r']['at'] = p * V(-1, 1, 1)
-    o = unit(n + V(-.1, .30, .12)); fr = frame(p, o, (0, 0, 1)); q = .098
-    for size, z, kz, c, kind in ((1.24, -.012, .56, '#5f4a43', 'skin'), (1.0, 0, .62, '#3f8088', 'eye'), (.90, .012, .60, '#0d0e14', 'eye')):
-        k.add(ball((0, 0, z), (q * size, q * size, q * kz), 3).at(fr), c, kind, 'eye_l', mirror=True)
-    for x, y, w in ((.30, .40, .22), (-.30, -.32, .10)): k.add(ball((q * x, q * y, q * .58 + .010), (q * w, q * w, q * .10), 2).at(fr), '#ffffff', 'eye', 'eye_l', glow=.35, mirror=True)
-    p, n = k.on_body(H(0, 2, 1.875), TILT @ V(0, -1, 0)); k.add(blend([ball(p + V(0, -.012, .008), (.055, .042, .034), 3), ball(p + V(0, -.004, -.018), (.018, .026, .022), 3)], .008, 3, 260), '#d9626a', 'skin', 'head')
-    lip = [k.on_body(H(x, 2, 1.785 - .035 * math.cos(x * 28) - .16 * abs(x)), TILT @ V(0, -1, 0), .0)[0] for x in np.linspace(-.115, .115, 13)]
-    k.add(tube(lip, .0075, 5, 24), '#7a4a46', 'skin', 'head'); k.add(tube([p + V(0, .008, -.03), lip[6]], .006, 5, 3), '#7a4a46', 'skin', 'head')
-    for i, (a, b) in enumerate(((.05, .10), (0, -.02), (-.05, -.13))):
-        s = H(-.10, 1.45, 1.835 + a * .5); k.add(tube([s, s + V(-.17, .04, b * .8), s + V(-.33, -.04, b * 1.3 - .03)], [.005, .004, .001], 4, 6), '#fbf4ea', 'bone', 'head', mirror=True)
+    # Tufts that follow the body -----------------------------------------------------
+    r = np.random.default_rng(3); TR = ['body', 'chest', 'neck1', 'neck2', 'head']
+    def clump(at, d, way, L, W, bone, col=None, group=None, mirror=True, tip=.007):          # a painted lock that lies on the coat; its foot has the colour of the skin
+        p, n = k.on_body(at, d); w = unit(V(way) - n * (V(way) @ n)); w = rot(n, r.uniform(-9, 9)) @ w; L *= r.uniform(.88, 1.14); m = sharp(plume(p - w * L * .3, w, n, L, W, LOCK_, .02, 0, 6, 4, 0)); m = hug(k, m, p, n, .006, .12); m.v += np.outer(tip * m.t ** 2 - .010 * (1 - m.t) ** 3, n)
+        base = fur(p[None], n[None])[0] if col is None else rgb(col); k.add(m, mix(base, np.clip(base * 1.11, 0, 1), smooth(.25, 1, m.t)), 'down', bone, smooth=True, mirror=mirror, group=group)
+    for y, z, L in ((.93, 1.72, .22), (.94, 1.80, .25), (.95, 1.88, .24), (1.05, 1.73, .27), (1.06, 1.81, .29), (1.07, 1.89, .24)):      # cheeks: flat locks that end in points over the neck
+        clump(H(-2, y, z), (1, 0, 0), T_ @ V(0, -1, -.75 + (z - 1.7) * 1.6), L, .115, ['head', 'neck2'], tip=.030)
+    for i, (z, xs) in enumerate(((.92, (.0, .13)), (1.02, (.07, .20)), (1.13, (.0, .15)), (1.25, (.08, .22)), (1.37, (.0, .16)), (1.49, (.09,)))):          # breast
+        for x in xs: clump((-x, 3, z), (0, -1, 0), (-x * .8, 0, -1), .30, .20, TR)
+    for y, z in ((-.50, 1.02), (-.68, 1.04), (-.58, .88), (-.76, .90), (-.52, .74), (-.70, .74), (-.84, 1.0)): clump((-2, y, z), (1, 0, 0), (0, -.6, -.8), .30, .19, ['body', 'leg2_l_a'])
+    for i, y in enumerate((.93, .80, .66, .52, .38, .24, .08, -.10, -.28, -.46, -.64)):                                                          # brown ridge
+        for x in ((-.09, .09) if i % 2 else (-.02,)): clump((x, y, 3), (0, 0, -1), (x * 1.2, -1, -.1), .30, .17, TR, BACK if (i + (x > 0)) % 3 else BACK2, 'bare' if y < .30 else None, False)
 
-    # Ears: a cupped shell with coral inside
-    base, way = H(-.17, .99, 1.96), unit(V(-.62, -.66, .38)); up = unit(V(-.50, .72, .30))
-    prof = (.50, .85, 1.0, .95, .66, .05)
-    e = leaf(base, way, up, .66, .38, -.10, .34, .035, 8, prof); k.add(e, mix('#c7ab92', '#8d7168', smooth(.2, 1, e.t)), 'fur', 'ear_l', mirror=True, smooth=50)
-    e = leaf(base + way * .05 + up * .012, way, up, .56, .30, -.10, .34, .012, 8, prof); k.add(e, mix('#a9767a', '#f0837a', smooth(.15, .8, e.t)), 'skin', 'ear_l', mirror=True, smooth=50)
-    for i in range(4):
-        m = leaf(base + V(.02, -.01, -.03) + up * .02 * i, unit(way + V(0, .3 * (i - 1.5), .25 * (i - 1.5))), up, .20, .08, .1, .2, .012, 3); k.add(m, mix(FUR, PALE, m.t), 'feather', 'ear_l', mirror=True)
+    # Face ------------------------------------------------------------------------------
+    p, n = k.on_body(H(-1, 1.165, 1.962), (1, 0, 0), .010); k.bones['eye_l']['at'] = p; k.bones['eye_r']['at'] = p * V(-1, 1, 1); o = unit(V(-1, .40, .16)); q = .082
+    fr = frame(p, o, (0, 0, 1)); k.add(ring((0, 0, -q * .02), (0, 0, 1), q * 1.10, q * .15, 20, 5).at(fr), '#8a6a5c', 'hide', 'eye_l', mirror=True, smooth=True); k.add(orb((0, 0, -q * .02), (q * 1.04, q * 1.04, q * .60), 18, 11).at(fr), lambda v, n: mix('#345f66', '#6fb0aa', smooth(.0, -1, ((v - p) @ fr[:3, 1]) / q)), 'eye', 'eye_l', mirror=True)
+    k.add(orb((0, q * .06, q * .05), (q * 1.0, q * 1.0, q * .60), 18, 11).at(fr), lambda v, n: mix('#0d0c12', '#343c50', .5 * smooth(.1, -.9, ((v - p) @ fr[:3, 1]) / q)), 'eye', 'eye_l', mirror=True)
+    for x, y, w, g in ((-.14, .42, .17, .55), (.32, -.30, .08, .15)): k.add(orb((q * x, q * y, q * (.05 + .60 * math.sqrt(1 - x * x - y * y))), (q * w, q * w * .85, q * .04), 10, 5).at(fr), '#f8fbff', 'eye', 'eye_l', glow=g, mirror=True)
+    p, n = k.on_body(H(0, 2, 1.950), T_ @ V(0, -1, 0)); nose = Clay(.008); nose.ball(p + V(0, -.004, .006), (.040, .030, .026), .02); nose.ball(p + V(0, -.002, -.020), (.016, .020, .018), .02); k.add(nose.mesh(420), '#cf5f66', 'smooth', 'head', smooth=True)
+    way = lambda a: V(math.sin(math.radians(a)), math.cos(math.radians(a)), 0); pts = []
+    for a in np.linspace(-54, 54, 17): d = way(a); s = V(0, 1.24, 0) + d * 2; z = 1.886 - .034 * math.sin(math.radians(min(abs(a) * 2.6, 180))) + .020 * smooth(34, 54, abs(a)); pts.append((HC + T_ @ (V(s[0], s[1], z) - HC), T_ @ -d))
+    line(k, pts, .0065, '#7d5247', rings=38); a, b = k.on_body(H(0, 2, 1.925), T_ @ V(0, -1, 0))[0], k.on_body(H(0, 2, 1.887), T_ @ V(0, -1, 0))[0]; k.add(tube([a, b], .006, 5, 3), '#7d5247', 'hide', 'head')
+    for a, b in ((.03, .12), (0, -.01), (-.03, -.12)): s = k.on_body(H(-.9, 1.39, 1.918 + a * .7), T_ @ V(1, -.1, 0))[0]; k.add(tube([s, s + V(-.10, .06, b * .8), s + V(-.19, .05, b * 1.3 - .03)], [.0045, .0035, .001], 4, 6), '#fbf4ea', 'horn2', 'head', mirror=True)
 
-    # Paws
-    def digits(at, way, spread, size, bone, side=(0, 0, 1)):
+    # Ears: large soft cups, coral inside -----------------------------------------------
+    b, w, face = EB, EW, V(-.86, .44, .12); EAR = (.66, .90, 1.0, .97, .82, .50, .05)
+    m = sharp(plume(b - w * .05, w, -face, .66, .37, EAR, .20, -.12, 9, 6, .04), .35); m.q[:, 2] = .3; k.add(m, along(b, b + w * .66, (0, '#d9bfa4'), (.4, '#b8957f'), (1, '#e0b096')), 'plume', ['head', 'ear_l'], mirror=True, smooth=True)
+    m = sharp(plume(b + unit(face) * .012 + w * .02, w, -face, .585, .335, EAR, .20, -.12, 9, 6, 0), .35); M_flip(m); x_ = np.abs(m.q[:, 1] * 2 - 1); m.q[:, 2] = .8
+    col = mix('#7f5f63', '#e57468', smooth(.10, .75, m.t * .75 + .55 * m.q[:, 1])); k.add(m, mix(col, '#f6b49c', smooth(.74, .96, np.maximum(x_, smooth(.80, 1, m.t)))), 'petal2', ['head', 'ear_l'], mirror=True, smooth=True)
+
+
+    # Paws with round dark nails -----------------------------------------------------------
+    def digits(at, way, spread, L, bone, side=(0, 0, 1)):
         for a in spread:
-            w = rot(side, a) @ unit(way); q = V(at) + w * size * 1.15
-            k.add(tube([V(at) + w * size * .2, V(at) + w * size * .9, q + w * size * .30], [size * .34, size * .36, size * .20], 6, 4), PALE, 'fur', bone, mirror=True)
-            k.add(tube([q + w * size * .02, q + w * size * .34, q + w * size * .72 - V(0, 0, size * .14)], [size * .37, size * .36, size * .10], 7, 5), CLAW, 'claw', bone, mirror=True, smooth=True)
-    digits((-.315, .53, .058), (-.05, 1, -.02), (-32, 0, 32), .125, 'leg1_l_c')
-    digits((-.365, -.67, .058), (-.05, 1, -.02), (-32, 0, 32), .125, 'leg2_l_c')
-    digits((-1.35, .485, 1.075), (-1, .12, -.34), (-46, -16, 14, 44), .115, 'wing_l_c', unit(V(-.32, 0, .95)))
+            w = rot(side, a) @ unit(way); s = V(at); e = s + w * L
+            k.add(tube([s, s + w * L * .55 + V(0, 0, .012), e], [.052, .050, .040], 8, 5), lambda v, n: mix(SHADE, FUR, smooth(-.6, .5, n[:, 2])), 'down', bone, mirror=True, smooth=True)
+            k.add(orb((0, 0, 0), (.042, .084, .040), 10, 8).at(frame(e + w * .030 - V(0, 0, .006), V(0, 0, 1), w)), grad('z', (0, CLAW), (.09, '#8d5a54')) if side[2] == 1 else CLAW, 'horn2', bone, mirror=True, smooth=True)
+    digits((-.317, .56, .052), (-.05, 1, -.02), (-34, 0, 34), .125, 'leg1_l_c'); digits((-.367, -.63, .052), (-.05, 1, -.02), (-34, 0, 34), .125, 'leg2_l_c')
+    digits((-1.46, .42, 1.040), (-1, .06, -.36), (-50, -18, 13, 44), .125, 'wing_l_c', tuple(unit(V(-.34, 0, .94))))
 
-    # Gliding skin between arm, flank and foreleg
-    top = [V(-.20, .50, 1.12), arm[1] + V(.02, -.02, -.05), arm[2] + V(.02, -.02, -.03)]
-    low = [V(-.25, .16, .66), V(-.60, .10, .42), arm[2] + V(-.03, -.05, -.06)]
-    web, seams = _web(top, low, (.16, .30), 7, 7)
-    wb = ['chest', 'wing_l_a', 'wing_l_b', 'wing_l_c']
-    k.add(web, mix('#5da188', '#a3d8b6', smooth(0, 1, web.t)), 'membrane', wb, mirror=True, smooth=True, glow=.04)
-    k.add(tube(seams[-1], .011, 5, 26), '#e8d8a8', 'skin', wb, mirror=True)
-    for s in seams[:-1]: k.add(tube(s, [.013] + [.010] * (len(s) - 2) + [.007], 5, 10), '#7fb898', 'skin', wb, mirror=True)
+    # Gliding skin from the arm down to the knee --------------------------------------------
+    knee = V(-.37, .44, .50); hand = arm[2] + V(-.06, -.02, -.055); A = curve([V(-.20, .40, 1.24), arm[1] + V(.05, -.03, -.05), hand], 25); B = curve([V(-.22, .36, 1.05), V(-.29, .42, .78), knee], 25)
+    nu, nv = 20, 10; v, q, f = [], [], []                 # u: from the body to the hand and the knee, v: from the arm to the leg
+    for i in range(nu + 1):
+        u = i / nu; a, b = A[0] + 0, B[0] + 0; pa = np.array([np.interp(u * 24, range(25), A[:, j]) for j in range(3)]); pb = np.array([np.interp(u * 24, range(25), B[:, j]) for j in range(3)])
+        for j in range(nv + 1):
+            t = j / nv; p = pa + (pb - pa) * t; e = 4 * t * (1 - t) * u ** 2; p = p + (V(-.26, .40, 1.10) - p) * .20 * e; p = p + V(0, -.05, 0) * 4 * t * (1 - t) * u; v.append(p); q.append((u, t))
+    n_ = nv + 1; m = M(v, [(i * n_ + j, i * n_ + n_ + j, i * n_ + n_ + j + 1, i * n_ + j + 1) for i in range(nu) for j in range(nv)]); q = np.array(q); sculpt._place(m, q[:, 0], q[:, 1] * 2 - 1)
+    WB = ['chest', 'wing_l_a', 'wing_l_b', 'wing_l_c', 'leg1_l_a', 'leg1_l_b']; col = mix(mix('#4c8674', '#74ab93', smooth(.1, .8, q[:, 0])), '#9accac', .7 * smooth(.75, 1, q[:, 0]))
+    k.add(m, col, 'web', WB, mirror=True, smooth=True, group='membrane', glow=.03); W_ = np.array(v).reshape(nu + 1, n_, 3)
+    k.add(tube(W_[-1], .0125, 5, 24), '#e6d3a4', 'smooth', WB, mirror=True, smooth=True)
+    for j, r_ in ((3, .010), (6, .010)): k.add(tube(W_[2:, j][::2], [r_ * 1.2] + [r_ * .8] * (len(W_[2:, j][::2]) - 1), 5, 14), '#7db394', 'smooth', WB, mirror=True, smooth=True)
 
-    # Tails: layers of long tufts, cream at the foot, coral at the end
-    tb = [f'tail_l_{i}' for i in range(1, 5)]
-    c = curve(TAIL, 41); ways = np.gradient(c, axis=0)
-    thick = lambda t: np.interp(t, [0, .15, .4, .68, .88, 1], [.07, .13, .25, .33, .27, .10])
-    def shade(t, u): # t along the tail, u along the tuft
-        a = mix('#e9d3b4', PEACH, smooth(.1, .45, t)); b = mix('#f08f76', CORAL, smooth(.55, .95, t))
-        return mix(a * np.ones(3), b, smooth(.36, .60, t + .22 * (u - .4)))
-    k.add(tube([c[i] for i in range(0, 41, 4)], [thick(i / 40) * .86 for i in range(0, 41, 4)], 10, 18), lambda v, n: shade(np.clip((v[:, 2] - 1.02) / 1.6, 0, 1), .3) * .85, 'feather', tb, mirror=True)
-    rows = 8
+    # Tails: long feathered brushes, cream at the foot, coral at the end ------------------------
+    tb = [f'tail_l_{i}' for i in range(1, 5)]; c_ = curve(TAIL, 41); ways = np.gradient(c_, axis=0); at = lambda t, C: np.array([np.interp(t * 40, range(41), C[:, a]) for a in range(3)])
+    thick = lambda t: np.interp(t, [0, .12, .35, .62, .82, 1, 1.12], [.09, .15, .28, .38, .36, .22, .10]); way_ = unit(ways[-1]); at_ = lambda t: at(min(t, 1), c_) + way_ * max(t - 1, 0) * 1.95
+    stops = [0, .16, .32, .48, .66, 1]; cols = np.array([rgb(x) for x in ('#ead2b5', '#f4dab8', '#f7cba4', '#f5aa8c', '#f08b75', '#ea7362')]); shade = lambda t: np.stack([np.interp(t, stops, cols[:, i]) for i in range(3)], -1)
+    k.add(tube([at_(i * .1) for i in range(12)], [thick(i * .1) * .86 for i in range(12)], 12, 18), lambda v, n: shade(np.clip((v[:, 2] - 1.02) / 1.45, 0, 1)), 'down', tb, mirror=True, smooth=True)
+    BR = (.50, .82, .98, 1.0, .82, .46, .02); rows = 12
     for i in range(rows):
-        t = .05 + .90 * i / (rows - 1); j = t * 40; q = np.array([np.interp(j, range(41), c[:, a]) for a in range(3)]); w = unit([np.interp(j, range(41), ways[:, a]) for a in range(3)])
-        s = unit(np.cross(w, V(1, 0, 0))); o = np.cross(s, w); count = int(np.interp(t, [0, .5, 1], [5, 7, 6]))
-        for a in range(count):
-            g = 2 * math.pi * (a + .5 * (i % 2)) / count + r.uniform(-.15, .15); d = s * math.cos(g) + o * math.sin(g)
-            L = np.interp(t, [0, .3, .7, 1], [.36, .52, .62, .50]) * r.uniform(.88, 1.12)
-            m = leaf(q + d * thick(t) * .72, unit(w + d * np.interp(t, [0, .5, .8, 1], [.22, .42, .40, .22])), d, L, L * .56, .12, -.30, .022, 4, (.35, .85, 1, .85, .5, .03))
-            k.add(m, np.array([shade(t, u) for u in m.t]) * r.uniform(.90, 1.08) * (.9 + .18 * m.t[:, None]), 'feather', tb, mirror=True)
-    w = unit(ways[-1])
-    for i in range(7):
-        d = unit(np.cross(w, V(math.cos(i * .9), .2, math.sin(i * .9)))); m = leaf(c[-1] - w * (.28 - .03 * i) + d * .04, w + d * (.34 - .03 * i), d, .56, .27, .1, -.3, .02, 4, (.5, .9, 1, .8, .45, .03)); k.add(m, mix(CORAL, '#f58a76', m.t), 'feather', 'tail_l_4', mirror=True)
+        t = .03 + 1.05 * i / (rows - 1); w = unit(at(min(t, 1), ways)); s = unit(np.cross(w, V(1, 0, 0))); o = np.cross(s, w); cnt = int(np.interp(t, [0, .3, .65, .9, 1.08], [5, 7, 8, 7, 4])); slope = (thick(t + .06) - thick(t - .06 if t > .06 else 0)) / (.12 * 1.95)
+        for a in range(cnt):
+            g = 2 * math.pi * (a + .5 * (i % 2)) / cnt + r.uniform(-.12, .12); d = s * math.cos(g) + o * math.sin(g); L = np.interp(t, [0, .3, .6, 1.08], [.42, .60, .64, .52]) * r.uniform(.9, 1.12); out = slope * .55 + np.interp(t, [0, .5, .8, 1.08], [.05, .15, .16, .10])
+            m = sharp(plume(at_(t) + d * thick(t) * .82, unit(w + d * out), d, L, L * .50, BR, .09, .06, 4, 3, .025, .03, twist=r.uniform(-7, 7))); low = -.10 * (d @ unit(V(0, .6, .8)))
+            k.add(m, shade(np.clip(t * .92 + .16 * m.t - .03 + low * smooth(.3, .6, t) + r.uniform(-.04, .04), 0, 1)) * (.94 + .12 * m.t[:, None]), 'quill', tb, mirror=True, smooth=60)
 
     # Gliding harness ------------------------------------------------------
-    seat = V(0, -.27, 1.38)
-    k.sockets(seat, seat + V(-.17, .44, .20), (-.42, -.10, .80), 'body', (0, 1.72, 1.80), 'head', (0, 1.02, 2.3))
+    k._bvh = None; trunk(k, inflate(fit, .014))
+    seat = V(0, -.27, 1.40)
+    k.sockets(seat, seat + V(-.17, .44, .20), (-.42, -.10, .80), 'body', H(0, 1.70, 1.88), 'head', (0, 1.00, 2.4))
     k.layer = 'saddle'
     k.seat(seat, .56, .42, .34, color=PLUM, shell='#4d3038', rim=GOLD, rim_kind='metal', panel=PLUM, emblem=None, caps=GOLD, sag=.07)
     k.add(hull([seat + V(x, y, z) for x, y, z in ((-.16, .26, -.12), (.16, .26, -.12), (-.16, -.26, -.12), (.16, -.26, -.12), (-.13, .22, -.24), (.13, .22, -.24), (-.13, -.24, -.24), (.13, -.24, -.24))], .02), '#4d3038', 'leather', 'body')
@@ -155,7 +156,7 @@ def build(k):
         P = np.array([tuple(h[0]) for h in q]); P[1:-1] = (P[:-2] + P[1:-1] * 2 + P[2:]) / 4
         O /= np.linalg.norm(O, axis=1)[:, None]; return P + O * lift, O
     for sx in (-1, 1):
-        P, O = lay([(sx * .15, .14, 1.36), (sx * .23, .36, 1.42), (sx * .26, .62, 1.40), (sx * .20, .80, 1.22), (sx * .05, .85, 1.03)], 15); k.strap(P, O, .075)
+        P, O = lay([(sx * .15, .14, 1.42), (sx * .24, .36, 1.49), (sx * .28, .60, 1.45), (sx * .20, .80, 1.26), (sx * .05, .85, 1.06)], 15); k.strap(P, O, .075)
         k.buckle(P[11] + O[11] * .014, O[11], P[12] - P[10], .048)
     P, O = lay([(0, .84, 1.04), (0, .74, .84), (0, .45, .64), (0, .15, .60)], 9); k.strap(P, O, .075)
     # crupper: from the seat around the rump, below the tails
@@ -176,29 +177,12 @@ def build(k):
         for x in (-.15, 0, .15):
             p, n = k.on_body((x, y, 3), (0, -.25, -1)); k.add(plate(p + n * (.030 + .004 * (3 - i)), n + V(x, .1, .15), (0, -1, -.3), (.090, .095), .026, i, 6, 0, .5), '#8d7a86' if x else '#a58d92', 'metal', ['chest', 'neck1', 'neck2'])
             if not x: k.add(ball(p + n * .062, .016, 1), GOLD, 'metal', ['chest', 'neck1', 'neck2'])
-    k.layer = 'bags'
+    k.layer = 'bags'; skin_of(k, body)
     k.roll(seat + V(-.27, -.43, -.165), seat + V(.27, -.43, -.165), .068, '#7d8f72', 'body')
     for sx in (-1, 1):
         p, n = k.on_body((sx * 2, -.56, 1.03), (-sx, 0, 0), .004); k.bag(p, n, (0, 0, 1), (.21, .18, .11), bone='body', buckle=False)
-    k.layer = 'decor'
+    k.layer = 'decor'; trunk(k, inflate(fit, .014))
     for sx in (-1, 1):
-        k.rein([seat + V(sx * .13, .40, .10), (sx * .36, .50, 1.50), (sx * .36, .88, 1.60), H(sx * .27, 1.20, 1.70)], .009, bone=['seat', 'chest', 'neck1', 'neck2', 'head'])
+        k.rein([seat + V(sx * .13, .40, .10), (sx * .31, .50, 1.51), (sx * .25, .86, 1.62), H(sx * .135, 1.20, 1.79)], .009, bone=['seat', 'chest', 'neck1', 'neck2', 'head'])
         s = seat + V(sx * .16, .40, .02); m = join([leaf(s, (sx * .6, .1 * a, -.9), (sx, 0, .3), .20, .055, .1, .1, .008, 4) for a in (-3, 0, 3)]); k.add(m, along(s, s + V(sx * .1, 0, -.18), (0, '#eac7a0'), (1, CORAL)), 'feather', 'seat')
-    P, O = k.loop(H(0, 1.0, 1.66), (0, .75, .66), 150, 390, 30, .012); k.strap(P, O, .034, .010, bone='head')
-
-def _web(top, low, scallop, across, down):
-    """Skin with ribs: ribs run from top[i] to low[i]; between them the lower edge is drawn up. Returns the sheet and [ribs..., edge]."""
-    v, t, n = [], [], len(top) - 1; line = curve(top, 200); marks = [int(np.argmin(np.linalg.norm(line - p, axis=1))) for p in top]
-    cols = n * across + 1
-    def at(i, a):
-        s, f = min(i // across, n - 1), 0; f = (i - s * across) / across
-        x = np.interp(marks[s] + (marks[s + 1] - marks[s]) * f, range(200), line[:, 0]); p = np.array([np.interp(marks[s] + (marks[s + 1] - marks[s]) * f, range(200), line[:, q]) for q in range(3)])
-        e = low[s] * (1 - f) + low[s + 1] * f; e = e + (p - e) * scallop[s] * 4 * f * (1 - f)
-        belly = V(-.02, -.07, 0) * math.sin(math.pi * a) * (1 - i / cols)
-        return p + (e - p) * a + belly
-    for j in range(down + 1):
-        for i in range(cols): v.append(at(i, j / down)); t.append(j / down)
-    f = [(j * cols + i, j * cols + i + 1, (j + 1) * cols + i + 1, (j + 1) * cols + i) for j in range(down) for i in range(cols - 1)]
-    m = M(v, f); m.t = np.array(t)
-    ribs = [[at(s * across, a) for a in np.linspace(0, 1, 6)] for s in range(1, n)] + [[at(i, a) for a in np.linspace(0, 1, 6)] for i in (across // 2, across + across // 2)]
-    return m, ribs + [[at(i, 1.0) for i in range(cols)]]
+    P, O = k.loop(V(0, .80, 1.66), (0, .75, .66), 150, 390, 30, .012); k.strap(P, O, .034, .010, bone='head')

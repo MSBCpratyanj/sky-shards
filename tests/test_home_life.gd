@@ -1,4 +1,4 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## Life with tamed creatures: growing up, young ones, tasks, equipment, fights, night guests,
 ## saving, and saves from before the 24 species. In three parts that can run at the same time: --part=1..3
 

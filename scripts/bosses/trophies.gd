@@ -2,7 +2,7 @@ extends RefCounted
 ## What the bosses leave to keep: how their trophies look as a building part ("trophy_<id>", called by part_shapes.gd) and as a
 ## thing that lies there (called by weapon_models.gd). A new boss adds a case to both.
 
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 const Pieces = preload("res://scripts/bosses/pieces.gd")
 
 const SAND := Color("a9763f", 0.0)

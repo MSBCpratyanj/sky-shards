@@ -2,10 +2,10 @@ extends SceneTree
 ## Saving and loading: builds a home, starts again, and compares. Uses its own folder.
 ## tools\run_hidden.ps1 -GodotArgs "--script res://tests/test_save.gd -- --out=C:/folder"
 
-const Controls = preload("res://scripts/controls.gd")
-const Save = preload("res://scripts/save_game.gd")
-const Grid = preload("res://scripts/building_grid.gd")
-const Houses = preload("res://tests/houses.gd")
+const Controls = preload("res://scripts/core/controls.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
+const Grid = preload("res://scripts/building/building_grid.gd")
+const Houses = preload("res://tests/support/houses.gd")
 var failed := 0
 var out := ""
 var main: Node

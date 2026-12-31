@@ -26,7 +26,7 @@ What the isles and bosses are: [OUTER_SKY.md](OUTER_SKY.md). The kit of stones: 
 
 | File | What it does |
 |---|---|
-| `scripts/dungeons.gd` | The system `main.dungeons`: entrances, going in and out, friends, chests, days of rest, saving |
+| `scripts/dungeons/dungeons.gd` | The system `main.dungeons`: entrances, going in and out, friends, chests, days of rest, saving |
 | `scripts/dungeons/plan.gd` | Which rooms, in which order and where: a pure function of `dice`, number of clears and level |
 | `scripts/dungeons/run.gd` | The dungeon one is in: makes the rooms, shows the near ones, moves the lights, keeps the player inside |
 | `scripts/dungeons/room.gd`, `rooms/*.gd` | Base of all rooms, and one script for each kind |
@@ -34,7 +34,7 @@ What the isles and bosses are: [OUTER_SKY.md](OUTER_SKY.md). The kit of stones: 
 | `scripts/dungeons/entrance.gd`, `gate.gd`, `chest.gd`, `plan_page.gd` | The portal on the isle, doors, chests, the page of the map |
 | `scripts/dungeons/foe.gd`, `stand_in.gd` | Guards, and a simple boss for as long as `main.bosses` is missing |
 | `data/dungeons.json` | Biomes (colours, fire, water, guards), hints, loot, days, tiers |
-| `shaders/deep_*.gdshader` | Flames, dust and petals, shafts of light, falling sand or lava, water, the beam |
+| `shaders/dungeons/deep_*.gdshader` | Flames, dust and petals, shafts of light, falling sand or lava, water, the beam |
 
 **Light.** The rooms are far above the isle (`ABOVE`), where the shadows of the sun do not reach. So sun, moon, sky and weather are off while one is
 inside (`atmosphere.indoors`). The light of all lamps is worked out once for each point of the mesh (`Mason.bake`, CUSTOM1, the shader `ancient` with
@@ -50,8 +50,8 @@ The entrance costs 6 draws and about 5 % of the frame of its isle.
 ## Changing something
 
 - **A new room:** a script in `rooms/` that extends `room.gd` with `static design()` (pure, only what can be solved), `build()`, `furnish()`, `step()`, `settle()`, `clue()`; then `KINDS` and `PUZZLES` in `plan.gd`, `words` in the data, a sign in `goal.gd`, a name in `plan_page.gd`, a solver in the test.
-- **A new biome:** a row in `biomes` of the data, one in `PLACES` of `scripts/ancient/looks.gd`, a function in `dressing.gd`. Without them the look of `dunes` is used.
+- **A new biome:** a row in `biomes` of the data, one in `PLACES` of `scripts/ancient/looks.gd`, a function in `scripts/dungeons/dressing.gd`. Without them the look of `dunes` is used.
 - Changing `design()`, `plan.gd` or the order of random calls gives a half solved dungeon other rooms: old numbers of solved rooms then belong to others. Nothing breaks, but do it seldom.
 - Steps higher than about 0.1 m stop the player: give edges a slope (`solid_taper`).
 
-Tests: `tests/test_dungeons.gd` (see its head), pictures and frame times: `tests/shot_dungeons.gd`.
+Tests: `tests/test_dungeons.gd` (see its head), pictures and frame times: `tests/pictures/shot_dungeons.gd`.

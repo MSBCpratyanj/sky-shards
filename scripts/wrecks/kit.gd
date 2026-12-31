@@ -7,11 +7,11 @@ extends RefCounted
 ## different at each place of the world, which would flicker while a wreck moves, so look() has copies
 ## of those without that.
 
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Props = preload("res://scripts/world_props.gd")
-const Island = preload("res://scripts/world_island.gd")
-const PartMaterials = preload("res://scripts/part_materials.gd")
-const PartBuilder = preload("res://scripts/part_builder.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const Island = preload("res://scripts/world/world_island.gd")
+const PartMaterials = preload("res://scripts/building/part_materials.gd")
+const PartBuilder = preload("res://scripts/building/part_builder.gd")
 
 const PARTS := ["wood", "beam", "shingle", "gold", "metal", "glass"] ## with tangents, as part_builder.gd
 const SMOOTH := ["rock", "terrain", "bark"] ## normals are computed at the end
@@ -81,7 +81,7 @@ static func look(name: String) -> Material:
 		"glass":
 			return PartMaterials.get_material("glass")
 		"water":
-			return load("res://scripts/ruin_props.gd").water_material()
+			return load("res://scripts/ruins/ruin_props.gd").water_material()
 	if not _looks.has(name):
 		var origin: ShaderMaterial = Props.material("foliage") if name == "leaf" else PartMaterials.get_material({ "beam": "wood_beam", "shingle": "shingle_wood" }.get(name, name))
 		var result: ShaderMaterial = origin.duplicate()

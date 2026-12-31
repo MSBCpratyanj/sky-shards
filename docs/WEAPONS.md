@@ -14,7 +14,7 @@ The files are unchanged copies of the approved designs. The game does not need a
 
 ## How a model gets into the hand
 
-`scripts/weapon_shapes.gd` reads the entry `model` of the weapon in `data/weapons.json`:
+`scripts/weapons/weapon_shapes.gd` reads the entry `model` of the weapon in `data/weapons.json`:
 
 | Value | Meaning |
 |---|---|
@@ -28,7 +28,7 @@ The files are unchanged copies of the approved designs. The game does not need a
 
 All parts are put into one mesh once, when the weapon is needed for the first time. The colour of a part goes into `COLOR`, metallic and
 roughness into `UV`, glow and kind into `UV2`. So a weapon is one draw call (and one for its shadow), and one shader,
-`shaders/weapon.gdshader`, draws all of them: waves of energy inside the crystals, edges that catch the light, ribbons that swing,
+`shaders/player/weapon.gdshader`, draws all of them: waves of energy inside the crystals, edges that catch the light, ribbons that swing,
 the string and the bolt of the crossbow. It works the same with Vulkan and OpenGL.
 
 Attachment to the right hand (`HOLDS` in `weapon_shapes.gd`; the arm hangs along -y, the palm looks to -x):
@@ -42,7 +42,7 @@ Attachment to the right hand (`HOLDS` in `weapon_shapes.gd`; the arm hangs along
 
 ## Poses
 
-In `scripts/player_model.gd`, section "Weapons in the hand", all made in code:
+In `scripts/player/player_model.gd`, section "Weapons in the hand", all made in code:
 
 - The fingers of both hands have bones of their own (`INDEX_R` to `THUMB_L` in `player_mesh.gd`) and close around the grip.
 - Blades hang low beside the body and point up while running. The Crystal Blade strikes fast and level (`slash`), the Dawn Blade
@@ -57,7 +57,7 @@ How long a blow takes and when it hits did not change: `pause` and `wait` in `da
 
 ## Effects
 
-In `scripts/weapons.gd`, section "The weapon in the hand", and `scripts/effects.gd`. All of them come from pools.
+In `scripts/weapons/weapons.gd`, section "The weapon in the hand", and `scripts/core/effects.gd`. All of them come from pools.
 
 | Weapon | Effect |
 |---|---|
@@ -69,15 +69,15 @@ In `scripts/weapons.gd`, section "The weapon in the hand", and `scripts/effects.
 
 ## Icons
 
-`tests/make_weapon_icons.gd` renders `assets/icons/<id>.png` (512 x 512, transparent) from the models, all with the same light and
+`tests/pictures/make_weapon_icons.gd` renders `assets/icons/<id>.png` (512 x 512, transparent) from the models, all with the same light and
 distance to the border. Mipmaps must stay on in the `.import` files, else they flicker when they are small.
 
 ## Changing or adding a model
 
 1. Put the `.glb` into `assets/weapons` (tip along +x, up +y, no textures needed) and run `godot --headless --path . --import`.
 2. Set `file`, `size`, `grip` and `hold` in `data/weapons.json`. Names of parts and materials are those in the file.
-3. Run `tests/make_weapon_icons.gd` with `tools/run_hidden.ps1` and import again.
+3. Run `tests/pictures/make_weapon_icons.gd` with `tools/run_hidden.ps1` and import again.
 4. `test_weapons.gd --part=4` checks triangles, values, aim, clearance from the body, effects and leaks; add the weapon to `MODELS`
-   and `VALUES` there. `tests/shot_arms.gd -- --weapon=<id>` takes pictures of every pose.
+   and `VALUES` there. `tests/pictures/shot_arms.gd -- --weapon=<id>` takes pictures of every pose.
 
 A weapon that is new in the game also needs an entry in `items.json` (`hand: true`) and `recipes.json`.

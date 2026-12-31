@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## Every guardian is calmed by a simple scripted player that walks, jumps, dodges and uses things with
 ## the real physics. Also: being hit, fleeing, being knocked out, falling, trying again, saving in the
 ## middle, friends, rings in the air. --only=grove (or quarry, marsh, hollow, storm, skyheart, places,

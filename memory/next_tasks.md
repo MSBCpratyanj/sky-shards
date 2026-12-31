@@ -5,6 +5,8 @@ Everything in `docs/reference/EXPANSION_SPEC.md` and `docs/reference/OVERHAUL_SP
 
 ## Next
 
+- What the user says about the new creatures and bosses. Then, only if asked: a new packed game (`play/` still has the old models).
+
 The user's list is issue 1 of the repository on GitHub. Bugs, stamina, inventory, hotbar, size of the display, round 1 (gathering,
 weapons, survival, map) round 2 (levels, creature menu, building, sky) and round 3 are done. The rest is divided into rounds; in a round each part is made in its own worktree and added one at a time:
 

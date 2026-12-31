@@ -1,4 +1,4 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## Every species wears its saddle and is ridden: speed, seat, hands, feet, its own way to move,
 ## all three abilities, getting off. And nobody rides what may not be ridden.
 

@@ -4,7 +4,7 @@ extends Node3D
 ## come down further away on the same island, so that one can look for them after the storm from under a roof.
 ## Numbers: data/sky_gear.json. A new storm starts counting again.
 
-const Save = preload("res://scripts/save_game.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
 const Weather = preload("res://scripts/sky/weather.gd")
 const Models = preload("res://scripts/sky/gear_models.gd")
 

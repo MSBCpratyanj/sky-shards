@@ -1,10 +1,10 @@
 extends RefCounted
 ## Sporewood: mushrooms as large as trees with gills that shine, brackets on their stems, caps that throw one into the
-## air, and what glows between them. See scripts/biomes.gd.
+## air, and what glows between them. See scripts/biomes/biomes.gd.
 
 const Growth = preload("res://scripts/biomes/growth.gd")
-const Props = preload("res://scripts/world_props.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 
 ## The colours have no alpha here: that is how much a thing shines, see Growth.lit().
 const SEED := 5100

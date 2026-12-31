@@ -1,7 +1,7 @@
-extends "res://scripts/hud_frame.gd"
+extends "res://scripts/ui/hud_frame.gd"
 ## The page of a campfire: what is on the fire, and what can be cooked. One row for each dish of data/cooking.json.
 
-const Stock = preload("res://scripts/hud_stock.gd")
+const Stock = preload("res://scripts/ui/hud_stock.gd")
 
 var _survival: Node3D
 var _cooking: Node3D

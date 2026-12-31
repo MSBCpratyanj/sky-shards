@@ -166,7 +166,7 @@ func _make_body() -> void:
 	quad.size = Vector2.ONE * float(info.get("weak_size", 3.2))
 	_halo.mesh = quad
 	var look := ShaderMaterial.new()
-	look.shader = load("res://shaders/boss_weak.gdshader")
+	look.shader = load("res://shaders/bosses/boss_weak.gdshader")
 	look.set_shader_parameter("color", Color.html(info.get("weak_color", "7df6ff")))
 	look.render_priority = 6
 	_halo.material_override = look

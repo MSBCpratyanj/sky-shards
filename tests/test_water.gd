@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## Swimming, falling and creatures in the water. Headless; with --out= it takes pictures (needs a window).
 
 const Record = preload("res://scripts/creatures/record.gd")

@@ -41,7 +41,7 @@ func prepare() -> void:
 		ball.rings = 7
 		light.mesh = ball
 		var look := ShaderMaterial.new()
-		look.shader = load("res://shaders/fx_orb.gdshader")
+		look.shader = load("res://shaders/effects/fx_orb.gdshader")
 		look.set_shader_parameter("color", Color(0.45, 1.0, 0.95))
 		light.material_override = look
 		light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -70,7 +70,7 @@ func prepare() -> void:
 	shell.radial_segments = 40
 	shell.rings = 20
 	_shield.mesh = shell
-	_shield_look.shader = load("res://shaders/guardian_shield.gdshader")
+	_shield_look.shader = load("res://shaders/guardians/guardian_shield.gdshader")
 	_shield.material_override = _shield_look
 	_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shield.visible = false
@@ -81,7 +81,7 @@ func prepare() -> void:
 		quad.size = Vector2(1, 1)
 		wall.mesh = quad
 		var look := ShaderMaterial.new()
-		look.shader = load("res://shaders/fx_beam.gdshader")
+		look.shader = load("res://shaders/effects/fx_beam.gdshader")
 		look.set_shader_parameter("color", Color(0.80, 0.45, 1.0))
 		wall.material_override = look
 		wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

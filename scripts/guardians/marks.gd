@@ -17,7 +17,7 @@ var _look := ShaderMaterial.new()
 
 
 func _init() -> void:
-	_look.shader = load("res://shaders/guardian_mark.gdshader")
+	_look.shader = load("res://shaders/guardians/guardian_mark.gdshader")
 	_look.render_priority = 2
 	material_override = _look
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

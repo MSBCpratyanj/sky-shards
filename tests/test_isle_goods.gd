@@ -1,13 +1,13 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## What is made from the materials of the outer isles: four charms, three dishes and six building parts (docs/ISLE_GOODS.md).
 ## godot --headless --fixed-fps 60 --path . --script res://tests/test_isle_goods.gd -- --only=data,charms,climate,dishes,parts,saved [--isles=1]
 ## `climate` needs an isle, so the list above works only with --isles=1.
 
 const Goods = preload("res://scripts/outer/goods.gd")
-const Shapes = preload("res://scripts/part_shapes.gd")
-const Style = preload("res://scripts/hud_style.gd")
-const Gfx = preload("res://scripts/gfx.gd")
-const Modes = preload("res://scripts/modes.gd")
+const Shapes = preload("res://scripts/building/part_shapes.gd")
+const Style = preload("res://scripts/ui/hud_style.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
+const Modes = preload("res://scripts/saves/modes.gd")
 const MATERIALS := ["marrowstone", "prism_salt", "resin", "sunglass", "rime", "emberstone", "glowcap", "pearl", "silkpetal"]
 const CHARMS := ["charm_rime", "charm_hearth", "charm_mask", "charm_sail"]
 const DISHES := ["glowcap_soup", "amber_tea", "tide_broth"]

@@ -1,11 +1,11 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## Photo mode: goes in and out without changing anything, keeps its limits, and saves a picture (into a test folder).
 ## godot --headless --fixed-fps 60 --path . --script res://tests/test_photo.gd
 
-const Photo = preload("res://scripts/photo_mode.gd")
-const Keys = preload("res://scripts/keys.gd")
-const Gfx = preload("res://scripts/gfx.gd")
-const Houses = preload("res://tests/houses.gd")
+const Photo = preload("res://scripts/ui/photo_mode.gd")
+const Keys = preload("res://scripts/core/keys.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
+const Houses = preload("res://tests/support/houses.gd")
 
 var photo: Node
 

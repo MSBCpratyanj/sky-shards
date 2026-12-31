@@ -2,9 +2,9 @@ extends Node3D
 ## The end of a beaten wild creature: glowing motes and petals in its own colours ("colors" in data/species.json) rise
 ## from where it lies, while rig.gd lets the body dissolve. The emitters come from a pool.
 
-const Gfx = preload("res://scripts/gfx.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Props = preload("res://scripts/world_props.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
 
 const POOL := 4 ## that end at the same time
 const LIFE := 2.2
@@ -17,7 +17,7 @@ func _ready() -> void:
 	var spark := QuadMesh.new()
 	spark.size = Vector2(0.30, 0.30)
 	var look := ShaderMaterial.new()
-	look.shader = load("res://shaders/fx_lightdust.gdshader")
+	look.shader = load("res://shaders/effects/fx_lightdust.gdshader")
 	var petal := ArrayMesh.new()
 	var b := MeshBuilder.new()
 	b.leaf(Vector3(0, 0, 0.06), Vector3(0, 0, -1), Vector3.UP, 0.17, 0.10, Color(1, 1, 1, 0.45), Vector3.UP, 0.0, 1.0)

@@ -97,4 +97,4 @@ static func title(word: String) -> String:
 
 ## Whether its model is there. A species without one does not appear in the world.
 static func has_model(id: String) -> bool:
-	return ResourceLoader.exists("res://assets/creatures/%s.glb" % id)
+	return ResourceLoader.exists("res://assets/creatures/%s/%s.glb" % [id, id])

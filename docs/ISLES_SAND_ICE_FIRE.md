@@ -28,7 +28,7 @@ Lava is not water. Whoever touches it loses 14 health, burns, and is thrown to t
 |---|---|
 | Shape, roads, what stands where | `tools/world/dunes.py`, `frost.py`, `ember.py`; shared: `wilds.py`. Run one (about a minute), it prints slopes and level places |
 | Plants, stones, landmarks | `scripts/biomes/dunes.gd`, `frost.gd`, `ember.gd`; shared shapes and materials: `wild.gd` |
-| Ground textures | `python tools/make_textures.py sand clay strata snow ice ash crust basalt`, then `--import` |
+| Ground textures | `python tools/assets/make_textures.py sand clay strata snow ice ash crust basalt`, then `--import` |
 | Colours of the ground | `I.meta["look"]` in the design |
 
 ### `look`, besides what OUTER_SKY.md says
@@ -51,8 +51,8 @@ Numbers must be written with a point (`1.0`). `meta["step"]` is the sound of foo
 | `I.flow("lava" or "sand", line, width)` | a stream, also over the edge |
 | `I.spill("sand", turn, wide)` | sand that runs over the edge in this direction |
 
-The file then has `crusts`, falls with a `look`, and a grid `hot`. `scripts/land.gd` draws them (`land_lava`, `land_lava_flow`, `land_ice`,
-`land_sand_flow`), `scripts/land_lava.gd` hurts and throws. `world.lava_level(at)` is the height of the lava or -1000. `water_level()` does not know it.
+The file then has `crusts`, falls with a `look`, and a grid `hot`. `scripts/world/land.gd` draws them (`land_lava`, `land_lava_flow`, `land_ice`,
+`land_sand_flow`), `scripts/world/land_lava.gd` hurts and throws. `world.lava_level(at)` is the height of the lava or -1000. `water_level()` does not know it.
 
 ## Tests and pictures
 
@@ -65,7 +65,7 @@ shot_islands.gd -- --isles=dunes --only=dunes --preset=medium --out=DIR
 
 ## Kept cheap
 
-- `scripts/land_grass.gd` leaves out pieces of the grass carpet where nothing grows (`_is_bare`). On sand, snow and ash they were drawn
+- `scripts/world/land_grass.gd` leaves out pieces of the grass carpet where nothing grows (`_is_bare`). On sand, snow and ash they were drawn
   without a single blade to be seen: about 1.5 ms of a frame on the UHD 770 in the crater of Emberfell.
 - Isles of `wilds.py` keep every triangle at the rim (`whole_rim`) and have short skirts there, because no rocks hide the edge.
 - The heaviest views are the oasis (palms and reeds) and the crater (columns, smoke and the whole isle behind). Measure these after a change.

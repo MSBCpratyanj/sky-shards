@@ -9,10 +9,10 @@ dungeon, and at its end waits a boss.
 | Part | Files |
 |---|---|
 | Pool of isles, one file each | `data/isles/<id>.json`, `tools/world/<id>.py` -> `assets/world/<id>.land` |
-| What grows in a biome | `scripts/biomes/<biome>.gd`, see `scripts/biomes.gd` |
-| Which isles a home gets and where, gates, climate, treasure | `scripts/outer.gd`, `scripts/outer/*`, `data/outer.json` |
-| Dungeons | `scripts/dungeons.gd`, `scripts/dungeons/*`, `data/dungeons.json` |
-| Bosses | `scripts/bosses.gd`, `scripts/bosses/*`, `data/bosses.json` |
+| What grows in a biome | `scripts/biomes/<biome>.gd`, see `scripts/biomes/biomes.gd` |
+| Which isles a home gets and where, gates, climate, treasure | `scripts/outer/outer.gd`, `scripts/outer/*`, `data/outer.json` |
+| Dungeons | `scripts/dungeons/dungeons.gd`, `scripts/dungeons/*`, `data/dungeons.json` |
+| Bosses | `scripts/bosses/bosses.gd`, `scripts/bosses/*`, `data/bosses.json` |
 
 The isles are built by `world.gd` with `world_sky_island.gd` like the islands around home, so creatures, marker stones, map, hook and
 gathering work there. `island.outer` is true, `island.info` is the content of the file plus `position`, `turn`, `dice`.

@@ -7,11 +7,11 @@ Everything that is heard was calculated by a Python program in this repository. 
 | File | What it does |
 | --- | --- |
 | `data/sounds.json` | which files a sound has, how loud it is, how far it carries |
-| `scripts/sound.gd` | plays sounds, listens to the rest of the game, sets the volumes |
+| `scripts/sound/sound.gd` | plays sounds, listens to the rest of the game, sets the volumes |
 | `scripts/sound/surroundings.gd` | wind, rain, thunder, birds; the nearest fire, stream, waterfall and machine |
 | `scripts/sound/voices.gd` | calls and steps of creatures |
 | `scripts/sound/music.gd` | chooses the track, fades, pauses, melodies |
-| `tools/make_sounds.py` | makes all WAV files; `tools/sound_kit.py` holds its instruments |
+| `tools/assets/make_sounds.py` | makes all WAV files; `tools/assets/sound_kit.py` holds its instruments |
 
 `main.sound` is created last. Two calls are enough for everything:
 
@@ -57,7 +57,7 @@ write its own again. A loop needs loop points in the file, or `edit/loop_mode=2`
 
 ## Add a sound
 
-1. Write a function in `tools/make_sounds.py`:
+1. Write a function in `tools/assets/make_sounds.py`:
 
    ```python
    @sound("bell", count=2)          # bell_1.wav and bell_2.wav in assets/audio/effects
@@ -65,18 +65,18 @@ write its own again. A loop needs loop points in the file, or `edit/loop_mode=2`
        return glass(midi(76 + i), SR)
    ```
 
-2. `python tools/make_sounds.py bell` (needs Python 3 with numpy). It makes the loudness equal to the others and checks for
+2. `python tools/assets/make_sounds.py bell` (needs Python 3 with numpy). It makes the loudness equal to the others and checks for
    clipping, clicks, gaps in loops. The same program always gives the same files.
-3. `python tools/make_sounds.py --pictures=FOLDER bell` draws the wave and the frequencies (needs Pillow).
+3. `python tools/assets/make_sounds.py --pictures=FOLDER bell` draws the wave and the frequencies (needs Pillow).
 4. Import: `godot --headless --path . --import`, and keep the `.import` file.
 5. Add an entry to `"sounds"` and play it.
 
-A new species needs an entry in `"voices"`; then run `python tools/make_sounds.py voice_ID`.
+A new species needs an entry in `"voices"`; then run `python tools/assets/make_sounds.py voice_ID`.
 
 ## Checks
 
 - `tests/test_sound.gd`: files, loops, every species has a voice, volumes, voice limit, events, 100 s without leftovers.
 - `tests/record_mix.gd`: writes a walk, a fight, music, night and storm as WAV files without a sound from the speakers.
-- `python tools/make_sounds.py --check`: a table with length, peak and loudness of each file.
+- `python tools/assets/make_sounds.py --check`: a table with length, peak and loudness of each file.
 
 These checks measure. They cannot say whether something is pleasant: that needs ears.

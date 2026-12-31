@@ -1,9 +1,9 @@
 extends RefCounted
 ## The white flats: leaning prisms that split the light, seams of salt in the shape of hexagons, wind-carved chimneys,
-## terraces of pink brine and an open geode. See scripts/biomes.gd. Prism salt grows as small clusters in the open.
+## terraces of pink brine and an open geode. See scripts/biomes/biomes.gd. Prism salt grows as small clusters in the open.
 
-const Props = preload("res://scripts/world_props.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 const Carving = preload("res://scripts/biomes/carving.gd")
 
 const LOOKS := {

@@ -1,9 +1,9 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## Several homes: the old single save becomes the first one, going from one to another, copies, names, damage, the page.
 ## godot --headless --fixed-fps 60 --path . --script res://tests/test_homes.gd [-- --only=old|switch|files|names|page]
 
-const Homes = preload("res://scripts/homes.gd")
-const Modes = preload("res://scripts/modes.gd")
+const Homes = preload("res://scripts/saves/homes.gd")
+const Modes = preload("res://scripts/saves/modes.gd")
 const OLD := "res://tests/data/home_v2.json"
 
 

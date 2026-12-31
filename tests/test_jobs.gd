@@ -1,8 +1,8 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## Jobs of tamed creatures at home: hauling into crates, driving machines, gardens, and guarding in the dark.
 ## --only=haul,crates,power,garden,guard,save
 
-const Page = preload("res://scripts/hud_friend.gd")
+const Page = preload("res://scripts/ui/pages/hud_friend.gd")
 
 var at := Vector3.ZERO
 

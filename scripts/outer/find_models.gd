@@ -4,7 +4,7 @@ extends RefCounted
 
 const Builder = preload("res://scripts/ruins/ruin_builder.gd")
 const Looks = preload("res://scripts/ancient/looks.gd")
-const Parts = preload("res://scripts/part_builder.gd")
+const Parts = preload("res://scripts/building/part_builder.gd")
 
 const LID := 0.66 ## height of the hinge of the chest, above its foot
 const HINGE := 0.36 ## behind its middle

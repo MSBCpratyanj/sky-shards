@@ -7,10 +7,20 @@ extends Node3D
 ##   --preset=high              graphics preset (see gfx.gd)
 ##   --isles=7,dunes            the outer sky with this seed, and only these isles; without a save there is none
 
-const Keys = preload("res://scripts/keys.gd")
-const Outer = preload("res://scripts/outer.gd")
+const Keys = preload("res://scripts/core/keys.gd")
+const Outer = preload("res://scripts/outer/outer.gd")
 
-const Loading = preload("res://scripts/loading.gd")
+const Loading = preload("res://scripts/ui/loading.gd")
+
+## In which folder of scripts/ each system lies. A new system needs a line here.
+const FOLDERS := {
+	"gfx": "core", "effects": "core", "save_game": "saves", "player": "player", "hook": "player",
+	"world": "world", "underwater": "world", "anchor": "world", "discovery": "world", "restoration": "world", "resonance": "world", "spire": "world",
+	"atmosphere": "sky", "sky": "sky", "supply": "sky", "outer": "outer", "ruins": "ruins", "wrecks": "wrecks", "dungeons": "dungeons",
+	"guardians": "guardians", "bosses": "bosses", "creatures": "creatures", "companions": "creatures",
+	"building": "building", "storage": "building", "energy": "machines", "gathering": "gathering", "weapons": "weapons", "survival": "survival",
+	"progress": "progress", "levels": "progress", "tips": "progress", "hud": "ui", "photo_mode": "ui", "atlas": "ui/map", "sound": "sound",
+}
 const PLAYER_SYSTEMS: Array[String] = ["atlas", "gathering", "weapons", "survival", "storage", "hook", "levels", "supply", "tips"]
 
 var gfx: Node
@@ -210,7 +220,7 @@ func _ready() -> void:
 	if save_game:
 		save_game.restore()
 	if hud and save_game:
-		preload("res://scripts/renderer_choice.gd").begin(get_tree(), hud.show_toast)
+		preload("res://scripts/core/renderer_choice.gd").begin(get_tree(), hud.show_toast)
 	if loading:
 		loading.finish()
 
@@ -324,6 +334,6 @@ func _wants(part: String) -> bool:
 
 
 func _create(part: String) -> Node:
-	var node: Node = load("res://scripts/%s.gd" % part).new()
+	var node: Node = load("res://scripts/%s/%s.gd" % [FOLDERS[part], part]).new()
 	node.name = part.capitalize()
 	return node

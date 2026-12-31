@@ -2,8 +2,8 @@ extends RefCounted
 ## The supply pod: a hull of pale stone between bronze ribs on three legs, with lights and a sail in the colour of what is in
 ## it. The hull is made of the pieces of part_builder.gd, so it shares the material of the buildings. Also its icon.
 
-const Builder = preload("res://scripts/part_builder.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const Builder = preload("res://scripts/building/part_builder.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 
 const HULL := 0.50 ## how far the hull reaches from the middle
 const TOP := 1.36 ## where the lid begins

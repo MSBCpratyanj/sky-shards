@@ -8,7 +8,7 @@ Chapters: 0 Awakening (home), 1 Living Grove, 2 Lost Builders (Quarry), 3 Silent
 
 ## Facts
 
-Everything that happens is counted under a name in `scripts/progress.gd`. Quests compare these numbers, so goals can
+Everything that happens is counted under a name in `scripts/progress/progress.gd`. Quests compare these numbers, so goals can
 be met in any order and in old saves.
 
 | Fact | Meaning |
@@ -39,7 +39,7 @@ beating hostile creatures, quests, events and wrecks. The badge at the bottom ri
 - The **rider level** of the creatures is something else: it only decides which saddles can be made.
 
 All numbers are in `data/levels.json`: `each` for one thing, `first` more for the first of its kind, `fresh` = after so many a repeat is worth
-half, down to the share `least`. A rule `docked *` fits every fact that begins with that word. Code: `scripts/levels.gd`; other systems
+half, down to the share `least`. A rule `docked *` fits every fact that begins with that word. Code: `scripts/progress/levels.gd`; other systems
 can call `main.levels.earn(kind, amount)`. Test: `test_levels.gd`, pictures: `shot_levels.gd`.
 
 ## Changing it

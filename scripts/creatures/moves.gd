@@ -8,8 +8,8 @@ extends Node3D
 signal struck(at: Vector3)
 
 const Species = preload("res://scripts/creatures/species.gd")
-const Gfx = preload("res://scripts/gfx.gd")
-const Modes = preload("res://scripts/modes.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
+const Modes = preload("res://scripts/saves/modes.gd")
 
 const TO_PLAYER := 0.42 ## wild ones do this much of their harm to people
 const TO_MOUNT := 0.7
@@ -62,7 +62,7 @@ func _part(mesh: Mesh, shader: String) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/%s.gdshader" % shader)
+	material.shader = load("res://shaders/effects/%s.gdshader" % shader)
 	node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.top_level = true
@@ -97,7 +97,7 @@ func _make_cloud() -> GPUParticles3D:
 	quad.size = Vector2(1.9, 1.9)
 	puffs.draw_pass_1 = quad
 	var look := ShaderMaterial.new()
-	look.shader = load("res://shaders/fx_puff.gdshader")
+	look.shader = load("res://shaders/effects/fx_puff.gdshader")
 	puffs.material_override = look
 	puffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(puffs)
@@ -629,5 +629,5 @@ static var _seen_through: Shader
 static func _through() -> Shader:
 	if _seen_through == null:
 		_seen_through = Shader.new()
-		_seen_through.code = load("res://shaders/fx_orb.gdshader").code.replace("shadows_disabled;", "shadows_disabled, depth_test_disabled;")
+		_seen_through.code = load("res://shaders/effects/fx_orb.gdshader").code.replace("shadows_disabled;", "shadows_disabled, depth_test_disabled;")
 	return _seen_through

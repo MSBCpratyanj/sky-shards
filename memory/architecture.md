@@ -5,7 +5,7 @@ How the systems of the expansion work together: `docs/TECHNICAL_ARCHITECTURE.md`
 ## Overall
 
 One scene, `main.tscn`, holds one node with `scripts/main.gd`. It creates each system with `_create("name")` (loads
-`res://scripts/<name>.gd`), hands over what it needs through `setup(...)`, and connects signals in `_connect_parts()`.
+`res://scripts/<folder>/<name>.gd`, the folder is in `FOLDERS`), hands over what it needs through `setup(...)`, and connects signals in `_connect_parts()`.
 There are no autoloads and no other scenes; every system builds its own child nodes in code.
 
 Order of creation at `a74db95` (the expansion adds `progress`, `discovery` and `spire`): `gfx` -> `atmosphere` -> `world` -> `effects` -> `player` -> `building` -> `anchor` -> `creatures` ->
@@ -16,17 +16,10 @@ Options after `--`: `--parts=a,b` (create only these; then there is no saving), 
 
 ## Folders
 
-| Folder | Content |
-|---|---|
-| `scripts/`, `scripts/creatures/` | the game |
-| `data/` | game content as JSON, see [database_schema.md](database_schema.md) |
-| `shaders/` | materials, sky, terrain, effects, previews, interface |
-| `assets/creatures/` | models, saddles, textures and portraits, made by `tools/creatures` |
-| `assets/textures/` | surface textures, made by `tools/make_textures.py` |
-| `tests/` | tests, benchmark, screenshot scripts |
-| `tools/` | asset and data generators, hidden test runner, packaging |
-| `docs/` | topic documents, concept art (`reference/`), before and after pictures (`showcase/`) |
-| `build/` | packed game, not in git |
+**"Where things are" in [CLAUDE.md](../CLAUDE.md) is the one map of the folders**; it also says where new files go. In the tables below `x.gd` is
+found with `scripts/**/x.gd`: a few names (`grove.gd`, `kit.gd`, `sky.gd` ...) exist in two folders, then the folder is written.
+
+`assets/creatures/<id>/` holds model, saddle and textures of one creature, `assets/creatures/portraits/` the small pictures of all.
 
 `build/`, `docs/`, `memory/` and `tools/creatures/preview/` have a `.gdignore`, so Godot skips them.
 
@@ -109,7 +102,7 @@ Large files, so search before reading: `creatures.gd` (1500 lines), `creature.gd
 
 `main.gd` `PLAYER_SYSTEMS` creates `atlas`, `gathering`, `weapons` and `survival`, and gives each `setup(main)`; `join(hud)` comes when the
 interface exists. There they use `add_page()`, `add_bar()`, `add_display()` and `set_rows()` of `hud.gd`. Marks on the map come from
-`atlas.mark()`. A new system of this kind is a script and one name in that list.
+`atlas.mark()`. A new system of this kind is a script, one line in `FOLDERS` and one name in that list.
 
 ## Patterns
 

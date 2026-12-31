@@ -1,4 +1,4 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## The boost of every mount, on land, in the air and in the water, and mounts and friends in deep water.
 ## --part=1 boosts on land and in the air, --part=2 water, --only=mossback,petalfin
 

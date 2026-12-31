@@ -3,7 +3,7 @@ extends Node3D
 ## A faint pulse runs through them while energy flows. All cables of a piece of land are one MultiMesh.
 ## While building, energy.gd also shows straight bright lines (`show_lines`).
 
-const Shapes = preload("res://scripts/machine_shapes.gd")
+const Shapes = preload("res://scripts/machines/machine_shapes.gd")
 const CELL := 24.0 ## metres of land per MultiMesh, so that what is behind the player is not drawn
 const STEP := 0.45
 const THICK := 0.026
@@ -205,6 +205,6 @@ static func _tube(shader: String) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/%s.gdshader" % shader)
+	material.shader = load("res://shaders/machines/%s.gdshader" % shader)
 	mesh.surface_set_material(0, material)
 	return mesh

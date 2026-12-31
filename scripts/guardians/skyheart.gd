@@ -42,7 +42,7 @@ func prepare() -> void:
 		ray.name = "Ray"
 		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ray.material_override = halo.material_override.duplicate()
-		ray.material_override.shader = load("res://shaders/fx_beam.gdshader")
+		ray.material_override.shader = load("res://shaders/effects/fx_beam.gdshader")
 		node.add_child(ray)
 		node.visible = false
 		add_child(node)
@@ -52,7 +52,7 @@ func prepare() -> void:
 	quad.size = Vector2(1, 1)
 	_wall.mesh = quad
 	var look := ShaderMaterial.new()
-	look.shader = load("res://shaders/fx_beam.gdshader")
+	look.shader = load("res://shaders/effects/fx_beam.gdshader")
 	look.set_shader_parameter("color", TINTS[3])
 	_wall.material_override = look
 	_wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

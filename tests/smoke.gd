@@ -1,7 +1,7 @@
 extends SceneTree
 ## Starts the game, lets it run for a few seconds and says what is there. Run with --headless.
 
-const Save = preload("res://scripts/save_game.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
 
 
 func _initialize() -> void:

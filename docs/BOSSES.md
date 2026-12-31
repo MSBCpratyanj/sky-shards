@@ -34,17 +34,17 @@ Six large creatures wait in the dungeons of the outer sky. A dungeon wakes one i
 
 | File | Content |
 |---|---|
-| `scripts/bosses.gd` | The system: awaken, busy, title, leaving the court, what is won, saving (`tries` only) |
+| `scripts/bosses/bosses.gd` | The system: awaken, busy, title, leaving the court, what is won, saving (`tries` only) |
 | `scripts/bosses/boss.gd` | Base of every boss: entrance, phases, choice of attacks, weak point, stagger, end |
 | `scripts/bosses/court.gd` | The court: warnings, whom a blow reaches, things that fly, pools, waves, pillars, helpers |
-| `scripts/bosses/marks.gd` | Warnings on the floor, one mesh (`shaders/boss_mark.gdshader`) |
+| `scripts/bosses/marks.gd` | Warnings on the floor, one mesh (`shaders/bosses/boss_mark.gdshader`) |
 | `scripts/bosses/boss_rig.gd` | Body: the rig of the creatures, poses from the data, single bones, parts with their own light |
 | `scripts/bosses/spine_rig.gd` | Body of a snake: all bones hang on a curve from the head to a hole, or follow the way of the head. Choose it with `rig` in the data |
 | `scripts/bosses/pieces.gd` | Shards, boulders, heaps, streaks: what is thrown or stands there, one mesh each |
 | `scripts/bosses/trophies.gd` | Trophies as a building part and as a thing that lies there |
 | `scripts/bosses/foe.gd`, `target.gd` | What can be hit but is no wild creature; small things that can be hit |
 | `scripts/bosses/<id>.gd` | One boss |
-| `scripts/hud_boss.gd` | Name and bar at the top |
+| `scripts/ui/hud_boss.gd` | Name and bar at the top |
 | `data/bosses.json` | All numbers and texts |
 | `tools/creatures/species/<id>.py` | The model |
 
@@ -55,7 +55,7 @@ Six large creatures wait in the dungeons of the outer sky. A dungeon wakes one i
    hidden with `body.light(name, strength)` and `body.show_part(name, on)`; `k.add(..., group="plate1")` makes such a mesh.
    Then `--full`, and import.
 2. **Data**: an entry in `data/bosses.json`, see below. Not in `species.json`.
-3. **Script**: `scripts/bosses/<id>.gd` with `extends "res://scripts/bosses/boss.gd"`. `tests/boss_trial.gd` is a small
+3. **Script**: `scripts/bosses/<id>.gd` with `extends "res://scripts/bosses/boss.gd"`. `tests/support/boss_trial.gd` is a small
    complete example.
 4. **Gifts**: the trophy and the gift in `data/items.json`, the building part `trophy_<id>` in `data/parts.json` (group `Trophies`) with a shape in
    `scripts/bosses/trophies.gd`. A charm needs only a line in `data/sky_gear.json` with `"from": "boss <id>"` (it is given by itself).
@@ -128,7 +128,7 @@ Every blow needs a warning of at least 0.7 s (the test measures it). `buried = t
 `voice_<id>_idle`, `_angry`, `_hurt` in `data/sounds.json` as for creatures; missing ones are silent. For all:
 `boss_roar`, `boss_weak`, `boss_weak_hit`, `boss_stagger`, `boss_phase`, `boss_end`; to choose from: `boss_slam`, `boss_step`,
 `boss_break`, `boss_dig`, `boss_burst`, `boss_wind`, `boss_swing`, `boss_spit`, `boss_splat`, `boss_vent`, `boss_rumble`, `boss_ice`,
-`boss_shatter`, `boss_shield`, `boss_shield_hit`, `boss_snort`, `boss_breath`. Music `boss`. All in `tools/make_sounds.py`.
+`boss_shatter`, `boss_shield`, `boss_shield_hit`, `boss_snort`, `boss_breath`. Music `boss`. All in `tools/assets/make_sounds.py`.
 
 ## Difficulty
 

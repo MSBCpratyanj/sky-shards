@@ -1,8 +1,8 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## The better gliders, the grappling hook, what the weather does to beds and to the ground, and the charms. Runs in parts with
 ## --only= gliders, hook, shore, limits, weather, charms or save; all of them without it.
 
-const Grid = preload("res://scripts/building_grid.gd")
+const Grid = preload("res://scripts/building/building_grid.gd")
 
 const AT := Vector3(0, 150, -260) ## empty air for the things that are built here
 

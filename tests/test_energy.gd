@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## Technology locks, the new parts, energy networks, machines, saving.
 
 

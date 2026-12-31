@@ -47,7 +47,7 @@ func setup(species: Dictionary) -> void:
 	for i in 6:
 		var angle := TAU * i / 6.0
 		_shells.append({ "bone": _bones["shell%d" % (i + 1)], "way": Vector3(cos(angle), sin(angle), 0) })
-	var glass: Shader = load("res://shaders/boss_prism.gdshader")
+	var glass: Shader = load("res://shaders/bosses/boss_prism.gdshader")
 	for i in _materials.size():
 		_materials[i].shader = glass
 

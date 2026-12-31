@@ -2,7 +2,7 @@ extends Control
 ## A picture of an isle of the outer sky for pages: the one in assets/pictures if there is one, else it is drawn here from
 ## the colours of the isle, its climate and its own number, so that each looks different.
 
-const Style = preload("res://scripts/hud_style.gd")
+const Style = preload("res://scripts/ui/hud_style.gd")
 
 var _info := {}
 var _known := true

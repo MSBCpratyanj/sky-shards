@@ -58,8 +58,8 @@ simple checks when they are used.
 ## The save: `home.json`
 
 Player's folder `%APPDATA%\Godot\app_userdata\Sky Shards`; files and recovery: `docs/SAVING.md`.
-Version **4** (`VERSION` in `scripts/save_game.gd`). 2 = before the expansion, 3 = small islands. The step from 3 to 4 needs the
-islands, so `restore()` lets `scripts/save_moves.gd` do it before anything is put back.
+Version **4** (`VERSION` in `scripts/saves/save_game.gd`). 2 = before the expansion, 3 = small islands. The step from 3 to 4 needs the
+islands, so `restore()` lets `scripts/saves/save_moves.gd` do it before anything is put back.
 
 | Key | Content | Written by |
 |---|---|---|

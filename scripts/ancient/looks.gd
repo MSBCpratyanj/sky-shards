@@ -1,5 +1,5 @@
 extends RefCounted
-## The materials of the ancient builders, see shaders/ancient.gdshader. There is one for each place (the five ruins and
+## The materials of the ancient builders, see shaders/world/ancient.gdshader. There is one for each place (the five ruins and
 ## home), all with the same shader and textures: they differ in the colour of the stone, the moss, and in how much energy flows.
 
 const STONE := 0
@@ -86,7 +86,7 @@ static func of(where: String, colours: Array = []) -> ShaderMaterial:
 		tints.append(Color(tint, look[5]))
 		nature.append(Vector4(look[0], look[1], look[3], look[4]))
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/ancient.gdshader")
+	material.shader = load("res://shaders/world/ancient.gdshader")
 	if where.ends_with("_deep"):
 		if _deep == null:
 			_deep = Shader.new()

@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## Plays the game by itself: walks to things, creatures, water, islands and isles, and presses all keys a player has,
 ## also at the wrong moment. It looks for script errors (read the log), falling through the ground, places without a
 ## way out, values that are no numbers, and things that pile up. Options: --seed=1 --minutes=6 (of game time)
@@ -7,7 +7,7 @@ extends "res://tests/expansion_test.gd"
 ## godot --headless --fixed-fps 60 --path . --script res://tests/play_bot.gd -- --seed=3 --minutes=8 --rich=1
 
 const Record := preload("res://scripts/creatures/record.gd")
-const Keys := preload("res://scripts/keys.gd")
+const Keys := preload("res://scripts/core/keys.gd")
 const PAGES := ["build_menu", "inventory", "map", "journal", "creature_page"]
 const NOW_AND_THEN := ["jump", "jump", "jump", "use", "use", "use", "eat", "rotate_part", "raise_part", "switch_material", "empty_hands", "creature_special", "creature_attack", "call_creatures", "hook", "hook", "build_view", "photo", "descend",
 	"slot_1", "slot_2", "slot_3", "slot_4", "slot_5", "slot_6", "slot_7", "slot_8"]

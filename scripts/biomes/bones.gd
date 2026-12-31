@@ -1,9 +1,9 @@
 extends RefCounted
 ## The golden savanna: umbrella trees, bottle trees, towers of clay, high grass, and the bones of a giant of the sky.
-## See scripts/biomes.gd. The ribs, the spine and the skull only stand there; marrowstone grows in the old bones.
+## See scripts/biomes/biomes.gd. The ribs, the spine and the skull only stand there; marrowstone grows in the old bones.
 
-const Props = preload("res://scripts/world_props.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 const Carving = preload("res://scripts/biomes/carving.gd")
 
 const LOOKS := {

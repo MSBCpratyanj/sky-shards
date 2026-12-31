@@ -196,7 +196,7 @@ static func _mesh(kind: String) -> ArrayMesh:
 			b.add_smooth(mesh, ruin_stone())
 			var soil := MeshBuilder.new()
 			soil.ball(Vector3(0, 0.0, 0), Vector3(0.95, 0.20, 0.95), 7, 18, Color(0.62, 0.46, 0.42), Color(0.4, 0.3, 0.3))
-			soil.add_smooth(mesh, load("res://scripts/materials.gd").surface("dirt", 0.8, Color(0.62, 0.55, 0.60)))
+			soil.add_smooth(mesh, load("res://scripts/core/materials.gd").surface("dirt", 0.8, Color(0.62, 0.55, 0.60)))
 		"dry":
 			var b := MeshBuilder.new()
 			for i in 6:

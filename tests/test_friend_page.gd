@@ -1,4 +1,4 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## The card at the crosshair and the page of a friend: what they say, that every button works, that nothing is cut off at the
 ## usual window sizes. Also farmers and garden beds, and mounts that swim fast.
 ## --part=1 card and page, --part=2 all species and sizes, --part=3 garden beds and swimming

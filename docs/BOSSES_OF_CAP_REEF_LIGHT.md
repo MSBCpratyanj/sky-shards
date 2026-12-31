@@ -61,10 +61,10 @@ Leaves **Heart of a Prism** (trophy, 5 % more energy) and once the charm **Splin
 | `scripts/bosses/facet_rig.gd`, `data/facet.json` | Where each prism of Facet is, in three shapes and on the way between them; its poses |
 | `scripts/bosses/double.gd` | A second body of a boss: the dream of the Matron, the images of Facet |
 | `scripts/bosses/things.gd` | Meshes of `court_things.glb`, clouds, the dark veil, beams |
-| `shaders/boss_prism`, `boss_tide`, `boss_bubble`, `boss_dream` | Glass of Facet, water, bubbles, sleep |
+| `shaders/bosses/boss_prism`, `boss_tide`, `boss_bubble`, `boss_dream` | Glass of Facet, water, bubbles, sleep |
 | `tools/creatures/colossus.py` | Helpers for models of 5 to 9 m |
 | `tools/creatures/species/{mycel_matron,tidecrown,facet,court_things,boss_trophies}.py` | The models |
-| `tests/shot_boss_b.gd` | Pictures of every phase and attack; `--bench` measures the fights |
+| `tests/pictures/shot_boss_b.gd` | Pictures of every phase and attack; `--bench` measures the fights |
 
 ## Changes
 
@@ -79,13 +79,13 @@ Leaves **Heart of a Prism** (trophy, 5 % more energy) and once the charm **Splin
 
 ## Speed
 
-`shot_boss_b.gd --bench` on an Intel UHD 770, medium preset, 20 s in each phase, in the court made for the pictures. Other
-programs ran at the same time, and single runs fell to 33 to 59 fps, the empty court too. The best run of each phase:
+`shot_boss_b.gd --bench` on an Intel UHD 770, medium preset, 20 s in each phase, in the court made for the pictures. With the
+new models, one run (31 December 2026):
 
 | Boss | Phase 1 | Phase 2 | Phase 3 |
 |---|---|---|---|
-| The Mycel Matron | 14.2 ms (70 fps) | 14.9 ms (67 fps) | 12.7 ms (79 fps) |
-| Tidecrown | 14.0 ms (71 fps) | 13.3 ms (75 fps) | 13.1 ms (77 fps) |
-| Facet | 13.6 ms (73 fps) | 14.1 ms (71 fps) | 13.6 ms (73 fps) |
+| The Mycel Matron | 13.7 ms (73 fps) | 13.4 ms (75 fps) | 13.4 ms (75 fps) |
+| Tidecrown | 10.5 ms (96 fps) | 10.9 ms (92 fps) | 10.4 ms (96 fps) |
+| Facet | 12.0 ms (83 fps) | 11.4 ms (88 fps) | 11.3 ms (89 fps) |
 
-Needs verification: the same on a quiet machine, and in the real dungeons.
+The slowest 1 % of the Matron's frames took 29 to 32 ms. Needs verification: the same in the real dungeons.

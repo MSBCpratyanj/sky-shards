@@ -27,10 +27,10 @@ surface, no hard facets except on crystals. Restrained bloom, no crushed blacks,
 | Phase | Files | Contents |
 |---|---|---|
 | Foundation | gfx.gd, materials.gd, main.gd, tools/, tests/ | presets, PBR textures, wiring, benchmark |
-| A Terrain | world.gd, shaders/terrain*, foliage*, grass* | smooth terrain, blending, grass, trees, props, islands |
-| B Atmosphere | atmosphere.gd, shaders/sky* | sun, moon, day/night, clouds, fog, Environment |
+| A Terrain | world.gd, shaders/world/terrain*, foliage*, grass* | smooth terrain, blending, grass, trees, props, islands |
+| B Atmosphere | atmosphere.gd, shaders/sky/* | sun, moon, day/night, clouds, fog, Environment |
 | C Building and effects | building.gd, effects.gd, shaders/block*, ghost*, crystal* | blocks, previews, particles |
-| D Character and camera | player.gd, shaders/character* | model, animation, IK, camera |
+| D Character and camera | player.gd, shaders/player/character* | model, animation, IK, camera |
 | E HUD | hud.gd, assets/icons (if any) | hotbar, prompts, settings menu |
 
 ## 4. Contracts
@@ -94,7 +94,7 @@ Later addition: `main.gd` binds `block_1` to `block_9`.
 
 ## 6. Measurements
 
-Vsync off, `tests/bench.gd`, opening view. "1% low" is the slowest 1% of frames.
+Vsync off, `tests/speed/bench.gd`, opening view. "1% low" is the slowest 1% of frames.
 
 | Setup | Average fps | 1% low |
 |---|---|---|
@@ -115,11 +115,11 @@ Loading takes about 2.5 s.
 
 - `tests/test_game.gd`: movement, jumping, placing, breaking, gathering, falling. Passes on both renderers.
 - `tests/test_settings.gd`: loading time, saving settings, fullscreen. Passes.
-- `tests/bench.gd`: speed. `tests/shot.gd`: screenshots from any camera.
+- `tests/speed/bench.gd`: speed. `tests/pictures/shot.gd`: screenshots from any camera.
 
 ## 8. Known limits
 
 - The renderer chosen in the menu stays chosen: Godot reads `user://renderer.cfg` before it opens the window
-  (`application/config/project_settings_override`). `scripts/renderer_choice.gd` writes it 8 seconds after the restart,
+  (`application/config/project_settings_override`). `scripts/core/renderer_choice.gd` writes it 8 seconds after the restart,
   and only if that renderer really runs. Picture black? Delete the file, or start with `--rendering-method forward_plus`.
 - Not tested on a display faster than 60 Hz.

@@ -1,8 +1,8 @@
 extends Control
 ## Brackets around what the grappling hook would reach, with its key below. Only there while it is of use, see hook.gd.
 
-const Style = preload("res://scripts/hud_style.gd")
-const Keys = preload("res://scripts/keys.gd")
+const Style = preload("res://scripts/ui/hud_style.gd")
+const Keys = preload("res://scripts/core/keys.gd")
 
 const SIZE := 21.0
 const ARM := 8.0

@@ -11,7 +11,7 @@ extends Node3D
 ## charge    straight ahead, knocks foes over              speed, length, power
 ## leap      a long jump                                   height, far
 
-const Style = preload("res://scripts/hud_style.gd")
+const Style = preload("res://scripts/ui/hud_style.gd")
 
 const KEY := "empty_hands" ## it has nothing else to do in the saddle
 ## What a mount does in the water, those that live there first. "surge" of its boost goes before.
@@ -40,7 +40,7 @@ func _ready() -> void:
 	var line := QuadMesh.new()
 	line.size = Vector2(0.05, 2.8)
 	_look = ShaderMaterial.new()
-	_look.shader = load("res://shaders/fx_streak.gdshader")
+	_look.shader = load("res://shaders/effects/fx_streak.gdshader")
 	line.material = _look
 	_way = ParticleProcessMaterial.new()
 	_way.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING

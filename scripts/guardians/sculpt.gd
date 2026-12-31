@@ -9,8 +9,8 @@ extends RefCounted
 ## UV2.y = 1 for eyes, CUSTOM0 = normal at rest and how metallic it is. Crystal: UV as in
 ## world_props.gd, CUSTOM0 = place at rest.
 
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Props = preload("res://scripts/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
 
 enum { SKIN, GEM, LEAF }
 

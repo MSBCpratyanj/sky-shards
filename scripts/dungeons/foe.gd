@@ -41,7 +41,7 @@ func show_shield(value: float) -> void:
 		ball.rings = 9
 		_shell.mesh = ball
 		var look := ShaderMaterial.new()
-		look.shader = load("res://shaders/fx_orb.gdshader")
+		look.shader = load("res://shaders/effects/fx_orb.gdshader")
 		look.set_shader_parameter("color", Color(0.45, 0.4, 0.9))
 		_shell.material_override = look
 		_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -24,9 +24,9 @@ only sometimes in it. A new kind needs no code.
 
 | File | Content |
 |---|---|
-| `scripts/supply.gd` | when, where, the fall, opening, guards, saving (`main.supply`) |
+| `scripts/sky/supply.gd` | when, where, the fall, opening, guards, saving (`main.supply`) |
 | `scripts/sky/supply_models.gd` | hull, lid, sail and the icon of the map |
-| `shaders/supply_beam.gdshader` | the light; it gets wider with the distance |
+| `shaders/effects/supply_beam.gdshader` | the light; it gets wider with the distance |
 
 Signals `fell(kind)` and `opened(kind, things)`; facts in `progress.gd`: `supplies` (how many were opened) and `supply builder`,
 `supply healer`, `supply hunter`, `supply rare`. In a test nothing falls by itself: `main.supply.drop("rare")`, then `land()`.

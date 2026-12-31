@@ -1,66 +1,7 @@
-from kit import *
-
+"""Obsidian Warden, a golem of single boulders that a glowing heart holds together."""
+from stormshell import *
 
 # ---- helpers of this file
-
-def blade(base, way, up, length, width, ridge=.3, droop=.1, prof=(.35, .8, 1, .8, .02), rows=4, thick=.012, notch=0.0, under=True):
-    """Faceted feather, leaf or blade with a sharp middle ridge. notch: the foot edges reach back (zigzag seam)."""
-    w = unit(way); n = unit(V(up) - w * (V(up) @ w)); s = np.cross(w, n); v, f, t = [], [], []; q = 4 if under else 3
-    for i in range(rows + 1):
-        a = i / rows; half = np.interp(a, np.linspace(0, 1, len(prof)), prof) * width * .5
-        back = w * notch * length if i == 0 else 0
-        mid = V(base) + w * length * a - n * droop * length * a * a
-        v += [mid - s * half - back, mid + n * ridge * half, mid + s * half - back]; t += [a] * 3
-        if under: v.append(mid - n * thick * (1 - .7 * a)); t.append(a)
-    for i in range(rows):
-        a, b = i * q, i * q + q; f += [(a, a + 1, b + 1, b), (a + 1, a + 2, b + 2, b + 1)]
-        if under: f += [(a + 2, a + 3, b + 3, b + 2), (a + 3, a, b, b + 3)]
-    m = M(v, f); m.t = np.array(t); m.q = q
-    return m
-
-def blade_color(m, c0, c1, rim=1.22):
-    """From foot to tip c0 -> c1, lighter towards the edges."""
-    c = mix(c0, c1, m.t); e = np.arange(len(m.v)) % m.q
-    return np.clip(c * np.where((e == 0) | (e == 2), rim, .96)[:, None], 0, 1)
-
-def coat(k, center, axis, count, start, length, width, colors, bone, flow, lift=.14, skip=None, seed=0, kind='feather', rows=3, turn=0, sink=.015, fit=True, prof=(.5, 1, .9, .03), ridge=.35, droop=.1, smooth=22, thick=.012):
-    """One row of overlapping blades around the body."""
-    r = np.random.default_rng(seed); ax = unit(axis); w = unit(V(0, 0, 1) - ax * ax[2]); u = np.cross(ax, w); ms, cs = [], []
-    for i in range(count):
-        a = math.radians(turn) + 2 * math.pi * (i + start) / count; d = u * math.cos(a) + w * math.sin(a)
-        if skip and skip(d): continue
-        try: p, n = k.on_body(V(center) + d * 3, -d)
-        except AssertionError: continue
-        fl = V(flow); fl = unit(fl - n * (fl @ n))
-        m = blade(p - n * sink, unit(fl + n * lift + r.normal(0, .035, 3)), n, length * r.uniform(.9, 1.12), width * r.uniform(.92, 1.1), ridge, droop, prof, rows, thick)
-        c0, c1 = colors(d, r) if callable(colors) else colors
-        ms.append(m); cs.append(blade_color(m, c0, c1) * r.uniform(.88, 1.14))
-    if ms: k_later.append((join(ms), np.vstack(cs), kind, bone, smooth, fit))
-
-k_later = []   # rows are laid on the bare body first and added together afterwards
-def coat_done(k):
-    for m, c, kind, bone, smooth, fit in k_later: k.add(m, c, kind, bone, smooth=smooth, fit=fit)
-    k_later.clear()
-
-def wrap(k, stations, start, end, count=28, lift=.02, thick=.016, color=BROWN, kind='leather', piping=GOLD, pipe=.011, bone='skin', pipe_kind='metal'):
-    """Blanket or cuirass around the body: stations = (center, axis) from one edge to the other."""
-    L = [k.loop(c, a, start if np.ndim(start) == 0 else start[i], end if np.ndim(end) == 0 else end[i], count, lift) for i, (c, a) in enumerate(stations)]
-    n = len(L); v = []
-    for P, O in L: v += list(P + O * thick)
-    for P, O in L: v += list(P - O * .01)
-    N = n * count; f = []
-    for i in range(n - 1):
-        for j in range(count - 1):
-            a, b = i * count + j, (i + 1) * count + j
-            f += [(a, a + 1, b + 1, b), (N + a, N + b, N + b + 1, N + a + 1)]
-    rim = [j for j in range(count)] + [i * count + count - 1 for i in range(1, n)] + [(n - 1) * count + j for j in range(count - 2, -1, -1)] + [i * count for i in range(n - 2, 0, -1)]
-    for i in range(len(rim)): a, b = rim[i], rim[(i + 1) % len(rim)]; f.append((b, a, a + N, b + N))
-    m = M(v, f); mid = V(stations[n // 2][0]); q = len(f) and m.f[0]; nn = np.cross(m.v[q[1]] - m.v[q[0]], m.v[q[3]] - m.v[q[0]])
-    if nn @ (m.v[q[0]] - mid) < 0: m.f = [x[::-1] for x in m.f]
-    k.add(m, color, kind, bone, smooth=50)
-    if piping:
-        e = m.v[rim + [rim[0]]]; k.add(tube(e, pipe, 5, len(e)), piping, pipe_kind, bone, smooth=True)
-    return L
 
 def shield(k, at, out, down, size, color='#6d6677', trim=GOLD, bone='skin', point=.55, thick=.022, gem=None, bulge=.35):
     """Armour plate with a golden rim: size = half width, half height."""
@@ -101,137 +42,121 @@ def wide_stirrup(k, top, length, side=-1, size=.10, color=GOLD, bone='body', wid
     k.add(box(e + V(0, 0, -a * 1.58), (.045, a * .72, a * .06), .004), DARK, 'leather', bone)
     return e + V(0, 0, -a * 1.5)
 
-# calm stone without cobbles, with bright chipped edges
-KINDS['slate'] = dict(cell=.42, crease=.07, jitter=.10, tilt=.09, noise=5, grain=.26, edge=.70, width=.020, rough=.80, fine=.0025)
 
-def block(at, half, seed=0, turn=None, taper=1.0, jitter=.24, bulge=.36, bevel=.026):
-    """Rough hewn block: eight shifted corners and a hump on every side. taper = size of the top against the foot."""
-    r = np.random.default_rng(seed); h = V(half); p = []
+def boulder(at, half, seed=0, turn=None, taper=1.0, jitter=.15, cut=.62, bevel=.0, peak=0.0):
+    """Hewn boulder: a block whose corners are struck off, so that broad planes meet in bright edges. taper = size of the top against the foot."""
+    r = np.random.default_rng(seed); h, p = V(half), []
     for x in (-1, 1):
         for y in (-1, 1):
-            for z in (-1, 1): q = V(x, y, z) * (1 + r.uniform(-jitter, jitter * .4, 3)); p.append(q)
+            for z in (-1, 1):
+                q = V(x, y, z) * (1 + r.uniform(-jitter, jitter * .35, 3)); c = r.uniform(.25, 1.35, 3) * cut
+                for a in range(3): d = q.copy(); d[a] *= 1 - c[a]; p.append(d)
     for a in range(3):
-        for s in (-1, 1): q = r.uniform(-.45, .45, 3); q[a] = s * (1 + r.uniform(.5, 1) * bulge); p.append(q)
+        for s in (-1, 1): q = r.uniform(-.35, .35, 3); q[a] = s * (1.06 + r.uniform(0, .12)); p.append(q)
+    if peak: p.append(V(r.uniform(-.3, .3), r.uniform(-.2, .2), 1 + peak))
     p = np.array(p); g = 1 + (taper - 1) * (p[:, 2:] + 1) / 2; p[:, :2] *= g; p = p * h
     if turn is not None: p = p @ (rot(*turn) if isinstance(turn, tuple) else turn).T
-    return hull(p + V(at), bevel)
+    return big(p + V(at), bevel)
+
+def big(p, bevel=.0, angle=.16):
+    """Hull with broad planes: slight bends are taken out before the edges are cut."""
+    m = hull(p, 0)
+    def work(bm):
+        bmesh.ops.dissolve_limit(bm, angle_limit=angle, verts=bm.verts, edges=bm.edges)
+        if bevel: bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=1, profile=.5, affect='EDGES', clamp_overlap=True); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return planes(kit._bm(m, work), .085, int(abs(m.v[0] @ V(311, 73, 917))) % 9999)
 
 def shatter(m, seeds, gap=.03, bevel=.02):
     """Breaks a convex body into blocks with gaps: one piece per seed point."""
-    seeds = [V(s) for s in seeds]; out = []
+    seeds = [V(s) for s in seeds]; out = []; r_ = np.random.default_rng(3)
     for i, a in enumerate(seeds):
         def work(bm):
             for j, b in enumerate(seeds):
                 if i == j or not bm.verts: continue
-                n = unit(b - a)
-                bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=tuple((a + b) / 2 - n * gap / 2), plane_no=tuple(n), clear_outer=True)
-        q = _raw(m, work)
-        if len(q) > 5: out.append(hull(q, bevel))
+                n = unit(b - a); bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=tuple((a + b) / 2 - n * gap / 2), plane_no=tuple(n), clear_outer=True)
+        q = kit._bm(m, work).v
+        if len(q) > 5: g = V(q.mean(0)) - m.v.mean(0); out.append(big(q + g * r_.uniform(-.02, .075) + r_.uniform(-.012, .012, 3), bevel))
     return out
 
-def _raw(m, work):
-    bm = bmesh.new(); vs = [bm.verts.new(tuple(p)) for p in m.v]
-    for f in m.f:
-        try: bm.faces.new([vs[i] for i in f])
-        except ValueError: pass
-    work(bm); q = np.array([tuple(v.co) for v in bm.verts]); bm.free(); return q
-
-STONE, STONE2, DARKST, BROWNST, SHARD, PINK, VIOLET = '#6d5a7e', '#7d6a8c', '#4a3c58', '#96776a', '#b0786a', '#ff58d2', '#a95ae6'
+STONE = ('#35293e', '#604e67', '#a38c98'); PALE = ('#403246', '#715d73', '#b59ca4'); DARKST = ('#2a2032', '#4a3b51', '#7b6778'); BROWNST = ('#4c3d40', '#84706a', '#b3998a')
+ROSY, DUSKY, PINK, VIOLET = '#ad7a72', '#8b718c', '#ff3fc4', '#bb4be2'
 SEAT, HULL = '#83363f', '#5c3a3c'
 
 def build(k):
-    k.zoom = 1.05
-    k.bone('root', (0, 0, 0)); k.bone('body', (0, 0, 1.95), 'root', (0, 0, 2.5)); k.bone('neck1', (0, .30, 2.86), 'body'); k.bone('head', (0, .46, 2.94), 'neck1', (0, .8, 3.0)); k.bone('eye_l', (-.13, .86, 2.97), 'head')
-    k.chain(['leg1_l_a', 'leg1_l_b', 'leg1_l_c'], [(-.46, .0, 1.58), (-.55, .06, .98), (-.58, .0, .16), (-.58, .42, .06)], 'body')
-    k.chain(['arm_l_a', 'arm_l_b', 'arm_l_c'], [(-1.0, .0, 2.66), (-1.36, .06, 2.08), (-1.62, .14, 1.62), (-1.70, .22, .75)], 'body')
+    k.texture = 2048; k.warm = .2; k.zoom = 1.05
+    k.guide = dict(size=(720, 598), turn=72, high=3, at=(0, .1, 1.88), wide=5.75, lens=110)
+    k.bone('root', (0, 0, 0)); k.bone('body', (0, 0, 1.95), 'root', (0, 0, 2.5)); k.bone('neck1', (0, .30, 2.86), 'body'); k.bone('head', (0, .46, 2.96), 'neck1', (0, .8, 3.0)); k.bone('eye_l', (-.13, .86, 2.97), 'head')
+    k.chain(['leg1_l_a', 'leg1_l_b', 'leg1_l_c'], [(-.47, .0, 1.62), (-.60, .06, 1.10), (-.66, .0, .16), (-.66, .42, .06)], 'body')
+    k.chain(['arm_l_a', 'arm_l_b', 'arm_l_c'], [(-1.0, .0, 2.72), (-1.36, .06, 2.24), (-1.66, .14, 1.84), (-1.78, .22, .85)], 'body')
     r = np.random.default_rng(2)
-    def put(m, color=STONE, bone='body', fit=False, mirror=False, kind='slate', glow=0.0, vary=.10): k.add(m, lighter(color, r.uniform(1 - vary, 1 + vary)), kind, bone, smooth=False, fit=fit, mirror=mirror, glow=glow)
-    core = '#33283f'
+    def put(m, c=STONE, bone='body', fit=False, mirror=False, vary=.07):
+        g = 1 + r.uniform(-vary, vary); m, c_ = facets(m, lit2(*c), .16, len(k.parts)); k.add(m, c_ * g, 'boulder', bone, smooth=False, fit=fit, mirror=mirror)
+    core = '#2a2033'
 
-    # Dark core that joins the blocks
-    k.add(tube([(0, 0, 1.40), (0, 0, 1.75), (0, .0, 2.2), (0, -.02, 2.7), (0, -.05, 3.0)], [.26, .30, .48, .66, .50], 10, 10, .72, up=(0, 1, 0)), core, 'slate', 'body', smooth=False, fit=True)
+    # Dark core in the joints
+    k.add(tube([(0, 0, 1.40), (0, 0, 1.75), (0, .0, 2.2), (0, -.02, 2.7), (0, -.05, 3.0)], [.24, .27, .46, .66, .50], 10, 10, .70, up=(0, 1, 0)), core, 'carved', 'body', smooth=False, fit=True)
     for sx, s in ((-1, 'l'), (1, 'r')):
         P = lambda n: k.bones[n.replace('_l_', '_%s_' % s)]['at']
-        k.add(tube([P('arm_l_a') + V(-sx * .3, 0, 0), P('arm_l_a'), P('arm_l_b'), P('arm_l_c')], [.24, .22, .17, .20], 8, 8), core, 'slate', ['arm_%s_a' % s, 'arm_%s_b' % s, 'arm_%s_c' % s], smooth=False, power=8)
-        k.add(tube([P('leg1_l_a') + V(0, 0, .1), P('leg1_l_a'), P('leg1_l_b'), P('leg1_l_c')], [.22, .23, .20, .26], 8, 8), core, 'slate', ['leg1_%s_a' % s, 'leg1_%s_b' % s], smooth=False, power=8)
+        k.add(tube([P('arm_l_a') + V(-sx * .3, 0, 0), P('arm_l_a'), P('arm_l_b'), P('arm_l_c')], [.24, .20, .15, .18], 8, 8), core, 'carved', ['arm_%s_a' % s, 'arm_%s_b' % s, 'arm_%s_c' % s], smooth=False, power=8)
+        k.add(tube([P('leg1_l_a') + V(0, 0, .1), P('leg1_l_a'), P('leg1_l_b'), P('leg1_l_c')], [.20, .21, .18, .26], 8, 8), core, 'carved', ['leg1_%s_a' % s, 'leg1_%s_b' % s], smooth=False, power=8)
 
-    # Trunk ------------------------------------------------------------------
-    # chest: its right side (+x) and left side (-x) are built differently, like the picture
-    put(block((.46, .30, 2.44), (.30, .30, .42), 11, ('y', -14)), STONE2, fit=True)
-    put(block((.40, .16, 2.98), (.33, .36, .20), 12, ('y', 20)), STONE, fit=True)
-    put(block((-.58, .20, 2.84), (.46, .42, .24), 13, ('y', -16)), STONE2, fit=True)
-    put(block((-.44, .28, 2.34), (.34, .30, .26), 14, ('y', 8)), DARKST, fit=True)
-    put(block((.0, .24, 1.96), (.36, .28, .16), 15), DARKST, fit=True)
-    put(hull([(-.44, .30, 1.90), (.44, .30, 1.90), (.36, .36, 1.70), (-.36, .36, 1.70), (0, .40, 1.72), (.40, -.24, 1.88), (-.40, -.24, 1.88), (.34, -.26, 1.66), (-.34, -.26, 1.66)], .025), STONE, fit=True)
-    put(hull([(-.30, .26, 1.70), (.30, .26, 1.70), (0, .34, 1.62), (-.12, .20, 1.30), (.12, .20, 1.30), (0, .24, 1.24), (-.28, -.24, 1.68), (.28, -.24, 1.68), (0, -.18, 1.32)], .025), DARKST, fit=True)
-    # recess of the heart: broken glowing rock around a crystal
-    put(block((0, .40, 2.24), (.20, .10, .24), 16, bulge=.0), '#6a2a66', glow=.12, vary=0)
-    for x, z, a in ((-.17, 2.36, 30), (.18, 2.30, -40), (-.13, 2.06, 120), (.14, 2.05, -120)): put(crystal((x, .45, z), (-x * .8, .5, (2.2 - z) * .8), .13, .035, 5), PINK, kind='crystal', glow=.75, vary=0)
-    H = V(0, .52, 2.21); o = [(math.cos(a) * .135, .0, math.sin(a) * .20) for a in np.linspace(0, 2 * math.pi, 6, endpoint=False) + math.pi / 2]
-    v = [H + V(q) for q in o] + [H + V(0, .15, .02), H - V(0, .15, 0)]; k.add(M(v, [(i, 6, (i + 1) % 6) for i in range(6)] + [((i + 1) % 6, 7, i) for i in range(6)]), lambda v, n: mix(PINK, '#ffd0f6', smooth(.05, .20, np.abs(v[:, 1] - H[1]))), 'crystal', 'body', smooth=False, glow=.85)
+    # Trunk: its right side (+x) and its left side (-x) are built differently, like the picture --
+    put(boulder((.55, .28, 2.52), (.27, .30, .46), 11, ('y', -20)), PALE, fit=True)                          # slab beside the heart
+    put(boulder((.60, -.02, 3.10), (.40, .38, .20), 12, ('y', 14)), STONE, fit=True)                       # hump behind it
+    put(big([V(x, y, z) for x, y, z in ((.10, .62, 2.62), (-.30, .66, 2.70), (-.62, .60, 2.60), (-1.02, .34, 2.74), (.02, .60, 2.80), (-.34, .54, 3.12), (-.96, .42, 3.12), (-.30, .10, 3.26), (-.98, .02, 3.26), (-.28, -.24, 3.12), (-1.0, -.20, 3.10), (-1.04, -.1, 2.62), (-.40, -.1, 2.50), (-.66, .44, 2.52), (-.10, .40, 2.50))], 0), PALE, fit=True)   # the great slab of the left shoulder
+    put(boulder((-.42, .32, 2.32), (.27, .28, .27), 14, ('y', 10)), STONE, fit=True)
+    put(boulder((-.34, .12, 2.10), (.30, .30, .18), 15, ('y', 16)), DARKST, fit=True); put(boulder((.30, .14, 2.12), (.32, .30, .16), 16, ('y', -16)), DARKST, fit=True)
+    for sx in (-1, 1): put(big([V(sx * x, y, z) for x, y, z in ((.02, .60, 1.94), (.02, .55, 1.72), (.48, .46, 2.16), (.54, .40, 1.96), (.44, .10, 1.72), (.10, .34, 1.64), (.10, .28, 1.98), (.48, -.24, 2.04), (.02, -.28, 1.98), (.44, -.24, 1.74), (.02, -.28, 1.64))], 0), STONE, fit=True)   # belt of the hip, bent in the middle
+    put(big([(-.26, .24, 1.80), (.26, .24, 1.80), (-.24, .22, 1.58), (.24, .22, 1.58), (0, .46, 1.68), (-.10, .22, 1.34), (.10, .22, 1.34), (0, .36, 1.38), (-.28, -.24, 1.74), (.28, -.24, 1.74), (-.1, -.18, 1.36), (.1, -.18, 1.36)], 0), DARKST, fit=True)
+    # the heart: a cut crystal in a hollow of glowing rock
+    k.add(boulder((0, .33, 2.28), (.42, .17, .32), 17), lambda v, n: mix('#55305c', '#e346c2', smooth(.42, .12, np.hypot(v[:, 0], (v[:, 2] - 2.24) * .8))), 'carved', 'body', smooth=False, fit=True, glow=lambda v, n: 0.30 * smooth(.42, .10, np.hypot(v[:, 0], (v[:, 2] - 2.24) * .8)))
+    H = V(0, .54, 2.25); o = [(math.cos(a) * w, .0, math.sin(a) * h) for a, w, h in zip(np.radians([90, 25, -25, -90, 205, 155]), (0, .145, .145, 0, .145, .145), (.27, .16, .16, .30, .16, .16))]
+    v = [H + V(q) for q in o] + [H + V(q) * .42 + V(0, .10, .0) for q in o] + [H - V(0, .15, 0)]
+    k.add(M(v, [(i, i + 6, (i + 1) % 6 + 6, (i + 1) % 6) for i in range(6)] + [tuple(range(6, 12))[::-1]] + [((i + 1) % 6, 12, i) for i in range(6)]).bend(lambda q: q), lambda v, n: mix('#ee3cc0', '#ffa6ec', smooth(.02, .10, v[:, 1] - H[1])), 'gem', 'body', smooth=False, glow=.45)
     # back
-    put(block((-.34, -.34, 2.72), (.40, .28, .36), 17, ('y', -8)), STONE, fit=True); put(block((.38, -.34, 2.68), (.38, .28, .38), 18, ('y', 10)), STONE2, fit=True)
-    put(block((0, -.34, 2.18), (.42, .22, .28), 19), DARKST, fit=True); put(block((0, -.42, 2.98), (.34, .22, .18), 20), STONE, fit=True)
-    k.crystals((-.42, -.62, 2.72), (-.2, -1, .55), .42, VIOLET, 3, 'body', .35, .6, 3); k.crystals((.36, -.62, 2.50), (.3, -1, .4), .30, VIOLET, 2, 'body', .35, .6, 4)
+    put(boulder((-.42, -.32, 2.62), (.42, .28, .40), 27, ('y', -8)), STONE, fit=True); put(boulder((.42, -.32, 2.62), (.38, .28, .42), 18, ('y', 10)), PALE, fit=True)
+    put(boulder((0, -.32, 2.10), (.40, .20, .26), 19), DARKST, fit=True); put(boulder((0, -.36, 3.02), (.36, .26, .20), 20), STONE, fit=True)
+    for p, w, L, rad, i in (((-.40, -.56, 2.74), (-.2, -1, .65), .50, .11, 31), ((-.56, -.50, 2.62), (-.7, -1, .35), .30, .075, 32), ((.38, -.54, 2.50), (.3, -1, .5), .36, .09, 33)): gemstone(k, p, w, L, rad, VIOLET, glow=.16, seed=i, pale='#f0b0f6', tip=.42)
 
-    # Shoulders --------------------------------------------------------------
-    put(block((-1.08, .02, 2.86), (.38, .40, .28), 21, ('y', -14)), STONE2, 'arm_l_a'); put(block((-1.34, -.04, 2.66), (.24, .32, .24), 22, ('y', -30)), STONE, 'arm_l_a')
-    put(block((1.12, .04, 2.80), (.29, .31, .33), 23, ('y', 10)), STONE2, 'arm_r_a'); put(block((.86, -.22, 2.96), (.28, .28, .26), 24, ('y', 12)), STONE, 'arm_r_a')
-    def shards(at, list_, bone):
-        for w, l, rad, c, g in list_:
-            m = crystal(at + V(w) * V(.16, .1, 0), w, l, rad, 6, .42, .8); k.add(m, mix(lighter(c, .62), lighter(c, 1.3), m.t), 'crystal' if g else 'slate', bone, smooth=False, glow=m.t * g + g * .4)
-    shards(V(-1.06, -.10, 3.02), [((-.25, -.05, 1), .82, .19, VIOLET, .45), ((.62, .1, 1), .48, .10, VIOLET, .45), ((-1.1, .1, .9), .50, .115, VIOLET, .45), ((-.5, -.9, .9), .44, .11, VIOLET, .45)], 'arm_l_a')
-    shards(V(.80, -.20, 3.10), [((.30, -.1, 1), .72, .17, SHARD, 0), ((.02, .30, 1), .42, .13, '#87709a', 0), ((1.0, -.2, .9), .40, .11, '#87709a', 0)], 'arm_r_a')
+    # Shoulders ----------------------------------------------------------------
+    put(boulder((1.24, .06, 2.92), (.29, .32, .33), 23, ('y', 8), jitter=.08), PALE, 'arm_r_a'); put(boulder((-1.24, -.10, 2.88), (.26, .34, .30), 22, ('y', -14)), STONE, 'arm_l_a')
+    def shard_(at, w, L, rad, c, seed, bone): gemstone(k, at, w, L, rad, c, bone, 0, seed, lighter(c, 1.35), 6, .50)
+    for at, w, L, rad, i in (((-1.06, -.12, 3.10), (-.12, -.05, 1), 1.0, .26, 1), ((-.78, -.04, 3.16), (.16, .05, 1), .56, .12, 2), ((-1.32, -.06, 3.04), (-.65, .1, 1), .58, .13, 3), ((-1.12, -.32, 3.02), (-.3, -.9, .9), .50, .12, 4)): gemstone(k, at, w, L, rad, VIOLET, 'arm_l_a', .17, i, '#f2b2f6', 6, .42)
+    shard_((.98, -.16, 3.10), (-.14, -.1, 1), .86, .21, ROSY, 5, 'arm_r_a'); shard_((1.16, .04, 3.08), (.08, .1, 1), .52, .16, DUSKY, 6, 'arm_r_a')
 
-    # Arms: brown upper arms, enormous fists -----------------------------------
-    for sx, s in ((-1, 'l'), (1, 'r')):
-        e = k.bones['arm_%s_a' % s]['at'] * .42 + k.bones['arm_%s_b' % s]['at'] * .58
-        put(block(e + V(0, .02, 0), (.24, .25, .33), 31 + sx, ('y', 32 * -sx)), BROWNST, 'arm_%s_a' % s)
-        put(block(k.bones['arm_%s_b' % s]['at'] + V(sx * .02, 0, -.10), (.21, .23, .17), 36 + sx, ('y', -28 * sx)), DARKST, 'arm_%s_b' % s)
-    def fist(c, size, seed, tilt):
-        q = np.random.default_rng(seed); p = q.normal(size=(34, 3)); p /= np.linalg.norm(p, axis=1)[:, None]; p = np.sign(p) * np.abs(p) ** .62
-        return hull((p * V(size) * q.uniform(.90, 1.04, (34, 1))) @ rot('y', tilt).T + c, 0)
-    # its left, split by glowing cracks
-    c = V(-1.78, .20, 1.36); f = fist(c, (.64, .60, .86), 5, -10)
-    seeds = [c + V(x, y, z) for x, y, z in ((.24, .34, .52), (-.30, .36, .56), (.36, .30, -.02), (-.02, .42, -.34), (-.48, .30, -.06), (-.30, .30, -.74), (.36, .22, -.62), (.0, -.40, .45), (-.12, -.42, -.35))]
-    for i, m in enumerate(shatter(f, seeds, .062, .024)): put(m, (STONE, STONE2, DARKST)[i % 3 if i else 1], 'arm_l_c')
-    g = M(c + (f.v - c) * .915, f.f); put(g, PINK, 'arm_l_c', kind='glow', glow=.85, vary=0)
-    for x, y, z in ((.60, .22, -.10), (.58, .20, -.42)): put(block(c + V(x, y, z), (.15, .20, .15), int(z * -100)), STONE, 'arm_l_c')
-    # its right, whole, with finger blocks and brown shards
-    c = V(1.74, .20, 1.34); f = fist(c, (.52, .50, .80), 9, 12)
-    seeds = [c + V(x, y, z) for x, y, z in ((.05, .25, .35), (.35, .2, -.15), (-.15, .3, -.35), (.15, -.35, .2), (-.05, -.3, -.5), (.2, .25, -.75))]
-    for i, m in enumerate(shatter(f, seeds, .010, .024)): put(m, (STONE2, STONE, STONE2)[i % 3], 'arm_r_c')
-    for x, y, z, s in ((-.46, .34, -.30, .19), (-.34, .42, -.62, .21), (-.52, .02, .10, .24), (-.45, -.05, -.45, .19)): put(block(c + V(x, y, z), (s, s, s * .95), int(s * 1000 + z * 10)), STONE2, 'arm_r_c')
-    shards(c + V(.36, -.02, .52), [((.10, .0, 1), .62, .16, SHARD, 0), ((.60, .1, 1), .55, .15, '#87709a', 0)], 'arm_r_c')
-    shards(c + V(.50, .02, .10), [((.65, .1, .9), .42, .14, '#87709a', 0)], 'arm_r_c')
+    # Arms: brown upper arms, dark elbows, enormous fists -------------------------
+    put(boulder((1.22, .06, 2.42), (.23, .25, .27), 32, ('y', 24)), BROWNST, 'arm_r_a'); put(boulder((1.42, .08, 2.12), (.18, .20, .16), 34, ('y', 24)), DARKST, 'arm_r_b')
+    put(boulder((-1.16, .06, 2.52), (.36, .25, .24), 33, ('y', -28)), BROWNST, 'arm_l_a'); put(boulder((-1.50, .10, 2.26), (.20, .22, .18), 35, ('y', -28)), DARKST, 'arm_l_b')
+    def side(px, py, y=0.0): return V(-px / 188, y, -py / 188)                     # offsets measured in the drawing (its right = -x)
+    c = V(-1.90, .20, 1.66)                                                          # its left, split by glowing cracks
+    f = hull([c + side(x, y, d) for x, y, d in ((-150, 0, .22), (-60, -170, .25), (20, -205, .20), (105, -150, .15), (150, -30, .15), (130, 120, .20), (60, 185, .22), (-60, 190, .25), (-140, 120, .20), (-110, -90, .48), (20, -120, .62), (100, 10, .56), (0, 60, .68), (-60, 150, .52), (80, 130, .48), (-120, 40, .45),
+                                                 (-120, 0, -.30), (-40, -150, -.40), (70, -140, -.42), (120, 20, -.38), (80, 140, -.36), (-60, 150, -.38), (0, 0, -.62))])
+    seeds = [c + side(x, y, d) for x, y, d in ((-55, -80, .36), (64, -112, .34), (116, 30, .32), (-8, 84, .42), (-128, 70, .24), (-122, 135, .22), (0, -60, -.42), (40, 95, -.42), (-70, 40, -.42))]
+    for i, m in enumerate(shatter(f, seeds, .055, .012)): put(m, (STONE, PALE, STONE, STONE, PALE, STONE, STONE, PALE, DARKST)[i], 'arm_l_c')
+    k.add(M(c + (f.v - c) * .93, f.f), '#ff3cc4', 'glow', 'arm_l_c', smooth=False, glow=.7)
+    c = V(1.74, .20, 1.52)                                                            # its right, whole, with finger blocks and brown shards
+    f = big([c + side(x * 1.18, y * 1.10, d * 1.12) for x, y, d in ((20, -165, .10), (50, -130, .26), (-10, -100, .40), (100, -60, .10), (105, 50, .18), (40, 40, .52), (-20, 10, .58), (-118, -40, .10), (-125, 20, .16), (-70, 60, .44), (-70, 140, .20), (-20, 130, .36), (60, 110, .22), (-95, 90, .10),
+                                              (20, -140, -.24), (90, 0, -.40), (-100, 10, -.36), (-60, 120, -.30), (50, 100, -.34), (0, -20, -.54))], 0, .12)
+    put(f, PALE, 'arm_r_c')
+    for x, y, d, h, i in ((112, -42, .12, (.23, .28, .33), 41), (56, 78, .50, (.23, .20, .22), 42), (6, 134, .46, (.27, .22, .22), 43), (100, 66, -.10, (.19, .26, .26), 44)): put(boulder(c + side(x, y, d), h, i, ('y', 12)), PALE if i != 44 else STONE, 'arm_r_c')
+    shard_(c + side(-50, -84, .12), (.12, .0, 1), .74, .20, ROSY, 7, 'arm_r_c'); shard_(c + side(-92, -34, .14), (.12, .1, 1), .62, .18, DUSKY, 8, 'arm_r_c'); shard_(c + side(-124, 20, .12), (.30, .1, 1), .46, .15, DUSKY, 9, 'arm_r_c')
 
-    # Legs ---------------------------------------------------------------------
-    for sx, s in ((-1, 'l'), (1, 'r')):
-        n = 'leg1_%s_' % s
-        put(block((sx * .50, .05, 1.36), (.29, .30, .34), 41 + sx, ('y', -9 * sx)), BROWNST, n + 'a'); put(block((sx * .42, .22, 1.24), (.20, .16, .24), 44 + sx, ('y', -9 * sx)), BROWNST, n + 'a')
-        put(block((sx * .54, .20, 1.0), (.18, .16, .15), 47 + sx), DARKST, n + 'b')
-        put(block((sx * .58, -.02, .52), (.42, .40, .50), 50 + sx, taper=.74, jitter=.12), STONE, n + 'b')
-        put(block((sx * .56, .20, .72), (.24, .20, .28), 53 + sx, taper=.8), STONE2, n + 'b')
-        for x, y, h, w, c_ in ((.74, .40, .20, .24, STONE2), (.42, .44, .24, .25, '#8d7880'), (.60, -.34, .17, .26, STONE)): put(block((sx * x, y, h - .01), (w, .24, h), int(x * 100) + sx, taper=.62, jitter=.14), c_, n + 'c')
+    # Legs ------------------------------------------------------------------------
+    put(boulder((.52, .06, 1.58), (.36, .34, .36), 51, ('y', -20)), BROWNST, 'leg1_r_a'); put(boulder((.62, .12, 1.22), (.25, .28, .17), 52, ('y', 6)), BROWNST, 'leg1_r_a')
+    put(boulder((-.50, .06, 1.50), (.29, .33, .46), 53, ('y', 12)), BROWNST, 'leg1_l_a'); put(boulder((-.60, .12, 1.14), (.20, .24, .14), 54), DARKST, 'leg1_l_b')
+    put(boulder((.68, -.02, .60), (.50, .44, .61), 56, taper=.56, jitter=.10, cut=.50), STONE, 'leg1_r_b'); put(boulder((-.68, -.02, .56), (.44, .42, .57), 58, taper=.62, jitter=.10, cut=.50), STONE, 'leg1_l_b')
+    def foot(x, y, h, seed, bone, c=PALE, peak=.25): m = boulder((x, y, h[2] * .42), h, seed, None, .50, .12, .5, 0, peak); m.v[:, 2] = np.maximum(m.v[:, 2], .0); put(m, c, bone)
+    foot(.70, .42, (.50, .34, .40), 61, 'leg1_r_c'); foot(1.02, .32, (.26, .26, .24), 62, 'leg1_r_c', ('#4c3d40', '#8c7270', '#b89c92')); foot(-.86, .42, (.42, .32, .31), 63, 'leg1_l_c'); foot(-.44, .36, (.22, .22, .17), 64, 'leg1_l_c', STONE)
+    foot(.66, -.36, (.40, .26, .24), 65, 'leg1_r_c', STONE); foot(-.68, -.36, (.38, .26, .22), 66, 'leg1_l_c', STONE)
 
-    # Chips and edges that stand out
-    for x, y, z, sz, c_, b in ((-.80, .52, 3.02, .13, STONE, 'body'), (-.25, .52, 2.93, .11, STONE2, 'body'), (.62, .50, 2.78, .13, STONE, 'body'), (.68, .46, 2.36, .13, DARKST, 'body'), (-.66, .50, 2.20, .11, STONE, 'body'), (.20, .46, 1.90, .09, STONE2, 'body'), (-.16, .48, 1.92, .08, STONE, 'body'),
-            (-1.20, .36, 2.98, .15, STONE, 'arm_l_a'), (-1.46, .16, 2.80, .13, STONE2, 'arm_l_a'), (1.32, .28, 2.98, .12, STONE, 'arm_r_a'), (1.02, .36, 2.58, .12, DARKST, 'arm_r_a'), (.98, .10, 3.12, .13, STONE2, 'arm_r_a'),
-            (.80, .22, .84, .13, STONE2, 'leg1_r_b'), (.36, .30, .46, .12, STONE, 'leg1_r_b'), (.90, .10, .40, .14, STONE, 'leg1_r_b'), (-.82, .20, .80, .13, STONE2, 'leg1_l_b'), (-.36, .32, .52, .13, STONE, 'leg1_l_b'), (-.90, .06, .36, .14, STONE, 'leg1_l_b'), (.70, .24, 1.50, .12, BROWNST, 'leg1_r_a'), (-.70, .24, 1.48, .12, BROWNST, 'leg1_l_a'),
-            (.55, -.40, .70, .16, STONE2, 'leg1_r_b'), (-.60, -.40, .66, .17, STONE2, 'leg1_l_b'), (.62, -.60, 2.86, .15, STONE2, 'body'), (-.66, -.56, 2.98, .14, STONE2, 'body'), (.10, -.62, 2.72, .14, DARKST, 'body'), (.22, -.52, 2.16, .13, STONE, 'body'), (-.26, -.50, 2.06, .12, STONE, 'body'),
-            (2.10, .52, 1.62, .15, STONE2, 'arm_r_c'), (1.62, .66, 1.86, .14, STONE, 'arm_r_c'), (1.95, -.34, 1.40, .17, STONE, 'arm_r_c'), (-1.44, -.38, 1.72, .15, STONE2, 'arm_l_c')):
-        put(rock((x, y, z), (sz, sz * .9, sz * .85), int(abs(x * 700 + z * 90)), 13, .014), c_, b)
-
-    # Head -----------------------------------------------------------------------
-    h = V(0, .66, 2.98); hd = lambda pts, bev=.014: hull([h + V(sx * x, y, z) for x, y, z in pts for sx in (-1, 1)], bev)
-    put(hd([(.25, .12, .06), (.31, -.06, .13), (.04, .24, .12), (.17, .11, .28), (.04, .03, .35), (.21, -.26, .30), (.05, -.32, .36), (.28, -.26, .02), (.1, -.26, -.12)]), STONE2, 'head')
-    put(hd([(.035, .245, -.03), (.20, .15, .02), (.035, .17, -.37), (.13, .13, -.24), (.05, -.05, -.26), (.22, -.02, -.06), (.035, .26, -.16)]), STONE, 'head')
-    k.add(hull([h + V(*p) for p in ((-.01, .29, .025), (-.01, .22, .12), (-.31, .10, .175), (-.31, .13, .105), (-.27, -.02, .20), (-.15, .245, .06), (-.17, .19, .14))], .010), lighter(STONE2, 1.1), 'slate', 'head', smooth=False, mirror=True)
-    e = h + V(-.125, .205, -.012); k.bones['eye_l']['at'] = e; k.bones['eye_r']['at'] = e * V(-1, 1, 1); fr = frame(e, (-.32, 1, -.05), (-.30, 0, 1))
-    k.add(hull([(x, y, z) for x, y in ((-.095, .010), (-.02, .036), (.075, .018), (.10, -.012), (.02, -.042), (-.055, -.030)) for z in (-.03, .022)], .004).at(fr), PINK, 'glow', 'eye_l', smooth=False, glow=1.0, mirror=True)
-    k.add(ball((0, 0, .020), (.022, .012, .008), 2).at(fr), '#ffe0fa', 'eye', 'eye_l', glow=1.0, mirror=True)
-    for b, t, w in (((-.20, -.06, .24), (-.34, -.34, .48), .10), ((-.27, -.06, .06), (-.40, -.20, .15), .065)):
-        k.add(cone(h + V(b), h + V(t), w, (-.03, .02, 0), 5, 4, power=.9), along(h + V(b), h + V(t), (0, STONE), (1, '#a98c9c')), 'slate', 'head', smooth=False, mirror=True)
+    # Head: a helmet with a long chin, sunk between the shoulders ---------------------
+    h = V(0, .68, 3.07); hd = lambda pts, bev=.012: hull([h + V(sx * x, y, z) for x, y, z in pts for sx in (-1, 1)], bev)
+    put(hd([(.31, .13, .13), (.36, -.06, .13), (.0, .345, .035), (.02, .30, .13), (.17, .245, .085), (.20, .10, .32), (.02, .14, .40), (.25, -.28, .36), (.06, -.34, .46), (.33, -.30, .10), (.12, -.30, -.12)]), PALE, 'head')
+    put(hd([(.04, .255, -.02), (.21, .15, .02), (.035, .18, -.40), (.12, .13, -.26), (.05, -.05, -.28), (.23, -.02, -.10), (.035, .275, -.15)]), PALE, 'head')
+    e = h + V(-.130, .215, .000); k.bones['eye_l']['at'] = e; k.bones['eye_r']['at'] = e * V(-1, 1, 1); fr = frame(e, (-.32, 1, -.05), (-.30, 0, 1))
+    k.add(hull([(x, y, z) for x, y in ((-.105, .012), (-.02, .046), (.085, .024), (.11, -.012), (.02, -.050), (-.065, -.040)) for z in (-.03, .010)], .004).at(fr), '#301a38', 'velvet', 'head', smooth=False, mirror=True)
+    k.add(hull([(x, y, z) for x, y in ((-.078, .008), (-.02, .026), (.060, .014), (.078, -.008), (.02, -.030), (-.045, -.024)) for z in (-.03, .024)], .004).at(fr), PINK, 'glow', 'eye_l', smooth=False, glow=.75, mirror=True)
+    k.add(ball((0, 0, .022), (.024, .009, .006), 2).at(fr), '#ffb4ec', 'eye', 'eye_l', glow=.8, mirror=True)
 
     # Saddle: a pilot's seat on the shoulders ---------------------------------------
     top = V(0, -.30, 3.70); red = SEAT

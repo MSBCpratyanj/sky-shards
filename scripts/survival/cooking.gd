@@ -2,7 +2,7 @@ extends Node3D
 ## The fires where one can cook. Up to three dishes at once stand on each; when one is done it goes into the inventory.
 ## Nothing burns, and what lies on a fire that is taken down comes back.
 
-const Save = preload("res://scripts/save_game.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
 const Dishes = preload("res://scripts/survival/dishes.gd")
 
 const RECIPES := "res://data/cooking.json"

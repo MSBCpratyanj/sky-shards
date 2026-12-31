@@ -55,7 +55,7 @@ func _water(mesh: Mesh) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/boss_tide.gdshader")
+	material.shader = load("res://shaders/bosses/boss_tide.gdshader")
 	node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visible = false
@@ -113,7 +113,7 @@ static func _bubble() -> MeshInstance3D:
 		_ball.radial_segments = 28
 		_ball.rings = 14
 		_film = ShaderMaterial.new()
-		_film.shader = load("res://shaders/boss_bubble.gdshader")
+		_film.shader = load("res://shaders/bosses/boss_bubble.gdshader")
 	var node := MeshInstance3D.new()
 	node.mesh = _ball
 	node.material_override = _film

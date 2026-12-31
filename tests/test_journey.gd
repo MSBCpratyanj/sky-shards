@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## One long day in the outer sky, with what the tests of single systems leave out: through a gate in the saddle, small and
 ## large friends at a dungeon, saving while inside, a knock-out on an isle and in a hall, the way home on the mount.
 ## --mount=glimmerfin or another species that can be ridden

@@ -1,13 +1,16 @@
 # Making a creature
 
 `species/<id>.py` describes one creature and its saddle with the functions of `kit.py`. `species/mossback.py` is
-the finished example: read it and the comments in `kit.py` first.
+the finished example: read it and the comments in `kit.py` first. All 24 creatures and the six bosses are modelled with `sculpt.py`,
+see "Clay and paint". Species borrow helpers from each other (`riftclaw.py`, `ashstalker.py`, `stormshell.py`, `hollowjaw.py`,
+`rimehorn.py`, `mycel_matron.py`): search for `from <id> import` before changing one of these.
 
     python tools/creatures/build.py mossback                      pictures only (concept art beside the model)
     python tools/creatures/build.py mossback --angles 0 90s 180   other views; s = with saddle; at most 3 at once
-    python tools/creatures/build.py mossback --full               textures and GLB files in assets/creatures
+    python tools/creatures/build.py mossback --guide [0 0s 90]    the light and view of the field guide, beside the drawing
+    python tools/creatures/build.py mossback --full               textures and GLB files in assets/creatures/<id>
 
-Look at `tools/creatures/preview/<id>.png` after each build. Afterwards the game must import the new files:
+Look at `tools/creatures/preview/<id>.png` (`<id>_guide.png` with `--guide`) after each build. Afterwards the game must import the new files:
 `Godot --headless --path . --import`.
 
 ## Rules
@@ -17,62 +20,33 @@ Look at `tools/creatures/preview/<id>.png` after each build. Afterwards the game
 - Follow the concept art in `docs/reference/<id>.png` and `<id>_saddle.png`: silhouette, proportions, colours, and
   every distinctive part. No bare balls and cylinders: melt bodies with `blend`, cover them with plates, feathers,
   leaves, spikes, wool lumps...
-- Triangles: creature 14 000 - 24 000, all saddle layers together under 14 000. Many small leaves: `thin=True`.
+- Triangles: creature 14 000 - 24 000 (up to 37 000 where feathers, leaves or wool need it), all saddle layers together under 14 000. Many small leaves: `thin=True`.
 - `build(k)` first makes the bones, then the creature (`k.layer` is None), then the saddle layers. Parts that straps
   should lie on need `fit=True` (the trunk; not legs, not loose leaves). Everything must be `add`ed before
   straps are laid.
 - `k.view = 'right'` when the concept art looks to the right. `k.zoom` > 1 brings the camera nearer.
 
-## Bones
+## Clay and paint (`sculpt.py`)
 
-| Name | What |
-|---|---|
-| `root` | at 0, 0, 0. Parent of `body` only |
-| `body` | middle of the trunk; everything hangs on it |
-| `chest` | optional, front of a long trunk, child of `body` |
-| `neck1`..`neckN`, `head`, `jaw` | in a row. Long serpents: neck bones forward and tail bones backward from `body` |
-| `eye_l` | exactly at the eye ball, child of `head`. Blinking squashes it |
-| `ear_l` | child of `head` |
-| `leg1_l_a`, `_b`, `_c` | hip, knee, foot (the ankle, close above the ground, with `tail` at the toes). `leg1` is the front pair, then `leg2`... The knee must be a little bent. Two-legged: only `leg1` |
-| `arm_l_a`, `_b`, `_c` | shoulder, elbow, hand: arms and scythes |
-| `wing_l_a`, `_b`, `_c`; `wing2_l_a`... | shoulder, elbow, wrist. Rest pose: spread out to the sides, nearly level (the game raises, beats and folds them) |
-| `tail1`..`tailN`; two tails: `tail_l_1`..`tail_l_N` | |
-| `ant_l_1`..`ant_l_N` | feelers, eye stalks |
-| `tent1_1`..`tent1_N`, `tent2_1`... | hanging arms, numbered around the body |
-| `petal1`..`petalN` | around the head or bell, the bone at the foot of the petal, `tail` at its tip |
-| `crest1`..., `fin1`... | anything else that may sway, child of what it grows on |
+`from sculpt import *` also brings everything of `kit.py`. How a species is made with it:
 
-Only names ending in `_l` or containing `_l_` are written; the right side is made automatically (also for parts
-with `mirror=True`). Soft parts get a list of bones, hard parts one bone.
+1. `k.guide = dict(size, turn, high, at, wide, lens)`: the camera of the drawing, so that `--guide` shows both from the same side.
+   `size` is (720, 598) for the upper row of the field guide and (720, 660) for the lower one. `k.guide_pose = {bone: (x, y, z)}` in
+   degrees poses wings and tail for these pictures only.
+2. **Clay**: `c = Clay(.02)`, then `c.ball`, `c.limb` (only the left half, x <= 0), `c.floor()` for flat soles, `body = c.mesh(8000)`.
+   Shapes flow into each other over `soft` metres. This gives heavy legs, cheeks and shoulders in one skin.
+   `c.near('leg', v)` tells how far points are from the shapes with this tag, for colours that follow the anatomy.
+3. `skin_of(k, body)`: `on_body`, `hug`, `moss` now lie on this mesh.
+4. **Parts**: `plume` (feathers, petals, leaves, ears), `slate` (stone), `plank` (split wood), `moss`, `bloom`, `gemstone`, `fin`, `eye2`, `line` (mouth).
+5. **Paint**: the surfaces in `PAINT` (`hide`, `leafscale`, `coat`, `velvet`, `plume`, `quill`, `leaf2`, `timber`, `honey`...).
+   `over=(colour, field, soft)` lays a second colour over the first with a border that stays sharp.
+6. `k.texture = 2048` for these bodies, and `k.warm = True`: the bake corrects creams and purples for the cool light of the game (`.1` keeps strong purples, as on Sporefang; `k.green = 1` keeps teal from turning blue, as on Prismtail; `k.light = 1.4` keeps cream fur from turning brown, as on Lanternmoth).
 
-`k.sockets(seat, hand, foot, parent, mouth, 'head', top)`: `seat` is the middle of the cushion's upper side,
-`hand` the left end of the grip, `foot` the left stirrup step, `mouth` in front of the mouth, `top` a little above the
-head (or the highest point). The rider is 1.8 m tall. So that arms and legs can reach, the hand is at most 0.48 m in front
-of the seat and 0.15 - 0.35 m above it, 0.14 - 0.25 m to the side; the foot is at most 0.70 m from the seat, below it.
+7. `PAINT[...] = dict(..., lay=.75)`: skin under a lock or plate that lies on it keeps its colour. Without it the bake makes it dark, and
+   that shows when a limb moves and the lock slides (Skyrill).
 
-## Saddle layers
+`--full` builds of several people wait in one line; four run at once (`BUILDS=2` for fewer, when memory is short).
 
-`k.layer = ...` before the parts. Each saddle needs all six, and each must add something visible:
-
-| Layer | What |
-|---|---|
-| `saddle` | the basic saddle alone: seat, grip, straps with buckles, stirrups. Complete and well fastened |
-| `reinforced` | metal rims, plates and fittings added at the first upgrade |
-| `advanced` | glowing crystals and the finest details, added at the second |
-| `armor` | protective plates for the creature |
-| `bags` | satchels, rolls, crates |
-| `decor` | banners, lanterns, reins |
-
-All together look like the concept art. The seat faces forward, nothing covers the mouth, eyes, wings or joints, straps lie on
-the body (use `k.girth`, `k.loop`, `k.on_body`), and nothing sticks through the place of the rider: 0.5 m wide and
-1.1 m high above the seat.
-
-## Bosses
-
-As a creature, without saddle and `sockets`. What helps with a body of 5 to 9 m (see `species/sandmaw.py`):
-
-| Call | Does |
-|---|---|
-| `large(2.5)` at the start | Coarser pieces of all kinds, so that the size does not cost triangles |
-| `k.add(..., group='plate1')` | A mesh of its own with this name: it can be hidden or lit in the game |
-| `k.preview`, `k.preview_hide`, `k.preview_box`, `k.preview_low`, `k.preview_from` | Pose, hidden meshes and view of the pictures only |
+- `group='bare'` (or `k.group = 'bare'` for several parts): what is in the way of the rider. The game hides it while the creature
+  wears a saddle (`rig.gd`, `dress()`), for example the crystal of the Mossback or the blanket roll of the Coralstrider.
+- Parts that lie on skin which bends (gills beside a wing) need the bone `'skin'`, else they sink in when it moves.

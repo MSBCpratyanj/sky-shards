@@ -29,8 +29,8 @@ Pictures: [Sporewood](showcase/isles_b/sporewood.jpg), [by night](showcase/isles
 | Level, animals, boss, climate, map colour | `data/isles/<id>.json` |
 | Models, small plants, map symbols (`LOOKS`) | `scripts/biomes/<id>.gd` |
 | Shared shapes and materials | `scripts/biomes/growth.gd`: `lathe()`, `flesh()`, `stone()`, `versions()`, `cliffs()` |
-| Skin of mushrooms, corals and shells | `shaders/growth.gdshader`. The alpha of a colour says how much it shines: write colours with alpha 0 |
-| Grounds | `reefsand`, `reefrock`, `mycel`, `karst` in `tools/make_textures.py` |
+| Skin of mushrooms, corals and shells | `shaders/world/growth.gdshader`. The alpha of a colour says how much it shines: write colours with alpha 0 |
+| Grounds | `reefsand`, `reefrock`, `mycel`, `karst` in `tools/assets/make_textures.py` |
 
 New things any isle can use:
 

@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## The bosses: a simple scripted player who runs, jumps, dodges and strikes with the real physics and weapons beats each
 ## of them; one who stands still loses. Also warnings, weak points, tiers, gifts, saving, fleeing, trophies, what is left
 ## afterwards. A flat court high in the air, as the dungeons have one.
@@ -6,12 +6,12 @@ extends "res://tests/expansion_test.gd"
 
 const Rec = preload("res://scripts/creatures/record.gd")
 const Boss = preload("res://scripts/bosses/boss.gd")
-const Modes = preload("res://scripts/modes.gd")
+const Modes = preload("res://scripts/saves/modes.gd")
 const RADIUS := 20.0
 const LONG := 1500.0 ## seconds of the game
 const REACTION := 0.28 ## seconds until the scripted player has seen a warning
 const TRIAL := {
-	"name": "Trial", "title": "the Plain One", "script": "res://tests/boss_trial.gd", "model": "obsidian_warden", "level": 7, "size": [1.3, 2.6, 1.4], "gait": "four", "speed": [2.4, 5.0],
+	"name": "Trial", "title": "the Plain One", "script": "res://tests/support/boss_trial.gd", "model": "obsidian_warden", "level": 7, "size": [1.3, 2.6, 1.4], "gait": "four", "speed": [2.4, 5.0],
 	"health": 2200, "wake": 3.0, "colors": ["ff8a5a", "ffd9a0"], "keep": [3.0, 7.0], "stagger": 0.08,
 	"zones": [{ "bone": "body", "r": 1.3 }, { "bone": "head", "r": 0.7, "weak": true }],
 	"poses": { "rear": { "body": [18, 0, 0] }, "hit": { "body": [-14, 0, 0] }, "open": { "body": [-10, 0, 0], "head": [-20, 0, 0] } },

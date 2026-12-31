@@ -31,11 +31,11 @@ Standard is the balance of before there were modes; every home from before is pl
 
 | File | Task |
 |---|---|
-| `scripts/homes.gd` | The files of all homes. Static functions, knows nothing of the game |
-| `scripts/save_game.gd` | Plays one home: `open_home`, `new_home`, `copy_home`, `rename_home`, `set_mode`, `delete_home`. Each returns the reason if it refuses |
-| `scripts/hud_homes.gd` | The page |
-| `scripts/home_picture.gd` | The small picture |
-| `data/modes.json`, `scripts/modes.gd` | The modes and the one place that reads them |
+| `scripts/saves/homes.gd` | The files of all homes. Static functions, knows nothing of the game |
+| `scripts/saves/save_game.gd` | Plays one home: `open_home`, `new_home`, `copy_home`, `rename_home`, `set_mode`, `delete_home`. Each returns the reason if it refuses |
+| `scripts/ui/pages/hud_homes.gd` | The page |
+| `scripts/saves/home_picture.gd` | The small picture |
+| `data/modes.json`, `scripts/saves/modes.gd` | The modes and the one place that reads them |
 
 - The first home is `home.json` in the save folder, exactly where it was. A version of the game from before finds and reads it
   (the save version is still 4; the new key `home` in it only repeats name, mode and time played). That version does not see the other homes.

@@ -1,9 +1,9 @@
 extends RefCounted
 ## The dense jungle: giants on fins of root with lianas in their crowns, trees that stand on stilts, tree ferns, leaves as
-## large as a door, and what is left of a temple. See scripts/biomes.gd. Resin runs out of the golden resin trees.
+## large as a door, and what is left of a temple. See scripts/biomes/biomes.gd. Resin runs out of the golden resin trees.
 
-const Props = preload("res://scripts/world_props.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 const Carving = preload("res://scripts/biomes/carving.gd")
 
 const LOOKS := {

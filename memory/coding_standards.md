@@ -7,7 +7,7 @@ Taken from the existing code. There is no linter or formatter configuration.
 - Tabs. Two empty lines between functions. Long lines are normal (over 140 characters occur).
 - Files and functions `snake_case`, constants `UPPER_CASE`, private members with `_`. Preloaded scripts, inner classes and
   enums `PascalCase`.
-- **No `class_name`, no autoloads.** Share code with `const Save = preload("res://scripts/save_game.gd")`. The only
+- **No `class_name`, no autoloads.** Share code with `const Save = preload("res://scripts/saves/save_game.gd")`. The only
   global is `Gfx.instance`.
 - Static types everywhere, with return types. `:=` only where the type is clear; values from JSON, Dictionaries or
   untyped objects need a written type (`var x: float = ...`), or Godot cannot infer it.
@@ -18,7 +18,7 @@ Taken from the existing code. There is no linter or formatter configuration.
 
 ## Patterns to follow
 
-- A new system: script in `scripts/`, `setup(...)` with what it needs, created and connected in `main.gd`, saved through
+- A new system: script in `scripts/<feature>/` (see "Where things are" in [CLAUDE.md](../CLAUDE.md)), one line in `FOLDERS`, `setup(...)` with what it needs, created and connected in `main.gd`, saved through
   `save_data()` / `load_data()` (see [database_schema.md](database_schema.md)). It reports by signals and does not reach into others.
 - A function that may refuse returns the reason as text, `""` = allowed: `problem(spec)`, `craft_problem(recipe)`,
   `ride_problem()`. The interface shows the text.
@@ -40,17 +40,17 @@ Taken from the existing code. There is no linter or formatter configuration.
 ## Python tools
 
 Small scripts with a text at the top on how to run them. They write into `assets/` or `data/`. If a generator exists
-(`tools/data/*.py`, `tools/make_textures.py`, `tools/creatures`), change it together with its output.
+(`tools/data/*.py`, `tools/assets/make_textures.py`, `tools/creatures`), change it together with its output.
 
 ## Tests
 
 Tests are `SceneTree` scripts in `tests/`, without a framework. They print `PASS` / `FAIL` lines and
 `Results: N failed`, and exit with 0 or 1 (2 = out of time). They set `Save.folder`, `Save.forced` and `Controls.forced`, so
-they never touch the player's save or mouse. Creature tests share `tests/creature_test.gd`.
+they never touch the player's save or mouse. Creature tests share `tests/support/creature_test.gd`.
 
 | Test | Checks | Run with |
 |---|---|---|
-| `check_scripts.gd` | every script loads | `--headless` |
+| `check_scripts.gd` | every script loads, none lies outside a folder | `--headless` |
 | `test_grid.gd`, `test_seams.gd` | building rules, shores of docked islands | `--headless` |
 | `smoke.gd` | the game starts | `--headless` |
 | `test_taming.gd`, `test_riding.gd` | all 24 species (`--only=a,b`, `--limit=400`) | `--headless --fixed-fps 60` |
@@ -78,11 +78,11 @@ they never touch the player's save or mouse. Creature tests share `tests/creatur
 | `test_release_home.gd` | a home of an earlier version opens with everything in it, also after a journey (`--isles=1,dunes`, `--home=` for another file) | `--headless --fixed-fps 60` |
 | `test_mishaps.gd` | what once went wrong around dungeons and bosses (`--isles=1,frost`, `--only=beaten,tamed,stays,whistle,photo,images,finished,dying`, one of them) | `--headless --fixed-fps 60` |
 | `play_bot.gd` | plays by itself and looks for errors, holes, places without a way out | `--headless --fixed-fps 60` |
-| `land_cost.gd` | what each part of an island costs the graphics card | `run_hidden.ps1` |
+| `speed/land_cost.gd` | what each part of an island costs the graphics card | `run_hidden.ps1` |
 | `test_save.gd`, `test_anchor.gd`, `test_build.gd`, `test_game.gd`, `test_settings.gd` | what the name says | `run_hidden.ps1` |
-| `bench.gd` | frames per second; run nothing else meanwhile | `run_hidden.ps1` |
-| `creature_cost.gd` | time of the creature code | `--headless` |
-| `shot*.gd`, `make_portraits.gd` | pictures to look at | `run_hidden.ps1` |
+| `speed/bench.gd` | frames per second; run nothing else meanwhile | `run_hidden.ps1` |
+| `speed/creature_cost.gd` | time of the creature code | `--headless` |
+| `pictures/shot*.gd`, `pictures/make_portraits.gd` | pictures to look at | `run_hidden.ps1` |
 
 - **All of them:** `python tools/test_all.py` (30 to 60 minutes), or only some: `python tools/test_all.py boss_ du_`.
 - `run_hidden.ps1` keeps test settings in `.godot/test_user` and returns 5 if `-Limit` (60 s) is exceeded.

@@ -1,6 +1,6 @@
 extends RefCounted
 ## The trophies of the Mycel Matron, Tidecrown and Facet as building parts: the finished models of
-## assets/creatures/boss_trophies.glb (made by tools/creatures/species/boss_trophies.py). Called by part_shapes.gd.
+## assets/creatures/boss_trophies/boss_trophies.glb (made by tools/creatures/species/boss_trophies.py). Called by part_shapes.gd.
 ## And as things that lie there, for weapon_models.gd.
 
 const Rig = preload("res://scripts/creatures/rig.gd")

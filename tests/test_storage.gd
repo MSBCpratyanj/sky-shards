@@ -1,9 +1,9 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## Crates, paying from them, rebuilding in stone, and the view from above. Headless.
 ## --only=crates,paying,upgrade,above,saving
 
-const Grid = preload("res://scripts/building_grid.gd")
-const Houses = preload("res://tests/houses.gd")
+const Grid = preload("res://scripts/building/building_grid.gd")
+const Houses = preload("res://tests/support/houses.gd")
 
 var said: Array[String] = []
 var b: Node3D
@@ -217,7 +217,7 @@ func paying() -> void:
 ## The house of stone becomes one of crystal.
 func crystal(home: Object, bodies: Array, door: Node3D, garden: Node3D) -> void:
 	var up: Node = b.upgrade
-	var shapes: Script = load("res://scripts/part_shapes.gd")
+	var shapes: Script = load("res://scripts/building/part_shapes.gd")
 	var three: Array = b.parts.filter(func(def: Dictionary) -> bool: return def["styles"].has("crystal")).map(func(def: Dictionary) -> String: return def["id"])
 	check(three.size() == 13, "13 parts can be of crystal: %s" % ", ".join(three))
 	for id: String in three:
@@ -259,7 +259,7 @@ func upgrade() -> void:
 	var home: Object = built["building"]
 	var two: Array = b.parts.filter(func(def: Dictionary) -> bool: return def["styles"].has("wood") and def["styles"].has("stone")).map(func(def: Dictionary) -> String: return def["id"])
 	print("INFO in both materials: %s" % ", ".join(two))
-	var shapes: Script = load("res://scripts/part_shapes.gd")
+	var shapes: Script = load("res://scripts/building/part_shapes.gd")
 	for id: String in two:
 		var shape: String = b.definition(id)["shape"]
 		var wood: Array = shapes.get_shape(shape, "wood")["solids"]

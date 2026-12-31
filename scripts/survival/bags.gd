@@ -2,9 +2,9 @@ extends Node3D
 ## What was lost in a fall or a knock-out lies in a small bag under a beam of light until it is picked up. A bag is only
 ## ever put where one can walk to it: not on islands that still drift or on a wreck, but at the shore of home instead.
 
-const Save = preload("res://scripts/save_game.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
 const Cooking = preload("res://scripts/survival/cooking.gd")
-const Builder = preload("res://scripts/part_builder.gd")
+const Builder = preload("res://scripts/building/part_builder.gd")
 
 const NEAR := 50.0 ## the ground under a bag is only looked at from here; further away it may not be solid now
 const LOOK := 1.5 ## seconds between two looks at the ground
@@ -217,7 +217,7 @@ static func _beam_mesh(high: float) -> CylinderMesh:
 		_light.cap_top = false
 		_light.cap_bottom = false
 		var look := ShaderMaterial.new()
-		look.shader = preload("res://shaders/bag_light.gdshader")
+		look.shader = preload("res://shaders/effects/bag_light.gdshader")
 		_light.material = look
 	return _light
 

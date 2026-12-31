@@ -1,11 +1,16 @@
 """Fills the empty space between the pieces of the creature textures with the nearest colours.
 Without it, that black shows as dark seams when a creature is seen from further away.
 Run after build.py --full:  python tools/creatures/fill_gaps.py [id ...]"""
-import sys, pathlib
+import sys, pathlib, time
 import numpy as np
 from PIL import Image
 
 FOLDER = pathlib.Path(__file__).resolve().parents[2] / "assets/creatures"
+
+
+def place(name):
+    """Each creature has a folder of its own; its saddle lies there too."""
+    return FOLDER / name.removesuffix("_saddle")
 
 
 def shrink(a, w):
@@ -23,7 +28,7 @@ def fill(a, w):
 
 
 def run(name):
-    maps = {m: Image.open(FOLDER / f"{name}_{m}.png") for m in ("albedo", "normal", "orm")}
+    maps = {m: Image.open(place(name) / f"{name}_{m}.png") for m in ("albedo", "normal", "orm")}
     used = np.asarray(maps["orm"].convert("RGB"))[..., 1:2] > 3 # nothing is perfectly smooth
     if used.mean() > 0.999:
         return "done before"
@@ -32,10 +37,21 @@ def run(name):
         full = fill(a, used.astype(np.float32))
         if m == "albedo" and a.shape[2] == 4: # gaps do not glow
             full[..., 3:] = np.where(used, a[..., 3:], 0)
-        Image.fromarray(np.clip(full + 0.5, 0, 255).astype(np.uint8), image.mode).save(FOLDER / f"{name}_{m}.png", optimize=False)
+        mode = image.mode
+        image.close() # Windows replaces no file that is open
+        new, old = place(name) / f"{name}_{m}.new", place(name) / f"{name}_{m}.png"
+        Image.fromarray(np.clip(full + 0.5, 0, 255).astype(np.uint8), mode).save(new, "PNG", optimize=False)
+        for i in range(90): # another program may hold the file for a moment
+            try:
+                new.replace(old)
+                break
+            except OSError:
+                if i == 89:
+                    raise
+                time.sleep(1)
     return "%.0f %% used" % (used.mean() * 100)
 
 
-names = sys.argv[1:] or sorted({p.name[:-len("_orm.png")] for p in FOLDER.glob("*_orm.png")})
+names = sys.argv[1:] or sorted({p.name[:-len("_orm.png")] for p in FOLDER.glob("*/*_orm.png")})
 for name in names:
     print(name, run(name))

@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## All five ruins: puzzles from start to end, resets, friends as another way, fragments, relics,
 ## the island pulled home with its ruin, resonance, and saving.
 

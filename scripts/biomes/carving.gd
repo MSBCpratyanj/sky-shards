@@ -2,9 +2,9 @@ extends RefCounted
 ## Shapes that the biomes bones, salt and jungle share: bodies along a curve that need not be round, worn blocks, and
 ## the materials of world_props.gd in other colours. All functions are static.
 
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Props = preload("res://scripts/world_props.gd")
-const Mats = preload("res://scripts/materials.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const Mats = preload("res://scripts/core/materials.gd")
 
 
 # --- Materials --------------------------------------------------------------

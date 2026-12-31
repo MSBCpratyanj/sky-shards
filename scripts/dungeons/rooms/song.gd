@@ -102,7 +102,7 @@ func furnish() -> void:
 		quad.rings = 8
 		orb.mesh = quad
 		var glow := ShaderMaterial.new()
-		glow.shader = load("res://shaders/fx_orb.gdshader")
+		glow.shader = load("res://shaders/effects/fx_orb.gdshader")
 		glow.set_shader_parameter("color", tone)
 		orb.material_override = glow
 		orb.position = Vector3(0, -1.2, 0)

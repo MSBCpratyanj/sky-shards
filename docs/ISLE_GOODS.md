@@ -39,8 +39,8 @@ Made at a workbench, one of each. A new one is worn at once if a place is free. 
 
 | What | Where |
 |---|---|
-| Models, coloured light of the prism lamp | `scripts/outer/goods.gd` (called by `part_shapes.gd` and `building.gd`) |
-| Cloth; rays | `shaders/part_silk.gdshader`; `shaders/part_rays.gdshader` |
+| Models, coloured light of the prism lamp | `scripts/outer/goods.gd` (called by `scripts/building/part_shapes.gd` and `scripts/building/building.gd`) |
+| Cloth; rays | `shaders/building/part_silk.gdshader`; `shaders/building/part_rays.gdshader` |
 | `gives` of a charm | `data/sky_gear.json`: `no_<climate>` and `no_<harm>` are read by `outer/climate.gd` and `player.afflict()`, `recovery`, `sink`, `glide` by `player.gd` |
 | `effects` of a dish | `data/survival.json`; `fresh` is in the cures of `data/outer.json`, `glow` in `sky/charms.gd`, `swim` becomes `player.tide` |
 | `eases` of a part (`fire`, `water`) | `data/parts.json`, read by `outer/climate.gd`, and by `sound/surroundings.gd` for its sound. One cannot cook at a brazier |

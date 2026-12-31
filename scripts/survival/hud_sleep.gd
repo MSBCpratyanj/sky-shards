@@ -4,8 +4,8 @@ extends Control
 
 signal closed
 
-const Style = preload("res://scripts/hud_style.gd")
-const Controls = preload("res://scripts/controls.gd")
+const Style = preload("res://scripts/ui/hud_style.gd")
+const Controls = preload("res://scripts/core/controls.gd")
 
 const DARK := 1.1 ## seconds until it is dark, then until the clock has run, then until one sees again
 const NIGHT := 1.9

@@ -2,7 +2,7 @@ extends SceneTree
 ## Loading time, fullscreen switch and saving/loading of the graphics settings.
 ## The player's own settings file is put back afterwards.
 
-const Gfx = preload("res://scripts/gfx.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
 var failed := 0
 
 

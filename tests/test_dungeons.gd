@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## The dungeons: every arrangement can be solved, each room can really be played, and nothing gets lost.
 ##   test_dungeons.gd -- --only=plan | light | weights | water | leaps | song | guards | rules | save | play --dice=1 [--isles=1,<isle>]
 ## All but `plan` need an isle: `--isles=1,<isle>`. In `play` a player walks, swims and jumps from the entrance to the treasure.

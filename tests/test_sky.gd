@@ -1,11 +1,11 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## Calendar, weather, island events, sky currents and the glider. Runs in parts with --only=
 ## calendar, weather, events, currents, glider or save; all of them without it.
 
 const Calendar = preload("res://scripts/sky/calendar.gd")
-const Houses = preload("res://tests/houses.gd")
-const Grid = preload("res://scripts/building_grid.gd")
-const Page = preload("res://scripts/journal/sky.gd")
+const Houses = preload("res://tests/support/houses.gd")
+const Grid = preload("res://scripts/building/building_grid.gd")
+const Page = preload("res://scripts/ui/journal/sky.gd")
 
 var sky: Node3D
 var p: Node

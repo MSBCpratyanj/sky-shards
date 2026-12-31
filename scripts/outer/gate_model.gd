@@ -1,7 +1,7 @@
 extends RefCounted
 ## A gate of the ancients: a standing ring of carved stones with a line of light in it, on round steps, held by two
 ## stones that lean in. The same model stands on every isle, in the colours of the isle, and smaller at home (part
-## `skygate`). The field of light in the ring is a mesh of its own, see shaders/gate_field.gdshader.
+## `skygate`). The field of light in the ring is a mesh of its own, see shaders/outer/gate_field.gdshader.
 
 const Builder = preload("res://scripts/ruins/ruin_builder.gd")
 const Looks = preload("res://scripts/ancient/looks.gd")

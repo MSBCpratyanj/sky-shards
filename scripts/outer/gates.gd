@@ -222,7 +222,7 @@ func _add_light(body: Node3D, size: float, color: Color) -> void:
 	field.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	field.visibility_range_end = 420.0
 	var glow := ShaderMaterial.new()
-	glow.shader = preload("res://shaders/gate_field.gdshader")
+	glow.shader = preload("res://shaders/outer/gate_field.gdshader")
 	glow.set_shader_parameter("color", color)
 	glow.set_shader_parameter("deep", Color(0.03, 0.05, 0.15).lerp(Color(color.r * 0.10, color.g * 0.10, color.b * 0.16), 0.5))
 	field.material_override = glow
@@ -254,7 +254,7 @@ func _add_light(body: Node3D, size: float, color: Color) -> void:
 	beam.visibility_range_begin_margin = 14.0
 	beam.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	var shine := ShaderMaterial.new()
-	shine.shader = preload("res://shaders/light_pillar.gdshader")
+	shine.shader = preload("res://shaders/effects/light_pillar.gdshader")
 	shine.set_shader_parameter("color", color)
 	beam.material_override = shine
 	if size > 0.9:

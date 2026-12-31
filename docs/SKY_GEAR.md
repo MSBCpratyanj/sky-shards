@@ -58,7 +58,7 @@ Four more are made at a workbench from what grows on the far isles: [ISLE_GOODS.
 
 | File | Content |
 |---|---|
-| `scripts/hook.gd` | looking for a hold, rope, pull; owns the parts below |
+| `scripts/player/hook.gd` | looking for a hold, rope, pull; owns the parts below |
 | `scripts/sky/charms.gd` | who gives which charm, what is worn. The sum is in `player.wears`: name -> number |
 | `scripts/sky/charged.gd` | charged crystals |
 | `scripts/sky/glider.gd`, `gear_models.gd`, `hud_hook.gd` | flight and wing, models and icons, brackets |

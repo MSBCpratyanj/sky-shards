@@ -6,7 +6,7 @@ extends "res://scripts/creatures/rig.gd"
 ## - `bend`, `shift` and `swell` for single bones, set by the script of the boss in every frame
 ## - parts of the model with their own light or that can be hidden: every mesh of the GLB whose name is given to light() or show_part()
 
-const Gfx = preload("res://scripts/gfx.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
 const EASES := { "soft": 0, "strike": 1, "heavy": 2 } ## soft in and out, fast at the end, fast at the start
 
 var bend := {} ## bone -> Vector3 (radians)

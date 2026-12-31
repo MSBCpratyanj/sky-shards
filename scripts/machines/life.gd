@@ -5,7 +5,7 @@ extends Node
 ## Pieces move inside the shader: a device that moves has a material of its own with up to five poses,
 ## all others share one per state (see look.gd). Only what works and stands near the player moves.
 
-const Shapes = preload("res://scripts/machine_shapes.gd")
+const Shapes = preload("res://scripts/machines/machine_shapes.gd")
 const Look = preload("res://scripts/machines/look.gd")
 const Energy = preload("res://scripts/machines/energy_models.gd")
 const Utility = preload("res://scripts/machines/utility_models.gd")

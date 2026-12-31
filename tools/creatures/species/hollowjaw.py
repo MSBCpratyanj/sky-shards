@@ -1,66 +1,7 @@
-from kit import *
-
+"""Hollowjaw, an armoured worm that comes up below its prey."""
+from stormshell import *
 
 # ---- helpers of this file
-
-def blade(base, way, up, length, width, ridge=.3, droop=.1, prof=(.35, .8, 1, .8, .02), rows=4, thick=.012, notch=0.0, under=True):
-    """Faceted feather, leaf or blade with a sharp middle ridge. notch: the foot edges reach back (zigzag seam)."""
-    w = unit(way); n = unit(V(up) - w * (V(up) @ w)); s = np.cross(w, n); v, f, t = [], [], []; q = 4 if under else 3
-    for i in range(rows + 1):
-        a = i / rows; half = np.interp(a, np.linspace(0, 1, len(prof)), prof) * width * .5
-        back = w * notch * length if i == 0 else 0
-        mid = V(base) + w * length * a - n * droop * length * a * a
-        v += [mid - s * half - back, mid + n * ridge * half, mid + s * half - back]; t += [a] * 3
-        if under: v.append(mid - n * thick * (1 - .7 * a)); t.append(a)
-    for i in range(rows):
-        a, b = i * q, i * q + q; f += [(a, a + 1, b + 1, b), (a + 1, a + 2, b + 2, b + 1)]
-        if under: f += [(a + 2, a + 3, b + 3, b + 2), (a + 3, a, b, b + 3)]
-    m = M(v, f); m.t = np.array(t); m.q = q
-    return m
-
-def blade_color(m, c0, c1, rim=1.22):
-    """From foot to tip c0 -> c1, lighter towards the edges."""
-    c = mix(c0, c1, m.t); e = np.arange(len(m.v)) % m.q
-    return np.clip(c * np.where((e == 0) | (e == 2), rim, .96)[:, None], 0, 1)
-
-def coat(k, center, axis, count, start, length, width, colors, bone, flow, lift=.14, skip=None, seed=0, kind='feather', rows=3, turn=0, sink=.015, fit=True, prof=(.5, 1, .9, .03), ridge=.35, droop=.1, smooth=22, thick=.012):
-    """One row of overlapping blades around the body."""
-    r = np.random.default_rng(seed); ax = unit(axis); w = unit(V(0, 0, 1) - ax * ax[2]); u = np.cross(ax, w); ms, cs = [], []
-    for i in range(count):
-        a = math.radians(turn) + 2 * math.pi * (i + start) / count; d = u * math.cos(a) + w * math.sin(a)
-        if skip and skip(d): continue
-        try: p, n = k.on_body(V(center) + d * 3, -d)
-        except AssertionError: continue
-        fl = V(flow); fl = unit(fl - n * (fl @ n))
-        m = blade(p - n * sink, unit(fl + n * lift + r.normal(0, .035, 3)), n, length * r.uniform(.9, 1.12), width * r.uniform(.92, 1.1), ridge, droop, prof, rows, thick)
-        c0, c1 = colors(d, r) if callable(colors) else colors
-        ms.append(m); cs.append(blade_color(m, c0, c1) * r.uniform(.88, 1.14))
-    if ms: k_later.append((join(ms), np.vstack(cs), kind, bone, smooth, fit))
-
-k_later = []   # rows are laid on the bare body first and added together afterwards
-def coat_done(k):
-    for m, c, kind, bone, smooth, fit in k_later: k.add(m, c, kind, bone, smooth=smooth, fit=fit)
-    k_later.clear()
-
-def wrap(k, stations, start, end, count=28, lift=.02, thick=.016, color=BROWN, kind='leather', piping=GOLD, pipe=.011, bone='skin', pipe_kind='metal'):
-    """Blanket or cuirass around the body: stations = (center, axis) from one edge to the other."""
-    L = [k.loop(c, a, start if np.ndim(start) == 0 else start[i], end if np.ndim(end) == 0 else end[i], count, lift) for i, (c, a) in enumerate(stations)]
-    n = len(L); v = []
-    for P, O in L: v += list(P + O * thick)
-    for P, O in L: v += list(P - O * .01)
-    N = n * count; f = []
-    for i in range(n - 1):
-        for j in range(count - 1):
-            a, b = i * count + j, (i + 1) * count + j
-            f += [(a, a + 1, b + 1, b), (N + a, N + b, N + b + 1, N + a + 1)]
-    rim = [j for j in range(count)] + [i * count + count - 1 for i in range(1, n)] + [(n - 1) * count + j for j in range(count - 2, -1, -1)] + [i * count for i in range(n - 2, 0, -1)]
-    for i in range(len(rim)): a, b = rim[i], rim[(i + 1) % len(rim)]; f.append((b, a, a + N, b + N))
-    m = M(v, f); mid = V(stations[n // 2][0]); q = len(f) and m.f[0]; nn = np.cross(m.v[q[1]] - m.v[q[0]], m.v[q[3]] - m.v[q[0]])
-    if nn @ (m.v[q[0]] - mid) < 0: m.f = [x[::-1] for x in m.f]
-    k.add(m, color, kind, bone, smooth=50)
-    if piping:
-        e = m.v[rim + [rim[0]]]; k.add(tube(e, pipe, 5, len(e)), piping, pipe_kind, bone, smooth=True)
-    return L
 
 def shield(k, at, out, down, size, color='#6d6677', trim=GOLD, bone='skin', point=.55, thick=.022, gem=None, bulge=.35):
     """Armour plate with a golden rim: size = half width, half height."""
@@ -101,13 +42,6 @@ def wide_stirrup(k, top, length, side=-1, size=.10, color=GOLD, bone='body', wid
     k.add(box(e + V(0, 0, -a * 1.58), (.045, a * .72, a * .06), .004), DARK, 'leather', bone)
     return e + V(0, 0, -a * 1.5)
 
-
-TAN, TAN2, ROSE, PURPLE, DEEP, SPIKE = '#bd897c', '#dcab98', '#a06c7c', '#6f4796', '#4c3270', '#a96c9c'
-TOOTH, TOOTH2, GEM, SEAT, HULL = '#dd9f74', '#ffe6c2', '#d44cf2', '#7d3a48', '#5c3a3c'
-X = V(1, 0, 0)
-# calm stone without cobbles, with bright chipped edges
-KINDS['slate'] = dict(cell=.42, crease=.07, jitter=.10, tilt=.09, noise=5, grain=.26, edge=.70, width=.020, rough=.80, fine=.0025)
-
 def lathe(stations, sides=20, close=(True, True)):
     """Body from rings (center, radius x, radius y, x way, y way) in a row."""
     v, f, t = [], [], []
@@ -120,118 +54,117 @@ def lathe(stations, sides=20, close=(True, True)):
     if close[1]: f.append(tuple(range((len(stations) - 1) * sides, len(stations) * sides)))
     m = M(v, f); m.t = np.array(t); return m
 
-def band(place, s0, s1, segs, span, zig, lift=(.01, .07, .11), seed=0, jitter=.012):
-    """Armour ring that opens towards s1. place(s, phi, r) = point; zig = how far each corner reaches out beyond s1."""
-    r = np.random.default_rng(seed); v, f = [], []; closed = span >= 180
-    ph = np.radians(np.linspace(-span, span, segs + 1)[:segs + (0 if closed else 1)]); n = len(ph)
-    for j, p in enumerate(ph):
-        e = s1 + (s1 - s0) * zig[j % len(zig)]; m_ = s0 + (e - s0) * .5; w = r.normal(0, jitter, 3)
-        v += [place(s0, p, lift[0]), place(m_, p, lift[1] + w[0]), place(e, p, lift[2] + w[1]), place(e, p, lift[2] - .035), place(m_, p, -.02)]
-    for j in range(n if closed else n - 1):
-        a, b = j * 5, (j + 1) % n * 5
-        for q in range(5): c = (q + 1) % 5; f.append((a + q, a + c, b + c, b + q))
-    if not closed: f += [(0, 4, 3, 2, 1), tuple((n - 1) * 5 + q for q in range(5))]
-    m = M(v, f); c = m.v.mean(0)
-    q = m.f[1]; nn = np.cross(m.v[q[1]] - m.v[q[0]], m.v[q[2]] - m.v[q[0]])
-    if nn @ (place(s0, ph[0], .5) - place(s0, ph[0], 0)) < 0: m.f = [x[::-1] for x in m.f]
-    return m
+TAN, PURPLE, FINC = ('#8a6068', '#c4988a', '#e6bfa6'), ('#3d2a60', '#6b4890', '#8d68ae'), ('#7a4a7e', '#b07a96', '#dcacac')
+EARTH, STONEC = ('#4a2f38', '#80524e', '#a87868'), ('#4b3f58', '#77657f', '#a391a6')
+GEM, SEAT, HULL = '#d44cf2', '#7d3a48', '#5c3a3c'
+X = V(1, 0, 0)
 
 def build(k):
-    k.view = 'right'; k.zoom = 1.0
-    line = [(-.20, -1.2), (-.20, -.3), (-.17, .3), (.0, .85), (.32, 1.35), (.72, 1.78), (1.12, 2.13), (1.45, 2.36)]
-    rad = [.66, .66, .64, .59, .53, .48, .44, .42]
+    k.texture = 2048; k.warm = True; k.view = 'right'; k.zoom = 1.0
+    k.guide = dict(size=(720, 598), turn=40, high=4, at=(0, .24, 1.34), wide=4.7, lens=100)
+    line = [(-.10, -1.05), (-.10, -.30), (-.14, .30), (-.22, .85), (-.18, 1.35), (.07, 1.80), (.46, 2.09), (.86, 2.17)]
+    rad = [.72, .72, .685, .62, .57, .51, .45, .43]
     C = curve([(0, y, z, r) for (y, z), r in zip(line, rad)], 200); way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C[:, :3], axis=0), axis=1))]); T_ = np.gradient(C[:, :3], axis=0)
     ground = np.interp(0, C[:, 2], way)
     def spine(s):   # s = metres along the body above the ground: middle, direction, belly side, radius
         s = s + ground; c = V(*[np.interp(s, way, C[:, i]) for i in range(3)]); t = unit([np.interp(s, way, T_[:, i]) for i in range(3)]); return c, t, V(0, t[2], -t[1]), np.interp(s, way, C[:, 3])
-    def skin(s, phi, lift=0.): c, t, b, r = spine(s); return c + (b * math.cos(phi) + X * math.sin(phi)) * (r + lift)
+    def skin(s, phi, lift=0.): c, t, b, r = spine(s); return c + (b * math.cos(phi) + X * math.sin(phi)) * (r + lift)   # phi: 0 = throat, pi = back
     end = way[-1] - ground
 
     # Bones
     k.bone('root', (0, 0, 0)); at = [spine(s)[0] for s in np.linspace(.3, end - .02, 7)]
     k.bone('body', at[0], 'root'); k.chain(['neck1', 'neck2', 'neck3', 'neck4', 'neck5'], at[1:6], 'body')
-    H, mv = V(0, 1.72, 2.46), unit(V(0, .97, -.24)); up = V(0, -mv[2], mv[1])
-    k.bone('head', at[6], 'neck5', H + mv * .5); k.bone('jaw', H - mv * .1 - up * .34, 'head', H + mv * .45 - up * .45); k.bone('eye_l', (-.5, 1.8, 2.6), 'head')
+    H, mv = V(0, 1.14, 2.10), unit(V(0, .87, -.49)); up = V(0, -mv[2], mv[1])
+    k.bone('head', at[6], 'neck5', H + mv * .5); k.bone('jaw', H - mv * .1 - up * .40, 'head', H + mv * .45 - up * .52); k.bone('eye_l', (-.5, 1.3, 2.3), 'head')
     necks = ['body', 'neck1', 'neck2', 'neck3', 'neck4', 'neck5', 'head']
+    r = np.random.default_rng(3)
+    def put(m, c, bone=necks, fit=False, vary=.07, **kw): g = 1 + r.uniform(-vary, vary); m, c_ = facets(m, lit2(*c), .10, len(k.parts)); k.add(m, c_ * g, 'carved', bone, smooth=False, fit=fit, **kw)
 
-    # Trunk: purple back, sand coloured plates in front
-    trunk = tube([V(0, y, z) for y, z in line[:-1] + [(1.20, 2.19)]], rad, 18, 34, up=(0, -1, 0))
-    k.add(trunk, lambda v, n: mix(PURPLE, DEEP, smooth(.8, -.2, v[:, 2])), 'chitin', necks, fit=True, smooth=20)
-    r = np.random.default_rng(3); L = np.linspace(end - .10, -.16, 8)
-    for i in range(7):
-        s0, s1 = L[i] + .10, L[i + 1]; z = [.55, .10, .22, .02, .16, .06, .22, .04, .16, .02, .22, .10, .55]
-        m = band(skin, s0, s1, 12, 90, z, (.0, .065, .125), i)
-        c = np.where((np.arange(len(m.v)) % 5 == 2)[:, None], rgb(TAN2), rgb(lighter(TAN, r.uniform(.92, 1.05)))); c = np.where((np.arange(len(m.v)) % 5 == 0)[:, None], rgb(ROSE), c)
-        k.add(m, c, 'slate', necks, smooth=False, fit=True)
-    # Back: overlapping purple plates and a comb of spikes
-    for i, s in enumerate(np.linspace(end - .06, .0, 9)):
-        for a in (-24, 24):
-            p = skin(s, math.radians(180 + a), .0); c, t, b, _ = spine(s); o = unit(p - c)
-            k.add(plate(p, unit(o + t * .16), -t, (.20, .24), .09, i * 7 + a + 60, 7, .02), lighter(PURPLE, r.uniform(.88, 1.15)), 'slate', necks, smooth=False)
-    def spike(p, o, t, length, wide, thick, seed):
+    # Trunk: one thick trunk that goes straight down into the ground, purple behind --------
+    c = Clay(.024); c.limb([(0, y, z) for y, z in line], [q - .015 for q in rad], tag='all', count=22); c.ball(H + mv * .14, .62, .02, cut=True); put(carve(c.mesh(1500, 3), .22), PURPLE, fit=True, vary=0)
+    edges = np.linspace(end - .20, -.12, 7)                                      # throat: broad plates, each with two long points at its sides
+    phi = np.radians([-98, -90, -76, -54, -34, -16, 0, 16, 34, 54, 76, 90, 98]); drop = [.10, .02, -.17, .02, -.04, -.01, -.075, -.01, -.04, .02, -.17, .02, .10]
+    for i in range(6):
+        hi, lo = edges[i] + .13, edges[i + 1]; U = [skin(hi + .10 * abs(p) ** 2 / 4, p, .0) for p in phi]; L = [skin(lo + d + .10 * abs(p) ** 2 / 4, p, .0) for p, d in zip(phi, drop)]
+        put(mantle(U, L, 12, .085 + .011 * i, .0, i + 3, spine((hi + lo) / 2)[0], jitter=.012, puff=.55, mid=.55, lip=.8), TAN, fit=True)
+    def spike(p, o, t, length, wide, thick, seed, lean=.42):
         """Fin that leans towards the tail."""
-        x = unit(np.cross(o, t)); q = np.random.default_rng(seed); m = hull([p + t * wide * .62 - o * .06, p - t * wide * .45 - o * .06] + [p + x * thick * i - t * wide * .02 * j - o * .05 for i in (-1, 1) for j in (0, 6)] + [p + o * length * .45 + t * wide * .28, p + o * length * .5 + x * thick * .34 - t * wide * .12, p + o * length * .5 - x * thick * .34 - t * wide * .12, p + o * length - t * length * .42 + x * q.normal(0, .012)], .012)
-        return m
-    for i, s in enumerate(np.linspace(end - .02, .10, 9)):
-        p = skin(s, math.pi, .03); c, t, b, _ = spine(s); l = .20 if .95 < s < 1.95 else .50
-        k.add(spike(p, -b, t, l, .30 + l * .36, .13, i), along(p, p - b * l, (0, PURPLE), (.35, SPIKE), (1, '#cf9cb4')), 'slate', necks, smooth=False)
-        for sx in (-1, 1):
-            if i % 2 == 0 and not .9 < s < 2.0:
-                q = skin(s - .12, math.pi + sx * .62, .03); o = unit(q - spine(s - .12)[0]); k.add(spike(q, o, t, l * .55, .28, .08, i + 20), along(q, q + o * l * .5, (0, PURPLE), (1, SPIKE)), 'slate', necks, smooth=False)
+        x = unit(np.cross(o, t)); q = np.random.default_rng(seed)
+        return hull([p + t * wide * .60 - o * .08, p - t * wide * .50 - o * .08, p + x * thick - t * wide * .10 - o * .06, p - x * thick - t * wide * .10 - o * .06, p + x * thick * .8 + t * wide * .22 - o * .04, p - x * thick * .8 + t * wide * .22 - o * .04, p + o * length * .50 + t * wide * .22, p + o * length * .42 + x * thick * .55 - t * wide * .14, p + o * length * .42 - x * thick * .55 - t * wide * .14, p + o * length * .30 - t * wide * .52, p + o * length - t * length * lean + x * q.normal(0, .012)], .012)
+    def fin_(p, o, t, l, w, th, seed, bone=necks, foot=PURPLE, lean=.42):
+        g = lambda v, n: mix(lit2(*foot)(v, n), lit2(*FINC)(v, n), smooth(.05, .45, (v - p) @ o / l)); m, c_ = facets(spike(p, o, t, l, w, th, seed, lean), g, .10, seed); k.add(m, c_, 'carved', bone, smooth=False)
+    for i, s in enumerate(np.linspace(end - .12, .16, 8)):                      # comb along the back
+        q = skin(s, math.pi, -.02); _, t, b, _ = spine(s); l = (.34, .42, .46, .46, .44, .42, .40, .36)[i]; fin_(q, -b, t, l, .42, .15, i)
+        for sx in (-1, 1):                                                       # lower ridges beside it
+            q = skin(s - .16, math.pi + sx * .60, -.02); o = unit(q - spine(s - .16)[0]); fin_(q, o, t, l * .34, .40, .13, i + 20)
 
-    # Head: a hollow ring of flesh behind plates
-    prof = [(-.62, .40, .40), (-.40, .52, .50), (-.10, .58, .56), (.20, .585, .56), (.36, .56, .54), (.46, .51, .49), (.47, .455, .44), (.38, .41, .40), (.18, .39, .375), (-.08, .33, .32), (-.32, .24, .23), (-.52, .10, .10)]
-    st = [(H + mv * t, a, b, X, up) for t, a, b in prof]; head = lathe(st, 26)
+    # Where it breaks through the ground: clods and stones lean against it -----------------------
+    m = tube([(0, 0, 0), (0, 0, 1)], .5, 26, 2); q = np.random.default_rng(6); v, f = [], []; N = 26
+    for j in range(N):
+        a = 2 * math.pi * j / N; d = V(math.cos(a), math.sin(a), 0); g = 1 + .10 * math.sin(a * 3 + 1) + q.uniform(-.06, .06)
+        for rad_, z in ((.60, .10), (.78, .20 * g + q.uniform(-.03, .05)), (1.0 * g, .10 + q.uniform(-.02, .03)), (1.26 * g, -.10), (1.20, -.40)): v.append(V(0, -.12, z) + d * rad_)
+    for j in range(N):
+        for i in range(4): a, b = j * 5 + i, (j + 1) % N * 5 + i; f += [(a, a + 1, b + 1), (a, b + 1, b)]
+    m = M(v, f); p = m.v[list(m.f[10])]; m = m if np.cross(p[1] - p[0], p[2] - p[0])[2] > 0 else M_flip(m); put(m, EARTH, 'body', vary=0)
+    for j in range(30):                                                        # clods
+        a = 2 * math.pi * (j + q.uniform(-.3, .3)) / 30; w = q.uniform(.80, 1.12); s = q.uniform(.075, .15); put(rock((math.cos(a) * w, -.12 + math.sin(a) * w, .21 - (w - .8) * .42), (s, s, s * .8), j, 11, .008), EARTH, 'body', vary=.16)
+    for x, y, s, sd in ((.80, .72, .24, 1), (1.04, -.40, .20, 2), (-.78, .62, .19, 3), (-.98, -.52, .25, 4), (.12, -1.14, .22, 5), (-.30, 1.0, .15, 6), (.36, .98, .13, 7)): put(rock((x, y, .06), (s * 1.15, s, s * .95), sd + 40, 15, .014), STONEC, 'body')
+
+    # Head: a hollow ring of flesh behind plates ----------------------------------------------
+    prof = [(-.60, .43, .43), (-.40, .55, .54), (-.12, .64, .63), (.16, .67, .655), (.34, .655, .64), (.46, .60, .585), (.47, .525, .515), (.36, .475, .465), (.26, .485, .475), (.18, .415, .405), (.08, .43, .42), (0, .35, .34), (-.10, .365, .355), (-.18, .27, .26), (-.30, .28, .27), (-.38, .16, .15), (-.52, .10, .10)]
+    SEG = 24; head = lathe([(H + mv * t, a, b, X, up) for t, a, b in prof], SEG)
     def reach(v):   # the upper lip juts out
-        h = (v - H) @ up; t = (v - H) @ mv; return v + mv * ((.16 * smooth(0, .5, h) - .05 * smooth(0, .5, -h)) * smooth(-.3, .4, t))[:, None]
-    head = head.bend(reach); ring_no = np.arange(len(head.v)) // 26
-    h = (head.v - H) @ up; c = np.array([rgb(x) for x in (TAN, TAN, TAN, ROSE, '#a8747e', '#b98088', '#a85c68', '#96404f', '#7c2c40', '#5a1c34', '#3a1026', '#240818')])[ring_no]
-    c = np.where(((ring_no > 1) & (ring_no < 5) & (h > .30))[:, None], rgb(PURPLE), c)
-    k.add(head, c, 'skin', 'head', smooth=28)
-    def jaws(v):    # how far a point follows the jaw
-        return smooth(.02, .30, -((v - H) @ up)) * smooth(-.25, .15, (v - H) @ mv)
-    def soften(p):
-        w = jaws(p['mesh'].v); p['weights'] = {'head': 1 - w, 'jaw': w}
-    soften(k.parts[-1])
-    def hskin(t, phi, lift=0.):
+        h = (v - H) @ up; t = (v - H) @ mv; return v + mv * ((.13 * smooth(0, .55, h) - .06 * smooth(0, .5, -h)) * smooth(-.3, .4, t))[:, None]
+    ring_no = np.arange(len(head.v)) // SEG; a_ = 2 * math.pi * (np.arange(len(head.v)) % SEG) / SEG; lobes = np.where((ring_no > 3) & (ring_no < 7), .030 * np.cos(a_ * 8), 0)
+    head.v = head.v + mv * lobes[:, None] + (head.v - H - np.outer((head.v - H) @ mv, mv)) * (lobes * 1.2)[:, None]; head = head.bend(reach)
+    c = np.array([rgb(x) for x in ('#b98a80', '#bd8e82', '#bb8a82', '#b4808a', '#b88690', '#c0909a', '#a8606a', '#8c3f4c', '#97424f', '#5c1f30', '#7c3040', '#481626', '#602233', '#340f1c', '#44141f', '#22070f', '#180409')])[ring_no]
+    k.add(head, c, 'flint', 'head', smooth=24)
+    def jaws(v): return smooth(.02, .34, -((v - H) @ up)) * smooth(-.25, .15, (v - H) @ mv)     # how far a point follows the jaw
+    w = jaws(k.parts[-1]['mesh'].v); k.parts[-1]['weights'] = {'head': 1 - w, 'jaw': w}
+    def hskin(t, phi, lift=0.):   # phi: 0 = above
         a, b = [np.interp(t, [q[0] for q in prof[:6]], [q[i] for q in prof[:6]]) for i in (1, 2)]
         return reach((H + mv * t + up * (b + lift) * math.cos(phi) + X * (a + lift) * math.sin(phi))[None])[0]
-    zc = [.70, .0, .42, .02, .55, .0, .30, .02, .55, .0, .42, .02]
-    for i, (a, b, lf) in enumerate(((-.42, -.72, (.0, .04, .08)), (-.06, -.46, (.0, .05, .10)))):
-        m = band(hskin, a, b, 12, 180, zc if i else zc[1:] + zc[:1], lf, 50 + i); k.add(m, np.where((np.arange(len(m.v)) % 5 == 2)[:, None], rgb(TAN2), rgb(TAN)), 'slate', 'head', smooth=False)
-    # crown and cheeks
-    for t, a, s, col, sd in ((-.02, 0, (.17, .24), '#b98b8c', 1), (-.02, 36, (.18, .23), '#c0948c', 2), (-.02, -36, (.18, .23), '#c0948c', 3), (.10, 112, (.15, .20), TAN, 4), (.10, -112, (.15, .20), TAN, 5), (.06, 146, (.15, .20), TAN, 6), (.06, -146, (.15, .20), TAN, 7), (.04, 180, (.15, .20), TAN, 8)):
-        p = hskin(t, math.radians(a), .005); o = unit(p - (H + mv * t)); k.add(plate(p, unit(o + mv * .12), -mv, s, .11, sd, 7, .022), col, 'slate', 'jaw' if abs(a) > 140 else 'head', smooth=False)
-    for t, a, l in ((-.10, 0, .30), (-.42, 0, .38), (-.30, 30, .22), (-.30, -30, .22)):
-        p = hskin(t, math.radians(a), .05); o = unit(p - (H + mv * t)); k.add(spike(p, unit(o - mv * .5), mv, l, .34, .11, int(a) + 90), along(p, p + o * l, (0, ROSE), (1, TAN2)), 'slate', 'head', smooth=False)
-    # Snout with nostrils
-    for sx in (-1, 1):
-        p = hskin(.27, sx * .30, .01); o = unit(p - (H + mv * .27))
-        k.add(plate(p, unit(o + mv * .35), mv, (.17, .15), .11, 11 + sx, 7, .02), PURPLE, 'slate', 'head', smooth=False)
-        k.add(ring(p + unit(o + mv * .35) * .065 + V(sx * .01, 0, 0), unit(o + mv * .4), .055, .022, 7, 5, .55, up=X), '#5a3b80', 'slate', 'head', smooth=False); k.add(ball(p + unit(o + mv * .35) * .055 + V(sx * .01, 0, 0), .045, 2), '#1d1028', 'skin', 'head')
-        k.add(plate(hskin(.24, sx * .82, .0), unit(hskin(.24, sx * .82) - (H + mv * .24)), -mv, (.16, .19), .09, 31 + sx, 7, .02), lighter(PURPLE, 1.1), 'slate', 'head', smooth=False)
-    # Eyes: a purple star with a glowing orb
-    p = hskin(.12, -math.radians(68), .055); o = unit(p - (H + mv * .10) + mv * .22 + up * .05); fr = frame(p, o, up); k.bones['eye_l']['at'] = p + o * .05; k.bones['eye_r']['at'] = (p + o * .05) * V(-1, 1, 1)
-    star = [(math.cos(a) * q, math.sin(a) * q * .92) for a, q in zip(np.linspace(0, 2 * math.pi, 14, endpoint=False), [.26, .165, .225, .155, .20, .16, .24, .165, .25, .16, .235, .155, .21, .165])]
-    v = [(x, y, -.07) for x, y in star] + [(x * .62, y * .55, .055) for x, y in star]; n = 14
-    k.add(M(v, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n, 2 * n)), tuple(range(n))[::-1]]).at(fr), PURPLE, 'slate', 'head', smooth=False, mirror=True)
-    k.add(ball((0, 0, .048), (.12, .070, .012), 2).at(fr), '#2a1440', 'skin', 'head', mirror=True)
-    k.add(ball((0, 0, .055), (.064, .058, .034), 3).at(fr), '#d04cff', 'eye', 'eye_l', glow=.95, mirror=True); k.add(ball((0, 0, .078), (.030, .028, .018), 2).at(fr), '#ffe2ff', 'eye', 'eye_l', glow=1, mirror=True)
-    for a, b in (((-.17, .015), (.02, .105)), ((.02, .105), (.17, .05)), ((-.15, -.045), (.0, -.085)), ((.0, -.085), (.16, -.02))):
-        k.add(tube([(a[0], a[1], .05), ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + .008, .072), (b[0], b[1], .05)], [.022, .032, .020], 5, 4).at(fr), '#8560ac', 'slate', 'head', smooth=False, mirror=True)
-    # Teeth
-    size = [1.0, .92, .62, .98, .85, .95, .80, .95, .85, .98, .62, .92]
-    for i in range(11):
-        a = 2 * math.pi * (i + .5) / 11; d = up * math.cos(a) + X * math.sin(a); l = .33 * size[i if i < 12 else 0]; b = hskin(.43, a, -.045)
-        tip = b + mv * l * .72 - d * l * .66; m = cone(b - mv * .06, tip, .112 * (.55 + .45 * size[i]), (mv * .075 + d * .065), 7, 7, .9, up=d, power=.75)
-        k.add(m, along(b, tip, (0, TOOTH), (.35, '#f4c79a'), (1, TOOTH2)), 'bone', 'jaw' if math.cos(a) < -.3 else 'head', smooth=30)
-        if size[i] > .7: k.add(rock(b - mv * .05 + d * .01, (.10, .10, .085), i, 12, .012), '#a4707c', 'chitin', 'jaw' if math.cos(a) < -.3 else 'head')
-    for i in range(9):   # small ones deeper in the throat
-        a = 2 * math.pi * i / 9; d = up * math.cos(a) + X * math.sin(a); b = H + mv * .10 + d * .355; k.add(cone(b, b - d * .15 + mv * .05, .032, sides=5, rings=3), '#d8b088', 'bone', 'head', smooth=30)
+    D = math.radians
+    # Skull: the purple armour of the back comes over it as one wedge, down to the eyes and the lip -----
+    rows = [(-.62, 26, -.16, -.18), (-.56, 28, .03, .0), (-.44, 30, .10, .05), (-.18, 27, .15, .08), (.02, 50, .15, .045), (.20, 53, .13, .045), (.34, 42, .09, .05), (.45, 20, .04, .01)]
+    v, f = [], []; q = np.random.default_rng(9)
+    for i, (t, a, m_, e) in enumerate(rows):
+        for x, l in ((-1, -.12), (-1, e), (-.52, e * .35 + m_ * .65), (0, m_), (.52, e * .35 + m_ * .65), (1, e), (1, -.12)): v.append(hskin(t + (.05 * abs(x) if i in (3, 4) else 0), D(a * x), l))
+    for i in range(len(rows) - 1):
+        for j in range(6): a, b = i * 7 + j, i * 7 + 7 + j; f += [(a, a + 1, b + 1), (a, b + 1, b)] if (i + (j > 2)) % 2 else [(a, a + 1, b), (a + 1, b + 1, b)]
+    f.append(tuple(range(len(v) - 7, len(v)))); m = M(v, f); g = m.v[list(m.f[4])]; m = m if np.cross(g[1] - g[0], g[2] - g[0]) @ up > 0 else M_flip(m); put(m, PURPLE, 'head', vary=0)
+    # Cheeks: great angular plates that overlap towards the neck, each with a point below
+    def plate_(s, pts, seed, bone='head'): put(planes(hull([hskin(t, D(s * a), l + d) for t, a, l in pts for d in (0, -.10)], 0), .035, seed), TAN, bone, vary=.05)
+    for s in (-1, 1):
+        plate_(s, ((-.30, 96, .02), (-.34, 128, .03), (-.62, 138, .09), (-.64, 104, .08), (-.50, 84, .05)), 3)
+        plate_(s, ((-.02, 34, .08), (-.12, 62, .09), (-.10, 92, .07), (-.20, 104, .09), (-.60, 115, .17), (-.55, 82, .16), (-.44, 50, .13), (-.26, 31, .11)), 1)
+        plate_(s, ((.18, 88, .05), (-.04, 88, .07), (-.10, 106, .10), (-.03, 146, .12), (.03, 146, .11), (.16, 112, .06)), 2)
+    def swept(p, way, l, w, seed):   # spike that lies back along the skull
+        w_ = unit(way); o = unit(up - w_ * (up @ w_)); m = hull([p - w_ * w * .9 - o * .05, p + X * w * .42 - w_ * w * .1 - o * .06, p - X * w * .42 - w_ * w * .1 - o * .06, p + X * w * .34 + w_ * w * .5 - o * .06, p - X * w * .34 + w_ * w * .5 - o * .06, p + o * w * .42 - w_ * w * .05, p + X * w * .17 + o * w * .30 + w_ * l * .35, p - X * w * .17 + o * w * .30 + w_ * l * .35, p + o * w * .46 + w_ * l], 0)
+        m, c_ = facets(m, lambda v, n: mix(lit2(*PURPLE)(v, n), lit2(*FINC)(v, n), smooth(-.12, .30, (v - p) @ w_ / l)), .10, seed); k.add(m, c_, 'carved', 'head', smooth=False)
+    for t, a, l, w, dy in ((.0, 0, .36, .30, -.9), (-.26, 0, .46, .36, -1.3), (-.52, 0, .50, .38, -1.8), (-.22, 22, .30, .24, -1.1), (-.22, -22, .30, .24, -1.1)): swept(hskin(t, D(a), .10 if t > -.5 else .03), -mv + V(0, dy, .12 * dy), l, w, int(t * -90) + a + 60)
+    # Eyes: narrow almonds of light, deep in a dark angular socket under a slanting brow (x = backwards, y = up)
+    p = hskin(.12, -D(61), .022); o = unit(p - (H + mv * .12) + mv * .12 + up * .05); fr = frame(p, o, rot(o, -22) @ up); k.bones['eye_l']['at'] = p + o * .02; k.bones['eye_r']['at'] = (p + o * .02) * V(-1, 1, 1)
+    out_ = [(-.27, -.05), (-.17, .10), (.02, .19), (.20, .20), (.31, .06), (.20, -.09), (.10, -.25), (-.10, -.17)]; top_ = [(-.185, -.045, .10), (-.12, .035, .14), (.0, .090, .165), (.14, .115, .145), (.20, .035, .09), (.13, -.060, .075), (.05, -.125, .085), (-.09, -.100, .085)]
+    hole = [(-.150, -.050, .01), (-.09, -.004, .01), (.0, .036, .01), (.105, .064, .01), (.150, .035, .01), (.09, -.028, .01), (.03, -.062, .01), (-.07, -.068, .01)]; n = 8
+    v = [(x, y, -.12) for x, y in out_] + [(x * .98, y * .98, .035) for x, y in out_] + top_ + hole
+    f = [t for z in (0, n, 2 * n) for i in range(n) for a, b, c_, d in [(i + z, (i + 1) % n + z, n + (i + 1) % n + z, n + i + z)] for t in ((a, b, c_), (a, c_, d))]
+    m = M(v, f).at(fr); m, c_ = facets(m, lit2(*PURPLE), .12, 5); deep = np.array([q_ >= 2 * n for q_ in range(3 * n) for _ in range(2)]) if False else ((m.v - p) @ o < .03) & (np.linalg.norm(m.v - p - np.outer((m.v - p) @ o, o), axis=1) < .17); c_ = np.where(deep[:, None], rgb('#1c0d2e'), c_); k.add(m, c_, 'carved', 'head', smooth=False, mirror=True)
+    k.add(M([(x * 1.1, y * 1.1, .012) for x, y, _ in hole], [tuple(range(n))]).at(fr), '#170a26', 'velvet', 'head', smooth=False, mirror=True)
+    almond_ = [(-.100, -.040), (-.045, -.004), (.020, .024), (.085, .040), (.055, -.004), (.0, -.034), (-.055, -.046)]
+    k.add(hull([(x, y, .005) for x, y in almond_] + [(x * .62, y * .62, .042) for x, y in almond_], 0).at(fr), '#a830ff', 'eye', 'eye_l', smooth=40, glow=.9, mirror=True)
+    k.add(orb((.0, -.004, .040), (.026, .013, .008), 8, 5).at(fr), '#f3d2ff', 'eye', 'eye_l', glow=1, mirror=True)
+    # Teeth: slender curved cones with flat facets, large and small in turn, out of a rim of flesh
+    for i in range(16):
+        a = 2 * math.pi * (i + .5) / 16; d = up * math.cos(a) + X * math.sin(a); great = i % 2 == 0; l, w = ((.48, .132) if great else (.28, .078)); l *= 1 + .08 * math.sin(i * 2.3); jaw = 'jaw' if math.cos(a) < -.3 else 'head'
+        b = hskin(.43 if great else .40, a, -.075 if great else -.095); tip = b + mv * l * .66 - d * l * .60
+        m = cone(b - mv * .07 + d * .02, tip, w, mv * .055 + d * .075, 6, 7, .85, up=d, power=.92); t_ = np.repeat(np.linspace(0, 1, 7), 6); m.t = t_ if len(t_) == len(m.v) else m.t
+        tc = mix(mix('#bb8064', '#f3dab4', smooth(.02, .34, m.t)), '#fff0d2', smooth(.35, .9, m.t)); k.add(m, tc, 'flint', jaw, smooth=False)
+        k.add(chip(orb(b - mv * .035 - d * .030, (w * 1.25, w * 1.25, w * .95), 7, 5), .006, i), '#a8626e', 'flint', jaw, smooth=30)
 
     # Saddle: a riding capsule --------------------------------------------------
-    top = V(0, -.47, 1.90)
-    k.sockets(top, top + V(-.15, .42, .24), top + V(-.23, .44, -.22), 'neck2', H + mv * .75, 'head', (0, 1.6, 3.12))
+    top = V(0, -.71, 2.17)
+    k.sockets(top, top + V(-.15, .42, .24), top + V(-.23, .44, -.22), 'neck2', H + mv * .85, 'head', H + V(0, -.15, .95))
     k.layer = 'saddle'; Yv, Zv = V(0, 1, 0), V(0, 0, 1)
     def tub(z): return np.interp(z, [-.72, -.50, -.28, -.05, .14], [.18, .34, .46, .53, .54]), np.interp(z, [-.72, -.50, -.28, -.05, .14], [.18, .36, .50, .60, .61]), np.interp(z, [-.72, -.45, -.1, .14], [.20, .10, .0, -.02])
     def rim_z(y): return .17 * smooth(.10, -.50, y) - .03 * smooth(.2, .5, y)
@@ -269,10 +202,10 @@ def build(k):
     k.gem(dome(D(72), D(90)) + V(0, .02, .0), (0, 1, .1), (0, 0, 1), .05, GEM, 'seat')
 
     k.layer = 'armor'
-    for s in (1.95, 2.35):
-        for a in (-62, 62, -105, 105):
+    for s, w in ((1.02, (-34, 34, -78, 78)), (1.95, (-58, 58))):
+        for a in w:
             p = skin(s, D(a), .115); c, t, b, _ = spine(s); shield(k, p, unit(unit(p - c) - t * .10), -t, (.135, .17), '#6d6478', bone='skin')
-    p = hskin(-.12, 0, .13); shield(k, hskin(.06, 0, .10), unit(up + mv * .22), -mv, (.14, .19), '#6d6478', bone='head', gem=GEM)
+    p = hskin(-.12, 0, .13); shield(k, hskin(.14, 0, .145), unit(up + mv * .16), -mv, (.11, .15), '#6d6478', bone='head', gem=GEM)
     k.layer = 'bags'
     for i, z in enumerate((-.10, -.38)):
         for sx in ((-1, 1)):

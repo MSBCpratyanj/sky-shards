@@ -1,6 +1,6 @@
 # Menus
 
-All pages and windows share one frame, `scripts/hud_frame.gd`, and one look, `scripts/hud_style.gd`.
+All pages and windows share one frame, `scripts/ui/hud_frame.gd`, and one look, `scripts/ui/hud_style.gd`.
 
 ## The frame
 
@@ -44,7 +44,7 @@ Lists stand at the left, the picture and the details of what is chosen at the ri
 | `words()` | text that wraps |
 | `scene(name, high)` | a wide picture of `assets/pictures/` with round corners, loaded once |
 
-The wide pictures are views of the game itself. `tests/make_pictures.gd` makes them again after the look of the islands
+The wide pictures are views of the game itself. `tests/pictures/make_pictures.gd` makes them again after the look of the islands
 changed (needs a window: `tools/run_hidden.ps1`), then `godot --headless --path . --import`.
 
 ## Adding things
@@ -55,7 +55,7 @@ changed (needs a window: `tools/run_hidden.ps1`), then `godot --headless --path 
 **A main tab:** a line in `TABS` of `hud_frame.gd`, a page that calls `build_page(id)`, and its case in `tab()` and `show_tab()`
 of `hud.gd`.
 
-**A part of the journal:** a line in `PAGES` of `hud_journal.gd` and a script of that name in `scripts/journal/` that extends
+**A part of the journal:** a line in `PAGES` of `hud_journal.gd` and a script of that name in `scripts/ui/journal/` that extends
 `page.gd`. It is made when it is first opened. Use `title()`, `entry()`, `main_button()`, `framed()` and `bar()` from there.
 
 **A tab of a friend:** a line in `PAGES` of `hud_friend.gd` and a function for it, see `refresh()` there.
@@ -64,4 +64,4 @@ of `hud.gd`.
 
 - `tests/test_menus.gd`: keys and tabs, whether everything can be reached, and whether texts or buttons leave the frame or
   lie over each other, with empty and very full pages. Headless; parts with `--only=ways,reach,layout`.
-- `tests/shot_menus.gd`: pictures of all pages, with `--size=`, `--ui=` and `--only=`.
+- `tests/pictures/shot_menus.gd`: pictures of all pages, with `--size=`, `--ui=` and `--only=`.

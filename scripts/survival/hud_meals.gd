@@ -2,8 +2,8 @@ extends HBoxContainer
 ## What meals do now, as small signs above the health bar with the time that is left. In the saddle, where the bar is not
 ## seen, a sign warns of hunger.
 
-const Style = preload("res://scripts/hud_style.gd")
-const Widgets = preload("res://scripts/hud_widgets.gd")
+const Style = preload("res://scripts/ui/hud_style.gd")
+const Widgets = preload("res://scripts/ui/hud_widgets.gd")
 
 var _survival: Node3D
 var _hud: Node

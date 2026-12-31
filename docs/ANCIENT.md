@@ -10,9 +10,9 @@ Reference picture: `docs/reference/overhaul/ancient_architecture.webp`.
 | `scripts/ancient/kit.gd` | the modules below |
 | `scripts/ruins/ruin_builder.gd` | what every ruin has: court, dais, core with claws, way in, relic niche, reset stone |
 | `scripts/ruins/<id>.gd` | the ruin itself: its modules and its puzzle |
-| `scripts/spire.gd` | the anchor sanctuary on the home island |
-| `scripts/ancient/tower.gd` | the anchor tower that players build, a small sanctuary; its solids are in `part_shapes.gd` |
-| `shaders/ancient.gdshader` | one shader for all of it, one material per place |
+| `scripts/world/spire.gd` | the anchor sanctuary on the home island |
+| `scripts/ancient/tower.gd` | the anchor tower that players build, a small sanctuary; its solids are in `scripts/building/part_shapes.gd` |
+| `shaders/world/ancient.gdshader` | one shader for all of it, one material per place |
 
 ## Modules (`kit.gd`)
 
@@ -49,5 +49,5 @@ Reference picture: `docs/reference/overhaul/ancient_architecture.webp`.
   grooves a walker fits into half, and no face stands exactly upright on flat ground, because a capsule can stick there.
 - The court is flat and free up to 8.6 m, because the guardians wake there.
 
-Pictures: `tests/shot_ruins.gd` (`--only=`, `--views=`, `--solved`, `--night`, `--kit`) and `tests/shot_spire.gd`.
+Pictures: `tests/pictures/shot_ruins.gd` (`--only=`, `--views=`, `--solved`, `--night`, `--kit`) and `tests/pictures/shot_spire.gd`.
 The first one also prints draw calls and triangles for each ruin.

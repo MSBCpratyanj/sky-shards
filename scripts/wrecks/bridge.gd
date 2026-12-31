@@ -4,7 +4,7 @@ extends Node3D
 
 const Kit = preload("res://scripts/wrecks/kit.gd")
 const Wreck = preload("res://scripts/wrecks/wreck.gd")
-const Building = preload("res://scripts/building.gd")
+const Building = preload("res://scripts/building/building.gd")
 
 const WIDTH := 2.3
 const STEP := 1.08

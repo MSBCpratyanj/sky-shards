@@ -1,10 +1,19 @@
-from kit import *
+"""Dewbell, a gentle glass jellyfish. The bell and the skirt inside it go into the mesh 'membrane': the game draws every mesh whose
+name begins so with creature_membrane.gdshader, 70 % solid, and up to 96 % where the texture says that it glows."""
+from sculpt import *
+import sculpt
 
-BLUE, MINT, LILAC, WHITE, BULB, ROPE = '#6f8fd0', '#8fdcc4', '#a79ad8', '#fdf1e2', '#ffd98c', '#8a5f45'
+WHITE, WHITE2, ROPE = '#f3e2d6', '#fffaf0', '#8a5f45'
 WINE = '#7a3f49'
-TOP = 3.30
-MID = [(0, 3.32), (.36, 3.275), (.76, 3.075), (1.01, 2.80), (1.12, 2.56), (1.20, 2.41), (1.36, 2.33)]     # section through the middle of a lobe
-CUT = [(0, 3.32), (.345, 3.265), (.73, 3.05), (.965, 2.78), (1.05, 2.63), (1.075, 2.57), (1.095, 2.53)] # section between two lobes
+TOP_, BLUE, TEAL, MINT, PALE = '#7b84c0', '#7796c8', '#82b2cb', '#8fe0bf', '#bfeadf'
+PAINT['jelly'] = dict(cell=.34, tone=.055, facet=.030, mottle=.13, big=2.4, warm=.05, stroke=.05, stretch=(1, 1, 1), fine=9, edge=.10, rough=.24, sky=.06, bump=.0008, ao=.10, spec=.5)
+PAINT['arm'] = dict(cell=.20, tone=.05, facet=.030, line=.05, thin=.012, fade=.4, mottle=.13, big=3, warm=.06, stroke=.08, stretch=(1, 1, 1), fine=20, edge=.15, rough=.36, sky=.16, bump=.0006, ao=.5, spec=.5)
+def _glass(name): # clear in the pictures, too
+    m = sculpt._painted('jelly')(name); m.node_tree.nodes['OUT_BSDF'].inputs['Alpha'].default_value = .80; return m
+sculpt.kit.PAINTED['jelly'] = _glass; sculpt.kit.PAINTED['arm'] = sculpt._painted('arm')
+
+MID = [(0, 3.38), (.40, 3.345), (.80, 3.175), (1.06, 2.89), (1.135, 2.62), (1.165, 2.44), (1.27, 2.29), (1.43, 2.235)]   # section through the middle of a lobe
+CUT = [(0, 3.38), (.39, 3.335), (.78, 3.16), (1.025, 2.88), (1.08, 2.68), (1.09, 2.58), (1.095, 2.52), (1.10, 2.475)] # section between two lobes
 _mid, _cut = curve(MID, 101), curve(CUT, 101)
 
 def way(a): return np.stack([np.sin(a), np.cos(a), np.zeros_like(a)], -1)      # 0 = front, + = to the right
@@ -26,16 +35,19 @@ def grid(point, na, nv, closed=True):
     q = M(np.array(v), f); q.t = np.repeat(np.linspace(0, 1, nv + 1), m); return q
 
 def build(k):
+    k.texture = 2048; k.warm = True
+    k.guide = dict(size=(720, 598), turn=70, high=9, at=(0, 0, 1.66), wide=5.0, lens=120)
+    k.guide_pose = {'body': (0, -4, 0)}
     # Bones: the whole bell with the face belongs to 'head', the arms and the cradle hang on 'body' ------
     k.bone('root', (0, 0, 0)); k.bone('body', (0, 0, 2.70), 'root', (0, 0, 2.5)); k.bone('head', (0, 0, 2.72), 'body', (0, .4, 2.8))
     for i in range(8):
         a = np.array([i * math.pi / 4]); k.bone('petal%d' % (i + 1), bell(a, .60)[0], 'head', bell(a, 1.0)[0])
     ARMS = []
     for i, a in enumerate((-140, -48, 48, 140)):
-        d = way(np.radians(a)); s = V(d[1], -d[0], 0) * (1 if i in (0, 2) else -1); low = (.0, .12, .06, .16)[i]
-        line = [d * .50 + V(0, 0, 2.50), d * .56 + V(0, 0, 2.15), d * .80 + s * .04 + V(0, 0, 1.80), d * 1.05 + s * .02 + V(0, 0, 1.48 - low * .5), d * 1.10 - s * .06 + V(0, 0, 1.16 - low)]
-        h = unit(d + s * (-.9, .9, .9, -.9)[i] * 1.0); c = line[-1] - h * .17 + V(0, 0, -.05)                                   # the curl turns up and inward, like a fern
-        line += [c + (h * math.cos(b) + V(0, 0, 1) * math.sin(b)) * r for b, r in ((-.75, .180), (-1.7, .185), (-2.7, .170), (-3.8, .135), (-5.0, .095), (-6.2, .062), (-7.4, .035))]
+        d = way(np.radians(a)); s = V(d[1], -d[0], 0) * (1 if i in (0, 2) else -1); low = (.02, .22, .06, .16)[i]
+        line = [d * .42 + V(0, 0, 2.50), d * .45 + s * .02 + V(0, 0, 2.16), d * .62 + s * .10 + V(0, 0, 1.86 - low * .3), d * .98 + s * .20 + V(0, 0, 1.60 - low * .7), d * 1.22 + s * .20 + V(0, 0, 1.28 - low)]
+        h = unit(d + s * (-.9, .9, .9, -.9)[i] * 1.0); c = line[-1] - h * .16 + V(0, 0, -.08)                                   # the curl turns up and inward, like a fern
+        line += [c + (h * math.cos(b) + V(0, 0, 1) * math.sin(b)) * r for b, r in ((-.75, .185), (-1.7, .190), (-2.7, .172), (-3.8, .138), (-5.0, .098), (-6.2, .064), (-7.4, .036))]
         ARMS.append(line); k.chain(['tent%d_%d' % (i + 1, j) for j in range(1, 5)], [line[0], line[2], line[4], line[6], line[9]], 'body')
 
     def petals(m, a, v, start=.50):
@@ -47,58 +59,58 @@ def build(k):
     def add(m, a, v, *rest, **kw): k.add(m, *rest, bone='head', **kw); k.parts[-1]['weights'] = petals(m, a, v)
 
     # Outer bell -----------------------------------------------------------
-    na, nv = 96, 15; m = grid(lambda u, t: bell(u * 2 * math.pi, .02 + .98 * t)[0], na, nv); A = np.tile(np.arange(na) / na * 2 * math.pi, nv + 1); W = .02 + .98 * m.t
-    face = np.exp(-((np.abs((A + math.pi) % (2 * math.pi) - math.pi) / .62) ** 2 + ((W - .62) / .30) ** 2))
-    c = mix(mix(BLUE, '#8689d2', smooth(.40, 0, W)), rgb(MINT), smooth(.52, .98, W) * .85); c = mix(c, rgb('#86e8bd'), face * .85)
-    add(m, A, W, c, 'membrane', glow=.02 + .12 * face + .03 * smooth(.6, 1, W), smooth=True)
-    a = np.linspace(0, 2 * math.pi, 161); edge = bell(a, 1.0); n = 5; vs, fs = [], []       # shining rim
+    na, nv = 112, 20; m = grid(lambda u, t: bell(u * 2 * math.pi, .02 + .98 * t)[0], na, nv); A = np.tile(np.arange(na) / na * 2 * math.pi, nv + 1); W = .02 + .98 * m.t; turn_ = (A + math.pi) % (2 * math.pi) - math.pi
+    face = np.exp(-((np.abs(turn_) / .50) ** 2.4 + ((W - .62) / .22) ** 2)); spark = np.exp(-((np.abs(turn_) / .22) ** 2 + ((W - .74) / .10) ** 2)); lobe = np.abs(np.cos(4 * A))
+    c = mix(mix(TOP_, BLUE, smooth(.10, .52, W)), TEAL, smooth(.50, .80, W)); c = mix(c, PALE, .80 * smooth(.80, 1.0, W)); c = mix(c, '#8a8ccc', .55 * smooth(.55, .0, lobe) * smooth(.3, .6, W))      # lilac along the seams
+    c = mix(c, MINT, face * .92); c = mix(c, '#d9f3cb', spark * .55)
+    add(m, A, W, c, 'jelly', group='membrane', glow=.02 + .16 * face + .07 * spark + .05 * smooth(.8, 1, W), smooth=True)
+    a = np.linspace(0, 2 * math.pi, 161); edge = bell(a, 1.0); n = 6; vs, fs = [], []       # the rolled rim
     for i in range(160):
         t = unit(edge[(i + 1) % 160] - edge[i - 1]); o = way(a[i]); o = unit(o - t * (o @ t)); u = np.cross(t, o)
-        vs += [edge[i] + (o * math.cos(q) + u * math.sin(q)) * .017 for q in np.linspace(0, 2 * math.pi, n, endpoint=False)]; fs += [(i * n + j, (i + 1) % 160 * n + j, (i + 1) % 160 * n + (j + 1) % n, i * n + (j + 1) % n) for j in range(n)]
-    add(M(vs, fs), np.repeat(a[:160], n), np.ones(160 * n), '#c8f3e2', 'glow', glow=.10, smooth=True)
+        vs += [edge[i] + (o * math.cos(q) + u * math.sin(q)) * (.017 + .008 * abs(math.cos(4 * a[i]))) for q in np.linspace(0, 2 * math.pi, n, endpoint=False)]; fs += [(i * n + j, (i + 1) % 160 * n + j, (i + 1) % 160 * n + (j + 1) % n, i * n + (j + 1) % n) for j in range(n)]
+    add(M(vs, fs), np.repeat(a[:160], n), np.ones(160 * n), '#c4ece0', 'arm', glow=.10, smooth=True)
     for i in range(8):                                                                         # seams between the lobes
-        q = (i + .5) * math.pi / 4; v = np.linspace(.30, 1, 9); s = tube(bell(q, v, .002), [.003] + [.009] * 7 + [.010], 4, 14); add(s, np.full(len(s.v), q), .30 + .70 * s.t, '#aee0df', 'glow', glow=.05, smooth=True)
+        q = (i + .5) * math.pi / 4; v = np.linspace(.26, 1, 9); s = tube(bell(q, v, .001), [.002, .004, .006, .008, .010, .012, .014, .016, .018], 5, 16); add(s, np.full(len(s.v), q), .26 + .74 * s.t, mix('#8fa9d2', '#c4ece0', s.t), 'arm', glow=.05, smooth=True)
     for i in range(8):                                                                         # white petals around the crown
-        q = i * 2 * math.pi / 8; L = .28 if i % 2 or i == 0 else .37
-        def leafy(u, t): b = .5 * math.sin(math.pi * min(1, max(0, t)) ** .90) ** .65; return bell(q + (u - .5) * 2 * b * .42 / (.75 + t), .16 + L * t, .016 - .012 * abs(2 * u - 1) ** 3)[0]
-        m = grid(leafy, 5, 7, False); m.f = [f[::-1] for f in m.f]; k.add(m, mix(WHITE, '#fff8ee', m.t), 'leaf', 'head', glow=.06, smooth=True)
-    m = grid(lambda u, t: bell(u * 2 * math.pi, .004 + .085 * t * (1 + .10 * math.cos(8 * u * 2 * math.pi)), .016 - .012 * t ** 3)[0], 24, 3); k.add(m, WHITE, 'leaf', 'head', glow=.06, smooth=True)
+        q = i * 2 * math.pi / 8; L = .25 if i % 2 else .33; wide_ = .48 if i % 2 else .54
+        def leafy(u, t): b = .5 * math.sin(math.pi * min(1, max(0, t)) ** 1.12) ** .62; return bell(q + (u - .5) * 2 * b * wide_ * .55 / (.62 + t * .9), .150 + L * t, .020 - .015 * abs(2 * u - 1) ** 3)[0]
+        m = grid(leafy, 6, 9, False); m.f = [f[::-1] for f in m.f]; k.add(m, mix(WHITE, WHITE2, m.t), 'petal2', 'head', glow=.05, smooth=True)
+    m = grid(lambda u, t: bell(u * 2 * math.pi, .004 + .095 * t * (1 + .16 * math.cos(8 * u * 2 * math.pi)), .020 - .015 * t ** 3)[0], 32, 4); k.add(m, WHITE2, 'petal2', 'head', glow=.05, smooth=True)
     r = np.random.default_rng(8)
-    for i in range(20):                                                                        # dew drops
-        q, v = r.uniform(.45, 2 * math.pi - .45), r.uniform(.42, .82); k.add(ball(bell(q, v, .004)[0], r.uniform(.010, .022), 1), '#eafffa', 'glow', 'head', glow=.5, smooth=True)
+    for i in range(9):                                                                        # dew drops
+        q, v = r.uniform(.45, 2 * math.pi - .45), r.uniform(.42, .82); k.add(orb(bell(q, v, .003)[0], r.uniform(.009, .018), 6, 5), '#eafffa', 'glow', 'head', glow=.4, smooth=True)
 
-    # Inside: glowing body and a ruffled inner bell --------------------------
-    core = blend([ball((0, 0, 2.76), (.80, .80, .40), 4), ball((0, .16, 2.70), (.62, .70, .32), 3), ball((0, 0, 2.52), (.62, .62, .14), 3)], .06, 4, 1700)
-    def inner(v, n): return mix(mix('#8d8fd2', '#79d8bb', smooth(-.2, .6, v[:, 1])), rgb('#b4f7d4'), np.exp(-((v[:, 0] / .42) ** 2 + ((v[:, 2] - 2.70) / .20) ** 2)) * (v[:, 1] > .3))
-    k.add(core, inner, 'glow', 'head', glow=lambda v, n: .08 + .34 * np.exp(-((v[:, 0] / .45) ** 2 + ((v[:, 2] - 2.70) / .22) ** 2)) * (v[:, 1] > .3), smooth=True, fit=True)
-    def ruffle(R, z0, z1, count, phase, wave):
+    # Inside: a glowing body and a skirt of round lobes ------------------------
+    c = Clay(.04); c.ball((0, 0, 2.80), (.78, .78, .42)); c.ball((0, .16, 2.70), (.62, .70, .32), .12); c.ball((0, 0, 2.52), (.58, .58, .16), .12); core = c.mesh(1700)
+    def inner(v, n): return mix(mix('#8487cc', '#74cdb8', smooth(-.2, .6, v[:, 1])), rgb('#b8f8d2'), np.exp(-((v[:, 0] / .46) ** 2 + ((v[:, 2] - 2.68) / .24) ** 2)) * (v[:, 1] > .2))
+    k.add(core, inner, 'arm', 'head', glow=lambda v, n: .06 + .34 * np.exp(-((v[:, 0] / .45) ** 2 + ((v[:, 2] - 2.68) / .24) ** 2)) * (v[:, 1] > .2), smooth=True, fit=True)
+    def skirt(R, z0, z1, count, phase, wave, na_):
         def p(u, t):
-            q = u * 2 * math.pi; l = abs(math.cos(count / 2 * q + phase)); rr = R * (.62 + .38 * math.sin(math.pi * .5 * min(1, t * 1.25))) * (1 + wave * l * t) - .06 * R * t * t; d = way(q) * rr; d[2] = z0 + (z1 - z0) * t * (.80 + .20 * l); return d
-        return grid(p, 72, 7)
-    m = ruffle(.92, 2.60, 2.20, 9, .3, .07); k.add(m, mix('#8e92d6', '#c9b4e4', smooth(.2, 1, m.t)), 'membrane', 'head', glow=.14, smooth=True)
-    m = ruffle(.60, 2.52, 2.24, 7, 1.0, .10); k.add(m, mix('#a48fd0', '#efc3d8', smooth(.2, 1, m.t)), 'membrane', 'head', glow=.16, smooth=True)
+            q = u * 2 * math.pi; l = abs(math.cos(count / 2 * q + phase)) ** .7; rr = R * (.60 + .40 * math.sin(math.pi * .5 * min(1, t * 1.35))) * (1 + wave * l * t) - .16 * R * max(t - .45, 0) ** 2 * 2; d = way(q) * rr; d[2] = z0 + (z1 - z0) * t * (.74 + .26 * l); return d
+        return grid(p, na_, 9)
+    for R, z0, z1, n_, ph, wv, c0, c1, na_ in ((1.02, 2.62, 1.93, 9, .3, .09, '#7f8fcb', '#b3b0dd', 90), (.64, 2.54, 2.02, 7, 1.0, .12, '#a18fce', '#edc4d6', 56)):
+        m = skirt(R, z0, z1, n_, ph, wv, na_); k.add(m, mix(c0, c1, smooth(.25, 1, m.t)), 'jelly', 'head', group='membrane', glow=.10 + .06 * m.t, smooth=True)
+        e = m.v[-na_:]; k.add(tube(np.vstack([e, e[:1]]), .014, 5, na_ + 1, cap=False), mix(c1, '#ffffff', .25), 'arm', 'head', glow=.08, smooth=True)
 
-    # Face: on the bell itself, so that nothing dims it
-    p = bell(-.225, .545, .0)[0]; o = unit(way(-.225) + V(0, 0, .50)); k.bone('eye_l', p, 'head')
-    fr = frame(p, o, (0, 0, 1)); k.add(ball((0, 0, 0), (.062, .092, .040), 3).at(fr), '#101a24', 'eye', 'eye_l', mirror=True)
-    k.add(ball((.018, .036, .034), (.018, .024, .010), 2).at(fr), '#ffffff', 'eye', 'eye_l', glow=.4, mirror=True); k.add(ball((-.016, -.040, .033), (.009, .011, .006), 1).at(fr), '#cfe6ff', 'eye', 'eye_l', glow=.3, mirror=True)
-    k.add(tube([bell(x, .655 + .022 * (1 - (x / .085) ** 2), .004)[0] for x in np.linspace(-.085, .085, 7)], [.004, .010, .011, .011, .011, .010, .004], 6, 14), '#2c5f63', 'skin', 'head')
-    p = bell(-.39, .645, .003)[0]; k.add(ball((0, 0, 0), (.070, .042, .010), 2).at(frame(p, way(-.40) + V(0, 0, .3), (0, 0, 1))), '#f6b9c4', 'glow', 'head', glow=.25, mirror=True, smooth=True)
+    # Face: two small dark eyes on the bell itself, so that nothing dims them
+    p = bell(-.262, .585, -.004)[0]; o = unit(way(-.262) + V(0, 0, .42)); k.bone('eye_l', p, 'head'); fr = frame(p, o, (0, 0, 1))
+    k.add(orb((0, 0, 0), (.066, .100, .044), 16, 11).at(fr), lambda v, n: mix('#0f1822', '#2f4657', smooth(.02, -.09, v[:, 2] - p[2])), 'eye', 'eye_l', mirror=True)
+    k.add(orb((.020, .044, .036), (.013, .018, .009), 8, 5).at(fr), '#ffffff', 'eye', 'eye_l', glow=.35, mirror=True); k.add(orb((-.016, -.042, .033), (.012, .013, .006), 7, 5).at(fr), '#86aabc', 'eye', 'eye_l', glow=.15, mirror=True)
 
-    # Lamps under the rim and the curled arms
+    # Pearls under the rim and the curled arms
     for i in range(8):
         a = (i + .5) * math.pi / 4 + (.14 if i % 2 else -.14); d = way(a); L = (.17, .26, .20, .28, .16, .25, .20, .28)[i]
-        s = bell(a, .97)[0] - d * .03; e = s + d * .03 - V(0, 0, L); q = 'petal%d' % (int(round(a / (math.pi / 4))) % 8 + 1); size = .098 + .012 * (i % 3)
-        k.add(tube([s + V(0, 0, .03), (s + e) / 2 - d * .015, e], [.024, .015, .030], 6, 6), '#5fa38d', 'leaf', q, smooth=True)
-        k.add(ball(e - V(0, 0, size * .80), (size, size, size * 1.02), 3) + cone(e - V(0, 0, size * .1), e + V(0, 0, .028), size * .42, sides=8, rings=3), lambda v, n, e=e, z=size: mix('#f5a850', '#ffe6a0', smooth(-1.8 * z, .0, v[:, 2] - e[2] + .02 + .4 * z * n[:, 1])), 'glow', q, glow=.55, smooth=True)
+        s = bell(a, .97)[0] - d * .03; e = s + d * .03 - V(0, 0, L); q = 'petal%d' % (int(round(a / (math.pi / 4))) % 8 + 1); size = .106 + .014 * (i % 3)
+        k.add(tube([s + V(0, 0, .03), (s + e) / 2 - d * .015, e], [.030, .020, .040], 7, 6), mix('#4f8f86', '#7db8a6', .4), 'leaf2', q, smooth=True)
+        k.add(orb(e - V(0, 0, size * .80), (size, size, size * 1.02), 16, 11), lambda v, n, e=e, z=size: mix(mix('#f0a65c', '#ffd98e', smooth(-1.9 * z, -.7 * z, v[:, 2] - e[2])), '#fff3c4', smooth(-1.5 * z, -.2 * z, v[:, 2] - e[2] - .5 * z * (1 - n[:, 1]))), 'glow', q, glow=.42, smooth=True)
     for i, line in enumerate(ARMS):
-        rad = [.110, .092, .082, .075, .069, .064, .059, .054, .047, .039, .031, .020]
-        m = tube(line, rad, 10, 46); names = ['tent%d_%d' % (i + 1, j) for j in range(1, 5)]
-        k.add(m, mix(mix('#6f7cc4', '#8f8cd0', smooth(0, .5, m.t)), rgb('#c394d2'), smooth(.55, 1, m.t)), 'glow', names, glow=.03, smooth=True)
+        rad = [.140, .120, .106, .097, .090, .084, .078, .070, .060, .049, .038, .027]
+        m = tube(line, rad, 12, 56); names = ['tent%d_%d' % (i + 1, j) for j in range(1, 5)]; low_ = smooth(.4, -.8, curve(line, 56)[:, 2].repeat(12) * 0 + (m.v - np.repeat(curve(line, 56), 12, 0))[:, 2] / .08)
+        k.add(m, mix(mix(mix('#7584b6', '#8d96c3', smooth(0, .5, m.t)), rgb('#b993c6'), smooth(.55, 1, m.t)), '#c9a6d6', .45 * low_), 'arm', names, glow=.03, smooth=True)
         c = curve(line, 60); outer = np.gradient(c, axis=0)
-        for j in range(8, 40, 4):                                                                # pale spots
-            t = unit(outer[j]); d = unit(np.cross(t, V(way(np.radians((-140, -48, 48, 140)[i])))) ); q = np.interp(j / 59, np.linspace(0, 1, 12), rad)
-            for s in (-1, 1): k.add(ball((0, 0, 0), (.026, .034, .008), 1).at(frame(c[j] + d * s * q * .97, d * s, t)), '#cfd0f4', 'glow', names, glow=.25, smooth=True)
+        for j in range(8, 40, 5):                                                                # pale spots
+            t = unit(outer[j]); d = unit(np.cross(t, V(way(np.radians((-140, -48, 48, 140)[i]))))); q = np.interp(j / 59, np.linspace(0, 1, 12), rad)
+            for s in (-1, 1): k.add(orb((0, 0, 0), (.022, .032, .007), 6, 5).at(frame(c[j] + d * s * q * .97, d * s, t)), '#b9c0ee', 'arm', names, glow=.12, smooth=True)
 
     # Cradle ----------------------------------------------------------------
     seat = V(0, -.10, 1.35)
@@ -125,10 +137,10 @@ def build(k):
                 m = tube([s, rim, rim * .55 + e * .45 + V(0, 0, -.03), e], .021, 6, 16, twist=9); w = 1 - smooth(.05, .95, m.t); k.add(m, ROPE, 'rope', 'seat', smooth=True); k.parts[-1]['weights'] = {'head': w, 'seat': 1 - w}
     k.add(tube([(-.365, -.30, 1.075), (.365, -.30, 1.075)], .022, 7, 3) + tube([(-.365, .30, 1.095), (.365, .30, 1.095)], .022, 7, 3), GOLD, 'metal', 'seat', smooth=True)
     k.handle((-.345, .37, 1.33), (.345, .37, 1.33), .235, (0, .10, 1), .026)
-    a = np.linspace(0, 2 * math.pi, 65)[:-1]; P = bell(a, .775, .010); T = np.roll(P, -1, 0) - np.roll(P, 1, 0); O = np.array([unit(np.cross(t, V(0, 0, 1))) for t in T]); O = np.array([o if o @ p > 0 else -o for o, p in zip(O, P)])
+    a = np.linspace(0, 2 * math.pi, 65)[:-1]; P = bell(a, .715, .010); T = np.roll(P, -1, 0) - np.roll(P, 1, 0); O = np.array([unit(np.cross(t, V(0, 0, 1))) for t in T]); O = np.array([o if o @ p > 0 else -o for o, p in zip(O, P)])
     for i in range(8):                                                                          # the belt, tight over the hollows
         for j in range(8):
-            u = j / 8; b0, b1 = bell(i * math.pi / 4, .775, .012)[0], bell((i + 1) * math.pi / 4, .775, .012)[0]; q = i * 8 + j; mid = bell((i + .5) * math.pi / 4, .775, .012)[0]; P[q] = P[q] * .5 + unit(P[q] * V(1, 1, 0)) * np.linalg.norm((b0 + (b1 - b0) * u)[:2]) * 1.02 * .5 + V(0, 0, b0[2]) * .5
+            u = j / 8; b0, b1 = bell(i * math.pi / 4, .715, .012)[0], bell((i + 1) * math.pi / 4, .715, .012)[0]; q = i * 8 + j; mid = bell((i + .5) * math.pi / 4, .715, .012)[0]; P[q] = P[q] * .5 + unit(P[q] * V(1, 1, 0)) * np.linalg.norm((b0 + (b1 - b0) * u)[:2]) * 1.02 * .5 + V(0, 0, b0[2]) * .5
         P[:, 2] = P[:, 2].mean()
     k.strap(P, O, .062, .018, '#6b4338', bone='head', closed=True)
     for i in range(8):

@@ -1,7 +1,7 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## Stamina, food, the hotbar with food and tools, the inventory page, and what the display shows. Headless.
 
-const Gfx = preload("res://scripts/gfx.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
 
 
 func _run() -> void:

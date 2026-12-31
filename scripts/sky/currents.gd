@@ -6,9 +6,9 @@ extends Node3D
 ## Whoever flies or glides asks flow() how the air moves. Passing the first ring starts a race
 ## against the time in data/sky.json. One route is hidden until somebody comes near it.
 
-const Save = preload("res://scripts/save_game.gd")
-const Props = preload("res://scripts/world_props.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 
 const START := 19.0 ## height of the first and the last ring over the ground there, above any tree
 const ABOVE := 21.0 ## metres over the shore of an island
@@ -378,7 +378,7 @@ func _show_rings(node: Node3D, rings: Array[Transform3D], color: Color, bounds: 
 	shown.custom_aabb = bounds.grow(4.0)
 	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var look := ShaderMaterial.new()
-	look.shader = load("res://shaders/sky_ring.gdshader")
+	look.shader = load("res://shaders/sky/sky_ring.gdshader")
 	look.set_shader_parameter("color", color)
 	shown.material_override = look
 	node.add_child(shown)
@@ -435,7 +435,7 @@ func _ribbon(curve: Curve3D, length: float, color: Color) -> MeshInstance3D:
 	var mesh := ArrayMesh.new()
 	b.add_raw(mesh, null)
 	var look := ShaderMaterial.new()
-	look.shader = load("res://shaders/sky_ribbon.gdshader")
+	look.shader = load("res://shaders/sky/sky_ribbon.gdshader")
 	look.set_shader_parameter("color", color)
 	look.set_shader_parameter("total", length)
 	var node := MeshInstance3D.new()
@@ -451,7 +451,7 @@ func _add_updraft(foot: Vector3, top: float, color: Color) -> void:
 	node.mesh = column(float(_rule["updraft_radius"]) * 0.8, top - foot.y, 1.0)
 	node.position = foot
 	var look := ShaderMaterial.new()
-	look.shader = load("res://shaders/sky_updraft.gdshader")
+	look.shader = load("res://shaders/sky/sky_updraft.gdshader")
 	look.set_shader_parameter("color", color.lerp(Color.WHITE, 0.35))
 	look.set_shader_parameter("strength", 0.30)
 	node.material_override = look

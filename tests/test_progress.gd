@@ -2,9 +2,9 @@ extends SceneTree
 ## Journal, quests, research, surveys and saves of the expansion, headless:
 ## godot --headless --fixed-fps 60 --path . --script res://tests/test_progress.gd
 
-const Controls = preload("res://scripts/controls.gd")
-const Save = preload("res://scripts/save_game.gd")
-const Progress = preload("res://scripts/progress.gd")
+const Controls = preload("res://scripts/core/controls.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
+const Progress = preload("res://scripts/progress/progress.gd")
 
 var failed := 0
 var main: Node

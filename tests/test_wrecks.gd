@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## The drifting wrecks: a whole visit, the puzzle of each kind, coming home, saving, a crowded home.
 ## --only=visit | kinds | walk | save | odd | crowded | creature | friends | sky
 

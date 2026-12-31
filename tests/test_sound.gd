@@ -1,10 +1,10 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## The sounds: files, buses, volumes, the limit of voices, and that what happens in the game is heard. Nothing comes out
 ## of the speakers: the game is muted in tests, see silent() in sound.gd.
 ## godot --headless --fixed-fps 60 --path . --script res://tests/test_sound.gd
 
-const Gfx = preload("res://scripts/gfx.gd")
-const Land = preload("res://scripts/land.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
+const Land = preload("res://scripts/world/land.gd")
 
 var sound: Node3D
 var heard: Array[String] = []

@@ -1,10 +1,10 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## Supply pods: where they fall, what is in them, the light and the mark, the guard at night, the end and the save.
 ## --only=falls, opens, guard, calendar or saves
 
-const Houses = preload("res://tests/houses.gd")
+const Houses = preload("res://tests/support/houses.gd")
 const Species = preload("res://scripts/creatures/species.gd")
-const Modes = preload("res://scripts/modes.gd")
+const Modes = preload("res://scripts/saves/modes.gd")
 
 var supply: Node3D
 

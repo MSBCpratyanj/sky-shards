@@ -1,11 +1,11 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## The isles of the outer sky: which ones a home gets, that they stay where they are, and that one can walk on them.
 ## Then the adventure: gates and the journey, what one finds, the climate, building, coming to, map, journal and story.
 ## --only=plan, files, isle, ground (lava and ice: --isles=ember), caves (--isles=1,frost), egg, save, gates, travel, wake, base, finds, climate, story or pages
 
-const Outer = preload("res://scripts/outer.gd")
-const Biomes = preload("res://scripts/biomes.gd")
-const Modes = preload("res://scripts/modes.gd")
+const Outer = preload("res://scripts/outer/outer.gd")
+const Biomes = preload("res://scripts/biomes/biomes.gd")
+const Modes = preload("res://scripts/saves/modes.gd")
 const Record = preload("res://scripts/creatures/record.gd")
 const PARTS := ["plan", "files", "isle", "ground", "caves", "egg", "save", "gates", "travel", "wake", "base", "finds", "climate", "story", "pages"]
 

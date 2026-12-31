@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## A home from before the expansion (tests/data/home_v2.json: houses at home and on three docked islands)
 ## must come back as it was. The islands have grown since: the docked ones lie further out, and what stood on them must
 ## stand at the same place of the same island (see save_moves.gd). Nothing may be lost.

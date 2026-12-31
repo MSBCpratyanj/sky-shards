@@ -22,7 +22,7 @@ A line in `tips` of `data/tips.json`; no code. The order matters: of those that 
 | Field | Meaning |
 |---|---|
 | `topic` | one of `guides`: `start`, `body`, `fight`, `build`, `friends`, `sky`, `weather`, `mind`, `far` |
-| `title`, `text` | at most 26 and 170 letters. `{use}`, `{journal}`, `{hook}` ... become the keys that the player has chosen (names in `scripts/keys.gd`) |
+| `title`, `text` | at most 26 and 170 letters. `{use}`, `{journal}`, `{hook}` ... become the keys that the player has chosen (names in `scripts/core/keys.gd`) |
 | `when` | all of these conditions have to be true |
 | `unless` | none of these: usually that the player knows it already |
 | `soon` | cannot wait for its turn and the long pause |
@@ -62,10 +62,10 @@ A new theme is an entry in `guides` with `id`, `name`, `picture` (of `assets/pic
 | File | Content |
 |---|---|
 | `data/tips.json` | all tips and guides, pauses, how long a card stays (`stays`: seconds, and seconds for each letter) |
-| `scripts/tips.gd` | when: conditions, pauses, fights, saving (`main.tips`) |
-| `scripts/hud_tip.gd` | the card |
-| `scripts/journal/tips.gd` | the page of the journal |
-| `scripts/loading.gd` | the picture while a home is made |
+| `scripts/progress/tips.gd` | when: conditions, pauses, fights, saving (`main.tips`) |
+| `scripts/ui/hud_tip.gd` | the card |
+| `scripts/ui/journal/tips.gd` | the page of the journal |
+| `scripts/ui/loading.gd` | the picture while a home is made |
 
 In tests and pictures nothing shows itself (`tips.quiet`), and the game starts without the picture.
 Test: `test_tips.gd` (headless; also checks every line of the file and that the card covers nothing in 9 sizes). Pictures: `shot_tips.gd`.

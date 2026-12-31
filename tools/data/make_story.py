@@ -63,7 +63,7 @@ q("sky_2", "main", "The Frame", "The Skyheart needs a frame, and a steady flow o
 q("sky_3", "main", "The Skyheart", "One guardian is left. It was made to stop exactly this, once, when it was the wrong thing to do.",
   [g("guardian skyheart", "Convince the last guardian"), g("skyheart", "Put the Skyheart together")], ["sky_2"], 100, 6, record="skyheart",
   after="The sky holds together again. What you do with it is up to you.")
-# The outer sky: open after the first fragment, beside the story of the ring. scripts/outer.gd lowers the numbers in a smaller sky.
+# The outer sky: open after the first fragment, beside the story of the ring. scripts/outer/outer.gd lowers the numbers in a smaller sky.
 q("far_1", "main", "Beyond the Ring", "Since the fragment is home it hums whenever you face the open sky, and something far out hums back. The builders did not only bind islands. They also had a way to the ones they never bound.",
   [g("built skygate", "Research the Sky Gate and build one at home")], ["grove_3"], 15, 8, items={"crystal": 40},
   after="Light stands in the ring. For some crystals it feels its way to an isle that you do not know.")

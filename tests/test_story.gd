@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## The end of the story at the spire: fragments, frame, energy, last guardian, Skyheart, and after.
 
 

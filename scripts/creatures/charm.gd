@@ -3,7 +3,7 @@ extends RefCounted
 ## bronze ring from the second rank on, and small crystals and a soft glow for masters. Made once for
 ## each rank and shared; plain materials, so nothing is kept per creature.
 
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 
 const CYAN := Color(0.35, 0.95, 0.92)
 const GOLD := Color(1.0, 0.80, 0.42)
@@ -53,7 +53,7 @@ static func _gem(b: MeshBuilder, at: Vector3, height: float, radius: float, colo
 			b.facet(at + a, at + c, at + Vector3.UP * height * tip, out + Vector3.UP * tip * radius, color.lightened(0.18 if i % 2 == 0 else 0.0), Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN)
 
 
-## A square for shaders/fx_glow.gdshader, which turns it to the camera.
+## A square for shaders/effects/fx_glow.gdshader, which turns it to the camera.
 static func spark(size: float, color: Color) -> Array:
 	var b := MeshBuilder.new()
 	for corner: Vector2 in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]:
@@ -64,7 +64,7 @@ static func spark(size: float, color: Color) -> Array:
 
 static func glow() -> ShaderMaterial:
 	var look := ShaderMaterial.new()
-	look.shader = load("res://shaders/fx_glow.gdshader")
+	look.shader = load("res://shaders/effects/fx_glow.gdshader")
 	return look
 
 

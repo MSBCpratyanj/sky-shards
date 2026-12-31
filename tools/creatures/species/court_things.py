@@ -11,7 +11,7 @@ def build(k):
 
     k.layer = 'sporeling'                                                               # walks to the Matron and gives her its strength
     k.add(blend([ball((0, 0, .36), (.23, .21, .27), 4), ball((0, .02, .20), (.26, .24, .16), 4)], .025, 4, 700), lambda v, n: mix('#b98f86', FLESH, smooth(.1, .5, v[:, 2])), 'flesh', 'body')
-    top, c = [], [(1.0, .52, '#fff2da'), (1.05, .58, '#f6c492'), (1.0, .68, '#d4785a'), (.90, .80, '#4c2a4e'), (.78, .89, '#8a4a70'), (.60, .98, '#1b2c48'), (.42, 1.05, '#3c9490'), (.20, 1.09, '#15233c'), (.02, 1.10, '#1f3d54')]
+    top, c = [], [(1.0, .52, '#f7dcb8'), (1.05, .58, '#f7cfa6'), (1.0, .68, '#ea9f78'), (.90, .80, '#d97f80'), (.78, .89, '#b0608e'), (.60, .98, '#7a4a8a'), (.42, 1.05, '#4b4078'), (.20, 1.09, '#35607a'), (.02, 1.10, '#2c5c66')]
     n = 18; v, col = [], []
     for R, z, h in [(.35, .56, '#ffb45a'), (.80, .53, '#ffc27a')] + c:
         for i in range(n): a = 2 * math.pi * i / n; q = .46 * R * (1 + .05 * math.sin(a * 5) * smooth(.5, 1, R)); v.append((q * math.cos(a), q * math.sin(a), z + .025 * math.sin(a * 5 + 1) * smooth(.5, 1, R))); col.append(rgb(h))
@@ -25,7 +25,7 @@ def build(k):
 
     k.layer = 'cap'                                                                     # one that throws up whoever jumps on it; radius 1.5, 1.15 high
     k.add(tube([(0, 0, -.2), (0, .02, .25), (.03, 0, .7)], [.62, .40, .46], 12, 7), lambda v, n: mix('#a87a74', FLESH, smooth(0, .6, v[:, 2])), 'flesh', 'root', smooth=True)
-    n = 45; prof = [(.30, .80, '#ffb45a'), (.85, .72, '#ffb870'), (1.30, .62, '#ffe0b0'), (1.48, .60, '#fff2da'), (1.52, .68, '#fff2da'), (1.46, .78, '#f6c492'), (1.36, .87, '#d4785a'), (1.26, .93, '#b05a58'), (1.16, .97, '#33244a'), (1.02, 1.01, '#8a4a70'), (.90, 1.03, '#4c2a4e'), (.78, 1.03, '#1b2c48'), (.66, 1.00, '#3c9490'), (.50, .96, '#8fffe0'), (.30, .92, '#c8fff0'), (.02, .90, '#eafff8')]; v, col, g = [], [], []
+    n = 45; prof = [(.30, .80, '#ffb45a'), (.85, .72, '#ffb870'), (1.30, .62, '#ffe0b0'), (1.48, .60, '#f7dcb8'), (1.52, .68, '#f7cfa6'), (1.46, .78, '#f4bb90'), (1.36, .87, '#ea9f78'), (1.26, .93, '#d97f80'), (1.16, .97, '#b0608e'), (1.02, 1.01, '#7a4a8a'), (.90, 1.03, '#4b4078'), (.78, 1.03, '#35607a'), (.66, 1.00, '#3c9490'), (.50, .96, '#8fffe0'), (.30, .92, '#c8fff0'), (.02, .90, '#eafff8')]; v, col, g = [], [], []
     for R, z, h in prof:
         for i in range(n): a = 2 * math.pi * i / n; w = smooth(.6, 1.4, R); v.append((R * math.cos(a) * (1 + w * (.045 * math.sin(a * 5 + .4) + .035 * math.sin(a * 9 + 1))), R * math.sin(a) * (1 + w * (.045 * math.sin(a * 5 + .4) + .035 * math.sin(a * 9 + 1))), z + w * (.05 * math.sin(a * 5 + 1) + .035 * math.sin(a * 9 + 2)))); col.append(rgb(h)); g.append(.75 if R < .6 and z > .85 else .55 if z < .75 and R < 1.2 else 0)
     k.add(kit_bm(M(v, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1) for i in range(n)])), np.array(col), 'leaf', 'root', smooth=True, glow=np.array(g))

@@ -28,6 +28,49 @@
 
 ![A Gloomfang by night](beasts_night.png)
 
+## The field guide: all creatures and bosses made again
+
+![All 24 creatures](field_guide/all.jpg)
+
+Each picture shows the drawing, the model before and the model now, both in the game. Made with `tests/pictures/shot_creatures.gd` and
+`tools/pictures/guide_sheets.py`. How the models are made: [tools/creatures/README.md](../../tools/creatures/README.md).
+
+![Mossback](field_guide/mossback.jpg)
+![Petalfin](field_guide/petalfin.jpg)
+![Lanternmoth](field_guide/lanternmoth.jpg)
+![Bramblekin](field_guide/bramblekin.jpg)
+![Coralstrider](field_guide/coralstrider.jpg)
+![Honeydrift](field_guide/honeydrift.jpg)
+![Skyrill](field_guide/skyrill.jpg)
+![Prismtail](field_guide/prismtail.jpg)
+![Dewbell](field_guide/dewbell.jpg)
+![Cloudbison](field_guide/cloudbison.jpg)
+![Reedhopper](field_guide/reedhopper.jpg)
+![Rootling](field_guide/rootling.jpg)
+![Riftclaw](field_guide/riftclaw.jpg)
+![Thornmaw](field_guide/thornmaw.jpg)
+![Ashstalker](field_guide/ashstalker.jpg)
+![Sporefang](field_guide/sporefang.jpg)
+![Shardback](field_guide/shardback.jpg)
+![Wyrmcoil](field_guide/wyrmcoil.jpg)
+![Tempest Kite](field_guide/tempest_kite.jpg)
+![Hollowjaw](field_guide/hollowjaw.jpg)
+![Obsidian Warden](field_guide/obsidian_warden.jpg)
+![Bloomsnare](field_guide/bloomsnare.jpg)
+![Gloomskitter](field_guide/gloomskitter.jpg)
+![Stormshell](field_guide/stormshell.jpg)
+
+The bosses before, now and with the weak point open:
+
+![rimehorn](bosses/rimehorn_remade.jpg)
+![cinderjaw](bosses/cinderjaw_remade.jpg)
+![sandmaw](bosses/sandmaw_remade.jpg)
+![mycel_matron](bosses/mycel_matron_remade.jpg)
+![tidecrown](bosses/tidecrown_remade.jpg)
+![facet](bosses/facet_remade.jpg)
+
+The pictures of creatures and bosses further down show the models before this change.
+
 ## 7. The 24 creatures
 ![The 24 creatures](7_creatures.png)
 
@@ -164,14 +207,14 @@ of a tree that was just gathered stay open around the camera while it sinks away
 ![All four](weapon_overhaul/all_four.jpg)
 
 Folder [weapon_overhaul](weapon_overhaul): `before`, `after`, `comparisons`, `inventory`, `combat`, `nighttime`. Folder
-[sunskipper](sunskipper): the energy pistol, 1 to 12. How they work: [WEAPONS.md](../WEAPONS.md). Taken with `tests/shot_arms.gd`,
-sorted and joined by `tools/weapon_pictures.py`.
+[sunskipper](sunskipper): the energy pistol, 1 to 12. How they work: [WEAPONS.md](../WEAPONS.md). Taken with `tests/pictures/shot_arms.gd`,
+sorted and joined by `tools/pictures/weapon_pictures.py`.
 
 ## Under water
 
 ![Under water](underwater/comparison.jpg)
 
-Folder [underwater](underwater), taken with `tests/shot_water.gd`. How it works: [WORLD.md](../WORLD.md#under-water).
+Folder [underwater](underwater), taken with `tests/pictures/shot_water.gd`. How it works: [WORLD.md](../WORLD.md#under-water).
 
 ## New menus
 
@@ -180,7 +223,7 @@ Folder [underwater](underwater), taken with `tests/shot_water.gd`. How it works:
 ![Journal](menus_new/compare_journal.jpg)
 ![Workbench](menus_new/compare_workbench.jpg)
 
-All pages: folder [menus_new](menus_new), taken with `tests/shot_menus.gd`, joined by `tools/menu_pictures.py`. The idea they follow:
+All pages: folder [menus_new](menus_new), taken with `tests/pictures/shot_menus.gd`, joined by `tools/pictures/menu_pictures.py`. The idea they follow:
 [menu_concept.png](menu_concept.png). How they work: [MENUS.md](../MENUS.md).
 
 ## Several homes, game modes and photo mode
@@ -200,7 +243,7 @@ These are new, so there is nothing before them; more in the folder [homes](homes
 ![Cinderjaw](bosses/cinderjaw.jpg)
 ![Trophies](bosses/trophies.jpg)
 
-These are new, so there is nothing before them. Taken with `tests/shot_bosses.gd` on a court made for the pictures; the
+These are new, so there is nothing before them. Taken with `tests/pictures/shot_bosses.gd` on a court made for the pictures; the
 dungeons have their own. How they work: [BOSSES.md](../BOSSES.md).
 
 ## The Mycel Matron, Tidecrown, Facet
@@ -210,7 +253,7 @@ dungeons have their own. How they work: [BOSSES.md](../BOSSES.md).
 ![Facet](bosses/facet.jpg)
 ![Their trophies](bosses/trophies_b.jpg)
 
-New, so there is nothing before them. Taken with `tests/shot_boss_b.gd`. How to beat them:
+New, so there is nothing before them. Taken with `tests/pictures/shot_boss_b.gd`. How to beat them:
 [BOSSES_OF_CAP_REEF_LIGHT.md](../BOSSES_OF_CAP_REEF_LIGHT.md).
 
 ## Caves
@@ -230,7 +273,7 @@ New, so there is nothing before them. Taken with `tests/shot_boss_b.gd`. How to 
 ![Boost under water](friends/boost_water.jpg)
 ![Panel of the mount](friends/boost_panel.jpg)
 
-Taken with `tests/shot_jobs.gd`, `tests/shot_eggs.gd` and `tests/shot_boosts.gd`. How they work: [CREATURES.md](../CREATURES.md).
+Taken with `tests/pictures/shot_jobs.gd`, `tests/pictures/shot_eggs.gd` and `tests/pictures/shot_boosts.gd`. How they work: [CREATURES.md](../CREATURES.md).
 
 ## Gates, finds and air of the outer sky
 
@@ -240,7 +283,7 @@ Taken with `tests/shot_jobs.gd`, `tests/shot_eggs.gd` and `tests/shot_boosts.gd`
 ![Heat, cold, ash, spores, petals, rain](outer/climates.jpg)
 
 Taken on a stand-in island with the land of Storm, before the real isles existed. How it works: [OUTER_ADVENTURE.md](../OUTER_ADVENTURE.md).
-Pictures: `tests/shot_outer.gd`.
+Pictures: `tests/pictures/shot_outer.gd`.
 
 ## The Long Dunes, Frostcrown and Emberfell
 
@@ -249,7 +292,7 @@ Pictures: `tests/shot_outer.gd`.
 ![Emberfell](isles_sand_ice_fire/ember.jpg)
 
 Three new isles, so there is nothing before them. Folder [isles_sand_ice_fire](isles_sand_ice_fire): also at night, with OpenGL, from
-500 m, their maps and the icons of what is found there. Taken with `tests/shot_islands.gd`. How they work:
+500 m, their maps and the icons of what is found there. Taken with `tests/pictures/shot_islands.gd`. How they work:
 [ISLES_SAND_ICE_FIRE.md](../ISLES_SAND_ICE_FIRE.md).
 
 ## Dungeons
@@ -259,7 +302,7 @@ Three new isles, so there is nothing before them. Folder [isles_sand_ice_fire](i
 ![Halls](dungeons/halls.jpg)
 
 "Before" is the same place with the entrance hidden. The isle in the pictures is a stand-in, the real isles were being made at the same
-time. Taken with `tests/shot_dungeons.gd`. How they work: [DUNGEONS.md](../DUNGEONS.md).
+time. Taken with `tests/pictures/shot_dungeons.gd`. How they work: [DUNGEONS.md](../DUNGEONS.md).
 
 ## Sporewood, the Risen Reef and Thousand Petals
 
@@ -268,7 +311,7 @@ time. Taken with `tests/shot_dungeons.gd`. How they work: [DUNGEONS.md](../DUNGE
 ![The Risen Reef](isles_b/risen_reef.jpg)
 ![Thousand Petals](isles_b/thousand_petals.jpg)
 
-Three new isles, so there is nothing before them. Taken with `tests/shot_islands.gd`.
+Three new isles, so there is nothing before them. Taken with `tests/pictures/shot_islands.gd`.
 
 Every menu before the new design: folder [menus](menus). Taken with `shot_hud.gd`, `shot_interface.gd` and
 `shot_journal.gd` in `tests/`.
@@ -309,9 +352,9 @@ New things, so there is no "before". What they are: [ISLE_GOODS.md](../ISLE_GOOD
 Take the "before" picture **before** changing anything, then the same view afterwards, and join them:
 
 ```
-python tools/before_after.py before.png after.png docs/showcase/8_name.png "8. Title"
+python tools/pictures/before_after.py before.png after.png docs/showcase/8_name.png "8. Title"
 ```
 
-`tests/shot_showcase.gd` takes the house and island pictures again (run it with `tools/run_hidden.ps1`).
+`tests/pictures/shot_showcase.gd` takes the house and island pictures again (run it with `tools/run_hidden.ps1`).
 
-`tests/shot_creatures.gd` and `tests/shot_group.gd` take the creature pictures, `tools/creature_sheets.py` joins them.
+`tests/pictures/shot_creatures.gd` and `tests/pictures/shot_group.gd` take the creature pictures, `tools/pictures/creature_sheets.py` joins them.

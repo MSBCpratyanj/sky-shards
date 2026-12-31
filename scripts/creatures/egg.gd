@@ -4,10 +4,10 @@ extends Node3D
 
 const Species = preload("res://scripts/creatures/species.gd")
 const Record = preload("res://scripts/creatures/record.gd")
-const Builder = preload("res://scripts/part_builder.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Props = preload("res://scripts/world_props.gd")
-const Gfx = preload("res://scripts/gfx.gd")
+const Builder = preload("res://scripts/building/part_builder.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
 
 const LOOKS := ["spots", "bands", "veins", "scales"] ## "look" of "egg" in data/species.json
 const SIDES := 26
@@ -56,7 +56,7 @@ func setup(young: Record) -> void:
 	down.visibility_range_end = 45.0
 	nest.add_child(down)
 	_look = ShaderMaterial.new()
-	_look.shader = load("res://shaders/egg.gdshader")
+	_look.shader = load("res://shaders/creatures/egg.gdshader")
 	var colors := shades(young)
 	_look.set_shader_parameter("base", colors[0])
 	_look.set_shader_parameter("mark", colors[1])

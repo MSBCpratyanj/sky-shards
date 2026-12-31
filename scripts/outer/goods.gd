@@ -3,10 +3,10 @@ extends RefCounted
 ## part_shapes.gd. They use the materials of the isles themselves (scripts/biomes), so that each part looks like where it
 ## comes from. throw_colors() is the coloured light of the prism lamp, called by building.gd.
 
-const Gfx = preload("res://scripts/gfx.gd")
-const Props = preload("res://scripts/world_props.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const PartMaterials = preload("res://scripts/part_materials.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const PartMaterials = preload("res://scripts/building/part_materials.gd")
 const Growth = preload("res://scripts/biomes/growth.gd")
 const Carving = preload("res://scripts/biomes/carving.gd")
 const Bones = preload("res://scripts/biomes/bones.gd")
@@ -252,7 +252,7 @@ static func _rays() -> ArrayMesh:
 			_strip(m, way * 0.06 + Vector3.UP * 1.02, way * reach * 0.86 + Vector3.UP * 0.02, side * 0.03, side * 0.30, Color(color, 0.0))
 	_fan = ArrayMesh.new()
 	var look := ShaderMaterial.new()
-	look.shader = load("res://shaders/part_rays.gdshader")
+	look.shader = load("res://shaders/building/part_rays.gdshader")
 	m.add_raw(_fan, look)
 	return _fan
 
@@ -307,7 +307,7 @@ static func _silk_canopy(b: RefCounted) -> void:
 			if r > 0:
 				cloth.join_rows(first + r * 57, first + (r - 1) * 57, 56)
 	var silk := ShaderMaterial.new()
-	silk.shader = load("res://shaders/part_silk.gdshader")
+	silk.shader = load("res://shaders/building/part_silk.gdshader")
 	cloth.add_smooth(made, silk)
 	var drops := MeshBuilder.new()
 	for side in 4:

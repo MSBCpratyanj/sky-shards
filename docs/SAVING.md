@@ -42,7 +42,7 @@ The keys that you have changed are not part of a home. They are in `keys.cfg` in
 ## Homes from when the islands were small
 
 The file has a version number, now 4. In a home of version 3 or older the docked islands lay at the shore of a home of 45 m. Now home
-is seven times as wide, and the islands too. When such a home is loaded (`scripts/save_moves.gd`):
+is seven times as wide, and the islands too. When such a home is loaded (`scripts/saves/save_moves.gd`):
 
 - each docked island moves to the free headland nearest to its old place;
 - everything that was built on it, the friends that lived there and the player, if there, move and turn with it. The ground in the
@@ -78,7 +78,7 @@ rename `home_version_<number>.json` to `home.json`.
 
 ## For new features
 
-`scripts/save_game.gd` asks each system for `save_data()` and gives it back through `load_data()`. A new system
+`scripts/saves/save_game.gd` asks each system for `save_data()` and gives it back through `load_data()`. A new system
 needs the same two functions and its name in the list `SYSTEMS`; `load_data({})` is what an older home gives it. If the meaning of saved values changes, raise `VERSION`
 and convert older files in `_migrate()`, one version at a time.
 

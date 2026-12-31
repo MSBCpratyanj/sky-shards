@@ -1,9 +1,9 @@
-extends "res://scripts/hud_frame.gd"
+extends "res://scripts/ui/hud_frame.gd"
 ## Where a gate can lead: home, every open gate, and for a price an isle whose gate still sleeps. The list is at the left,
 ## the picture and what is known of the chosen place at the right. gates.gd does the journey.
 
 const IslePicture = preload("res://scripts/outer/isle_picture.gd")
-const Page = preload("res://scripts/journal/page.gd")
+const Page = preload("res://scripts/ui/journal/page.gd")
 const AREA := Vector2(1010, 500)
 const LIST := 350.0
 const UNKNOWN := "?" ## the entry for an isle whose gate sleeps

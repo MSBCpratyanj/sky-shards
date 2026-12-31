@@ -1,4 +1,4 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## Writes what the game sounds like into WAV files, without a sound from the speakers: a walk by day, a fight, a night and
 ## a storm. For looking at the loudness of everything together. It runs in real time, so without --fixed-fps:
 ## godot --headless --audio-driver Dummy --path . --script res://tests/record_mix.gd -- --to=D:/folder [--only=walk]

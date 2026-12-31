@@ -1,8 +1,8 @@
 extends RefCounted
 ## Frostcrown: firs under snow, spires and cliffs of blue ice, a waterfall that stands still, rime crystals and frost flowers.
 
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Props = preload("res://scripts/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
 const Wild = preload("res://scripts/biomes/wild.gd")
 
 const SEED := 50211

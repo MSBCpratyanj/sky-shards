@@ -1,4 +1,4 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## Every species is won over in its own way, and not without it.
 
 var at := Vector3.ZERO

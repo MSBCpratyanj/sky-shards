@@ -300,4 +300,4 @@ func clue() -> String:
 		return "The grating down there opens at mark %d. %s" % [int(data["mark"]) + 1, "Try the %s wheel first" % ["right", "middle", "left"][way[0] + (0 if data["wheels"].size() == 3 or way[0] == 0 else 1)]]
 	if pulled:
 		return "The way out is open. Let the water rise to the highest mark and swim over"
-	return "The passage at the bottom of the tower is open. Dive with %s" % preload("res://scripts/keys.gd").glyph("descend")
+	return "The passage at the bottom of the tower is open. Dive with %s" % preload("res://scripts/core/keys.gd").glyph("descend")

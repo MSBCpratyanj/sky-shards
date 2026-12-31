@@ -14,6 +14,9 @@ No `TODO` or `FIXME` marks exist in the code. This list comes from the documents
 | The very first dive has one long frame: 57 ms (UHD 770, Vulkan) or 105 ms (GT 730, OpenGL), measured on a busy PC; it was 0.15 s and 1.9 s | `underwater.gd` | `shot_water.gd --show=first`, 30 December 2026 |
 | "Too many instances" messages in the log with OpenGL on some islands, without visible effect | `berries.gdshader` | log |
 | About 50 fps with 12 creatures close to the camera (medium, UHD 770), below the target of 60 | creatures | `docs/PERFORMANCE_BASELINE.md` |
+| Video memory with 12 kinds of creatures in view is 588 MB (361 MB without them) since the new models | textures of 2048 | `docs/PERFORMANCE_BASELINE.md` |
+| Speed of the new models on the GT 730 with OpenGL is not measured | creatures | - |
+| Another program on this PC sometimes locks asset files while they are written ("Invalid argument"); a creature then has a new texture on an old body, which no test notices. `kit.py` and `fill_gaps.py` now wait; look at the picture after each `--full` | `tools/creatures` | 31 December 2026 |
 | High (16.5 fps) and Ultra (about 10 fps before the last change) are not playable on the UHD 770; they are for dedicated cards | presets | `docs/PERFORMANCE_BASELINE.md` |
 | Many lit parts of the far isles in one view cost about 4 ms by night on the UHD 770 (seven lights) | `outer/goods.gd` | `docs/ISLE_GOODS.md` |
 | In dense places of Thousand Petals and the jungle isle single frames are slow (lowest 1 %: 46 and 53 fps; average above 60) | `outer/` isles | `docs/PERFORMANCE_BASELINE.md` |

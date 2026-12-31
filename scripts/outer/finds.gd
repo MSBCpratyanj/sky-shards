@@ -4,7 +4,7 @@ extends Node3D
 ## and always the same in one. What was found is kept as facts: `chest <isle> <number>`, `camp <isle>`, `lookout <isle>`.
 ## Numbers and contents: `treasure` and `finds` in data/outer.json.
 
-const Save = preload("res://scripts/save_game.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
 const Models = preload("res://scripts/outer/find_models.gd")
 const Weather = preload("res://scripts/sky/weather.gd")
 const Gates = preload("res://scripts/outer/gates.gd")

@@ -21,7 +21,7 @@ saddle there are no poses, and the world stands still.
 
 ## For changes
 
-`scripts/photo_mode.gd` does the work, `scripts/hud_photo.gd` is the panel.
+`scripts/ui/photo_mode.gd` does the work, `scripts/ui/pages/hud_photo.gd` is the panel.
 
 - **Nothing of the game is changed.** The hour is only shown (`atmosphere.show_hour()`); the clock stays, so saving meanwhile is right.
   What looks at the light asks `night_shown()`, what decides about the game asks `night_amount()`.

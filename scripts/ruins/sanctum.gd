@@ -10,10 +10,10 @@ extends Node3D
 signal lit(at: Vector3, kind: String) ## something worked: crystal, stone or wood
 
 const Builder = preload("res://scripts/ruins/ruin_builder.gd")
-const Island = preload("res://scripts/world_island.gd")
-const Props = preload("res://scripts/world_props.gd")
-const RuinProps = preload("res://scripts/ruin_props.gd")
-const Save = preload("res://scripts/save_game.gd")
+const Island = preload("res://scripts/world/world_island.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const RuinProps = preload("res://scripts/ruins/ruin_props.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
 const Looks = preload("res://scripts/ancient/looks.gd")
 
 const RADIUS := 15.5

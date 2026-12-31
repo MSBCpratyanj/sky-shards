@@ -1,7 +1,7 @@
 extends Control
 ## The map page while one is in a dungeon: a plan of the halls that one has seen, instead of the islands.
 
-const Style = preload("res://scripts/hud_style.gd")
+const Style = preload("res://scripts/ui/hud_style.gd")
 const Plan = preload("res://scripts/dungeons/plan.gd")
 
 const NAMES := { "hall": "Entrance", "light": "Hall of light", "weights": "Hall of weights", "water": "Flooded hall", "leaps": "Chasm", "song": "Hall of chimes", "guards": "Hall of guards", "goal": "Great door", "court": "Court", "treasure": "Treasure", "secret": "Hidden chamber" }

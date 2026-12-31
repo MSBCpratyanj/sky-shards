@@ -307,7 +307,7 @@ The first 12 are friendly, the last 12 hostile. Hostile ones come to the home is
 |---|---|
 | `data/species.json` | The 24 species, with all their numbers |
 | `data/recipes.json` | What a workbench makes, without the saddles. `most` = how many you can own |
-| `scripts/creatures.gd` | All creatures together: filling the islands, night visitors, feeding, saddles, young ones, rider level, saving |
+| `scripts/creatures/creatures.gd` | All creatures together: filling the islands, night visitors, feeding, saddles, young ones, rider level, saving |
 | `scripts/creatures/species.gd` | Reads the data. Names of rarities and tiers, prices of better saddles |
 | `scripts/creatures/record.gd` | Who one creature is: everything that is saved. Levels, genes, variants, growth |
 | `scripts/creatures/creature.gd` | One creature in the world: what it does, where it walks |
@@ -315,13 +315,13 @@ The first 12 are friendly, the last 12 hostile. Hostile ones come to the home is
 | `scripts/creatures/moves.gd` | Attacks and abilities, and what they look like |
 | `scripts/creatures/work.gd` | Tasks: where it walks and what it does there, `says` and `trouble` for the card |
 | `scripts/creatures/jobs.gd` | What there is to do at home: crates, machines, things that lie around, plants, foes |
-| `scripts/creatures/nests.gd`, `egg.gd`, `shaders/egg.gdshader` | Eggs: warmth, hatching, card, saving; the model of nest and shell |
-| `scripts/creatures/boosts.gd`, `shaders/fx_streak.gdshader` | Boosts of mounts: which one counts now, what it costs, what one sees. `riding.gd` moves the mount |
+| `scripts/creatures/nests.gd`, `egg.gd`, `shaders/creatures/egg.gdshader` | Eggs: warmth, hatching, card, saving; the model of nest and shell |
+| `scripts/creatures/boosts.gd`, `shaders/effects/fx_streak.gdshader` | Boosts of mounts: which one counts now, what it costs, what one sees. `riding.gd` moves the mount |
 | `scripts/creatures/rig.gd` | The model and its movement. All poses are calculated, there are no recorded animations |
-| `scripts/riding.gd` | How each kind of mount moves, and where the rider sits |
-| `scripts/keys.gd` | Keys |
-| `scripts/hud_creature.gd`, `hud_creatures.gd`, `hud_craft.gd` | Card and mount panel, creature screen, workbench |
-| `scripts/hud_friend.gd`, `hud_creature_stage.gd` | The page of one friend, and the living creature on it |
+| `scripts/creatures/riding.gd` | How each kind of mount moves, and where the rider sits |
+| `scripts/core/keys.gd` | Keys |
+| `scripts/ui/hud_creature.gd`, `scripts/ui/pages/hud_creatures.gd`, `scripts/ui/pages/hud_craft.gd` | Card and mount panel, creature screen, workbench |
+| `scripts/ui/pages/hud_friend.gd`, `hud_creature_stage.gd` | The page of one friend, and the living creature on it |
 | `tools/creatures` | Makes the models with Blender |
 | `assets/creatures` | Models, textures and `portraits` |
 
@@ -383,7 +383,7 @@ python tools/creatures/build.py mossback --full
 
 ```
 godot --headless --path . --import
-powershell -ExecutionPolicy Bypass -File tools\run_hidden.ps1 -Limit 80 -GodotArgs "--script res://tests/make_portraits.gd -- --only=mossback"
+powershell -ExecutionPolicy Bypass -File tools\run_hidden.ps1 -Limit 80 -GodotArgs "--script res://tests/pictures/make_portraits.gd -- --only=mossback"
 godot --headless --path . --import
 ```
 
@@ -423,8 +423,8 @@ with all 24 species take longer than that: give a limit, or run them in groups o
 Pictures need a window. `run_hidden.ps1` opens it on a hidden Windows desktop, so nothing appears on the screen or takes the keyboard:
 
 ```
-powershell -ExecutionPolicy Bypass -File tools\run_hidden.ps1 -Limit 110 -GodotArgs "--script res://tests/shot_creatures.gd -- --out=C:/folder --only=mossback,skyrill"
-powershell -ExecutionPolicy Bypass -File tools\run_hidden.ps1 -Limit 110 -GodotArgs "--script res://tests/shot_interface.gd -- --out=C:/folder"
+powershell -ExecutionPolicy Bypass -File tools\run_hidden.ps1 -Limit 110 -GodotArgs "--script res://tests/pictures/shot_creatures.gd -- --out=C:/folder --only=mossback,skyrill"
+powershell -ExecutionPolicy Bypass -File tools\run_hidden.ps1 -Limit 110 -GodotArgs "--script res://tests/pictures/shot_interface.gd -- --out=C:/folder"
 ```
 
 `shot_creatures.gd` photographs species without a saddle, with it, ridden and moving. `shot_interface.gd` photographs the card, the creature
@@ -480,9 +480,12 @@ What is still limited:
 - All movement is made by code (`rig.gd`) from the bones, not by animation clips made by an animator. Steps, bites and wing beats fit
   each body, but they are simpler than hand made ones.
 - The models follow the drawings but are not copies. The largest differences: stirrups hang higher, because the rider's legs must reach them;
-  saddles have plain panels instead of fine quilting; Riftclaw's scythes are thicker; Sporefang's cap looks more like stacked discs;
-  Stormshell's front shell stays visible under the saddle; Wyrmcoil lies flatter than the drawn S.
+  saddles have plain panels instead of fine quilting; Skyrill's cheek fur is quieter; Cloudbison's wool lumps are rounder; Bloomsnare's
+  leaves are more even and its back rises less; the stance in the game differs from the drawn pose. Wyrmcoil hangs in an S only while it
+  rests without a rider (`_coil` in `rig.gd`). Drawing, before and now of each: `docs/showcase/field_guide`.
 - Armor, bags and ornaments were designed for this game where the drawings show none.
 - The first saddles need hide and chitin, which come from hostile creatures.
-- Triangles: the grown Rootling has 27 000, Mossback 25 000, the others 13 000 to 24 500.
+- Triangles without saddle: Coralstrider and Mossback 37 000, Honeydrift and the grown Rootling 36 500, Bramblekin and Cloudbison 36 000,
+  Lanternmoth 33 000, Tempest Kite and Thornmaw 32 500, Skyrill 31 500, Reedhopper and Sporefang 30 000, Bloomsnare 26 000, Petalfin 20 000, the others 7 500 to
+  23 500. All follow the field guide and are made with `tools/creatures/sculpt.py`.
 - The tests drive the game by program. Nobody has played it for hours yet, so prices, damage and taming times may need tuning.

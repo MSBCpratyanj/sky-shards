@@ -2,7 +2,7 @@ extends SceneTree
 ## Moving, jumping, gathering and falling. Building is in test_build.gd.
 ## tools\run_hidden.ps1 -GodotArgs "--script res://tests/test_game.gd -- --out=C:/folder"
 
-const Controls = preload("res://scripts/controls.gd")
+const Controls = preload("res://scripts/core/controls.gd")
 
 var failed := 0
 var out := ""

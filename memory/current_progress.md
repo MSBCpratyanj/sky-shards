@@ -4,6 +4,15 @@ Snapshot: 31 December 2026, night, branch `creature-updates`. Trust `git log` an
 
 ## Now
 
+31 December 2026, latest: **all 24 creatures and the six bosses have new models** that follow the drawings of the field guide (thick bodies of one
+skin, real moss, fur, feathers, stone). The first six (Mossback to Honeydrift) got a second round,
+closer still to the drawings. In the game, all tests of creatures and bosses pass. Committed on `creature-updates` and merged into `main`. The packed game in `play/`
+still has the old models. Pictures: `docs/showcase/README.md`, "The field guide". The user has not judged the last 18 and the bosses yet.
+
+31 December 2026, later: **all files were sorted into folders by feature** (scripts, shaders, creatures, tests, tools). Nothing in the game
+changed. The map is "Where things are" in [CLAUDE.md](../CLAUDE.md), the reasons are in [technical_decisions.md](technical_decisions.md).
+Old names in commits before this one: `scripts/x.gd` is now `scripts/<feature>/x.gd`.
+
 31 December 2026: **the outer sky (nine isles), dungeons, six bosses, round 4 and uses for the materials of the isles are done** and on `main`.
 They were played by a bot and read through by two reviews; what these found is fixed, see "Found by playing and reading" in
 [completed_work.md](completed_work.md). The packed game in `play/` (395 MB) was made from `21db097` and tested with Vulkan (UHD 770) and OpenGL (GT 730): all isles of a home, a dungeon,
@@ -32,7 +41,7 @@ The packed game is in `play/` (pieces that `PLAY.bat` joins), made with `tools/m
 - The large islands are files made by `tools/world/*.py`. Change the design and build it again, see `docs/WORLD.md`.
 - Drifting islands are simple until the player is within 210 m of their shore. Tests call `island.dock(true)` or
   `island.land.finish()` to have them complete.
-- The save version is 4. `scripts/save_moves.gd` moves docked islands of older homes.
+- The save version is 4. `scripts/saves/save_moves.gd` moves docked islands of older homes.
 - Two helpers were used for `scripts/machines/` and `scripts/ancient/`; their documents are `docs/BUILDING.md` and `docs/ANCIENT.md`.
 
 ## Dependencies and blockers

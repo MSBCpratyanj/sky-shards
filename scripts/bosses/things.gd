@@ -1,5 +1,5 @@
 extends RefCounted
-## Things in the fights of the Mycel Matron, Tidecrown and Facet: the meshes of assets/creatures/court_things.glb (made by
+## Things in the fights of the Mycel Matron, Tidecrown and Facet: the meshes of assets/creatures/court_things/court_things.glb (made by
 ## tools/creatures/species/court_things.py), which share one material, and clouds, a dark veil and beams of light.
 
 const Rig = preload("res://scripts/creatures/rig.gd")
@@ -60,7 +60,7 @@ static func cloud(color: Color, reach: float, puffs := 12) -> GPUParticles3D:
 	quad.size = Vector2.ONE * reach * 0.95
 	one.draw_pass_1 = quad
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/fx_puff.gdshader")
+	material.shader = load("res://shaders/effects/fx_puff.gdshader")
 	one.material_override = material
 	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	one.visibility_aabb = AABB(Vector3(-reach * 1.6, -1, -reach * 1.6), Vector3(reach * 3.2, 4.0, reach * 3.2))
@@ -73,7 +73,7 @@ static func veil(color: Color) -> ColorRect:
 	one.set_anchors_preset(Control.PRESET_FULL_RECT)
 	one.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/boss_dream.gdshader")
+	material.shader = load("res://shaders/bosses/boss_dream.gdshader")
 	material.set_shader_parameter("color", color)
 	material.set_shader_parameter("amount", 0.0)
 	one.material = material
@@ -103,7 +103,7 @@ static func beam(color: Color) -> MeshInstance3D:
 	var one := MeshInstance3D.new()
 	one.mesh = _beam_mesh
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/fx_beam.gdshader")
+	material.shader = load("res://shaders/effects/fx_beam.gdshader")
 	material.set_shader_parameter("color", color)
 	one.material_override = material
 	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

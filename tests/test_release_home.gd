@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## An older home is opened by this version, travels to an isle of the outer sky, is saved and opened again.
 ## It only reads the given file and works with a copy in the folder of the test:
 ## -- --isles=1,dunes [--home=C:/folder/home.json]

@@ -1,5 +1,5 @@
 extends Node3D
-## A simple fight in the court for as long as the game has no scripts/bosses.gd: one very strong creature of the biome.
+## A simple fight in the court for as long as the game has no scripts/bosses/bosses.gd: one very strong creature of the biome.
 ## It speaks the same language: awaken(), busy(), title(), beaten and withdrew.
 
 signal beaten(boss: String, tier: int)

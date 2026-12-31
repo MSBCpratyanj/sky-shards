@@ -1,10 +1,10 @@
 extends RefCounted
 ## Thousand Petals: karst pillars with gardens on top, trees whose flowering branches hang to the ground, tall canes, and
-## what the builders left behind: lanterns, rings of stone and a long stair. See scripts/biomes.gd.
+## what the builders left behind: lanterns, rings of stone and a long stair. See scripts/biomes/biomes.gd.
 
 const Growth = preload("res://scripts/biomes/growth.gd")
-const Props = preload("res://scripts/world_props.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 
 const SEED := 7300
 const LANTERN := Color(1.0, 0.72, 0.36)

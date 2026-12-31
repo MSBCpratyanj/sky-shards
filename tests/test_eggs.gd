@@ -1,4 +1,4 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## Eggs: laid by a pair, warmed by fires, lamps and parents, hatched, seen on a card, and saved.
 
 var at := Vector3.ZERO

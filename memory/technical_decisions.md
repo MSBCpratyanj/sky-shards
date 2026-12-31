@@ -16,8 +16,10 @@ New entries: decision, reason, alternatives (only if known), source. "Not docume
 | Write under another name, check, keep a backup, put unreadable files aside | a crash or power cut cannot destroy a home | - | `save_game.gd` |
 | Creature animation is calculated (IK), no clips | all poses blend and fit each body; simpler than handmade ones | recorded clips | `rig.gd`, `docs/CREATURES.md` |
 | Creature models are described in Python and built by Blender | not documented | - | `tools/creatures/README.md` |
+| Bodies are one skin of clay (`sculpt.py`) in the colours of the field guide | the user wants the creatures to look like the drawings: thick, alive, with real moss, fur and shell | plates and tubes put together (before; looked lifeless) | user; `tools/creatures/README.md` |
+| The bake makes creams, purples and teals warmer (`k.warm`, `k.green`) | the light of the game is cool: cream looked grey, plum violet, green blue | changing the light, which would change the whole game | `kit.py` `warmed()` |
 | Creature data (`record.gd`) without nodes | not documented; it is what the save contains | - | `record.gd` |
-| One save folder per test, controls forced by a flag | tests never touch the player's save or mouse | - | `tests/creature_test.gd` |
+| One save folder per test, controls forced by a flag | tests never touch the player's save or mouse | - | `tests/support/creature_test.gd` |
 | Tests with a window run on a hidden Windows desktop | the user works on the same PC and must not be disturbed | virtual desktops still take the focus | `tools/run_hidden.ps1`; user |
 | The package is a copy of the Godot program plus a `.pck` | the user declined downloading export templates | templates make a smaller file | `tools/make_game.py`; user |
 | Medium has no SSAO; far trees are one group per kind | the large islands must stay above 60 fps on the UHD 770 | fewer trees, less grass | `docs/PERFORMANCE_BASELINE.md` |
@@ -51,7 +53,7 @@ No autoloads or `class_name`, all nodes in code: used throughout, reason not doc
 
 ## Decided for the expansion
 
-Written in `docs/TECHNICAL_ARCHITECTURE.md` and `scripts/progress.gd`:
+Written in `docs/TECHNICAL_ARCHITECTURE.md` and `scripts/progress/progress.gd`:
 
 - Systems report **facts** to `progress.gd` and ask it for `bonus("key")`; they do not know each other. Quests compare
   facts, so goals can be met in any order and in old saves. Nothing is checked per frame.
@@ -81,3 +83,15 @@ From notes of the session that builds it, not in the documents yet. **Needs veri
 - **A double of a boss can always be told by its light.** Only the last blow of the crusher roots, because more could not be avoided.
 - **`--limit` is game time in tests, `run.py` limits real time.**
 - **The prism lamp has shadows on with `shadow_caster_mask = 0`:** Godot shows a `light_projector` only on lights with shadows.
+
+## Folders
+
+Read before deciding: [project organization](https://docs.godotengine.org/en/stable/tutorials/best_practices/project_organization.html) and
+the GDScript style guide of Godot. Godot demands no structure; it recommends folders by feature, `snake_case`, and assets close to what uses them.
+
+- **Folders by feature inside `scripts/` and `shaders/`, with the same names in both.** 107 scripts lay loose, and each system was split between a file outside and a folder.
+- **`scripts`, `shaders`, `data` and `assets` stay apart at the top.** The game has one scene; models, sounds and islands are written by `tools/`, and
+  many assets serve several features. Folders with everything of a feature in them pay off with many scenes.
+- **One folder for each creature in `assets/creatures`**, as in the example of the documentation: up to eight files each.
+- **File names did not change**, so old notes and commits can still be followed by the name.
+- **`FOLDERS` in `main.gd` instead of a search:** it is an index one can read, and a wrong name shows at the start.

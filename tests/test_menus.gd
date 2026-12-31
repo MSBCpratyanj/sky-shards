@@ -1,9 +1,9 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## The pages and windows of the interface: every one opens by its key and by the tabs, everything can be reached, and nothing
 ## leaves the frame or lies over something else, in all window sizes and scales. Headless.
 ## --only=ways,reach,layout   (all of them if it is left out)
 
-const Gfx = preload("res://scripts/gfx.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
 const Record = preload("res://scripts/creatures/record.gd")
 const Species = preload("res://scripts/creatures/species.gd")
 const PARTS := "ways,reach,layout"

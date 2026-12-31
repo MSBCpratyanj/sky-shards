@@ -1,9 +1,9 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## Experience, levels and their knowledge, the badge, the Research page, saving, and homes from before. Headless.
 ## --only=rules,play,display,page,saving
 
-const Gfx = preload("res://scripts/gfx.gd")
-const Levels = preload("res://scripts/levels.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
+const Levels = preload("res://scripts/progress/levels.gd")
 
 var l: Node
 var p: Node

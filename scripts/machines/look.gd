@@ -3,8 +3,8 @@ extends RefCounted
 ## how much power, how full, whether it works, and where its moving pieces are (see life.gd).
 ## Machines in the same state share a material, so equal ones are drawn together.
 
-const Mats = preload("res://scripts/materials.gd")
-const PartMaterials = preload("res://scripts/part_materials.gd")
+const Mats = preload("res://scripts/core/materials.gd")
+const PartMaterials = preload("res://scripts/building/part_materials.gd")
 const STEPS := 10 ## fine enough for the gauges, coarse enough to share
 
 static var _shared := {}
@@ -15,14 +15,14 @@ static func register(shape: String) -> void:
 	PartMaterials._cache["machine_" + shape] = shared(1.0, 1.0, 1.0)
 	if not PartMaterials._cache.has("machine_glass"):
 		var glass := ShaderMaterial.new()
-		glass.shader = load("res://shaders/machine_glass.gdshader")
+		glass.shader = load("res://shaders/machines/machine_glass.gdshader")
 		PartMaterials._cache["machine_glass"] = glass
 
 
 ## A material of its own, for a machine that moves.
 static func fresh() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/machine_body.gdshader")
+	material.shader = load("res://shaders/machines/machine_body.gdshader")
 	for entry: Array in [["metal", "metal"], ["stone", "stone_block"], ["wood", "wood_planks"]]:
 		material.set_shader_parameter(entry[0] + "_tex", Mats.texture(entry[1], "albedo"))
 		material.set_shader_parameter(entry[0] + "_bump", Mats.texture(entry[1], "normal"))

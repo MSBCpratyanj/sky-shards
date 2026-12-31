@@ -6,7 +6,7 @@ extends Node3D
 
 signal changed ## another one is worn
 
-const Save = preload("res://scripts/save_game.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
 
 const WAIT := 0.5
 const LATER := 5.0 ## seconds after a guardian or ruin is done, so that its own words are read first

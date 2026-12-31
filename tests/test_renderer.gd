@@ -2,8 +2,8 @@ extends SceneTree
 ## The renderer chosen in the menu stays chosen: the file, broken files, and new games that read it. The games started here
 ## are headless and get a user folder of their own under .godot, so nothing of the player is touched.
 
-const Choice = preload("res://scripts/renderer_choice.gd")
-const Menu = preload("res://scripts/hud_menu.gd")
+const Choice = preload("res://scripts/core/renderer_choice.gd")
+const Menu = preload("res://scripts/ui/pages/hud_menu.gd")
 
 var failed := 0
 

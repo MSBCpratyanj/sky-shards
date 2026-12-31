@@ -17,6 +17,7 @@ const RUN := { "four": [0.0, 0.14, 0.52, 0.64], "six": [0.0, 0.5, 0.42, 0.92, 0.
 
 var speed := Vector3.ZERO ## m/s, in the axes of the model
 var turning := 0.0 ## rad/s, + = to the left
+var ridden := false
 var flight := 0.0 ## 0 on the ground, 1 in the air
 var glide := 0.0 ## 1 = wings held still
 var buried := 0.0
@@ -69,6 +70,7 @@ var _phase := 0.0
 var _time := 0.0
 var _moving := 0.0
 var _run := 0.0
+var _coil := 0.0 # a serpent that hangs still: 1 = the S of the drawing
 var _flap := 0.0
 var _move := ""
 var _move_time := 0.0
@@ -86,6 +88,7 @@ var _since := randf() * calm_step # seconds since the last pose; by chance, so t
 var _upper := PackedInt32Array() # the bones that the legs hang on, those before them first
 var _positions := PackedByteArray() # bones that are not at their place of rest
 var _grown: MeshInstance3D # what only a grown up one has
+var _bare: MeshInstance3D # what makes room for a saddle: the crystal in the middle of a shell, a bedroll
 var _shown := Vector4.ZERO # flash and glow that the materials have now
 var _fades := false
 var _charm: MeshInstance3D # sign of its mastery
@@ -118,29 +121,36 @@ func setup(species: Dictionary) -> void:
 		_body_meshes.append(mesh)
 		if mesh.name == "Grown":
 			_grown = mesh
+		elif mesh.name == "Bare":
+			_bare = mesh
 	_find_bones()
 	_time = randf() * 50.0
 
 
+## Where the files of a creature begin: each has a folder of its own, and its saddle lies there too.
+static func place(file: String) -> String:
+	return FOLDER + file.trim_suffix("_saddle") + "/" + file
+
+
 static func _scene(file: String) -> PackedScene:
 	if not _scenes.has(file):
-		var path := FOLDER + file + ".glb"
+		var path := place(file) + ".glb"
 		_scenes[file] = load(path) if ResourceLoader.exists(path) else null
 	return _scenes[file]
 
 
 static func _material(file: String, membrane := false) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/creature_membrane.gdshader") if membrane else skin(false)
+	material.shader = load("res://shaders/creatures/creature_membrane.gdshader") if membrane else skin(false)
 	for map: String in ["albedo", "normal", "orm"]:
-		material.set_shader_parameter(map + "_map", load("%s%s_%s.png" % [FOLDER, file, map]))
+		material.set_shader_parameter(map + "_map", load("%s_%s.png" % [place(file), map]))
 	return material
 
 
 ## The skin that can fade cannot be drawn into depth and shadows the short way, so it is only used while something fades.
 static func skin(fades: bool) -> Shader:
 	if _skins.is_empty():
-		_skins = [load("res://shaders/creature.gdshader"), load("res://shaders/creature_fading.gdshader")]
+		_skins = [load("res://shaders/creatures/creature.gdshader"), load("res://shaders/creatures/creature_fading.gdshader")]
 	return _skins[int(fades)]
 
 
@@ -198,6 +208,8 @@ func dress(saddle: Dictionary, worn: Dictionary) -> void:
 				_parts[mesh.name.to_lower()] = mesh
 			gear.free()
 	var tier := int(saddle.get("tier", -1))
+	if _bare:
+		_bare.visible = tier < 0
 	for layer: String in _parts:
 		_parts[layer].visible = { "saddle": tier >= 0, "reinforced": tier >= 1, "advanced": tier >= 2 }.get(layer, worn.get(layer, false))
 
@@ -452,6 +464,9 @@ func _advance(delta: float) -> void:
 	var walks: float = info["speed"][0]
 	_moving = _toward(_moving, clampf(pace / 0.7, 0.0, 1.0), 9.0, delta)
 	_run = _toward(_run, smoothstep(walks * 1.6, maxf(float(info["speed"][1]) * 0.9, walks * 2.0), flat), 6.0, delta)
+	if _gait == "serpent":
+		var still := not ridden and _move == "" and sleep < 0.05 and dazed < 0.05 and dying <= 0.0 and falling <= 0.0
+		_coil = _toward(_coil, 1.0 - smoothstep(0.15, 0.9, _moving) if still else 0.0, 2.0, delta)
 	_phase = fposmod(_phase + pace / maxf(_stride(flat), 0.1) * delta, 1.0)
 	_flap = fposmod(_flap + delta * (1.1 + 1.0 * (1.0 - glide) + 0.8 * clampf(speed.y * 0.2, 0.0, 1.0)) * (1.0 if float(info["size"][1]) > 1.7 else 1.6), 1.0)
 	_flinch = move_toward(_flinch, 0.0, delta * 4.0)
@@ -504,7 +519,7 @@ func _pose_body(wind: float, hit: float, t: float) -> void:
 			pitch += (cos(clampf((_phase - 0.32) / 0.68, 0.0, 1.0) * PI)) * 0.30 * _moving * ground
 			height -= (1.0 - air) * 0.10 * _leg_length * _moving
 		"float", "serpent":
-			height += sin(_time * 1.3) * 0.07 * tall * (1.0 - sleep)
+			height += sin(_time * 1.3) * 0.07 * tall * (1.0 - sleep) + 0.65 * _coil # room for the tail below
 			pitch -= clampf(-speed.z / 14.0, -0.3, 0.5) * 0.35
 		"worm":
 			height -= buried * (tall + 0.9)
@@ -650,7 +665,7 @@ func _pose_head(wind: float, hit: float, _t: float) -> void:
 		var q := Vector3((pitch - bow) * share * (1.0 if _necks.size() < 4 else 1.15), yaw * share, roll * share)
 		if serpent: # raised neck, waves running back through the body
 			q.y += sin(_time * 2.0 + i * 0.7) * 0.10 * lerpf(1.0, 1.8, flight)
-			q.x += [0.16, 0.12, -0.04, -0.20][mini(i, 3)] * (1.0 - _run)
+			q.x += lerpf([0.16, 0.12, -0.04, -0.20][mini(i, 3)] * (1.0 - _run), [-0.10, -0.12, 0.0, 0.03][mini(i, 3)], _coil)
 			q = q.lerp(Vector3(-0.05, 0.16 * fall_side, 0.0), smoothstep(0.1, 0.8, dying))
 		elif _gait == "worm":
 			q.z += sin(_time * 1.3 + i * 0.5) * 0.05
@@ -693,8 +708,8 @@ func _pose_tails(wind: float, hit: float) -> void:
 			q.y += _lag.x * 0.35 * part - turning * 0.05
 			q.x += _lag.y * 0.25 * part + _lag.z * 0.10
 			if serpent:
-				q = Vector3(sin(_time * 1.6 - i * 0.8) * 0.13, sin(_time * 2.0 - (i + 2) * 0.7) * lerpf(0.14, 0.24, flight), 0)
-				q.x += [0.10, 0.18, 0.26, 0.26, 0.18, -0.05, -0.22, -0.2][mini(i, 7)] * (1.0 - _run) * (1.0 - flight * 0.6)
+				q = Vector3(sin(_time * 1.6 - i * 0.8) * lerpf(0.13, 0.05, _coil), sin(_time * 2.0 - (i + 2) * 0.7) * lerpf(0.14, 0.24, flight) * (1.0 - 0.5 * _coil), 0)
+				q.x += lerpf([0.10, 0.18, 0.26, 0.26, 0.18, -0.05, -0.22, -0.2][mini(i, 7)] * (1.0 - _run) * (1.0 - flight * 0.6), [0.75, 0.99, 0.82, 0.41, 0.19, -0.96, -1.68, 0.0][mini(i, 7)], _coil)
 			if dying > 0.0: # lies in a loose curve
 				q = q.lerp(Vector3(-0.015, (0.15 if serpent else 0.07) * fall_side * (1.0 if i < 4 else -1.0), 0.0), smoothstep(0.1, 0.8, dying))
 			q.x += (sleep * 0.10 + dazed * 0.06 + _flinch * -0.10) * (1.0 if not serpent else 0.3)
@@ -749,8 +764,8 @@ func _pose_wings(wind: float, hit: float) -> void:
 		elif id == "lanternmoth":
 			beat = _time * (5.0 + 17.0 * flight) - (0.6 if second else 0.0)
 			size = lerpf(0.10, 0.75, flight)
-			up[0] = lerpf(0.55, 0.15, flight) - 0.25 * sleep
-			back[0] = lerpf(0.45, 0.0, flight)
+			up[0] = lerpf(0.16 if second else 0.55, 0.15, flight) - (0.05 if second else 0.25) * sleep
+			back[0] = lerpf(0.52 if second else 0.45, 0.0, flight)
 		elif id == "skyrill": # arms with skin between them and the flanks
 			size = 0.05
 			up[0] = lerpf(lerpf(-0.10, -0.40, _moving) + 0.10 * sin(_phase * TAU) * _moving, 0.22, flight)

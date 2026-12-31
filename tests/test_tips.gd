@@ -1,11 +1,11 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## The tips: the file, when they come and when not, that the card covers nothing, the page of the journal, saving, and the
 ## picture while a home is made. --only=file, moments, room, page, saves or loading
 
-const Gfx = preload("res://scripts/gfx.gd")
-const Keys = preload("res://scripts/keys.gd")
-const Tips = preload("res://scripts/tips.gd")
-const Loading = preload("res://scripts/loading.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
+const Keys = preload("res://scripts/core/keys.gd")
+const Tips = preload("res://scripts/progress/tips.gd")
+const Loading = preload("res://scripts/ui/loading.gd")
 const Creature = preload("res://scripts/creatures/creature.gd")
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)]
 const SCALES := [0.7, 1.0, 1.4]

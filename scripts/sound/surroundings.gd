@@ -2,7 +2,7 @@ extends RefCounted
 ## Wind, rain, thunder and birds, and what stands around: fires, water and machines. Of each kind only the nearest is
 ## heard. A few times per second one kind after the other is looked for, so that it costs little.
 
-const Land = preload("res://scripts/land.gd")
+const Land = preload("res://scripts/world/land.gd")
 
 const LOOK := 0.1 ## seconds until the next kind is looked at
 const REACH := 1.15 ## how much further than a sound carries things are looked for, so that it fades in

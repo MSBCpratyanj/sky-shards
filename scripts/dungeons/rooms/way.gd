@@ -113,7 +113,7 @@ func furnish() -> void:
 			ball.rings = 6
 			light.mesh = ball
 			var glow := ShaderMaterial.new()
-			glow.shader = load("res://shaders/fx_orb.gdshader")
+			glow.shader = load("res://shaders/effects/fx_orb.gdshader")
 			light.material_override = glow
 			light.position = from + Vector3(out * -0.02, 0, 0)
 			light.scale = Vector3.ZERO

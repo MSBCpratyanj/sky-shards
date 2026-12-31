@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## Mastery, expeditions and outposts, as a player meets them. Groups for --only=:
 ## mastery, abilities, trips, posts, save, odd, storm, page
 

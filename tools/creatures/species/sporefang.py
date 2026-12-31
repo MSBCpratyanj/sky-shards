@@ -1,131 +1,132 @@
 """Sporefang, a spider that carries a glowing mushroom."""
-from kit import *
-from riftclaw import lit, chip, limb, shard, blade, kit_bm, skin, almond
+from sculpt import *
+from riftclaw import lit, chip, limb, shard, blade, kit_bm, skin, almond, scute, cuff, tint
 
-DEEP, MID, LIGHT = '#3d2540', '#6b4369', '#9a6792'
-TAN, BONE_, TIP = '#a88377', '#b8937a', '#8a6247'
+DEEP, DARK_, MID, LIGHT = '#33222f', '#4b3349', '#7a5078', '#a877a4'
+CREAM_, TAN, TIP, KNEE = '#c4a3a6', '#b98f86', '#a5764f', '#c795a4'
+LIP, TOP, TOP2, UNDER = '#d58cc2', '#874a88', '#a865a6', '#3f2539'
+
+def shelf(at, up, front, R, H, lobes=6, seed=0, depth=1.0, n=26, thick=.16, wave=.10):
+    """A mushroom shelf: scalloped border with a thick light lip, creases that run in between the lobes, hollow below.
+    front = where its broad side looks; depth = how far it reaches that way. Returns (mesh, colours)."""
+    r = np.random.default_rng(seed + 11); fr = frame(at, up, front); v, c, f = [], [], []; a_ = 2 * math.pi * np.arange(n) / n; off = r.uniform(0, 6.28)
+    ph = lobes * .5 * (a_ + .22 * np.sin(a_ * 2 + off)) + off; sc = np.abs(np.sin(ph)) ** .55; big = 1 + .10 * np.sin(a_ * 2 + off * 2) + r.uniform(-.025, .025, n); dip = r.uniform(-.03, .03, n)
+    #        radius, height (R), colour, how much the lobes show
+    for q, z, col, w in ((.20, -.10, '#33202f', 0), (.62, -.08, UNDER, .5), (.88, -thick * 1.15, '#7d4a70', 1), (.985, -thick * .95, '#c987b6', 1), (1.02, -thick * .30, LIP, 1), (.94, .02, TOP2, 1), (.74, H * .50 / R, TOP, .8), (.45, H * .86 / R, '#965b97', .45), (.17, H / R, TOP, .1)):
+        for i, a in enumerate(a_):
+            s = big[i] * (1 - 1.9 * wave * (1 - sc[i]) * w); up_ = (z + dip[i] * (q > .5) - .55 * wave * (1 - sc[i]) * w * (q > .4)) * R + r.uniform(-.010, .010) * R
+            v.append((math.cos(a) * q * R * s, math.sin(a) * q * R * s * depth, up_)); c.append(rgb(col) * r.uniform(.90, 1.10) * (1 - .22 * (1 - sc[i]) * w))
+    m = 9
+    for j in range(m - 1):
+        for i in range(n): a, b = j * n + i, j * n + (i + 1) % n; f += [(a, b, b + n), (a, b + n, a + n)] if (i + j) % 2 else [(a, b, a + n), (b, b + n, a + n)]
+    f += [tuple(range(n))[::-1], tuple(range((m - 1) * n, m * n))]
+    return M(v, f).at(fr), np.array(c)
 
 def build(k):
-    k.view = 'right'
+    k.view = 'right'; k.texture = 2048; k.warm = .1
+    k.guide = dict(size=(720, 660), turn=55, high=8, at=(0, .33, 1.17), wide=4.6, lens=130)
     k.bone('root', (0, 0, 0)); k.bone('body', (0, .25, 1.30), 'root', (0, .55, 1.30))
-    k.bone('head', (0, .62, 1.30), 'body', (0, 1.05, 1.30)); k.bone('jaw', (0, .92, 1.16), 'head', (0, 1.10, .72)); k.bone('eye_l', (-.13, 1.02, 1.46), 'head')
+    k.bone('head', (0, .62, 1.30), 'body', (0, 1.05, 1.30)); k.bone('jaw', (0, .94, 1.18), 'head', (0, 1.10, .72)); k.bone('eye_l', (-.13, 1.02, 1.46), 'head')
     k.bone('tail1', (0, -.10, 1.38), 'body', (0, -.95, 2.05))
     legs = {}
-    for i, a in enumerate((47, 77, 107, 139)):
-        d = V(-math.sin(math.radians(a)), math.cos(math.radians(a)), 0); c = V(0, .36, 0); L = (1.10, 1.06, 1.04, 1.12)[i]
-        p = [c + d * V(.42, .42, 0) + V(0, 0, 1.22), c + d * .72 + V(0, 0, 1.08), c + d * 1.06 * L + V(0, 0, 1.78), c + d * 1.36 * L + V(0, 0, .98), c + d * 1.50 * L]
+    for i, a in enumerate((55, 83, 111, 140)):
+        d = V(-math.sin(math.radians(a)), math.cos(math.radians(a)), 0); c = V(0, .34, 0); L = (1.16, 1.14, 1.13, 1.18)[i]; up_ = (0, .03, 0, -.08)[i]
+        p = [c + d * V(.42, .42, 0) + V(0, 0, 1.18), c + d * .74 + V(0, 0, .99), c + d * 1.00 * L + V(0, 0, 1.76 + up_), c + d * 1.38 * L + V(0, 0, 1.02), c + d * 1.52 * L]
         legs[f'leg{i + 1}'] = (p, d); f = p[4] + (p[3] - p[4]) * .10
         k.chain([f'leg{i + 1}_l_{q}' for q in 'abc'], [p[0], p[2], f, p[4]], 'body')
-
-    # Head-breast part ---------------------------------------------------------
-    trunk = blend([ball((0, .38, 1.28), (.54, .56, .32), 4), ball((0, .70, 1.31), (.46, .38, .30), 4), ball((0, .0, 1.34), (.34, .34, .27), 4)], .05, 3, 900)
-    k.add(trunk, lit(DEEP, MID, -.5, .8), 'stone', 'body', smooth=False, fit=True)
+    def add(m, c, b, kind='scute', **kw): k.add(m, c, kind, b, smooth=kw.pop('smooth', False), **kw)
     r = np.random.default_rng(6)
-    first = len(k.parts)
-    # carapace: broad overlapping shields, the front ones belong to the head
-    for y, x, z, d, L, w, b in ((.02, .0, 1.3, (0, -.2, 1), .50, .52, 'body'), (.02, .22, 1.3, (.8, -.2, .7), .50, .42, 'body'), (.34, 0, 1.3, (0, 0, 1), .52, .48, 'body'), (.30, .22, 1.28, (.8, 0, .75), .56, .44, 'body'), (.20, .3, 1.22, (1, 0, .1), .50, .30, 'body'), (.46, .3, 1.22, (1, .1, .1), .46, .30, 'body')):
-        for sx in ((1,) if x == 0 else (-1, 1)):
-            dd = V(d) * V(sx, 1, 1); p, n = skin(k, (sx * x * .5, y, z), dd, .005)
-            k.add(shard(p + V(0, .30, 0) * .55, V(0, -1, 0) - n * -n[1], n + V(0, .16, 0), L, w, .075, int(r.integers(9999)), .010, blunt=.16), lit(MID, LIGHT, -.2, 1), 'stone', b, smooth=False, vary=.10)
-    # face mask
-    hd = lambda m, c=None, b='head', kind='stone', **kw: k.add(m, c or lit(DEEP, LIGHT, -.4, .9), kind, b, smooth=False, **kw)
-    hd(hull([(s * x, y, z) for x, y, z in ((.14, .62, 1.60), (.34, .60, 1.52), (.45, .70, 1.36), (.42, .92, 1.28), (.22, 1.04, 1.36), (.10, 1.07, 1.46), (.12, .92, 1.56), (.32, .88, 1.46), (.14, 1.05, 1.24), (.34, .62, 1.18)) for s in (-1, 1)], .014), lit(DEEP, MID))
-    hd(hull([(s * x, y, z) for x, y, z in ((.10, .52, 1.66), (.08, .84, 1.625), (.05, 1.04, 1.53), (.07, .5, 1.58), (.09, .84, 1.56), (.03, 1.06, 1.46)) for s in (-1, 1)], .01), lit(MID, LIGHT))                        # middle ridge
-    for sx in (-1, 1):
-        hd(hull([(sx * x, y, z) for x, y, z in ((.12, .60, 1.64), (.40, .56, 1.54), (.50, .72, 1.42), (.43, .97, 1.425), (.25, 1.07, 1.515), (.09, 1.06, 1.515), (.10, .94, 1.59), (.42, .60, 1.44), (.41, .92, 1.38), (.2, .7, 1.5))], .012), lit(MID, LIGHT))   # brow shield
-        hd(shard((sx * .30, .98, 1.33), (sx * .75, -.62, -.62), (sx * .5, .8, .1), .34, .24, .06, 21, .008), lit(DEEP, MID))        # cheek
-        hd(shard((sx * .13, 1.055, 1.38), (sx * .10, .12, -1), (0, 1, .1), .27, .17, .055, 22, .008))                                 # lip
-        hd(shard((sx * .05, 1.03, 1.26), (0, .05, -1), (0, 1, 0), .20, .08, .04, 23, 0), lit(DEEP, MID), 'jaw')
-        # eyes: two big, two at the sides, two small
-        for x, y, z, o, s, b in ((.125, 1.035, 1.475, (.25, 1, .22), .070, 'eye'), (.335, .945, 1.405, (.62, 1, .16), .052, 'head'), (.225, 1.035, 1.372, (.3, 1, .05), .036, 'head'), (.10, 1.075, 1.372, (.1, 1, .05), .022, 'head')):
-            p, o = V(sx * x, y, z), unit(V(sx * o[0], o[1], o[2])); b = ('eye_l' if sx < 0 else 'eye_r') if b == 'eye' else b
-            fr = frame(p, o, (sx * .75, 0, 1))
-            k.add(tube([(0, 0, -.03), (0, 0, .004), (0, 0, .010)], [s * 1.35, s * 1.28, s * 1.0], 8, 3).at(fr), '#4a2a44', 'stone', 'head', smooth=False)
-            k.add(ball((0, 0, 0), (s * .84, s * 1.16, s * .55), 3 if s > .05 else 2).at(fr), '#ff8a1c', 'glow', b, smooth=True, glow=.80)
-            if s > .03: k.add(ball((0, 0, s * .22), (s * .50, s * .72, s * .42), 3 if s > .05 else 2).at(fr), '#ffc850', 'glow', b, smooth=True, glow=1.0)
-        # fangs
-        q = [V(sx * .20, .92, 1.24), V(sx * .27, 1.10, 1.14), V(sx * .285, 1.21, .94), V(sx * .23, 1.22, .70), V(sx * .13, 1.13, .47)]
-        m = limb(q, [.095, .108, .084, .052, .004], 7, 9, .005, 3)
-        k.add(m, mix(mix(MID, '#c4a08c', smooth(.22, .48, m.t)), '#94694c', smooth(.68, 1, m.t)), 'bone', 'jaw', smooth=False)
-        hd(shard(q[0] + V(sx * .03, .10, .06), q[2] - q[0], (sx * .5, 1, .5), .30, .20, .05, 25, .008), lit(MID, LIGHT), 'jaw')
-        # feelers beside the fangs
-        k.add(limb([(sx * .10, 1.00, 1.18), (sx * .11, 1.13, 1.02), (sx * .10, 1.14, .84)], [.05, .042, .01], 6, 5, .004, 5), lit(DEEP, MID), 'stone', 'jaw', smooth=False)
-    k.bones['eye_l']['at'] = V(-.125, 1.035, 1.475); k.bones['eye_r']['at'] = V(.125, 1.035, 1.475)
-    big = 1.20; mid = V(0, .62, 1.30)                                                  # the face as a whole, a little larger
-    for p in k.parts[first:]:
-        if set(p['weights']) <= {'head', 'jaw', 'eye_l', 'eye_r'}: p['mesh'].v = (p['mesh'].v - mid) * big + mid + V(0, .02, .02)
-    for b in ('eye_l', 'eye_r', 'jaw'): k.bones[b]['at'] = (k.bones[b]['at'] - mid) * big + mid + V(0, .02, .02)
-    for i in range(4):                                                                 # below the body
-        k.add(plate((0, .72 - i * .25, 1.01), (0, .10 * (1.5 - i), -1), (0, 1, 0), (.24, .17), .10, 40 + i, 7, .010), lit(DEEP, MID, -1, .4), 'stone', 'body', smooth=False)
 
-    # The mushroom ------------------------------------------------------------------
-    B, O = V(0, -.02, 1.36), V(0, -1.00, 2.10); U = unit(V(0, -.36, 1)); W0 = unit(V(0, -.85, .55)); X = V(1, 0, 0)
+    # Body: a boulder of a breast, its shield drawn out over the face ---------------------
+    c = Clay(.024); c.ball((0, .36, 1.27), (.50, .56, .33)); c.ball((0, .72, 1.24), (.38, .32, .28), .10); c.ball((0, -.04, 1.36), (.34, .32, .30), .10)
+    for p, d in legs.values(): c.ball(p[0] + d * .02, (.15, .15, .15), .06)
+    body = c.mesh(1700, 3); add(chip(body, .006, 1), lambda v, n: mix(DEEP, '#6d4a68', smooth(-.7, .8, n[:, 2])), ['body', 'head'], fit=True)
+    c = Clay(.024); c.ball((0, .32, 1.42), (.47, .50, .27)); c.ball((0, .72, 1.45), (.46, .42, .27), .12); c.ball((0, .98, 1.38), (.30, .18, .19), .10)
+    c.ball((-.40, .74, 1.37), (.17, .28, .065), .06, ('y', -16)); c.ball((-.34, .30, 1.36), (.18, .30, .07), .06, ('y', -14)); c.ball((0, .40, 1.05), (.9, 1.0, .20), .02, cut=True)
+    dome = c.mesh(1100, 2)
+    violet = lambda v, n: mix(mix('#3f2539', '#7d4a7a', smooth(-.5, .45, n[:, 2])), '#a872a8', smooth(.45, 1, n[:, 2]) * .85)
+    add(chip(dome, .019, 2), violet, ['body', 'head'], fit=True)
+    k._bvh = BVHTree.FromPolygons([tuple(p) for p in dome.v], dome.f)
+    # lobes of the shield: wavy borders over cheeks and flanks
+    for sx in (-1, 1):
+        for i, (x, y, z, wx, wy, wz, L, W, b) in enumerate(((.33, .98, 1.40, .75, .25, -.60, .24, .30, 'head'), (.40, .78, 1.42, 1, -.05, -.42, .26, .36, 'head'), (.42, .50, 1.42, 1, -.25, -.40, .27, .36, 'body'), (.38, .22, 1.42, 1, -.45, -.36, .26, .36, 'body'))):
+            q, n = k.nearest((sx * x, y, z)); add(scute(q - V(sx * wx, wy, wz) * .16, (sx * wx, wy, wz), (sx * .5, .1, 1), L * 1.25, W * 1.45, (.90, 1.0, .98, .86, .55), .055, .10, .10, .16, i + 5), violet, b)
+        for x, y, L, W, i in ((.05, 1.13, .17, .13, 0), (.155, 1.10, .20, .15, 1), (.27, 1.02, .19, .16, 2)):                       # fringe over the fangs
+            q, n = k.nearest((sx * x, y + .1, 1.29)); add(scute(q + V(0, .0, .06), (sx * .12, .10, -1), (sx * x, .8, .1), L, W, 'shield', .04, .16, .10, .12, i + 20), lit('#573a52', '#a07099', -.6, .8), 'head')
+    # eyes: two big, two at the sides, small ones below
+    for sx in (-1, 1):
+        for x, z, s_, b in ((.120, 1.475, .074, 'eye'), (.300, 1.425, .058, 'head'), (.175, 1.355, .026, 'head'), (.095, 1.350, .021, 'head'), (.375, 1.385, .024, 'head')):
+            b = ('eye_l' if sx < 0 else 'eye_r') if b == 'eye' else b; way = unit(V(sx * x * .9, 1, .0)); p, o = k.on_body(V(sx * x, .80, z) + way * .9, -way, .0); o = unit(o + V(sx * .1, .35, .05)); fr = frame(p, o, (sx * .55, 0, 1))
+            if b != 'head': k.bones[b]['at'] = p
+            k.add(tube([(0, 0, -.03), (0, 0, .006), (0, 0, .012)], [s_ * 1.36, s_ * 1.28, s_ * .98], 9, 3).at(fr), '#4e2c3c', 'scute', 'head', smooth=False)
+            k.add(ball((0, 0, .009 * (s_ < .05)), (s_ * .86, s_ * 1.14, s_ * .55), 3 if s_ > .06 else 2 if s_ > .05 else 1).at(fr), '#ff8c22', 'glow', b, smooth=True, glow=.62)
+            if s_ > .03: k.add(ball((0, 0, s_ * .22), (s_ * .50, s_ * .70, s_ * .42), 2).at(fr), '#ffc95e', 'glow', b, smooth=True, glow=.85)
+        # fangs, thick and bent, violet at the root and cream below; small feelers between them
+        q = [V(sx * .20, .92, 1.22), V(sx * .275, 1.12, 1.14), V(sx * .30, 1.25, .94), V(sx * .25, 1.28, .70), V(sx * .14, 1.20, .46)]
+        m = limb(q, [.10, .122, .098, .062, .004], 7, 10, .005, 3); add(m, mix(mix('#7d5474', '#c9a3a0', smooth(.20, .46, m.t)), '#b07b55', smooth(.66, 1, m.t)), 'jaw')
+        add(scute(q[0] + V(sx * .02, .10, .08), q[2] - q[0] + V(0, .05, .12), (sx * .5, 1, .5), .32, .24, 'shield', .05, .16, .20, .15, 25), lit('#573a52', LIGHT), 'jaw')
+        add(limb([(sx * .10, 1.00, 1.18), (sx * .11, 1.14, 1.02), (sx * .10, 1.14, .84)], [.055, .045, .008], 6, 5, .004, 5), lit(DARK_, '#8a5f84'), 'jaw')
+    for i in range(4): add(scute((0, .80 - i * .27, 1.00 - .02 * (i in (1, 2))), (0, -1, 0), (0, 0, -1), .40, .42 - .03 * i, 'broad', .04, .10, .12, .05, 40 + i), lit(DEEP, '#5d4059', -1, .4), 'body')
+    k._bvh = None
+
+    # The mushroom: a ribbed stalk that opens like a funnel -----------------------------------
+    B, O = V(0, -.06, 1.38), V(0, -.94, 2.08); U = unit(V(0, -.50, 1)); W0 = unit(V(0, -.80, .62)); X = V(1, 0, 0); F = np.cross(U, X)
     def funnel(t, a, lift=0.0):
         """Point and outer direction on the gills: t 0 at the stalk, 1 at the rim; angle 90 = front."""
-        n = unit(W0 * (1 - t) + U * t); e = np.cross(n, X); R = np.interp(t, [0, .25, .5, .75, 1], [.25, .30, .46, .74, 1.02]); a = math.radians(a)
-        o = X * math.cos(a) + e * math.sin(a); c = B + (O - B) * t + V(0, 0, .10 * math.sin(math.pi * t) * -1)
+        n = unit(W0 * (1 - t) + U * t); e = np.cross(n, X); R = np.interp(t, [0, .2, .45, .7, 1], [.27, .29, .41, .63, .86]); a = math.radians(a)
+        o = X * math.cos(a) + e * math.sin(a); c = B + (O - B) * t - V(0, 0, .10 * math.sin(math.pi * t))
         return c + o * (R + lift), unit(o * .8 - n * .6)
-    v, f = [], []; ts = np.linspace(0, 1.0, 7); na = 22
+    v, f = [], []; ts = np.linspace(0, 1.0, 7); na = 24
     for t in ts:
         for i in range(na): v.append(funnel(t, 360 * i / na)[0])
     for j in range(len(ts) - 1):
         for i in range(na): a, b = j * na + i, j * na + (i + 1) % na; f.append((a, b, b + na, a + na))
     f += [tuple(range(na))[::-1], tuple(range((len(ts) - 1) * na, len(ts) * na))]
-    k.add(kit_bm(chip(M(v, f), .012, 2)), lambda v, n: mix('#33203a', '#5a3654', smooth(1.4, 2.4, v[:, 2])), 'stone', 'tail1', smooth=False, fit=True)
-    for i in range(18):                                                                # ribs
-        a = i * 20 + r.uniform(-4, 4); pts = [funnel(t, a + 6 * math.sin(t * 4 + i), -.01)[0] for t in (.02, .3, .6, .98)]
-        k.add(limb(pts, [.050, .046, .052, .075], 5, 7, .006, i), lit('#3f2743', '#744a72', -.8, .6), 'stone', 'tail1', smooth=False, vary=.12)
-    for i, (a, t, L, w) in enumerate(((60, .66, .30, .15), (82, .70, .34, .17), (104, .62, .26, .13), (124, .72, .30, .15), (36, .62, .28, .15), (14, .66, .28, .14), (-8, .74, .30, .14), (-32, .70, .30, .13), (150, .64, .28, .15), (172, .68, .28, .14), (194, .74, .30, .14), (216, .70, .30, .13), (-58, .78, .26, .12), (240, .78, .26, .12), (92, .42, .17, .08), (48, .43, .17, .08), (134, .43, .17, .08), (-90, .80, .26, .12), (2, .47, .17, .08), (182, .47, .17, .08))):
-        a = round((a - 10) / 20) * 20 + 10
-        p, o = funnel(t, a, -.012); q0, q1 = funnel(t - .1, a)[0], funnel(t + .1, a)[0]; way = unit(q1 - q0); o = unit(np.cross(way, np.cross(o, way)))
-        L, w = L * 1.2, w * 1.2; k.add(almond(p, o, way, L, w, .035, .8, 2), '#ff8f22', 'glow', 'tail1', smooth=True, glow=.85)
-        k.add(almond(p + o * .016, o, way, L * .62, w * .58, .026, .8, 2), '#ffd766', 'glow', 'tail1', smooth=True, glow=1.0)
-    def cap(at, up, R, H, seed, n=16, squash=1.0, stem=None):
-        """Lobed cap with a thick, light rim and a hollow below."""
-        rr = np.random.default_rng(seed); fr = frame(at, up, (0, 1, 0)); v, c, f = [], [], []
-        lob = 1 + rr.uniform(-.07, .07, n) + .05 * np.cos(np.arange(n) * 2 * math.pi / n * 5 + seed); dz = rr.uniform(-.05, .05, n) * R
-        rings = [(.30, .02 * R, '#33203a'), (.78, -.06 * R, '#4b2d4c'), (.95, -.17 * R, '#94608e'), (1.02, -.10 * R, '#d49cc6'), (.98, .02 * R, '#bd80b4'), (.80, .42 * H, '#9f5f9f'), (.52, .80 * H, '#935696'), (.22, 1.0 * H, '#a166a2')]
-        for q, z, col in rings:
-            for i in range(n):
-                a = 2 * math.pi * (i + .5 * (q in (.80, .22))) / n; s = lob[i] if q > .6 else 1 + (lob[i] - 1) * .5
-                v.append((math.cos(a) * q * R * s, math.sin(a) * q * R * s * squash, z + dz[i] * (q > .7) + rr.uniform(-.012, .012) * R * 2)); c.append(rgb(col) * rr.uniform(.90, 1.08))
-        m = len(rings)
-        for j in range(m - 1):
-            for i in range(n): a, b = j * n + i, j * n + (i + 1) % n; f.append((a, b, b + n, a + n))
-        f += [tuple(range(n))[::-1], tuple(range((m - 1) * n, m * n))]
-        k.add(M(v, f).at(fr), np.array(c), 'stone', 'tail1', smooth=False)
-        if stem is not None:
-            k.add(limb([V(stem), (V(stem) + V(at)) / 2 + V(0, 0, -.02), V(at) + unit(up) * .02], [R * .24, R * .26, R * .46], 9, 6, .008, seed), lit('#4a2d4c', '#93566a', -.6, .5), 'stone', 'tail1', smooth=False)
-            for i in range(5):
-                a = i * 1.2566 + seed; o = frame(at, up)[:3, :3] @ V(math.cos(a), math.sin(a), 0); k.add(almond((V(stem) * .35 + V(at) * .65) + o * R * .30, o + V(0, 0, -.3), up, R * .34, R * .13, .02, 1, 1), '#ff9a2c', 'glow', 'tail1', smooth=True, glow=.8)
-    cap(O - U * .02, U, 1.12, .42, 1, 20)
-    cap(O + V(0, .10, .36), unit(V(0, -.22, 1)), .80, .34, 2, 17)
-    cap(O + V(0, .02, .66), unit(V(.06, -.12, 1)), .52, .24, 3, 14)
-    cap(O + V(.70, -.28, .34), unit(V(.45, -.35, 1)), .42, .17, 4, 12, 1, O + V(.42, -.22, .02)); cap(O + V(-.72, -.10, .36), unit(V(-.45, -.25, 1)), .40, .17, 5, 12, 1, O + V(-.44, -.10, .04))
-    cap(O + V(.20, -1.02, -.02), unit(V(.12, -.60, 1)), .52, .20, 6, 13, 1, O + V(.12, -.66, -.14)); cap(O + V(-.42, -.80, .22), unit(V(-.35, -.55, 1)), .40, .17, 7, 12, 1, O + V(-.28, -.55, -.02))
-    cap(O + V(.40, .30, .60), unit(V(.35, .10, 1)), .30, .13, 8, 11, 1, O + V(.30, .20, .36)); cap(O + V(-.30, -.46, .74), unit(V(-.2, -.35, 1)), .34, .15, 9, 11, 1, O + V(-.22, -.34, .46))
+    add(kit_bm(chip(M(v, f), .012, 2)), lambda v, n: mix('#2e1b28', '#4d2f46', smooth(1.4, 2.5, v[:, 2])), 'tail1', fit=True)
+    for i in range(18):                                                                # ribs like roots, thick at the stalk, forked at the rim
+        a = i * 20 + r.uniform(-4, 4); bend = 7 * math.sin(i * 2.1); pts = [funnel(t, a + bend * math.sin(t * 3.1), lf)[0] for t, lf in ((.0, .0), (.25, .005), (.55, -.01), (.80, -.005), (.99, -.03))]
+        m = limb(pts, [.075, .060, .048, .052, .070], 5, 8, .006, i); add(m, lambda v, n, m=m: mix(lit('#3b2434', '#744a69', -.8, .6)(v, n), '#472b40', .5 * smooth(.6, 1, m.t)), 'tail1', vary=.10)
+    pores = ((70, .62, .32, .17), (90, .70, .40, .20), (110, .60, .30, .16), (50, .68, .34, .17), (30, .60, .28, .16), (10, .69, .36, .18), (-10, .62, .26, .14), (-30, .70, .34, .15), (130, .70, .36, .18), (150, .61, .28, .16), (170, .69, .34, .18), (190, .62, .26, .14), (210, .70, .34, .15), (-50, .76, .30, .13), (230, .76, .30, .13), (90, .40, .20, .09), (50, .42, .18, .08), (130, .42, .18, .08), (-70, .76, .28, .13), (250, .76, .28, .13), (10, .44, .18, .08), (170, .44, .18, .08))
+    for a, t, L, w in pores:
+        a = a; p, o = funnel(t, a, -.004); q0, q1 = funnel(t - .1, a)[0], funnel(t + .1, a)[0]; way = unit(q1 - q0); o = unit(np.cross(way, np.cross(o, way)))
+        k.add(almond(p - o * .012, o, way, L * 1.22, w * 1.36, .036, .8, 2), '#8a3a1c', 'glow', 'tail1', smooth=True, glow=.35)
+        k.add(almond(p, o, way, L, w, .042, .8, 2), '#ff8a26', 'glow', 'tail1', smooth=True, glow=.68); k.add(almond(p + o * .018, o, way, L * .66, w * .62, .032, .8, 2), '#ffc860', 'glow', 'tail1', smooth=True, glow=.88)
+    # Shelves grow out of the rim and over each other, none like the next
+    def spots(m, c, seed):
+        """Dark, worn patches on the top of a shelf."""
+        q = np.random.default_rng(seed + 70).uniform(-1, 1, len(m.v)); q[:26 * 5] = -1; f = (q - .45) * .05
+        add(m, c, 'tail1', over=('#6b3a72', lambda v, n_: f, .012))
+    def cap(phi, rho, h, R, H, lean, lobes, seed, depth=.92, stem=0, wave=.10, n=26):
+        """phi: 90 = front, 0 = right; rho, h = place out from the middle of the funnel and above its rim; lean = how far it looks outwards."""
+        a = math.radians(phi); o = X * math.cos(a) + F * math.sin(a); at = O + o * rho + U * h; up = unit(U * .72 + V(0, 0, .28) + o * lean)
+        m, c = shelf(at, up, o, R, H, lobes, seed, depth, n, wave=wave); spots(m, c, seed)
+        if stem:
+            q = at - up * stem - o * R * .45; m = limb([q, (q + at) / 2 - o * .02, at - up * R * .06], [R * .30, R * .32, R * .56], 9, 6, .008, seed); add(m, mix('#6d4158', '#54344e', m.t), 'tail1')
+            for i in range(5): b = phi - 100 + i * 50; e = X * math.cos(math.radians(b)) + F * math.sin(math.radians(b)); k.add(almond(at - up * (stem * .42) - o * R * .12 + e * R * .36, e - up * .4, up, R * .36, R * .13, .02, 1, 1), '#ff9a3c', 'glow', 'tail1', smooth=True, glow=.7)
+    m, c = shelf(O + U * .10, U, F, .92, .60, 9, 1, 1.0, 26, .10); spots(m, c * .80, 1)            # what they grow from
+    for q in ((12, .64, .06, .60, .24, .42, 7, 2), (74, .57, .16, .52, .20, .36, 6, 3), (132, .66, .06, .56, .22, .44, 7, 4), (192, .66, .10, .58, .22, .42, 7, 5), (250, .74, -.04, .56, .20, .44, 6, 6), (312, .72, -.02, .58, .20, .46, 6, 7),
+              (52, .40, .44, .56, .20, .26, 7, 8), (166, .42, .42, .54, .20, .32, 7, 9), (285, .38, .38, .56, .22, .26, 7, 10)): cap(*q)
+    cap(330, .40, .82, .42, .14, .16, 7, 11, .95, .32); cap(110, .20, .72, .44, .16, .10, 6, 12, .9)
+    cap(16, .66, .50, .30, .10, .25, 5, 13, .85, .0, .10, 20); cap(150, .62, .52, .27, .10, .30, 5, 14, .85, 0, .1, 20)
+    cap(322, 1.00, .30, .38, .13, .28, 6, 15, .95, .28, .1, 22); cap(222, .96, .28, .36, .12, .30, 6, 16, .95, .26, .1, 22); cap(282, 1.08, -.12, .44, .15, .30, 6, 17, .9, .0, .1, 22)
 
-    # Legs ---------------------------------------------------------------------------
+    # Legs: dark and thin to the knee, then a spotted shin with a knob, then a long cream spike ---------
     for i, (n, (p, d)) in enumerate(legs.items()):
-        A, B_, C = (n + '_l_' + q for q in 'abc'); h, e, kn, an, ft = p; s = (1, .98, .95, .98)[i]
-        def leg(m, b, c, kind='stone', **kw): k.add(m, c, kind, b, smooth=False, mirror=True, **kw)
-        leg(limb([h - d * .10, h * .4 + e * .6, e], [.135 * s, .125 * s, .105 * s], 7, 5, .008, i), A, lit(DEEP, MID, -.8, .8))
-        leg(chip(ball(e, .112 * s, 2), .006, i), A, lit(DEEP, MID, -.8, .8))
-        leg(limb([e, (e + kn) / 2 + d * .015, kn], [.095 * s, .105 * s, .085 * s], 7, 6, .008, i + 5), A, lit(DEEP, MID, -.8, .8))
-        leg(shard(e + (kn - e) * .10 - unit(np.cross(V(0, 0, 1), d)) * 0 + V(0, 0, .08) - d * .05, kn - e, V(0, 0, 1) - d, .56, .17, .04, i + 60, .006), A, lit(MID, LIGHT, -.6, .8))
-        m = limb([kn - (an - kn) * .06, kn + (an - kn) * .10, (kn + an) / 2, an - (an - kn) * .04, an + (ft - an) * .12, an + (ft - an) * .55, ft], [.075 * s, .118 * s, .115 * s, .128 * s, .118 * s, .066 * s, .004], 7, 17, .007, i + 9)
-        rr = np.random.default_rng(i); spot = (rr.uniform(0, 1, len(m.v)) < .22) & (m.v[:, 2] > .85) & (m.v[:, 2] < 1.55)
-        z = m.v[:, 2]; c = mix(mix(TIP, BONE_, smooth(.05, .55, z)), TAN, smooth(.55, .85, z)); c = mix(c, '#7c5380', smooth(.80, 1.12, z)); c = mix(c, '#a77a94', smooth(1.45, 1.85, z)); c = np.where(spot[:, None], rgb('#59385f'), c)
-        leg(m, [B_, C], c, vary=.05)
+        A, B_, C = (n + '_l_' + q for q in 'abc'); h, e, kn, an, ft = p; rr = np.random.default_rng(i + 3)
+        add(limb([h - d * .12, h * .45 + e * .55, e], [.150, .125, .108], 7, 5, .008, i), lit('#2f1e2c', '#553852', -.8, .8), A, mirror=True); add(chip(ball(e, .112, 2), .006, i), lit('#2f1e2c', '#553852', -.8, .8), A, mirror=True)
+        add(limb([e, (e + kn) / 2 + d * .015, kn - V(0, 0, .02)], [.092, .100, .092], 7, 6, .008, i + 5), lambda v, n_: mix(mix('#34212f', '#5e3e5b', smooth(-.6, .7, n_[:, 2])), '#8a6079', smooth(1.52, 1.80, v[:, 2])), A, mirror=True)
+        add(chip(ball(kn + V(0, 0, .01), (.092, .092, .080), 2), .008, i), KNEE, B_, mirror=True)
+        m = limb([kn - (an - kn) * .05 + V(0, 0, .02), kn + (an - kn) * .10, kn + (an - kn) * .55, an - (an - kn) * .06, an + (ft - an) * .08, an + (ft - an) * .46, ft], [.060, .092, .098, .142, .134, .078, .004], 9, 30, .0085, i + 9)
+        z = m.v[:, 2]; c = mix(mix(TIP, TAN, smooth(.10, .62, z)), CREAM_, smooth(.60, 1.0, z)); c = mix(c, '#8f6285', smooth(.98, 1.26, z)); c = mix(c, KNEE, smooth(1.58, 1.82, z))
+        c = c * (1 + rr.uniform(-.06, .06, len(z)))[:, None]; noise = rr.uniform(-1, 1, len(z)); field = (noise - .20 - 3 * smooth(.98, .80, z) - 3 * smooth(1.55, 1.75, z)) * .05
+        add(m, c, [B_, C], mirror=True, over=('#6b4266', lambda v, n_, f_=field: f_, .006))
         g = an - kn; o = unit(d + V(0, 0, .45))
-        for t, q, L, w in ((.02, 0, .40, .20), (.30, 0, .38, .19), (.12, 75, .36, .17), (.12, -75, .36, .17), (.42, 75, .34, .16), (.42, -75, .34, .16)):   # slabs
-            oo = rot(tuple(unit(g)), q) @ o; at = kn + g * t + oo * .085 * s
-            leg(shard(at, g + oo * .02, oo, L, w, .045, int(t * 100) + q + 100 + i, 0, blunt=.12), B_, lambda v, nn: mix(mix('#7a4f7f', '#93658f', smooth(-.4, .8, nn[:, 2])), TAN, smooth(1.30, .92, v[:, 2])), vary=.12)
-        for q in (0, 100, -100):                                                                                     # tan collar over the spike
-            oo = rot(tuple(unit(g)), q) @ o; leg(shard(an - g * .10 + oo * .095 * s, (ft - an) + oo * .02, oo, .34, .17, .04, q + 200 + i, 0), B_, lit('#9c776c', '#c09c88', -.6, .8), vary=.06)
+        for t, q, L, w in ((.02, 0, .34, .18), (.40, 0, .36, .20), (.16, 80, .36, .18), (.22, -80, .36, .18)):                                         # a few flat slabs on the shin
+            oo = rot(tuple(unit(g)), q) @ o; m = scute(kn + g * t + oo * .070, g / np.linalg.norm(g) + oo * .08, oo, L, w, 'broad', .03, .10, .22, .02, int(t * 100) + q + 100 + i)
+            f2 = (rr.uniform(-1, 1, len(m.v)) - .35) * .04; add(m, lambda v, n_: mix(mix('#744970', '#a87a99', smooth(-.4, .8, n_[:, 2])), KNEE, smooth(1.50, 1.80, v[:, 2])), B_, mirror=True, vary=.08, over=('#6b4266', lambda v, n_, f_=f2: f_, .006))
 
-    for p in k.parts[first:]:
-        if p['kind'] == 'stone' and set(p['weights']) <= {'body', 'head'}: p['fit'] = True
+    for p in k.parts:
+        if p['layer'] is None and set(p['weights']) <= {'body', 'head'}: p['fit'] = True
     k._bvh = None
 
     # Saddle: a frame of beams stands on the breast and carries the seat ---------------
@@ -142,7 +143,7 @@ def build(k):
         for y0, y1 in ((.80, .84), (.08, .06)):                                     # the four curved posts
             p, n = k.on_body((sx * 2, y0, 1.30), (-sx, 0, 0), .02); feet[sx, y0] = p
             pts = [p + V(sx * .01, 0, -.10), p + V(sx * .03, 0, .10), V(sx * .47, (y0 + y1) / 2 + .02 * (1 if y0 > .4 else -1), 1.76), V(sx * .37, y1, Z)]
-            beam(pts, .042); lash(p + V(sx * .025, 0, .06), pts[1] - pts[0], .055); lash(V(sx * .385, y1, Z - .06), pts[3] - pts[2], .055)
+            beam(pts, .052); lash(p + V(sx * .025, 0, .08), pts[1] - pts[0], .064, n=4); lash(V(sx * .385, y1, Z - .06), pts[3] - pts[2], .062)
         beam([(sx * .37, -.06, Z + .02), (sx * .37, 1.00, Z + .02)], .038)
         lash((sx * .37, .84, Z + .02), (0, 1, 0), .052, n=2); lash((sx * .37, .06, Z + .02), (0, 1, 0), .052, n=2)
         for y in (.91, .46, -.02): beam([(sx * .37, y, Z), (sx * .39, y, Z + .28)] if y > .5 or y < .2 else [(sx * .37, y, Z - .01), (sx * .37, y, Z + .05)], .030)
@@ -164,12 +165,12 @@ def build(k):
     k.layer = 'armor'
     for sx in (-1, 1):                                                                  # side screens and a breast plate
         for i in range(3):
-            y = .62 - i * .20; k.add(plate((sx * .415, y, Z + .16), (sx, 0, .05), (0, 0, 1), (.105, .125), .035, 50 + i, 6, .008), '#a58a78', 'metal', 'seat')
+            y = .62 - i * .20; k.add(plank((sx * .400, y, Z + .29), (0, 0, -1), (sx, 0, .05), .30, .17, .03, 'point', 50 + i), '#8a5f4a', 'timber', 'seat', smooth=False)
         P, O_ = k.loop((0, .46, 1.28), (0, 1, 0), 62 if sx > 0 else 118, 12 if sx > 0 else 168, 7, .02); k.strap(P, O_, .20, .022, '#a58a78', GOLD, 'body', 'metal')
     k.layer = 'bags'
     k.roll((-.24, -.02, Z + .09), (.24, -.02, Z + .09), .075, '#8a5a50', 'seat')
     for sx in (-1, 1): k.bag((sx * .40, .16, 1.86), (sx, 0, 0), (0, 0, 1), (.24, .19, .12), bone='seat')
     k.layer = 'decor'
     for sx in (-1, 1):
-        beam([(sx * .36, 1.00, Z + .10), (sx * .50, 1.02, Z + .13)], .020); k.lantern((sx * .49, 1.02, Z + .13), .095, '#ffb93f', 'seat', hook=.05)
+        beam([(sx * .36, 1.00, Z + .10), (sx * .50, 1.02, Z + .13)], .020); k.lantern((sx * .49, 1.02, Z + .13), .120, '#ffb347', 'seat', hook=.04)
         k.banner((sx * .425, .46, Z - .04), (sx, 0, .04), (0, 0, 1), (.24, .42), '#7b3f6b', '#d9b48a', bone='seat')

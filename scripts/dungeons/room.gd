@@ -10,7 +10,7 @@ const Mason = preload("res://scripts/dungeons/mason.gd")
 const Dressing = preload("res://scripts/dungeons/dressing.gd")
 const Gate = preload("res://scripts/dungeons/gate.gd")
 const Looks = preload("res://scripts/ancient/looks.gd")
-const Gfx = preload("res://scripts/gfx.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
 
 const NOWHERE := -1000.0
 const DEVICE := "until" ## the hook does not hold on bodies with this, see hook.gd
@@ -169,7 +169,7 @@ func jobs() -> Array[Callable]:
 
 static func shader(id: String) -> Shader:
 	if not _shaders.has(id):
-		_shaders[id] = load("res://shaders/%s.gdshader" % id)
+		_shaders[id] = load("res://shaders/dungeons/%s.gdshader" % id)
 	return _shaders[id]
 
 

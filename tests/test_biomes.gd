@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## What is special about the isles mushroom, coral and blossom: caps that throw one up, lagoons to dive in, and the three
 ## things to gather there. Needs --isles=mushroom,coral,blossom; one of them alone: --only=coral
 

@@ -6,7 +6,7 @@ extends RefCounted
 ## Vertex colour: r = look (number in LOOKS), g = tone of the piece or the value that the look needs,
 ## b = how dark, a = 1 on bevels. UV: metres, plus 64 for each moving group (see look.gd).
 
-## The numbers are the same as in shaders/machine_body.gdshader.
+## The numbers are the same as in shaders/machines/machine_body.gdshader.
 const LOOKS := {
 	"stone": 0, "stone_dark": 1, "cream": 2, "mauve": 3, "teal": 4, "iron": 5, "bronze": 6, "copper": 7,
 	"wood": 8, "wood_dark": 9, "porcelain": 10, "soil": 11, "green": 12, "deep_green": 13, "pink": 14,

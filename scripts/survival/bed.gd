@@ -2,7 +2,7 @@ extends Node3D
 ## The bed: a place to sleep through the night, and where the player comes to after a fall or a knock-out. It is known by
 ## its part and not by a fixed place, so it still fits when something was built around it.
 
-const Save = preload("res://scripts/save_game.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
 const Cooking = preload("res://scripts/survival/cooking.gd")
 
 const PAGE := "Sleep"

@@ -5,7 +5,7 @@ Required by `docs/reference/OVERHAUL_SPEC.md`. For players: [ISLANDS.md](ISLANDS
 ## From design to game
 
 ```
-tools/world/<id>.py  ->  assets/world/<id>.land  ->  scripts/land.gd
+tools/world/<id>.py  ->  assets/world/<id>.land  ->  scripts/world/land.gd
 ```
 
 `python tools/world/grove.py [map.png]` builds one island in 5 to 35 s; the optional picture is a map. Each design says what the
@@ -16,10 +16,10 @@ island is (hills, terraces, lakes, streams, roads, forests); the tools do the re
 | `tools/world/land.py` | The ground as a height grid of 1 m, its materials, chunks in four levels of detail, underside, water, writing |
 | `tools/world/kit.py` | What designs share: level places, headlands, lakes, streams, roads with footbridges, cliffs, growing things |
 | `tools/world/caves.py` | Rooms, tunnels and shafts, as a volume of 1 m; light that creeps in from outside is baked into the corners |
-| `scripts/land.gd` | Loads a file. Home at once, the others first as a simple version |
-| `scripts/land_field.gd` | Trees, stones, crystals: pictures in MultiMeshes, a real body only near the player |
-| `scripts/land_flora.gd`, `land_grass.gd` | Small plants by squares, grass around the camera |
-| `shaders/land*.gdshader*` | Ground (grass, moss, earth, gravel, rock, mud), caves, lakes, running water |
+| `scripts/world/land.gd` | Loads a file. Home at once, the others first as a simple version |
+| `scripts/world/land_field.gd` | Trees, stones, crystals: pictures in MultiMeshes, a real body only near the player |
+| `scripts/world/land_flora.gd`, `land_grass.gd` | Small plants by squares, grass around the camera |
+| `shaders/world/land*.gdshader*` | Ground (grass, moss, earth, gravel, rock, mud), caves, lakes, running water |
 
 A `.land` file is a JSON head and packed number blocks. Do not edit it; change the design and build it again.
 
@@ -81,17 +81,17 @@ There is no air to run out of. Mounts and friends stay on the surface.
 
 | File | What |
 |---|---|
-| `scripts/player.gd` `_dive()`, `diving`, `surface`, `mouth()` | the movement |
-| `scripts/player_camera.gd` `mind_water()` | the camera stays above the water, or below it with a diver, and never in the bank |
-| `scripts/underwater.gd` | everything one sees there; `under` tells whether the camera is in the water |
-| `shaders/underwater.gdshader` | one picture over the screen: haze, light on the ground, shafts, the surface from below |
-| `shaders/water_weed.gdshader`, `water_fish.gdshader`, `fx_bubble.gdshader` | weed that sways and bends away, shoals that keep out of the way, bubbles |
-| `tools/make_caustics.py` -> `assets/water/ripples.png` | the pattern of light: rays bent by waves and counted where they land |
-| `scripts/sound.gd` `_sink()` | everything sounds dull, with a murmur |
+| `scripts/player/player.gd` `_dive()`, `diving`, `surface`, `mouth()` | the movement |
+| `scripts/player/player_camera.gd` `mind_water()` | the camera stays above the water, or below it with a diver, and never in the bank |
+| `scripts/world/underwater.gd` | everything one sees there; `under` tells whether the camera is in the water |
+| `shaders/world/underwater.gdshader` | one picture over the screen: haze, light on the ground, shafts, the surface from below |
+| `shaders/world/water_weed.gdshader`, `water_fish.gdshader`, `shaders/effects/fx_bubble.gdshader` | weed that sways and bends away, shoals that keep out of the way, bubbles |
+| `tools/assets/make_caustics.py` -> `assets/water/ripples.png` | the pattern of light: rays bent by waves and counted where they land |
+| `scripts/sound/sound.gd` `_sink()` | everything sounds dull, with a murmur |
 
 - What makes it look like water: red is swallowed first (`SWALLOWED`, share per metre), the haze has a colour of its own that gets
   darker further down, and from below the whole sky fits into a round window of 97 degrees with a mirror around it.
 - All of it is only drawn while the camera is in the water or 16 cm above. Weed and fish of an island are made at the first dive there.
 - The colours are worked out from the depth of the picture, so things one can see through (bubbles, ribbons) are drawn after it without haze.
 - Forward+ and OpenGL show the same. The low preset leaves out the shafts.
-- Pictures: `tests/shot_water.gd`. Test: `tests/test_water.gd`.
+- Pictures: `tests/pictures/shot_water.gd`. Test: `tests/test_water.gd`.

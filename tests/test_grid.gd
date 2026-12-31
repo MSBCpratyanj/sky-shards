@@ -2,7 +2,7 @@ extends SceneTree
 ## Snapping and support rules. No window needed:
 ## godot --headless --path . --script res://tests/test_grid.gd
 
-const Grid = preload("res://scripts/building_grid.gd")
+const Grid = preload("res://scripts/building/building_grid.gd")
 var failed := 0
 
 

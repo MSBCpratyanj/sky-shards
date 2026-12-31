@@ -7,8 +7,8 @@ extends Node3D
 
 const Marks = preload("res://scripts/bosses/marks.gd")
 const Target = preload("res://scripts/bosses/target.gd")
-const Modes = preload("res://scripts/modes.gd")
-const Gfx = preload("res://scripts/gfx.gd")
+const Modes = preload("res://scripts/saves/modes.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
 const Pieces = preload("res://scripts/bosses/pieces.gd")
 
 const FRIENDS := 0.35 ## share of a blow that friends feel: they do not step aside
@@ -229,7 +229,7 @@ func stream(from: Vector2, to: Vector2, seconds: float, up := 1.2, end := 2.0, k
 	var key := "streak " + kind
 	if not _looks.has(key):
 		var paint := ShaderMaterial.new()
-		paint.shader = preload("res://shaders/boss_streak.gdshader")
+		paint.shader = preload("res://shaders/bosses/boss_streak.gdshader")
 		paint.set_shader_parameter("color", STREAKS[kind][0])
 		paint.set_shader_parameter("strength", STREAKS[kind][1])
 		look(key, Pieces.streak(1.9, STREAKS[kind][2]), paint)
@@ -480,7 +480,7 @@ func _take_ring(kind: String) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = _ring_mesh
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/boss_wave.gdshader")
+	material.shader = load("res://shaders/bosses/boss_wave.gdshader")
 	var look_: Array = RING_LOOKS.get(kind, RING_LOOKS["sand"])
 	material.set_shader_parameter("low_color", look_[0])
 	material.set_shader_parameter("high_color", look_[1])

@@ -1,6 +1,6 @@
 # Speed before the expansion
 
-Measured with `tests/bench.gd` (`-- --bench --creatures --runs=low;medium`) at 1920x1080, nothing else running.
+Measured with `tests/speed/bench.gd` (`-- --bench --creatures --runs=low;medium`) at 1920x1080, nothing else running.
 PC: Core i5-12500, 16 GB. Average frames per second / lowest 1 %.
 
 | Graphics card | Preset | Normal view | 12 creatures in view |
@@ -123,3 +123,17 @@ The packed game: with Vulkan on the UHD 770 73 fps at the lake, 65 at the first 
 the GT 730 42 fps at the lake, 35 at the first dive, 53 in the fight.
 
 Nothing was measured on an RTX card.
+
+## After the new creatures and bosses (31 December 2026)
+
+UHD 770, medium, bakes finished, nothing else started by us. `bench.gd --creatures --runs=medium`, one launch:
+
+| View | Average | Lowest 1 % |
+|---|---|---|
+| Normal, first measurement | 53.0 fps | 16.2 (start of the game) |
+| 12 creatures close to the camera | 48.5 fps (48.6 before) | 42.9 |
+| Normal, second measurement | 63.2 fps | 59.6 |
+
+With 12 creatures 1.62 million triangles are drawn and 588 MB of video memory are used (361 MB before they came): the new textures are larger.
+`creature_frame.gd`: 12 creatures cost about 3.6 ms per frame (19.2 instead of 15.6 ms). Bosses: [BOSSES_OF_CAP_REEF_LIGHT.md](BOSSES_OF_CAP_REEF_LIGHT.md),
+"Speed". Not measured: the GT 730 with OpenGL, and Rimehorn, Cinderjaw and Sandmaw with their new models.

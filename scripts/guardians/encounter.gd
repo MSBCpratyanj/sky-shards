@@ -11,9 +11,9 @@ signal over(calmed: bool) ## the show is finished and everything is put away
 const Body = preload("res://scripts/guardians/body.gd")
 const Marks = preload("res://scripts/guardians/marks.gd")
 const Pose = preload("res://scripts/guardians/pose.gd")
-const Ruin = preload("res://scripts/ruin_props.gd")
-const Props = preload("res://scripts/world_props.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const Ruin = preload("res://scripts/ruins/ruin_props.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 
 const WAKING := 3.4
 const RESTING := 3.0 ## it enjoys the peace before it goes back
@@ -350,7 +350,7 @@ func _flyer(kind: String) -> MeshInstance3D:
 		sphere.rings = 7
 		node.mesh = sphere
 		var look := ShaderMaterial.new()
-		look.shader = load("res://shaders/fx_orb.gdshader")
+		look.shader = load("res://shaders/effects/fx_orb.gdshader")
 		node.material_override = look
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visible = false

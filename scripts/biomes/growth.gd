@@ -4,9 +4,9 @@ extends RefCounted
 ##
 ## `detail` is 3 near, 2 for up to 62 m, 1 for up to 170 m and 0 for the outline beyond, see land_field.gd.
 
-const Props = preload("res://scripts/world_props.gd")
-const Mats = preload("res://scripts/materials.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const Mats = preload("res://scripts/core/materials.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 
 
 # --- Materials --------------------------------------------------------------

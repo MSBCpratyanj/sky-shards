@@ -2,9 +2,9 @@ extends Node3D
 ## The eggs of tamed creatures. An egg lies where its parents were, needs time, and less of it where it is warm: beside a
 ## fire or a burning lamp, or with a parent near. creatures.gd owns this and turns a hatched egg into a creature.
 
-const Gfx = preload("res://scripts/gfx.gd")
-const Save = preload("res://scripts/save_game.gd")
-const Style = preload("res://scripts/hud_style.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
+const Style = preload("res://scripts/ui/hud_style.gd")
 const Egg = preload("res://scripts/creatures/egg.gd")
 const Record = preload("res://scripts/creatures/record.gd")
 

@@ -8,10 +8,10 @@ extends Node3D
 
 signal struck(at: Vector3) ## a bolt came down here and no storm rod took it
 
-const Gfx = preload("res://scripts/gfx.gd")
-const Save = preload("res://scripts/save_game.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Ruin = preload("res://scripts/ruin_props.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const Ruin = preload("res://scripts/ruins/ruin_props.gd")
 
 const NUMBERS := { "cloud": 0.0, "fog": 0.0, "rain": 0.0, "wind": 0.0, "push": 0.0, "streaks": 0.0, "glitter": 0.0, "aurora": 0.0, "regrow": 1.0, "farm": 1.0, "visibility": 1.0, "storminess": 0.0 }
 const QUADS := 2000
@@ -168,7 +168,7 @@ func _quads() -> ArrayMesh:
 
 func _add_fall(id: String, mesh: ArrayMesh, values: Dictionary) -> void:
 	var look := ShaderMaterial.new()
-	look.shader = load("res://shaders/sky_rain.gdshader")
+	look.shader = load("res://shaders/sky/sky_rain.gdshader")
 	look.set_shader_parameter("box", BOX)
 	look.set_shader_parameter("roof", _roof_texture)
 	for key: String in values:
@@ -188,7 +188,7 @@ static func glow(size: float, color: Color) -> MeshInstance3D:
 	var mesh := ArrayMesh.new()
 	b.add_raw(mesh, null)
 	var look := ShaderMaterial.new()
-	look.shader = load("res://shaders/fx_glow.gdshader")
+	look.shader = load("res://shaders/effects/fx_glow.gdshader")
 	look.set_shader_parameter("core", 0.0)
 	return _far_mesh(mesh, look)
 
@@ -242,7 +242,7 @@ func _build_bolt() -> void:
 	for i in 3:
 		_bolts.append(_bolt_mesh(i + 1))
 	_bolt_look = ShaderMaterial.new()
-	_bolt_look.shader = load("res://shaders/fx_beam.gdshader")
+	_bolt_look.shader = load("res://shaders/effects/fx_beam.gdshader")
 	_bolt_look.set_shader_parameter("color", Color(0.72, 0.70, 1.0))
 	_bolt = _far_mesh(_bolts[0], _bolt_look)
 	_bolt.visible = false
@@ -250,7 +250,7 @@ func _build_bolt() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * float(_sky.rules["storm"]["reach"]) * 2.0
 	_warn_look = ShaderMaterial.new()
-	_warn_look.shader = load("res://shaders/fx_area.gdshader")
+	_warn_look.shader = load("res://shaders/effects/fx_area.gdshader")
 	_warn_look.set_shader_parameter("color", Color(0.72, 0.66, 1.0))
 	_warned = _far_mesh(plane, _warn_look)
 	_warned.visible = false
@@ -395,7 +395,7 @@ func _build_aurora() -> void:
 	_aurora = Node3D.new()
 	add_child(_aurora)
 	_aurora_look = ShaderMaterial.new()
-	_aurora_look.shader = load("res://shaders/sky_aurora.gdshader")
+	_aurora_look.shader = load("res://shaders/sky/sky_aurora.gdshader")
 	const PARTS := 48
 	for band in 3:
 		var b := MeshBuilder.new()
@@ -415,7 +415,7 @@ func _build_aurora() -> void:
 	var tail := QuadMesh.new()
 	tail.size = Vector2(46.0, 2.2)
 	_meteor_look = ShaderMaterial.new()
-	_meteor_look.shader = load("res://shaders/fx_beam.gdshader")
+	_meteor_look.shader = load("res://shaders/effects/fx_beam.gdshader")
 	_meteor_look.set_shader_parameter("color", Color(0.75, 0.9, 1.0))
 	_meteor = _far_mesh(tail, _meteor_look)
 	_meteor.visible = false

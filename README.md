@@ -21,13 +21,16 @@ godot --path .
 
 The first line is needed once and prepares the models and pictures.
 
+The packed game in `play/` is older than the source: it still has the creatures and bosses as they were before they were made again.
+Start from the source to see the new ones.
+
 ## What there is
 
 - **Six large islands** around your home, with forests, lakes, caves, ruins and guardians. Five can be pulled home with an anchor tower.
 - **The outer sky:** nine kinds of large isles far away, from a desert to a glowing mushroom forest. Every home has its own mix in its own places, and ancient gates lead there.
 - **Dungeons** below each isle: rooms with mirrors, weights, water, leaps, songs and guards, put together anew each time.
 - **Six bosses** with three phases, weak points and unique rewards, harder each time you come back.
-- **24 creatures** of our own design: tame, ride, fly, dive, hatch eggs, give them work and saddles, or fight them.
+- **24 creatures** of our own design, modelled in Blender after the drawings of their field guide: tame, ride, fly, dive, hatch eggs, give them work and saddles, or fight them.
 - **Building** in wood, stone and crystal with parts that snap together, crates, machines and crystal energy.
 - **Survival:** gathering, hunger and cooking, a bed, weapons, loot, levels, research, and the climate of far isles.
 - **A sky that matters:** weather, wind, drifting wrecks, supply pods, gliders, a grappling hook and charms.
@@ -39,6 +42,13 @@ The first line is needed once and prepares the models and pictures.
 | ![Bosses](docs/showcase/bosses/in_the_courts.jpg) | ![Halls of the dungeons](docs/showcase/dungeons/halls.jpg) |
 | ![Sporewood](docs/showcase/isles_b/sporewood.jpg) | ![Emberfell](docs/showcase/isles_sand_ice_fire/ember.jpg) |
 | ![Weapons](docs/showcase/weapon_overhaul/all_four.jpg) | ![Under water](docs/showcase/underwater/after_diving.jpg) |
+
+### The creatures
+
+![All 24 creatures](docs/showcase/field_guide/all.jpg)
+
+Each one as drawn, as it was and as it is now, and the six bosses before and now: [the field guide](docs/showcase/README.md#the-field-guide-all-creatures-and-bosses-made-again).
+How they are made: [tools/creatures/README.md](tools/creatures/README.md).
 
 ### The way to the outer sky
 
@@ -72,9 +82,10 @@ The game saves by itself, in `%APPDATA%\Godot\app_userdata\Sky Shards`.
 
 | Folder | |
 |---|---|
-| `scripts`, `shaders`, `data` | the game: GDScript, shaders, and its content as JSON |
+| `scripts`, `shaders` | the game, in one folder for each part of it: `player`, `world`, `creatures`, `building`, `ui` ... |
+| `data` | its content as JSON |
 | `assets` | models, textures, icons, sounds |
-| `tests` | tests and picture scripts |
+| `tests` | tests; `pictures`, `speed` and `support` beside them |
 | `tools` | Python and Blender scripts that make assets and the packed game |
 | `docs`, `memory` | how each part works; state of the project and decisions |
 

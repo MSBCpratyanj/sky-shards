@@ -1,7 +1,7 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## The map (M), pins, what has been seen, the compass and following. Headless.
 
-const Gfx = preload("res://scripts/gfx.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
 
 var atlas: Node3D
 var map: Control

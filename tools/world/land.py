@@ -2,7 +2,7 @@
 
 A design (home.py ...) makes a height field on a grid of one metre and says what lies where. `Island.write()` cuts it
 into chunks with four levels of detail, adds the rocky underside and stores everything in assets/world/<id>.land,
-which scripts/land.gd reads. Nothing here runs in the game.
+which scripts/world/land.gd reads. Nothing here runs in the game.
 
 Directions as in Godot: x to the right, z towards the viewer, angles as atan2(z, x).
 """
@@ -17,7 +17,7 @@ OUT = ROOT / "assets" / "world"
 OLD = Path(__file__).resolve().parent / "old"
 CHUNK = 32  # cells along one side of a chunk
 STEPS = (1, 2, 4, 8)  # grid steps of the levels of detail
-FLORA_CELL = 24  # as in scripts/land_flora.gd
+FLORA_CELL = 24  # as in scripts/world/land_flora.gd
 
 
 # --- Noise --------------------------------------------------------------------

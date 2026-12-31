@@ -91,9 +91,11 @@ class M:
         s.v = np.array(v, float).reshape(-1, 3)
         s.f = [tuple(int(i) for i in q) for q in f]
         s.t = None  # optional number per vertex, for example 0..1 along a tube or a leaf
+        s.q = None  # optional place on a leaf, for painted veins and grain: along 0..1, across 0..1, strength, chance (see sculpt.py)
+        s.n = None  # optional normals of its own (moss that is lit like one soft cushion)
 
     def copy(s):
-        m = M(s.v.copy(), s.f); m.t = None if s.t is None else s.t.copy(); return m
+        m = M(s.v.copy(), s.f); m.t = None if s.t is None else s.t.copy(); m.q = None if s.q is None else s.q.copy(); return m
 
     def move(s, *d):
         m = s.copy(); m.v = m.v + V(*d); return m
@@ -108,7 +110,7 @@ class M:
         m = s.copy(); m.v = m.v @ fr[:3, :3].T + fr[:3, 3]; return m
 
     def mirror(s):
-        m = s.copy(); m.v = m.v * V(-1, 1, 1); m.f = [q[::-1] for q in m.f]; return m
+        m = s.copy(); m.v = m.v * V(-1, 1, 1); m.f = [q[::-1] for q in m.f]; m.n = None if s.n is None else s.n * V(-1, 1, 1); return m
 
     def bend(s, fn):
         """fn(v) -> new v, for any deformation."""
@@ -118,6 +120,8 @@ class M:
         m = M(np.vstack([s.v, o.v]), s.f + [tuple(i + len(s.v) for i in q) for q in o.f])
         if s.t is not None and o.t is not None:
             m.t = np.concatenate([s.t, o.t])
+        if s.q is not None or o.q is not None:
+            m.q = np.vstack([np.zeros((len(x.v), 4)) if x.q is None else x.q for x in (s, o)])
         return m
 
 def join(meshes):
@@ -387,6 +391,8 @@ KINDS = {
     'metal':   dict(cell=.12, crease=0, jitter=.05, tilt=.07, noise=11, grain=.18, edge=.70, width=.007, rough=.34, metal=.85),
     'rope':    dict(cell=.02, crease=.45, jitter=.08, tilt=.2, noise=30, grain=.25, edge=.2, width=.004, rough=.92),
 }
+PAINTED = {} # further surfaces, filled in by sculpt.py: kind -> function(name) that makes the material
+
 def large(f):
     """Coarser surfaces, for bodies f times as large as a common creature."""
     for o in KINDS.values():
@@ -417,6 +423,7 @@ def material(kind):
     """Procedural surface. Its colour, roughness etc. go out through one emission node, see _bake."""
     name = 'K_' + kind
     if name in bpy.data.materials: return bpy.data.materials[name]
+    if kind in PAINTED: return PAINTED[kind](name)
     o = dict(cell=.1, crease=0, jitter=0, tilt=0, dome=0, noise=5, grain=0, stretch=None, edge=0, width=.01, rough=.7, metal=0, fine=.001, ao=1)
     o.update(KINDS[kind])
     mat = bpy.data.materials.new(name); mat.use_nodes = True
@@ -484,9 +491,13 @@ class Kit:
         s.bones = {}   # name -> dict(at, parent, tail)
         s.parts = []   # dict(mesh, color, kind, weights, smooth, glow, layer)
         s.layer = None # None = the creature itself, or one of LAYERS
+        s.group = None # group of all parts added from now on ('bare' = hidden under a saddle)
         s.view = 'left' # which side the reference shows: 'left' = it looks to the left
         s.zoom = 1.0
         s.texture = 1024
+        s.light = 1.0 # > 1 = brighter in the game than in the pictures; white stays white
+        s.green = 0.0 # 1 = teal skin turns towards green (see warmed)
+        s.warm = False # True = colours corrected for the cool light of the game (see warmed); .2 = the same, but purples stay strong
         s._bvh = s._kd = None
 
     # -- bones
@@ -509,7 +520,7 @@ class Kit:
             parent = n
 
     # -- parts
-    def add(s, mesh, color, kind='skin', bone='body', smooth=None, glow=0.0, mirror=False, vary=0.0, fit=False, power=4.0, layer=None, group=None):
+    def add(s, mesh, color, kind='skin', bone='body', smooth=None, glow=0.0, mirror=False, vary=0.0, fit=False, power=4.0, layer=None, group=None, over=None):
         """color  '#hex', a function(v, n) from grad()/along()/your own, or an array (linear, one per vertex)
         kind   a surface from KINDS
         bone   'head' = rigid; ['a', 'b'] = weights spread by distance to these bones;
@@ -519,21 +530,29 @@ class Kit:
         mirror also adds the mirror image, with _l bones swapped for _r
         vary   random lightness of the whole part, +- this much
         fit    straps are laid on parts with fit=True (see girth, on_body)
-        group  a mesh of its own with this name, that the game can light or hide (bosses: 'weak', 'cracks2'...)"""
+        group  a mesh of its own with this name, that the game can light or hide (bosses: 'weak', 'cracks2'...)
+        over   (color, field, soft): a second colour where field(v, n) > 0, with a border `soft` metres wide that stays sharp
+               however coarse the mesh is; only for the painted surfaces of sculpt.py"""
         if isinstance(mesh, list): mesh = join(mesh)
-        layer = layer or s.layer
+        if len(mesh.f) == 0: return
+        layer = layer or s.layer; group = group or s.group
         me = _to_bl(mesh); me.update()
         n = np.empty(len(me.vertices) * 3); me.vertex_normals.foreach_get('vector', n); n = n.reshape(-1, 3)
         bpy.data.meshes.remove(me)
         v = mesh.v
         c = color(v, n) if callable(color) else (np.tile(rgb(color), (len(v), 1)) if isinstance(color, (str, tuple)) else np.asarray(color, float))
+        if c.ndim == 1: c = np.tile(c, (len(v), 1))
         if vary: c = c * (1 + np.random.default_rng(len(s.parts)).uniform(-vary, vary))
         g = glow(v, n) if callable(glow) else np.broadcast_to(np.asarray(glow, float), (len(v),))
         if smooth is None: smooth = {'stone': False, 'chitin': 30, 'crystal': False, 'metal': 35, 'wood': 35, 'leather': 40, 'bone': 40, 'claw': 40, 'feather': 40, 'leaf': 40, 'bark': 45}.get(kind, True)
         w = s._weights(v, bone, power)
-        s.parts.append(dict(mesh=mesh, color=np.clip(c, 0, 1), kind=kind, weights=w, smooth=smooth, glow=np.clip(g, 0, 1), layer=layer, fit=fit, group=group))
+        o = None
+        if over:
+            oc = over[0](v, n) if callable(over[0]) else np.tile(rgb(over[0]), (len(v), 1))
+            o = np.concatenate([np.clip(oc, 0, 1), np.full((len(v), 1), over[2])], 1), over[1](v, n)
+        s.parts.append(dict(mesh=mesh, color=np.clip(c, 0, 1), kind=kind, weights=w, smooth=smooth, glow=np.clip(g, 0, 1), layer=layer, fit=fit, group=group, over=o))
         if mirror:
-            s.parts.append(dict(mesh=mesh.mirror(), color=np.clip(c, 0, 1), kind=kind, weights={swap(b): x for b, x in w.items()}, smooth=smooth, glow=np.clip(g, 0, 1), layer=layer, fit=fit, group=group))
+            s.parts.append(dict(mesh=mesh.mirror(), color=np.clip(c, 0, 1), kind=kind, weights={swap(b): x for b, x in w.items()}, smooth=smooth, glow=np.clip(g, 0, 1), layer=layer, fit=fit, group=group, over=o))
         if fit: s._bvh = None
         s._kd = None if layer is None else s._kd
 
@@ -870,10 +889,16 @@ def make_objects(k):
             me = _to_bl(p['mesh'], layer); n = len(me.vertices)
             col = me.attributes.new('Col', 'FLOAT_COLOR', 'POINT')
             col.data.foreach_set('color', np.concatenate([p['color'], p['glow'][:, None]], 1).astype(np.float32).ravel())
+            if p.get('over'):
+                me.attributes.new('Col2', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', p['over'][0].astype(np.float32).ravel())
+                me.attributes.new('Mask', 'FLOAT', 'POINT').data.foreach_set('value', (p['over'][1] + 10).astype(np.float32)) # 0 = none
+            if p['mesh'].q is not None:
+                me.attributes.new('Leaf', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', p['mesh'].q.astype(np.float32).ravel())
             me.materials.append(material(p['kind']))
             flat = p['smooth'] is False
             me.polygons.foreach_set('use_smooth', [not flat] * len(me.polygons))
             if not flat and p['smooth'] is not True: me.set_sharp_from_angle(angle=math.radians(p['smooth']))
+            if p['mesh'].n is not None: me.normals_split_custom_set_from_vertices(p['mesh'].n.tolist())
             ob = bpy.data.objects.new(layer, me); bpy.context.collection.objects.link(ob)
             names = list(p['weights']); W = np.stack([p['weights'][b] for b in names], 1)
             if W.shape[1] > 4:
@@ -892,13 +917,48 @@ def make_objects(k):
         objects[layer] = ob
     return arm, objects
 
+def settle(new, path, tries=90):
+    """Puts a finished file in its place. Waits while another program (an import of the game, a virus scanner) holds the old one."""
+    import os, time
+    for i in range(tries):
+        try: os.replace(new, path); return
+        except OSError:
+            if i == tries - 1: raise
+            time.sleep(1)
+
 def _png(path, a):
     a = (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8); h, w, c = a.shape
     raw = b''.join(b'\0' + a[y].tobytes() for y in range(h))
     chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
-    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, {3: 2, 4: 6}[c], 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw, 7)) + chunk(b'IEND', b''))
+    with open(path + '.new', 'wb') as f: f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, {3: 2, 4: 6}[c], 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw, 7)) + chunk(b'IEND', b''))
+    settle(path + '.new', path)
 
-def unwrap(objects):
+SMALL = {'frond': .6, 'moss2': .5} # surfaces that need less room in the picture
+
+def apart(ob, rounds=4, N=2048):
+    """Where one piece of skin was unfolded onto itself (a leg in front of the belly), the faces that lie on others move away and
+    become pieces of their own. Otherwise the leg would show a patch of the belly."""
+    me = ob.data; n = len(me.polygons); first = np.empty(n, int); count = np.empty(n, int); me.polygons.foreach_get('loop_start', first); me.polygons.foreach_get('loop_total', count)
+    uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); todo = range(n); moved = 0
+    for r in range(rounds):
+        taken = np.zeros((N, N), bool); over = []
+        for f in todo:
+            q = (uv[first[f]:first[f] + count[f]] - (2 * r, 0)) * N; lo = np.maximum(np.floor(q.min(0)).astype(int), 0); hi = np.minimum(np.ceil(q.max(0)).astype(int) + 1, N)
+            if (hi <= lo).any(): continue
+            x, y = np.meshgrid(np.arange(lo[0], hi[0]) + .5, np.arange(lo[1], hi[1]) + .5); inside = np.zeros(x.shape, bool)
+            for i in range(1, len(q) - 1):
+                a, b, c = q[0], q[i], q[i + 1]; D = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+                if abs(D) < 1e-6: continue
+                u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / D; v = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / D; inside |= (u > .02) & (v > .02) & (u + v < .98)
+            part = taken[lo[1]:hi[1], lo[0]:hi[0]]
+            if inside.any() and (part & inside).sum() > .05 * inside.sum(): over.append(f)
+            else: part |= inside
+        if not over: break
+        for f in over: uv[first[f]:first[f] + count[f], 0] += 2
+        moved += len(over) if r == 0 else 0; todo = over
+    me.uv_layers.active.data.foreach_set('uv', uv.ravel()); return moved
+
+def unwrap(objects, tight=False):
     """One texture for all given objects."""
     bpy.ops.object.select_all(action='DESELECT')
     for ob in objects:
@@ -907,12 +967,31 @@ def unwrap(objects):
     bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0025, area_weight=.3, correct_aspect=False)
+    if tight: # many small leaves: packed again, closer and with corners filled
+        bpy.ops.object.mode_set(mode='OBJECT'); print('REPORT overlapping faces moved', sum(apart(ob) for ob in objects)); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale()
+        bpy.ops.object.mode_set(mode='OBJECT')
+        for ob in objects:
+            me = ob.data; share = np.array([SMALL.get(m.name[2:], 1.0) for m in me.materials])
+            of = np.empty(len(me.polygons), int); me.polygons.foreach_get('material_index', of); n = np.empty(len(me.polygons), int); me.polygons.foreach_get('loop_total', n)
+            uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers.active.data.foreach_get('uv', uv); me.uv_layers.active.data.foreach_set('uv', uv * np.repeat(share[of], n * 2).astype(np.float32))
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
+        bpy.ops.uv.pack_islands(rotate=True, rotate_method='ANY', margin_method='FRACTION', margin=.0009, shape_method='CONVEX')
     bpy.ops.object.mode_set(mode='OBJECT')
 
-def bake(objects, path, size, others=()):
+def warmed(c, dull=1.0, green=0.0):
+    """The light of the game is cool: cream looks grey there and plum violet. Makes these warmer, leaves greens and teals as
+    they are. dull < 1 = purples stay strong; green = teal turns towards green, which the light would make blue."""
+    r, g, b = c[..., 0], c[..., 1], c[..., 2]; top = np.maximum(c.max(-1), 1e-4)
+    keep = 1 - np.clip(3 * (g - r) / top, 0, 1); plum = np.clip(2 * (b - g) / top, 0, 1) * keep
+    grey = (c @ np.array([.30, .59, .11], c.dtype))[..., None]; c = grey + (c - grey) * (1 - .32 * dull * plum[..., None])
+    c = c * (1 + keep[..., None] * (np.array([1.10, .98, .76], c.dtype) - 1) * (.5 + .5 * dull))
+    return c * (1 + (1 - keep[..., None]) * green * (np.array([1.10, 1.0, .78], c.dtype) - 1))
+
+def bake(objects, path, size, others=(), warm=False, green=0.0, light=1.0):
     """Writes <path>_albedo.png (alpha = glow), _normal.png and _orm.png."""
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
-    unwrap(objects)
+    unwrap(objects, size > 1024)
     mats = {m for o in objects for m in o.data.materials}
     out = {}
     for ob in others: ob.hide_render = True
@@ -929,14 +1008,14 @@ def bake(objects, path, size, others=()):
         bpy.ops.object.select_all(action='DESELECT')
         for ob in objects: ob.select_set(True)
         bpy.context.view_layer.objects.active = objects[0]
-        sc.render.bake.margin = 6; sc.render.bake.use_clear = True
+        sc.render.bake.margin = 6 if size <= 1024 else 4; sc.render.bake.use_clear = True
         bpy.ops.object.bake(type='NORMAL' if tag == 'normal' else 'EMIT')
         a = np.empty(size * size * 4, np.float32); img.pixels.foreach_get(a); out[tag] = a.reshape(size, size, 4)[::-1, :, :3].copy()
         bpy.data.images.remove(img)
     for m in mats:
         t = m.node_tree; t.links.new(t.nodes['OUT_BSDF'].outputs[0], t.nodes['OUT'].inputs[0])
     for ob in others: ob.hide_render = False
-    c = np.clip(out['albedo'], 0, 1); c = np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
+    c = np.clip(warmed(out['albedo'], float(warm), green) if warm else out['albedo'], 0, 1); c = c * light / (1 + (light - 1) * c); c = np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
     _png(path + '_albedo.png', np.concatenate([c, out['glow'][:, :, :1]], 2))
     _png(path + '_normal.png', out['normal']); _png(path + '_orm.png', out['orm'])
 
@@ -945,9 +1024,10 @@ def export(arm, objects, path):
     arm.select_set(True)
     for ob in objects: ob.select_set(True)
     bpy.context.view_layer.objects.active = arm
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=False, export_animations=False,
+    bpy.ops.export_scene.gltf(filepath=path + '.new.glb', export_format='GLB', use_selection=True, export_yup=True, export_apply=False, export_animations=False,
         export_skins=True, export_materials='NONE', export_normals=True, export_tangents=False, export_texcoords=True, export_vertex_color='NONE',
         export_morph=False, export_def_bones=False, export_rest_position_armature=True)
+    settle(path + '.new.glb', path)
 
 def shoot(path, k, objects, shown, angle=0, size=(600, 500), samples=9, box_=None):
     """Picture of the present state, from about the direction of the concept sheets."""

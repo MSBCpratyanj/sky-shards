@@ -4,10 +4,10 @@ What makes the isles of [OUTER_SKY.md](OUTER_SKY.md) an adventure. Numbers and c
 
 | Part | Files |
 |---|---|
-| Gates, journey, the gate one builds (`skygate`) | `scripts/outer/gates.gd`, `gate_model.gd`, `passage.gd`, `travel_page.gd`, `shaders/gate_*.gdshader` |
-| Air of each isle and its rule | `scripts/outer/climate.gd`, `shaders/climate_air.gdshader`, `air_*` in `atmosphere.gd` |
+| Gates, journey, the gate one builds (`skygate`) | `scripts/outer/gates.gd`, `gate_model.gd`, `passage.gd`, `travel_page.gd`, `shaders/outer/gate_*.gdshader` |
+| Air of each isle and its rule | `scripts/outer/climate.gd`, `shaders/outer/climate_air.gdshader`, `air_*` in `atmosphere.gd` |
 | Chests, camp, shrine, lookout | `scripts/outer/finds.gd`, `find_models.gd` |
-| Places, colours, coming to, saving | `scripts/outer.gd` |
+| Places, colours, coming to, saving | `scripts/outer/outer.gd` |
 | Drawn picture of an isle without a file in `assets/pictures/` | `scripts/outer/isle_picture.gd` |
 
 ## Gates

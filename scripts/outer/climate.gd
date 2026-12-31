@@ -3,12 +3,12 @@ extends Node3D
 ## snow, ash, spores or petals, and in four cases does something to the player that has a cure. Everything fades in at the
 ## shore. The numbers are in `climates` of data/outer.json; how strong the rules are is `climate` in data/modes.json.
 ##
-## What floats is one mesh that shaders/climate_air.gdshader keeps around the camera, like the rain of the sky.
+## What floats is one mesh that shaders/outer/climate_air.gdshader keeps around the camera, like the rain of the sky.
 
-const Gfx = preload("res://scripts/gfx.gd")
-const Modes = preload("res://scripts/modes.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Style = preload("res://scripts/hud_style.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
+const Modes = preload("res://scripts/saves/modes.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const Style = preload("res://scripts/ui/hud_style.gd")
 
 const COUNT := 2200 ## pieces in the air, less with a lower setting
 const BOX := Vector3(24, 12, 24)
@@ -48,7 +48,7 @@ func setup(system: Node3D) -> void:
 
 func _ready() -> void:
 	_look = ShaderMaterial.new()
-	_look.shader = preload("res://shaders/climate_air.gdshader")
+	_look.shader = preload("res://shaders/outer/climate_air.gdshader")
 	_look.set_shader_parameter("box", BOX)
 	_node = MeshInstance3D.new()
 	_node.mesh = _pieces()

@@ -106,18 +106,18 @@ and height, and a light stands over the place. The list at the right hides kinds
 
 | File | Content |
 |---|---|
-| `data/harvesters.json`, `scripts/gathering.gd` | speed of each harvester, seconds and tier of each thing; the work itself |
-| `scripts/harvest_shapes.gd`, `harvest_beam.gd`, `harvest_art.gd` | models, beam, icons |
-| `data/fruits.json`, `scripts/fruit_crop.gd`, `fruit_shapes.gd` | which trees bear what on which island, growing back, models |
-| `data/weapons.json`, `scripts/weapons.gd`, `weapon_shapes.gd` | numbers and model of each weapon, attacks and shots, building the models; see [WEAPONS.md](WEAPONS.md) |
-| `scripts/weapon_models.gd` | shapes of what creatures leave |
-| `data/species.json` `drops`, `colors`; `scripts/loot.gd`, `creatures/passing.gd` | loot `[least, most]` or `[least, most, chance]`; things on the ground; turning into light |
-| `data/survival.json`, `scripts/survival.gd` | numbers of hunger, meals, sleep and bags; hunger itself |
+| `data/harvesters.json`, `scripts/gathering/gathering.gd` | speed of each harvester, seconds and tier of each thing; the work itself |
+| `scripts/gathering/harvest_shapes.gd`, `harvest_beam.gd`, `harvest_art.gd` | models, beam, icons |
+| `data/fruits.json`, `scripts/gathering/fruit_crop.gd`, `fruit_shapes.gd` | which trees bear what on which island, growing back, models |
+| `data/weapons.json`, `scripts/weapons/weapons.gd`, `weapon_shapes.gd` | numbers and model of each weapon, attacks and shots, building the models; see [WEAPONS.md](WEAPONS.md) |
+| `scripts/weapons/weapon_models.gd` | shapes of what creatures leave |
+| `data/species.json` `drops`, `colors`; `scripts/weapons/loot.gd`, `creatures/passing.gd` | loot `[least, most]` or `[least, most, chance]`; things on the ground; turning into light |
+| `data/survival.json`, `scripts/survival/survival.gd` | numbers of hunger, meals, sleep and bags; hunger itself |
 | `data/cooking.json`, `scripts/survival/cooking.gd`, `dishes.gd`, `hud_cook.gd` | dishes; fires, models and icons, page |
 | `scripts/survival/bed.gd`, `hud_sleep.gd`, `bags.gd`, `hud_meals.gd` | bed and night, bag, bar and effects in the display |
 | `data/items.json` | what food gives: `feeds`, `heals`, `stamina`, `cures`, `effects`; `worth` = how much **H** saves it |
-| `scripts/atlas.gd` | what is known, pins, places, `mark()` and `unmark()` for other systems |
-| `scripts/hud_map.gd`, `hud_compass.gd`, `map_picture.gd`, `map_beam.gd`, `map_icons.gd` | page, compass, painted islands, light, icons |
+| `scripts/ui/map/atlas.gd` | what is known, pins, places, `mark()` and `unmark()` for other systems |
+| `scripts/ui/map/hud_map.gd`, `hud_compass.gd`, `map_picture.gd`, `map_beam.gd`, `map_icons.gd` | page, compass, painted islands, light, icons |
 
 - Which tree bears fruit follows from the name of the tree in the saves, so nothing on the islands moved.
 - An own icon: put a PNG with the id as its name into `assets/icons` (`sunplum.png`), run `--import`.

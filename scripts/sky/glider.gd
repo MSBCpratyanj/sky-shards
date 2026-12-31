@@ -3,8 +3,8 @@ extends Node3D
 ## opens it. The origin is between the grips; it faces -Z. There are three of them, each larger than the last; how they
 ## fly stands in data/sky_gear.json.
 
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Props = preload("res://scripts/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
 
 const GRIP := Vector3(0.27, 0, 0)
 ## `tail`: how far the back edge is drawn out into points; `middle`, `outer`, `stripe`, `hem`: the cloth.

@@ -2,7 +2,7 @@ extends CanvasLayer
 ## The way through a gate: light runs in from the edge until it fills the picture, turns for as long as the land at the
 ## other side needs, and opens again from the middle.
 
-const Style = preload("res://scripts/hud_style.gd")
+const Style = preload("res://scripts/ui/hud_style.gd")
 
 const SHUT := 0.85 ## seconds
 const LEAST := 0.9 ## that it stays full
@@ -18,7 +18,7 @@ var _tween: Tween
 func _ready() -> void:
 	layer = 90
 	visible = false
-	_look.shader = preload("res://shaders/gate_passage.gdshader")
+	_look.shader = preload("res://shaders/outer/gate_passage.gdshader")
 	_light.material = _look
 	add_child(_light)
 	_light.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

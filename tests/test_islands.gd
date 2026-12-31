@@ -1,11 +1,11 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## The large islands: docked at every headland without touching each other, all their roads can be walked, houses can be
 ## built in their middle, and their ruins stand free. One island per run: -- --only=grove (or --only=room), in parts
 ## with --ways=dock,ruin (the names are in "ways" and "caves" of the island's file).
 ## An isle of the outer sky: -- --isles=bones --only=bones. There it looks at the places that every isle needs.
 ## With --near it is completed step by step as one comes near, and all its roads are walked.
 
-const Houses := preload("res://tests/houses.gd")
+const Houses := preload("res://tests/support/houses.gd")
 
 
 func _run() -> void:

@@ -1,10 +1,10 @@
 extends RefCounted
 ## The Risen Reef: corals as large as trees, shells one can walk around, worn arches and sea stacks, trees of kelp, and
-## what grows on the sand and in the lagoons. See scripts/biomes.gd.
+## what grows on the sand and in the lagoons. See scripts/biomes/biomes.gd.
 
 const Growth = preload("res://scripts/biomes/growth.gd")
-const Props = preload("res://scripts/world_props.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 
 ## The colours have no alpha here: that is how much a thing shines, see Growth.lit().
 const SEED := 6200

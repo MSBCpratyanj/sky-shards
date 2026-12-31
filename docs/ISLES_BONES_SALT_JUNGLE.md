@@ -20,7 +20,7 @@ gathered.
 | Landscape | `tools/world/bones.py`, `salt.py`, `jungle.py` -> `assets/world/*.land` (run them after a change; one takes about 10 to 35 s) |
 | What stands and grows there | `scripts/biomes/bones.gd`, `salt.gd`, `jungle.gd` |
 | Shapes and materials they share | `scripts/biomes/carving.gd`: `loft` (a body along a curve), `lump` (round to blocky), `stone`, `stone_of`, `bark` |
-| Ground | textures `savanna`, `salt`, `bone` from `tools/make_textures.py` |
+| Ground | textures `savanna`, `salt`, `bone` from `tools/assets/make_textures.py` |
 | Items | `marrowstone`, `prism_salt`, `resin` in `data/items.json`, icons in `hud_style.gd`, `harvesters.json`, `levels.json`, `loot.gd` |
 
 ## What was added to the shared parts

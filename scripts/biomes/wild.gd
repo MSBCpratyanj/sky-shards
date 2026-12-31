@@ -1,9 +1,9 @@
 extends RefCounted
 ## Shapes and materials that the dunes, the frost and the ember isle share. Not a biome itself.
 
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Props = preload("res://scripts/world_props.gd")
-const Mats = preload("res://scripts/materials.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const Mats = preload("res://scripts/core/materials.gd")
 
 const PLAIN := Color(1, 1, 1, 0)
 

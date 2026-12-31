@@ -1,276 +1,218 @@
-from kit import *
+"""Tempest Kite, a fierce eagle in plum: layered feathers with yellow tips on wings and tail, coral crest, cream face."""
+from sculpt import *
+from hollowjaw import grip, rivets, wide_stirrup
 
+NIGHT, PLUM, DUSK, SLATE, SLATE2 = '#3a2b50', '#513b6c', '#735a90', '#625a80', '#9490ac'
+ROSE, ROSE2, SAND, SAND2 = '#7d5b72', '#a07f8f', '#a58e90', '#cdb5ac'
+FACE, FACE2, YELLOW, YELLOW2 = '#d9c0b8', '#fbeae0', '#e99a34', '#f9cd58'
+CORAL, CORAL2, SKIN, SKIN2, CLAW = '#cf4d5e', '#f7888a', '#b9732f', '#eaaa58', '#2f2540'
+EYE, GEM, SEAT = '#ffd21c', '#c84df0', '#83404b'
+LEATHER, EDGE = '#5d3a3c', '#93604a'
 
-# ---- helpers of this file
-
-def blade(base, way, up, length, width, ridge=.3, droop=.1, prof=(.35, .8, 1, .8, .02), rows=4, thick=.012, notch=0.0, under=True):
-    """Faceted feather, leaf or blade with a sharp middle ridge. notch: the foot edges reach back (zigzag seam)."""
-    w = unit(way); n = unit(V(up) - w * (V(up) @ w)); s = np.cross(w, n); v, f, t = [], [], []; q = 4 if under else 3
-    for i in range(rows + 1):
-        a = i / rows; half = np.interp(a, np.linspace(0, 1, len(prof)), prof) * width * .5
-        back = w * notch * length if i == 0 else 0
-        mid = V(base) + w * length * a - n * droop * length * a * a
-        v += [mid - s * half - back, mid + n * ridge * half, mid + s * half - back]; t += [a] * 3
-        if under: v.append(mid - n * thick * (1 - .7 * a)); t.append(a)
-    for i in range(rows):
-        a, b = i * q, i * q + q; f += [(a, a + 1, b + 1, b), (a + 1, a + 2, b + 2, b + 1)]
-        if under: f += [(a + 2, a + 3, b + 3, b + 2), (a + 3, a, b, b + 3)]
-    m = M(v, f); m.t = np.array(t); m.q = q
-    return m
-
-def blade_color(m, c0, c1, rim=1.22):
-    """From foot to tip c0 -> c1, lighter towards the edges."""
-    c = mix(c0, c1, m.t); e = np.arange(len(m.v)) % m.q
-    return np.clip(c * np.where((e == 0) | (e == 2), rim, .96)[:, None], 0, 1)
-
-def coat(k, center, axis, count, start, length, width, colors, bone, flow, lift=.14, skip=None, seed=0, kind='feather', rows=3, turn=0, sink=.015, fit=True, prof=(.5, 1, .9, .03), ridge=.35, droop=.1, smooth=22, thick=.012):
-    """One row of overlapping blades around the body."""
-    r = np.random.default_rng(seed); ax = unit(axis); w = unit(V(0, 0, 1) - ax * ax[2]); u = np.cross(ax, w); ms, cs = [], []
-    for i in range(count):
-        a = math.radians(turn) + 2 * math.pi * (i + start) / count; d = u * math.cos(a) + w * math.sin(a)
-        if skip and skip(d): continue
-        try: p, n = k.on_body(V(center) + d * 3, -d)
-        except AssertionError: continue
-        fl = V(flow); fl = unit(fl - n * (fl @ n))
-        m = blade(p - n * sink, unit(fl + n * lift + r.normal(0, .035, 3)), n, length * r.uniform(.9, 1.12), width * r.uniform(.92, 1.1), ridge, droop, prof, rows, thick)
-        c0, c1 = colors(d, r) if callable(colors) else colors
-        ms.append(m); cs.append(blade_color(m, c0, c1) * r.uniform(.88, 1.14))
-    if ms: k_later.append((join(ms), np.vstack(cs), kind, bone, smooth, fit))
-
-k_later = []   # rows are laid on the bare body first and added together afterwards
-def coat_done(k):
-    for m, c, kind, bone, smooth, fit in k_later: k.add(m, c, kind, bone, smooth=smooth, fit=fit)
-    k_later.clear()
-
+# helpers for the saddle -------------------------------------------------------------------------
 def wrap(k, stations, start, end, count=28, lift=.02, thick=.016, color=BROWN, kind='leather', piping=GOLD, pipe=.011, bone='skin', pipe_kind='metal'):
     """Blanket or cuirass around the body: stations = (center, axis) from one edge to the other."""
-    L = [k.loop(c, a, start if np.ndim(start) == 0 else start[i], end if np.ndim(end) == 0 else end[i], count, lift) for i, (c, a) in enumerate(stations)]
-    n = len(L); v = []
+    L = [k.loop(c, a, start, end, count, lift) for c, a in stations]; n = len(L); v = []
     for P, O in L: v += list(P + O * thick)
     for P, O in L: v += list(P - O * .01)
     N = n * count; f = []
     for i in range(n - 1):
-        for j in range(count - 1):
-            a, b = i * count + j, (i + 1) * count + j
-            f += [(a, a + 1, b + 1, b), (N + a, N + b, N + b + 1, N + a + 1)]
+        for j in range(count - 1): a, b = i * count + j, (i + 1) * count + j; f += [(a, a + 1, b + 1, b), (N + a, N + b, N + b + 1, N + a + 1)]
     rim = [j for j in range(count)] + [i * count + count - 1 for i in range(1, n)] + [(n - 1) * count + j for j in range(count - 2, -1, -1)] + [i * count for i in range(n - 2, 0, -1)]
     for i in range(len(rim)): a, b = rim[i], rim[(i + 1) % len(rim)]; f.append((b, a, a + N, b + N))
-    m = M(v, f); mid = V(stations[n // 2][0]); q = len(f) and m.f[0]; nn = np.cross(m.v[q[1]] - m.v[q[0]], m.v[q[3]] - m.v[q[0]])
-    if nn @ (m.v[q[0]] - mid) < 0: m.f = [x[::-1] for x in m.f]
+    m = M(v, f); q = m.f[0]
+    if np.cross(m.v[q[1]] - m.v[q[0]], m.v[q[3]] - m.v[q[0]]) @ (m.v[q[0]] - V(stations[n // 2][0])) < 0: M_flip(m)
     k.add(m, color, kind, bone, smooth=50)
-    if piping:
-        e = m.v[rim + [rim[0]]]; k.add(tube(e, pipe, 5, len(e)), piping, pipe_kind, bone, smooth=True)
-    return L
+    if piping: e = m.v[rim + [rim[0]]]; k.add(tube(e, pipe, 5, len(e)), piping, pipe_kind, bone, smooth=True)
 
-def shield(k, at, out, down, size, color='#6d6677', trim=GOLD, bone='skin', point=.55, thick=.022, gem=None, bulge=.35):
-    """Armour plate with a golden rim: size = half width, half height."""
-    w, h = size; o = [(-.8, -1), (0, -1.12), (.8, -1), (1, -.55), (.92, .25), (0, 1 + point * .3), (-.92, .25), (-1, -.55)]
-    fr = frame(at, out, down)
-    k.add(slab([(x * w, y * h) for x, y in o], thick, .005).at(fr), trim, 'metal', bone)
-    v = [(x * w * .84, y * h * .84, thick) for x, y in o] + [(x * w * .5, y * h * .5, thick + w * bulge * .6) for x, y in o]
-    k.add(hull(v, .004).at(fr), color, 'metal', bone, smooth=False)
-    if gem: k.gem((fr @ np.append(V(0, 0, thick + w * bulge * .55), 1))[:3], out, down, w * .30, gem, bone)
+def shield(k, at, out, down, size, color='#6d6677', trim_=GOLD, bone='skin', thick=.022):
+    w, h = size; o = [(-.8, -1), (0, -1.12), (.8, -1), (1, -.55), (.92, .25), (0, 1.165), (-.92, .25), (-1, -.55)]; fr = frame(at, out, down)
+    k.add(slab([(x * w, y * h) for x, y in o], thick, .005).at(fr), trim_, 'metal', bone)
+    k.add(hull([(x * w * .84, y * h * .84, thick) for x, y in o] + [(x * w * .5, y * h * .5, thick + w * .21) for x, y in o], .004).at(fr), color, 'metal', bone, smooth=False)
 
 def lay(k, pts, lift=.03, count=16):
-    """Path over the body near the given points: (points, normals), for straps that run across."""
+    """Path over the body near the given points, for straps that run across."""
     P = np.array([k.nearest(p, lift)[0] for p in curve(pts, count)])
     for _ in range(2): P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4
     N = np.array([k.nearest(p)[1] for p in P]); T = np.gradient(P, axis=0)
     return P, np.array([unit(n - unit(t) * (n @ unit(t))) for n, t in zip(N, T)])
 
-def grip(k, a, b, height=.2, way=(0, 0, 1), thick=.024, leather='#8a5145', metal=GOLD, bone='seat', coils=5):
-    """Lighter version of k.handle: metal arch with a wrapped leather grip."""
-    a, b, w = V(a), V(b), unit(way)
-    pts = [a, a + w * height * .75, a + (b - a) * .16 + w * height, (a + b) / 2 + w * height * 1.05, b - (b - a) * .16 + w * height, b + w * height * .75, b]
-    k.add(tube(pts, thick, 6, 15), metal, 'metal', bone, smooth=True)
-    c = curve(pts, 41)[13:28]; k.add(tube(c[::2], thick * 1.45, 7, 8), leather, 'leather', bone, smooth=True)
-    for i in np.linspace(0, 14, coils).astype(int): k.add(ring(c[i], c[min(i + 1, 14)] - c[max(i - 1, 0)], thick * 1.45, thick * .28, 7, 3), DARK if 0 < i < 14 else metal, 'leather' if 0 < i < 14 else 'metal', bone, smooth=True)
-    for p in (a, b): k.add(box(p, (thick * 1.9, thick * 1.9, thick * .9), .006, segments=1), metal, 'metal', bone)
-
-def rivets(k, pts, outs, size=.016, color=GOLD, bone='skin'):
-    k.add(join([ball(V(p) + unit(o) * size * .3, size, 1) for p, o in zip(pts, outs)]), color, 'metal', bone, smooth=True)
-
-def wide_stirrup(k, top, length, side=-1, size=.10, color=GOLD, bone='body', width=.05):
-    """Strap with a big three-cornered golden stirrup. Returns the place of the foot."""
-    top = V(top); e = top - V(0, 0, length); a = size
-    k.strap([top, (top + e) / 2, e], V(side, 0, 0), width, .014, bone=bone)
-    k.buckle(top * .45 + e * .55 + V(side, 0, 0) * .014, (side, 0, 0), (0, 0, 1), width * .62, color, bone)
-    pts = [e + V(0, y * a, z * a) for y, z in ((-.35, .05), (.35, .05), (1.05, -1.55), (.85, -1.75), (-.85, -1.75), (-1.05, -1.55), (-.35, .05))]
-    for p, q in zip(pts[:-1], pts[1:]): k.add(tube([p, q], a * .15, 6, 2), color, 'metal', bone, smooth=True)
-    k.add(box(e + V(0, 0, -a * 1.70), (.055, a * .85, a * .09), .006), color, 'metal', bone)
-    k.add(box(e + V(0, 0, -a * 1.58), (.045, a * .72, a * .06), .004), DARK, 'leather', bone)
-    return e + V(0, 0, -a * 1.5)
-
-
-NIGHT, DUSK, SLATE, MAUVE, FACE = '#46306c', '#634a92', '#6d66a0', '#946482', '#f0e2da'
-EYE, GEM, SEAT = '#ffd21c', '#c84df0', '#83404b'
-
-def feather(k, base, way, up, length, width, c0, c1, bone, tip=0, droop=.08, ridge=.22, mirror=True, rows=4, prof=(.35, .8, 1, .82, .02), thick=.014):
-    """Wing or tail feather, with a glowing end (tip = its share of the length)."""
-    m = blade(base, way, up, length, width, ridge, droop, prof, rows, thick)
-    k.add(m, blade_color(m, c0, c1), 'feather', bone, smooth=20, mirror=mirror)
-    if tip:
-        w = unit(way); n = unit(V(up) - w * (V(up) @ w)); a = 1 - tip
-        at = V(base) + w * length * a - n * droop * length * a * a + n * ridge * width * .02
-        q = blade(at, w - n * droop * 1.6, n, length * tip * 1.14, width * 1.10, ridge * 1.15, .03, (.80, .98, .70, .02), 3, thick * 1.8, notch=.26)
-        k.add(q, blade_color(q, '#f3ab2c', '#ffe45e', 1.12), 'glow', bone, glow=q.t * .35 + .22, smooth=20, mirror=mirror)
+SHARP = (.34, .78, 1.0, .98, .80, .46, .03); BLADE = (.30, .62, .86, 1.0, .98, .80, .50, .03); CLOSE = (.62, .95, 1.0, .84, .48, .03)
 
 def build(k):
-    k.view = 'right'; k.zoom = 1.25
-    # Bones
+    k.view = 'right'; k.texture = 2048; k.warm = True
+    k.guide = dict(size=(720, 598), turn=28, high=7, at=(0, -.50, 1.50), wide=4.95, lens=120)
+    k.guide_pose = {'body': (-4, 0, 0), 'wing_r_a': (24, -46, 12), 'wing_r_b': (0, -8, -12), 'wing_r_c': (0, -4, -46), 'wing_l_a': (0, 20, -24), 'wing_l_b': (0, 6, 10), 'wing_l_c': (0, 4, 62),
+                    'leg1_r_a': (-14, 0, 0), 'leg1_r_b': (10, 0, 0), 'leg1_l_a': (34, 0, 0), 'leg1_l_b': (-12, 0, 0), 'leg1_l_c': (-8, 0, 0), 'tail1': (2, 0, 0), 'neck1': (-4, 0, -4), 'head': (-4, 0, -8)}
+    # Bones -------------------------------------------------------------------------------------------
     k.bone('root', (0, 0, 0)); k.bone('body', (0, -.08, 1.2), 'root', (0, .3, 1.4))
-    k.bone('neck1', (0, .46, 1.46), 'body'); k.bone('neck2', (0, .74, 1.58), 'neck1'); k.bone('head', (0, .96, 1.63), 'neck2', (0, 1.35, 1.63))
-    k.bone('jaw', (0, 1.14, 1.53), 'head', (0, 1.45, 1.28)); k.bone('eye_l', (-.22, 1.2, 1.7), 'head'); k.bone('crest1', (0, 1.0, 1.84), 'head', (0, .6, 2.05))
-    k.chain(['tail1', 'tail2'], [(0, -.60, .96), (0, -.92, .90), (0, -1.6, .84)], 'body')
+    k.bone('neck1', (0, .52, 1.45), 'body'); k.bone('neck2', (0, .90, 1.51), 'neck1'); k.bone('head', (0, 1.16, 1.53), 'neck2', (0, 1.55, 1.53))
+    k.bone('jaw', (0, 1.34, 1.43), 'head', (0, 1.65, 1.18)); k.bone('eye_l', (-.17, 1.42, 1.61), 'head'); k.bone('crest1', (0, 1.20, 1.74), 'head', (0, .8, 1.95))
+    k.chain(['tail1', 'tail2'], [(0, -.74, .97), (0, -1.06, .92), (0, -1.74, .86)], 'body')
     k.chain(['leg1_l_a', 'leg1_l_b', 'leg1_l_c'], [(-.23, .0, 1.02), (-.27, -.10, .52), (-.29, .04, .12), (-.29, .26, .05)], 'body')
-    S, E, W, H = V(-.26, .06, 1.44), V(-.82, -.10, 1.72), V(-1.42, .20, 1.93), V(-1.88, .13, 2.0)
+    S, E, W, H = V(-.26, .06, 1.44), V(-.82, -.10, 1.72), V(-1.42, .20, 1.93), V(-2.02, .12, 2.01)
     k.chain(['wing_l_a', 'wing_l_b', 'wing_l_c'], [S, E, W, H], 'body')
+    r = np.random.default_rng(4); TR = ['body', 'neck1', 'neck2', 'head', 'tail1']
 
-    # Trunk, neck and head under the feathers
-    body = blend([ball((0, -.04, 1.2), (.37, .66, .40), 4, ('x', 24)), ball((0, .28, 1.32), (.36, .40, .38), 3),
-        tube([(0, .3, 1.40), (0, .72, 1.56), (0, 1.0, 1.62)], [.34, .27, .23], 14, 10), ball((0, 1.06, 1.64), (.235, .32, .235), 4), ball((0, 1.24, 1.66), (.16, .16, .15), 3),
-        tube([(0, -.45, 1.0), (0, -.72, .94), (0, -.95, .90)], [.24, .13, .07], 10, 6)], .03, 4, 1500)
-    k.add(body, grad('y', (.70, NIGHT), (.86, FACE)), 'feather', ['body', 'neck1', 'neck2', 'head', 'tail1'], fit=True, smooth=30)
-    ax = V(0, .88, .42)
-    dark = lambda d, r: (NIGHT, DUSK) if r.random() < .75 else (NIGHT, '#6d5688')
-    trunk = ['body', 'neck1', 'neck2', 'tail1']
-    for i, (y, z) in enumerate([(-.56, .98), (-.44, 1.03), (-.31, 1.08), (-.18, 1.14), (-.05, 1.20), (.08, 1.26), (.21, 1.32), (.34, 1.38), (.47, 1.44), (.59, 1.50), (.70, 1.54)]):
-        coat(k, (0, y, z), ax, (10, 11, 13, 13, 14, 14, 14, 14, 13, 13, 12)[i], i % 2 * .5, .34, .235, dark, trunk, V(0, -1, -.42), .13, seed=i)
-    pale = lambda d, r: (('#d9c2c0', FACE) if d[2] > -.35 else ('#b49aa6', '#dcc6c4'))
-    for i, (y, z, n, l) in enumerate([(.80, 1.58, 13, .44), (.90, 1.60, 12, .40), (1.0, 1.62, 11, .34), (1.09, 1.64, 10, .26)]):
-        coat(k, (0, y, z), (0, 1, .12), n, i % 2 * .5, l, .155, pale, 'head', V(0, -1, -.16), (.30, .24, .2, .2)[i], ridge=.45, prof=(.5, 1, .75, .02), seed=30 + i, skip=(lambda d: d[2] > .93) if i > 1 else None)
-    coat_done(k)
-    # white and rose feathers beside the root of the tail
-    for x, z, a in ((-.10, 1.12, 6), (-.17, 1.03, 14), (-.20, .93, 20)):
-        feather(k, (x, -.46, z), rot('z', -a) @ V(0, -1, -.05), (-.8, 0, .8), .46, .17, '#c9a5ac', '#ecd3cc', 'tail1')
+    # Clay under the feathers ----------------------------------------------------------------------------
+    c = Clay(.022)
+    c.ball((0, -.10, 1.19), (.33, .58, .34), .1, ('x', 22)); c.ball((0, .26, 1.32), (.35, .42, .36), .14); c.ball((0, -.52, 1.04), (.22, .40, .22), .14)
+    c.limb([(0, .30, 1.38), (0, .74, 1.50), (0, 1.12, 1.55)], [.32, .245, .19], .14); c.limb([(-.22, .02, 1.08), (-.25, -.04, .84), (-.27, -.09, .62)], [.18, .150, .085], .10, 'thigh')
+    c.limb([(-.18, .05, 1.42), (-.42, .02, 1.53)], [.19, .13], .12)
+    trunk_ = Clay(.03); trunk_.items = [i for i in c.items if i[4] != 'thigh']; trunk_ = trunk_.mesh(2000)                     # straps go around the body, not around the thighs
+    core = c.mesh(3600); k.add(core, tone_of(NIGHT, PLUM), 'velvet', TR + ['leg1_l_a', 'leg1_r_a'], fit=True, smooth=True); skin_of(k, core)
 
-    # Face: angry brows, yellow eyes in dark patches
-    p, n = k.on_body((-2, 1.19, 1.695), (1, -.10, 0), .0); k.bones['eye_l']['at'] = p; k.bones['eye_r']['at'] = p * V(-1, 1, 1)
-    o = unit(n + V(-.1, .25, .05)); fr = frame(p, o, (0, 0, 1))
-    k.add(hull([(x, y, z) for x, y in ((-.15, -.02), (-.05, .05), (.08, .085), (.17, .055), (.07, -.062), (-.07, -.055)) for z in (-.03, .018)], .006).at(fr), '#33264a', 'feather', 'head', smooth=False, mirror=True)
-    k.add(ball((.012, -.004, .012), (.050, .044, .024), 3).at(fr), EYE, 'eye', 'eye_l', glow=.75, mirror=True)
-    k.add(ball((.020, -.004, .030), (.017, .021, .010), 2).at(fr), '#1c1024', 'eye', 'eye_l', mirror=True)
-    k.add(hull([(x, y, z) for x, y in ((-.14, -.012), (.0, .020), (.12, .052), (.14, .105), (.0, .085), (-.13, .035)) for z in (.0, .050)], .008).at(fr), '#3b2a55', 'feather', 'head', smooth=False, mirror=True)
-    k.add(ball((.006, .002, .036), (.008, .008, .005), 1).at(fr), '#ffffff', 'eye', 'eye_l', glow=.5, mirror=True)
-    for b, w, l, wd in (((-.105, 1.35, 1.735), (-.42, -1, .22), .34, .13), ((-.05, 1.33, 1.79), (-.22, -1, .20), .34, .13)):
-        m = blade(b, w, (-.45, .1, 1), l, wd, .5, .05, (.35, .9, 1, .7, .02), 4, .03); k.add(m, blade_color(m, '#d8c0c0', '#f7ebe4'), 'feather', 'head', smooth=20, mirror=True)
-    for b, w, l in (((-.17, 1.25, 1.60), (-.35, -1, -.10), .32), ((-.165, 1.20, 1.52), (-.30, -1, -.28), .30), ((-.10, 1.16, 1.45), (-.2, -1, -.42), .28)):
-        m = blade(b, w, (-1, .1, 0), l, .15, .4, .02, (.4, .95, 1, .7, .02), 4, .02); k.add(m, blade_color(m, '#c3a9b0', FACE), 'feather', 'head', smooth=20, mirror=True)
+    def feather(at, w, up, L, wd, cols, bone, shape=SHARP, kind='quill', puff=.05, ridge=.10, curl=.06, rows=5, cols_=4, tip=0, mirror=False, group=None, weights=None, lip=.045, chance=.0):
+        m = plume(at, w, up, L, wd, shape, puff, curl, rows, cols_, .018 if tip else lip, ridge); j = r.uniform(-.10, .10); t = np.clip(m.t + j * .6, 0, 1); a, q = m.q[:, 0], np.abs(m.q[:, 1] * 2 - 1)
+        col = mix(mix(cols[0], cols[1], smooth(.05, .95, t)), kit._lighter(cols[1], 1.22), .45 * smooth(.55, 1, q) * smooth(.1, .5, t)) * (1 + r.uniform(-.08, .08)); o = None; g = 0
+        if tip:
+            e = 1 - tip; f = a - e + .16 * q - .10 * (1 - q)
+            o = (lambda v, n: mix(YELLOW, YELLOW2, smooth(e - .1, .98, a)), lambda v, n: f, .012); g = .10 * smooth(-.02, .10, f)
+        n0 = len(k.parts); k.add(m, col, kind, bone, smooth=28, mirror=mirror, group=group, over=o, glow=g)
+        if weights:
+            for i, p in enumerate(k.parts[n0:]): p['weights'] = {(swap(b) if i else b): np.full(len(m.v), x) for b, x in weights.items() if x > .004}
 
-    # Beak
-    k.add(tube([(0, 1.22, 1.68), (0, 1.36, 1.69), (0, 1.48, 1.65), (0, 1.555, 1.56), (0, 1.56, 1.43)], [.128, .115, .085, .048, .004], 8, 9, [1.0, 1.0, 1.05, 1.0, 1.0], up=(0, .3, 1)), along((0, 1.24, 1.7), (0, 1.67, 1.45), (0, '#f08a68'), (.6, '#ee6a58'), (1, '#d94a50')), 'claw', 'head', smooth=25)
-    k.add(tube([(0, 1.10, 1.52), (0, 1.23, 1.42), (0, 1.32, 1.30), (0, 1.36, 1.17)], [.125, .10, .066, .004], 8, 7, .42, up=(0, .6, 1)), along((0, 1.1, 1.5), (0, 1.47, 1.2), (0, '#ec7a62'), (1, '#e2555a')), 'claw', 'jaw', smooth=25)
-    k.add(ball((0, 1.20, 1.575), (.115, .15, .085), 3), '#7c2036', 'skin', 'head')
-    k.add(tube([(0, 1.16, 1.53), (0, 1.26, 1.47), (0, 1.33, 1.37)], [.055, .055, .01], 7, 6, .4, up=(0, .5, 1)), '#c33f58', 'skin', 'jaw')
-    k.add(ball((-.088, 1.39, 1.715), (.012, .026, .013), 1), '#7a2b36', 'skin', 'head', mirror=True)
+    # Plumage of the trunk, laid like tiles from the tail to the neck -------------------------------------------
+    ax = unit(V(0, .92, .36)); w_ = unit(V(0, 0, 1) - ax * ax[2]); u_ = np.cross(ax, w_)
+    for i, (y, z, n, L, wd) in enumerate(((-.62, 1.00, 8, .48, .28), (-.44, 1.05, 9, .52, .32), (-.25, 1.12, 10, .54, .35), (-.05, 1.20, 10, .54, .36), (.15, 1.28, 10, .54, .36), (.35, 1.36, 10, .52, .34), (.54, 1.42, 10, .48, .30), (.72, 1.47, 9, .44, .28), (.88, 1.50, 9, .38, .25))):
+        for j in range(n):
+            a = 2 * math.pi * (j + .5 * (i % 2)) / n + r.uniform(-.05, .05); d = u_ * math.cos(a) + w_ * math.sin(a); p, nn = k.on_body(V(0, y, z) + d * 1.6, -d, -.004)
+            fl = V(0, -1, -.42 - .25 * abs(d[0])); fl = unit(fl - nn * (fl @ nn)); bare = d[2] > .80 and -.4 < y < .45
+            cols = (NIGHT, (PLUM, DUSK, '#634d80')[int(r.integers(3))]) if d[2] > -.55 else (NIGHT, PLUM)
+            low = .72 if d[2] < -.35 else 1; feather(p, fl + nn * (.10 if low == 1 else .03), nn, L * low * r.uniform(.92, 1.10), wd * r.uniform(.94, 1.08), cols, TR[:3] + ['tail1'], CLOSE, rows=4, cols_=2, puff=.06, ridge=.10, group='bare' if bare else None)
+    for x, z, a, L in ((-.12, 1.17, 8, .52), (-.19, 1.08, 14, .50), (-.21, .98, 20, .44)):                      # cream feathers beside the tail
+        feather((x, -.56, z), rot('z', -a) @ V(0, -1, -.05), (-.8, 0, .8), L, .19, ('#b7979c', '#ecd3c8'), 'tail1', mirror=True)
 
-    # Coral crest
-    for x, y, z, w, l, wd in ((0, 1.26, 1.83, (0, -1, .32), .42, .13), (0, 1.12, 1.88, (0, -1, .40), .50, .15), (0, .98, 1.88, (0, -1, .30), .54, .16)):
-        m = blade((x, y, z), w, (0, .3, 1), l, wd, .7, -.05, (.4, .9, 1, .75, .02), 4, .06); k.add(m, blade_color(m, '#d84a5e', '#f98a86', 1.15), 'feather', ['head', 'crest1'], smooth=20)
-    for x, y, z, w, l, wd in ((-.075, 1.20, 1.83, (-.16, -1, .16), .40, .13), (-.10, 1.06, 1.85, (-.24, -1, .16), .48, .15), (-.12, .92, 1.82, (-.26, -1, .04), .46, .15)):
-        m = blade((x, y, z), w, (-.6, .2, 1), l, wd, .5, -.05, (.4, .9, 1, .75, .02), 4, .04); k.add(m, blade_color(m, '#d84a5e', '#f98a86', 1.15), 'feather', ['head', 'crest1'], smooth=20, mirror=True)
+    # Thighs
+    hip, heel, foot = [k.bones['leg1_l_' + x]['at'] for x in 'abc']; leg = lambda t: hip + (heel - hip) * t
+    for j, (t, n, L, wd, rad_) in enumerate(((.70, 6, .24, .17, .3), (.46, 7, .32, .21, .3), (.22, 8, .42, .23, .3), (-.06, 7, .44, .25, .3))):
+        for i in range(n):
+            a = 2 * math.pi * (i + j * .5) / n; d = V(math.cos(a), math.sin(a), 0)
+            if d[0] > .55 and j > 1: continue
+            p, nn = k.on_body(leg(t) + d * .6, -d, -.004)
+            if abs(p[0] - leg(t)[0]) > .30: continue
+            feather(p, V(d[0] * .04, -.42 + .12 * d[1], -1) + nn * .12, nn, L * r.uniform(.92, 1.08), wd, (NIGHT, PLUM if (i + j) % 3 else DUSK), 'leg1_l_a', CLOSE, rows=4, cols_=2, mirror=True)
 
-    # Legs: feathered thigh, scaly shank, toes with talons
-    hip, heel, foot = [k.bones['leg1_l_' + x]['at'] for x in 'abc']
-    k.add(tube([hip + V(.04, .02, .04), hip * .5 + heel * .5, heel + V(0, 0, .04)], [.22, .17, .075], 10, 7), NIGHT, 'feather', 'leg1_l_a', smooth=30, mirror=True)
-    r = np.random.default_rng(5)
-    for j, (t, c, l, rad) in enumerate(((.05, 7, .36, .20), (.30, 7, .34, .18), (.55, 6, .30, .13))):
-        for i in range(c):
-            a = 2 * math.pi * (i + j * .5) / c; d = V(math.cos(a), math.sin(a), 0)
-            if d[0] > .75 and j == 0: continue
-            m = blade(hip + (heel - hip) * t + d * rad, unit(V(d[0] * .10, d[1] * .10 - .30, -1)), d, l * r.uniform(.9, 1.1), .19, .4, .05, (.5, 1, .9, .03), 3)
-            k.add(m, blade_color(m, NIGHT, DUSK) * r.uniform(.9, 1.15), 'feather', 'leg1_l_a', smooth=20, mirror=True)
-    leg = '#d9913f'
-    k.add(tube([heel + V(0, -.01, .06), heel, (heel + foot) / 2, foot + V(0, 0, .02)], [.055, .066, .055, .07], 8, 7), grad('z', (.05, '#e3a04e'), (.5, '#b87038')), 'chitin', ['leg1_l_b', 'leg1_l_c'], smooth=20, mirror=True)
-    for z in (.2, .29, .38): k.add(ring(foot + (heel - foot) * ((z - .12) / .40), heel - foot, .055, .014, 8, 4), '#e2a04c', 'chitin', 'leg1_l_b', smooth=False, mirror=True)
-    k.add(rock(foot + V(0, .02, .0), (.10, .12, .085), 4, 14, .012), leg, 'chitin', 'leg1_l_c', mirror=True)
-    for a, l in ((28, .27), (-4, .31), (-36, .27), (178, .20)):
-        d = rot('z', a) @ V(0, 1, 0); f = V(foot[0], foot[1] + .02, 0)
-        pts = [f + d * .05 + V(0, 0, .10), f + d * l * .55 + V(0, 0, .105), f + d * l + V(0, 0, .075)]
-        k.add(tube(pts, [.060, .055, .050], 7, 5), leg, 'chitin', 'leg1_l_c', smooth=20, mirror=True)
-        for t in (.62, 1.0): k.add(rock(f + d * l * t + V(0, 0, .098 if t < 1 else .082), (.062, .062, .056), int(l * 100 + t * 10), 12, .008), '#e6a651', 'chitin', 'leg1_l_c', mirror=True)
-        k.add(tube([f + d * l + V(0, 0, .08), f + d * (l + .10) + V(0, 0, .095), f + d * (l + .17) + V(0, 0, .055), f + d * (l + .195) + V(0, 0, .002)], [.046, .042, .026, .003], 7, 7), along(f + d * l, f + d * (l + .2), (0, '#4c3a5e'), (1, '#241a34')), 'claw', 'leg1_l_c', smooth=30, mirror=True)
+    # Head ---------------------------------------------------------------------------------------------------
+    h = Clay(.013); h.ball((0, 1.27, 1.555), (.190, .29, .185)); h.ball((0, 1.46, 1.575), (.135, .17, .130), .08); h.limb([(0, .98, 1.51), (0, 1.22, 1.54)], [.19, .19], .1)
+    h.ball((-.09, 1.43, 1.665), (.075, .17, .045), .05, ('x', -14)); h.ball((-.175, 1.475, 1.595), (.05, .09, .042), .04, ('x', -18), cut=True); skull = h.mesh(2600)
+    k.add(skull, tone_of(FACE, FACE2), 'velvet', ['head', 'neck2'], smooth=True); hold = skin_of(k, skull)
+    # the ragged collar: long pointed feathers that lie back over the plum ones
+    for i, (y, n, L, wd, out) in enumerate(((1.10, 11, .58, .21, .36), (1.21, 11, .48, .18, .27), (1.32, 10, .34, .15, .15))):
+        for j in range(n):
+            a = 2 * math.pi * (j + .5 * (i % 2)) / n; d = V(math.cos(a), 0, math.sin(a)); p, nn = k.on_body(V(0, y, 1.55) + d * .8, -d, .0)
+            if d[2] > .86: continue
+            fl = V(0, -1, -.14 - .10 * abs(d[0])); fl = unit(fl - nn * (fl @ nn)); feather(p, fl + nn * out, nn, L * r.uniform(.88, 1.12), wd, (FACE if d[2] > -.4 else '#b39aa0', FACE2 if d[2] > -.4 else '#d9c3bf'), ['head', 'neck2'], (.45, .85, 1.0, .80, .44, .02), 'plume', rows=4, cols_=2, ridge=.14)
+    for y, z, w, L, wd in ((1.50, 1.700, (-.30, -1, .14), .40, .14), (1.44, 1.655, (-.42, -1, .02), .36, .13), (1.36, 1.52, (-.30, -1, -.16), .34, .13), (1.38, 1.46, (-.22, -1, -.36), .30, .12)):
+        p, nn = k.on_body((-.9, y, z), (1, 0, -.05), .004); feather(p, V(*w) + nn * .06, nn, L, wd, ('#ecd8cf', FACE2), 'head', (.30, .80, 1.0, .82, .46, .02), 'plume', rows=5, cols_=2, ridge=.16, mirror=True)
+    # fierce eye in a dark mask, under a heavy brow
+    p, nn = k.on_body((-.9, 1.465, 1.598), (1, -.12, 0), .0); o = unit(nn + V(-.25, .30, .02)); fr = frame(p, o, (0, 0, 1)); k.bones['eye_l']['at'] = p; k.bones['eye_r']['at'] = p * V(-1, 1, 1)
+    fl = lambda q, z: [(x, y, zz) for x, y in q for zz in z]                                                    # local x: to the front for the left side is -x
+    sgn = 1 if fr[:3, 0][1] > 0 else -1
+    k.add(hug(k, hull(fl([(sgn * x, y) for x, y in ((-.215, .040), (-.08, .070), (.05, .050), (.130, -.030), (.055, -.072), (-.07, -.064))], (-.004, .006)), .002).at(fr), p, o, .006, .12), '#33264a', 'velvet', 'head', smooth=40, mirror=True)
+    k.add(orb((0, 0, .006), (.050, .044, .026), 16, 9).at(fr), EYE, 'eye', 'eye_l', glow=.45, mirror=True); k.add(orb((sgn * .006, .0, .026), (.018, .021, .010), 12, 7).at(fr), '#1c1024', 'eye', 'eye_l', mirror=True)
+    k.add(orb((sgn * .014, .016, .034), (.009, .009, .005), 7, 5).at(fr), '#ffffff', 'eye', 'eye_l', glow=.5, mirror=True)
+    k.add(hull(fl([(sgn * x, y) for x, y in ((-.16, .060), (-.05, .080), (.08, .056), (.135, .006), (.05, .026), (-.06, .036))], (-.02, .040)), .006).at(fr), '#40305a', 'velvet', 'head', smooth=False, mirror=True)
+    k.add(hull(fl([(sgn * x, y) for x, y in ((-.18, .105), (-.05, .118), (.10, .085), (.165, .012), (.06, .056), (-.07, .074))], (-.03, .062)), .008).at(fr), '#f4e2d8', 'velvet', 'head', smooth=False, mirror=True)
 
-    # Wings
-    arm = lambda u: curve([S + V(.06, 0, 0), E, W, H], 60)[int(np.clip(u, 0, 1) * 59)]
-    k.add(tube([S + V(.10, .0, -.03), S, E, W, H, H + V(-.12, -.02, .01)], [.18, .165, .105, .095, .055, .01], 8, 15, [1, .9, .8, .8, .7, .7]), NIGHT, 'feather', ['wing_l_a', 'wing_l_b', 'wing_l_c'], smooth=20, mirror=True, power=6)
-    k.add(rock(W + V(0, .015, .0), (.115, .10, .085), 9, 14, .015), DUSK, 'feather', 'wing_l_b', smooth=False, mirror=True)
-    seg = lambda x: 'wing_l_a' if x > E[0] else 'wing_l_b' if x > W[0] else 'wing_l_c'
-    def fan(count, u0, u1, angles, lengths, width, up, off, tint, tip=lambda i, u: 0, back=.02, ridge=.22, roll=9, droop=.07, prof=(.35, .8, 1, .82, .02)):
-        for i in range(count):
-            u = i / (count - 1); b = arm(u0 + (u1 - u0) * u); a = math.radians(np.interp(u, [0, .45, .75, 1], angles)); l = np.interp(u, [0, .3, .6, .85, 1], lengths)
-            w = unit(V(-math.sin(a), -math.cos(a), .16 * math.sin(a) + .02)); n = rot(tuple(w), roll) @ V(.12, 0, up)
-            c0, c1 = tint(i, u); feather(k, b + V(0, -back, off + (.004 * (i % 2))), w, n, l, width if np.ndim(width) == 0 else np.interp(u, [0, 1], width), c0, c1, seg(b[0]), tip(i, u), droop * up, ridge, prof=prof)
-    fan(15, .14, 1.0, (-6, 8, 42, 84), (.66, .86, 1.12, 1.12, .84), (.24, .26), 1, 0, lambda i, u: ('#54497a', SLATE) if u < .55 else (NIGHT, DUSK), lambda i, u: .42 if u > .52 else (.26 if u > .42 else 0))
-    fan(12, .16, .97, (-4, 10, 44, 82), (.42, .52, .66, .62, .48), (.21, .23), 1, .045, lambda i, u: (NIGHT, '#5c4a85'))
-    fan(11, .08, .92, (0, 12, 44, 78), (.26, .32, .38, .36, .30), (.20, .20), 1, .085, lambda i, u: ('#3d2f58', '#6a5594'), back=-.02, ridge=.35)
-    fan(11, .16, .90, (-4, 10, 42, 74), (.40, .46, .52, .48, .40), (.21, .21), -1, -.045, lambda i, u: (('#a78a88', '#c9aca2') if u < .45 else (MAUVE, '#a07a90')) if i % 3 else ('#7b5a78', MAUVE), roll=-9)
-    fan(9, .08, .88, (0, 12, 42, 70), (.22, .26, .28, .26, .22), (.19, .19), -1, -.085, lambda i, u: (NIGHT, '#5c4a85'), back=-.02, ridge=.35, roll=-9)
+    # Beak: strong, hooked, wide open; a dark red throat
+    m = tube([(0, 1.50, 1.605), (0, 1.60, 1.612), (0, 1.72, 1.585), (0, 1.805, 1.510), (0, 1.825, 1.410), (0, 1.805, 1.335)], [.118, .112, .090, .062, .030, .004], 12, 15, [1.0, 1.0, 1.05, 1.1, 1.1, 1.0], up=(0, .3, 1))
+    k.add(m, lambda v, n: mix(mix('#c04a3c', '#f28a68', smooth(-.7, .6, n[:, 2])), '#c93f42', .6 * smooth(1.44, 1.34, v[:, 2])), 'horn2', 'head', smooth=50)
+    k.add(orb((-.092, 1.615, 1.640), (.010, .024, .012), 7, 5), '#7a2b36', 'hide', 'head', mirror=True, smooth=True)
+    m = tube([(0, 1.36, 1.460), (0, 1.47, 1.385), (0, 1.565, 1.285), (0, 1.62, 1.165)], [.112, .092, .062, .004], 12, 10, .46, up=(0, .7, 1)); k.add(m, tone_of('#b8433c', '#ee7d62'), 'horn2', 'jaw', smooth=50)
+    k.add(orb((0, 1.45, 1.485), (.098, .15, .080), 12, 8), '#7c1f33', 'hide', 'head', smooth=True)
+    k.add(tube([(0, 1.40, 1.455), (0, 1.49, 1.400), (0, 1.565, 1.310)], [.050, .048, .008], 8, 7, .4, up=(0, .6, 1)), '#c9415a', 'smooth', 'jaw', smooth=True)
 
-    # Tail
-    for i, a in enumerate((0, 9, 19, 30)):
+    # Coral crest: tall pointed shards, laid back
+    for x, y, z, w, L, wd in ((-.05, 1.00, 1.70, (-.24, -1, .06), .60, .18), (-.085, 1.14, 1.72, (-.20, -1, .16), .68, .19), (-.075, 1.27, 1.735, (-.16, -1, .26), .60, .17), (-.055, 1.39, 1.735, (-.12, -1, .36), .44, .14), (-.035, 1.48, 1.715, (-.08, -1, .40), .24, .09)):
+        feather((x, y, z), w, (-.75, .25, 1), L, wd, (CORAL, CORAL2), ['head', 'crest1'], (.40, .86, 1.0, .82, .46, .02), 'plume', puff=.08, ridge=.20, curl=-.06, rows=5, cols_=2, mirror=True)
+    for y, z, w, L, wd in ((.98, 1.73, .14, .68, .19), (1.12, 1.755, .26, .76, .20), (1.26, 1.765, .40, .66, .18), (1.39, 1.750, .50, .46, .14)):
+        for s in (-1, 1): feather((s * .004, y, z), (0, -1, w), (s * 1, .1, .25), L, wd, (CORAL, '#fa9490'), ['head', 'crest1'], (.40, .86, 1.0, .82, .46, .02), 'plume', puff=.05, ridge=.10, curl=-.04, rows=5, cols_=2)
+
+    # Feet: bare shanks, knuckled toes, great talons ------------------------------------------------------------
+    m = tube([heel + V(0, .0, .14), heel, (heel + foot) / 2, foot + V(0, 0, .03), foot - V(0, 0, .05)], [.062, .070, .054, .066, .07], 10, 15); g = np.repeat(np.arange(15) % 3 == 0, 10)
+    k.add(m, mix(tone_of('#8f5428', SKIN)(m.v, m.v * 0), SKIN2, .0) * np.where(g, .72, 1.12)[:, None], 'hide', ['leg1_l_a', 'leg1_l_b', 'leg1_l_c'], mirror=True, smooth=True)
+    for t in (.25, .48, .72): k.add(ring(heel + (foot - heel) * t, foot - heel, .057, .013, 10, 5), '#dc9a4c', 'hide', 'leg1_l_b', smooth=True, mirror=True)
+    f0 = V(foot[0], foot[1] + .01, 0); fc = Clay(.014); fc.ball(f0 + V(0, .01, .115), (.095, .12, .075), .04)
+    toes = [(rot('z', a) @ V(0, 1, 0), L) for a, L in ((30, .29), (-3, .34), (-36, .29), (178, .21))]
+    for d, L in toes:
+        fc.limb([f0 + V(0, 0, .11), f0 + d * L * .45 + V(0, 0, .125), f0 + d * L + V(0, 0, .072)], [.060, .054, .054], .03)
+        for t, q in ((.50, .066), (.98, .064)): fc.ball(f0 + d * L * t + V(0, 0, .118 if t < .9 else .078), (q, q, q * .95), .025)
+    fc.floor(.004)
+    ft = left_half(fc.mesh(3000)); k.add(ft, tone_of('#b8752f', '#f0b362'), 'hide', 'leg1_l_c', mirror=True, smooth=True)
+    for d, L in toes:
+        m = tube([f0 + d * L * .92 + V(0, 0, .080), f0 + d * (L + .06) + V(0, 0, .112), f0 + d * (L + .145) + V(0, 0, .082), f0 + d * (L + .19) + V(0, 0, .004)], [.044, .050, .034, .003], 9, 9)
+        k.add(m, tone_of('#231a30', '#574669'), 'horn2', 'leg1_l_c', smooth=True, mirror=True)
+
+    # Wings: secondaries in slate, great primaries with yellow ends, coverts above and below --------------------------
+    line_ = curve([S + V(.06, 0, 0), E, W, H], 121); arm = lambda u: line_[int(round(np.clip(u, 0, 1) * 120))]; ue, uw = [np.argmin(np.linalg.norm(line_ - q, axis=1)) / 120 for q in (E, W)]
+    def hold_(u):
+        b = smooth(ue - .07, ue + .07, u); c_ = smooth(uw - .06, uw + .06, u); return {'wing_l_a': float(1 - b), 'wing_l_b': float(b - c_), 'wing_l_c': float(c_)}
+    m = tube([S + V(.12, .0, -.03), S, E, W, H, H + V(-.14, -.05, .01)], [.17, .165, .115, .100, .055, .012], 10, 22, [1, .9, .8, .8, .7, .7]); k.add(m, tone_of(NIGHT, DUSK), 'velvet', ['wing_l_a', 'wing_l_b', 'wing_l_c'], smooth=True, mirror=True, power=6)
+    k.add(orb(W + V(.01, .02, .0), (.125, .115, .095), 10, 7), tone_of(PLUM, '#79639a'), 'velvet', ['wing_l_b', 'wing_l_c'], smooth=30, mirror=True)
+    def fan(us, angles, lengths, widths, up, off, tint, tip=lambda i, u: 0, back=.0, roll=2, curl=.03, shape=BLADE, rows=6):
+        n = len(us)
+        for i, u in enumerate(us):
+            x = i / (n - 1); b = arm(u); a = math.radians(np.interp(u, [0, ue, uw, 1], angles)); L = np.interp(u, [0, ue, uw, 1], lengths) * r.uniform(.95, 1.05); wd = np.interp(u, [0, 1], widths)
+            w = unit(V(-math.sin(a), -math.cos(a), .16 * math.sin(a) + .02 + .012 * (i % 2))); nn = rot(tuple(w), roll) @ V(.12, 0, up)
+            feather(b + V(0, -back, off), w, nn, L, wd, tint(i, u), 'wing_l_b', shape, curl=curl, puff=.015, ridge=.045, lip=.012, rows=rows, tip=tip(i, u), mirror=True, weights=hold_(u))
+    q = lambda a, b, n: list(np.linspace(a, b, n))
+    fan(q(.10, .60, 7), (-8, 4, 18, 40), (.86, 1.06, 1.24, 1.2), (.40, .42), 1, .0, lambda i, u: (SLATE, SLATE2) if i < 5 else ('#5a4d7c', '#80739c'), lambda i, u: (.0, .0, .0, .0, 0, .24, .34)[i])
+    fan(q(.68, 1.0, 6), (0, 6, 30, 88), (.9, 1.0, 1.42, 1.14), (.44, .40), 1, .014, lambda i, u: (NIGHT, DUSK), lambda i, u: .42)
+    fan(q(.10, .97, 9), (-4, 10, 34, 84), (.54, .66, .88, .74), (.35, .33), 1, .055, lambda i, u: (NIGHT, (PLUM, DUSK, '#5f4980')[i % 3]))
+    fan(q(.05, .92, 8), (0, 14, 40, 82), (.32, .40, .50, .44), (.33, .29), 1, .095, lambda i, u: (NIGHT, ('#624c84', PLUM)[i % 2]), back=-.03, rows=4, shape=CLOSE)
+    fan(q(.10, .94, 8), (-6, 8, 32, 80), (.52, .62, .84, .64), (.34, .33), -1, -.045, lambda i, u: ((SAND, SAND2) if i < 3 else (ROSE, ROSE2)) if i < 5 else (NIGHT, DUSK), roll=-2)
+    fan(q(.06, .92, 8), (0, 12, 40, 78), (.28, .34, .46, .38), (.32, .28), -1, -.090, lambda i, u: (ROSE, '#93728a') if i in (1, 3) else (NIGHT, PLUM), back=-.03, roll=-2, rows=4, shape=CLOSE)
+    for i, u in enumerate(q(.02, .90, 8)):                                                        # plates along the front of the arm
+        b, d = arm(u), unit(arm(min(u + .04, 1)) - arm(max(u - .04, 0)))
+        for nn, dz in ((V(0, .75, .8), .03), (V(0, .8, -.75), -.03)): n_ = unit(nn - d * (nn @ d)); feather(b + n_ * float(np.interp(u, [0, .3, .75, 1], [.135, .085, .078, .03])), d + V(0, -.16, 0) + n_ * .06, n_, .46 - .10 * u, .30 - .08 * u, (NIGHT, (DUSK, '#624c84')[i % 2]), 'wing_l_b', CLOSE, rows=4, cols_=2, puff=.12, mirror=True, weights=hold_(u + .06))
+
+    # Tail: a fan of long feathers, yellow at their ends ----------------------------------------------------------------
+    T = ['tail1', 'tail2']
+    for i, (a, L) in enumerate(((0, 1.40), (11, 1.36), (23, 1.22), (36, 1.00))):
         for sx in ((1,) if a == 0 else (1, -1)):
-            d = rot('z', a * sx) @ V(0, -1, -.06)
-            feather(k, V(0, -.80, .92 + .016 * (3 - i)) + V(-.028 * i * sx * -1, 0, 0), d + V(0, 0, .03 - .05 * i), (0.12 * sx, 0, 1), 1.42 - .10 * i, .27, NIGHT, DUSK, ['tail1', 'tail2'], .44, .05, mirror=False)
-    for a in (-24, -8, 8, 24):
-        d = rot('z', a) @ V(0, -1, .0); feather(k, V(a * .003, -.66, 1.0), d, (0, 0, 1), .78, .24, NIGHT, '#6a5594', 'tail1', 0, .08, mirror=False, ridge=.4)
-        d = rot('z', a) @ V(0, -1, -.12); feather(k, V(a * .003, -.66, .86), d, (0, 0, -1), .72, .23, MAUVE, '#a98a98', 'tail1', 0, .0, mirror=False, ridge=.3)
+            d = rot('z', a * sx) @ V(0, -1, .02); feather(V(.024 * i * sx, -.80, .97 - .026 * i), d + V(0, 0, .09 - .125 * i), (.75 * sx * (i > 0), 0, 1), L, .37, (NIGHT, DUSK), T, (.30, .60, .85, 1.0, .92, .66, .32, .01), rows=7, tip=.42, curl=.04)
+    for a in (-30, -14, 0, 14, 30):
+        d = rot('z', a) @ V(0, -1, .02); feather(V(a * -.003, -.66, 1.05 - .0012 * abs(a)), d, (a * .01, 0, 1), .74, .25, (NIGHT, DUSK if abs(a) == 14 else PLUM), ['tail1'], BLADE, rows=5)
+        d = rot('z', a) @ V(0, -1, -.10); feather(V(a * -.003, -.66, .90), d, (0, 0, -1), .66, .24, (ROSE, ROSE2), ['tail1'], BLADE, rows=4)
+    k._bvh = None; gear = inflate(trunk_, .080); trunk(k, gear)
 
-    # A longer, leaner bird: head forward and down, hips back
-    def lean(v):
-        y = v[:, 1].copy(); v[:, 1] += .20 * smooth(.25, .9, y) - .14 * smooth(.05, .6, -y); v[:, 2] -= .10 * smooth(.35, 1.0, y); return v
-    for q in k.parts:
-        if not any('wing' in b or 'leg' in b for b in q['weights']): q['mesh'] = q['mesh'].bend(lean)
-    for n, b in k.bones.items():
-        if 'wing' not in n and 'leg' not in n and n != 'root':
-            b['at'] = lean(b['at'][None].copy())[0]
-            if b['tail'] is not None: b['tail'] = lean(b['tail'][None].copy())[0]
-    k._bvh = k._kd = None
-
-    # Saddle -----------------------------------------------------------------
-    top = V(0, -.02, 1.83)
-    k.sockets(top + V(0, 0, .0), top + V(-.15, .40, .20), (-.40, .42, 1.40), 'body', (0, 1.80, 1.36), 'head', (0, 1.25, 1.98))
+    # Saddle -----------------------------------------------------------------------------------------------------------
+    top = V(0, -.02, 1.83); red = LEATHER
+    k.sockets(top, top + V(-.15, .40, .20), (-.46, .30, 1.30), 'body', (0, 1.80, 1.36), 'head', (0, 1.25, 1.98))
     k.layer = 'saddle'
-    red = '#5d3540'
     k.seat(top, .60, .44, .27, SEAT, red, GOLD, 'metal', SEAT, tilt=3, emblem=None, caps=None)
     k.add(hull([(x * a, y, z) for x in (-1, 1) for a, y, z in ((.20, -.30, 1.78), (.20, .28, 1.80), (.17, .42, 1.74), (.25, -.26, 1.50), (.27, .30, 1.58), (.16, .42, 1.62))], .02), red, 'leather', 'seat', smooth=30)
-    grip(k, top + V(-.145, .36, -.05), top + V(.145, .36, -.05), .24, (0, .10, 1))
-    grip(k, top + V(-.13, -.34, .10), top + V(.13, -.34, .10), .30, (0, -.30, 1))
+    grip(k, top + V(-.145, .36, -.05), top + V(.145, .36, -.05), .24, (0, .10, 1)); grip(k, top + V(-.13, -.34, .10), top + V(.13, -.34, .10), .30, (0, -.30, 1))
     axf, axb = V(0, .94, .34), V(0, .97, .25)
-    wrap(k, [((0, .27, 1.33), axf), ((0, .36, 1.36), axf), ((0, .45, 1.39), axf)], -90, 270, 33, .014, .016, red, piping='#8d5c48', pipe=.012, pipe_kind='leather')
-    k.girth((0, -.20, 1.16), axb, 0, 360, .085, .014, 34, buckles=(215, 325))
-    chest, cout = k.on_body((0, .95, 1.02), (0, -1, .12), .035); chest = V(0, chest[1], chest[2]); cout = unit(V(0, 1, -.30))
+    wrap(k, [((0, .24, 1.32), axf), ((0, .34, 1.355), axf), ((0, .44, 1.39), axf)], -90, 270, 33, .014, .016, red, piping=EDGE, pipe=.012, pipe_kind='leather')
+    k.girth((0, -.22, 1.16), axb, 0, 360, .085, .014, 34, buckles=(215, 325), color=LEATHER, edge=EDGE)
+    chest, cout = k.on_body((0, 1.5, .98), (0, -1, .12), .035); chest = V(0, chest[1], chest[2]); cout = unit(V(0, 1, -.30))
     for sx in (-1, 1):   # from the seat over the shoulder to the chest
-        P, O = lay(k, [(sx * .27, .16, 1.72), (sx * .42, .38, 1.45), (sx * .30, .56, 1.24), chest + V(sx * .07, 0, 0)], .046, 20)
-        k.strap(P, O, .085, .016); k.buckle(P[9] + O[9] * .016, O[9], P[10] - P[9], .062)
-    fs = [k.on_body((sx * 2, .30, 1.56), (-sx, 0, 0), .07) for sx in (-1, 1)]
-    for sx, (p, n) in zip((-1, 1), fs): f = wide_stirrup(k, p + V(sx * .02, 0, .10), .12, sx, .08); 
+        P, O = lay(k, [(sx * .27, .16, 1.72), (sx * .42, .38, 1.45), (sx * .30, .56, 1.24), chest + V(sx * .07, 0, 0)], .046, 20); k.strap(P, O, .085, .016, color=LEATHER, edge=EDGE); k.buckle(P[9] + O[9] * .016, O[9], P[10] - P[9], .062)
+    fs = [k.on_body((sx * 2, .26, 1.40), (-sx, 0, 0), .03) for sx in (-1, 1)]
+    for sx, (p, n) in zip((-1, 1), fs): f = wide_stirrup(k, V(sx * max(abs(p[0]), .50), .26, 1.42), .12, sx, .08)
     k.bones['foot_l']['at'] = V(-abs(f[0]) - .02, f[1], f[2]); k.bones['foot_r']['at'] = V(abs(f[0]) + .02, f[1], f[2])
-
     k.layer = 'reinforced'
     for sx in (-1, 1):
         k.add(tube([top + V(sx * .13, .43, -.03), top + V(sx * .24, .32, -.07), top + V(sx * .255, .05, -.14), top + V(sx * .245, -.25, -.06), top + V(sx * .13, -.36, .02)], .022, 7, 18), GOLD, 'metal', 'seat', smooth=True)
-        P, O = k.loop((0, .36, 1.36), axf, 90 + sx * -35, 90 + sx * -125, 7, .036); rivets(k, P + O * .008, O, .017)
-        Q, W2 = k.loop((0, -.20, 1.16), axb, 90 - sx * 40, 90 - sx * 85, 2, .03); wide_stirrup(k, Q[1] + W2[1] * .01, .13, sx, .065, width=.04)
+        P, O = k.loop((0, .34, 1.355), axf, 90 + sx * -35, 90 + sx * -125, 7, .036); rivets(k, P + O * .008, O, .017)
+        Q, W2 = k.loop((0, -.22, 1.16), axb, 90 - sx * 50, 90 - sx * 88, 2, .03); wide_stirrup(k, Q[1] + W2[1] * .01, .13, sx, .065, width=.04)
     k.add(slab([(-.12, .10), (-.12, -.06), (0, -.15), (.12, -.06), (.12, .10), (0, .14)], .03, .008).at(frame(chest, cout, (0, .3, 1))), red, 'leather', 'skin')
     k.add(ring(chest + cout * .032, cout, .085, .012, 4, 5, up=(0, .3, 1)), GOLD, 'metal', 'skin')
     k.layer = 'advanced'
     k.gem(chest + cout * .03, cout, (0, .3, 1), .072, GEM)
     for sx in (-1, 1):
-        k.gem(top + V(sx * .262, .10, -.12), (sx, 0, .1), (0, 0, 1), .040, GEM, 'seat')
-        P, O = k.loop((0, .36, 1.36), axf, 90 - sx * 62, 90 - sx * 64, 2, .03); k.gem(P[0], O[0], (0, .3, 1), .036, GEM)
+        k.gem(top + V(sx * .262, .10, -.12), (sx, 0, .1), (0, 0, 1), .040, GEM, 'seat'); P, O = k.loop((0, .34, 1.355), axf, 90 - sx * 62, 90 - sx * 64, 2, .03); k.gem(P[0], O[0], (0, .3, 1), .036, GEM)
     k.layer = 'armor'
-    for i, (y, z, w) in enumerate(((.66, 1.50, .13), (.84, 1.48, .12))):
-        for a in ((62, 118, 20, 160), (40, 140, 90))[i]:
-            P, O = k.loop((0, y, z), (0, .9, .35), a - 1, a + 1, 3, .03)
-            shield(k, P[1], unit(O[1] + V(0, .12, 0)), (0, -1, -.3), (.095 - i * .012, w), '#6b5f86')
+    for i, (y, z, w) in enumerate(((.60, 1.44, .13), (.78, 1.48, .12))):
+        for a in ((62, 118, 20, 160), (40, 140, 90))[i]: P, O = k.loop((0, y, z), (0, .9, .35), a - 1, a + 1, 3, .03); shield(k, P[1], unit(O[1] + V(0, .12, 0)), (0, -1, -.3), (.095 - i * .012, w), '#6b5f86')
     k.layer = 'bags'
-    for sx in (-1, 1):
-        p, n = k.on_body((sx * 2, -.33, 1.30), (-sx, 0, 0), .02)
-        k.bag(p, unit(n * V(1, .2, .4)), (0, .2, 1), (.24, .19, .13), bone='body')
+    for sx in (-1, 1): p, n = k.on_body((sx * 2, -.36, 1.28), (-sx, 0, 0), .02); k.bag(p, unit(n * V(1, .2, .4)), (0, .2, 1), (.24, .19, .13), LEATHER, bone='body')
     k.roll(top + V(-.23, -.44, -.17), top + V(.23, -.44, -.17), .07, '#6b5a86', 'seat')
     k.layer = 'decor'
     for sx in (-1, 1):
-        P, O = k.loop((0, .10, 1.28), V(0, .92, .4), 90 - sx * 78, 90 - sx * 80, 2, .05); 
-        q, m_ = k.on_body((sx * 2, .53, 1.42), (-sx, 0, 0), .035); k.banner(q, unit(V(sx, .1, -.1)), (0, .1, 1), (.13, .26), '#6e3a78')
-        k.rein([top + V(sx * .13, .37, .16), top + V(sx * .24, .55, -.04), V(sx * .26, 1.0, 1.60)], .010, BROWN, ['seat', 'neck1', 'neck2'])
+        q_, m_ = k.on_body((sx * 2, .50, 1.40), (-sx, 0, 0), .035); k.banner(q_, unit(V(sx, .1, -.1)), (0, .1, 1), (.13, .26), '#6e3a78')
+        k.rein([top + V(sx * .13, .37, .16), top + V(sx * .24, .55, -.04), V(sx * .26, 1.0, 1.62)], .010, LEATHER, ['seat', 'neck1', 'neck2'])
+
+def tone_of(lo, hi): return lambda v, n: mix(lo, hi, smooth(-.7, .9, n[:, 2]))

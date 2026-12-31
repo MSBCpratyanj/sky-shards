@@ -112,7 +112,9 @@ func _ray(from: Vector2, aim: Vector2, seconds: float, share := 1.0, who: Node3D
 	court.strip(from + way * 1.0, to, 0.95, secs(seconds), 0.0, { "look": "", "done": _send.bind(from, to, power("", share), who, color) })
 
 
-func _send(from: Vector2, to: Vector2, harm: float, who: Node3D, color: Color) -> void:
+func _send(from: Vector2, to: Vector2, harm: float, who: Variant, color: Color) -> void:
+	if typeof(who) == TYPE_OBJECT and not is_instance_valid(who): # a copy that broke while its line was shown
+		return
 	if who != null and not who in court.targets:
 		return
 	var start := court.lift(from, 2.0)

@@ -61,7 +61,7 @@ and bronze. It needs no technology, only crystals: 1 to 3 for a part, and 1 or 2
 
 The panels are one surface of the shared material (`gem` in `materials.gd`, branch `cut` in `part_build.gdshader`): facets, depth and
 the light at night come from the shader, so a crystal part costs one draw call, like a stone one, and nothing for each single part.
-Shapes: `scripts/crystal_shapes.gd`. What stops the player is the same as for stone.
+Shapes: `scripts/building/crystal_shapes.gd`. What stops the player is the same as for stone.
 
 ## View from above
 
@@ -97,12 +97,12 @@ only while you hold a part, have the build menu open or look at a device.
 
 | File | Content |
 |---|---|
-| `scripts/energy.gd` | Networks and machines, one step each second. Numbers: `energy` and `machine` in `data/parts.json` |
-| `scripts/machine_shapes.gd` | Which models there are, their collision boxes and the places where cables start |
+| `scripts/machines/energy.gd` | Networks and machines, one step each second. Numbers: `energy` and `machine` in `data/parts.json` |
+| `scripts/machines/machine_shapes.gd` | Which models there are, their collision boxes and the places where cables start |
 | `scripts/machines/energy_models.gd`, `utility_models.gd` | The models, made with the tools in `forge.gd` |
 | `scripts/machines/look.gd`, `life.gd` | Materials for each state; what moves |
 | `scripts/machines/conduits.gd` | Cables and bright lines |
-| `shaders/machine_*.gdshader` | Surface, glass, cable, line |
+| `shaders/machines/machine_*.gdshader` | Surface, glass, cable, line |
 
 A model is one mesh with one material (glass is a second one), so equal devices in the same state are drawn together. Pieces move
 in the shader. Each model has a plain version for the distance and for shadows.
@@ -116,15 +116,15 @@ Parts made of the materials of the far isles: [ISLE_GOODS.md](ISLE_GOODS.md).
 
 `data/items.json`: `id`, `name`, `group` (`material`, `food`, `gear`), `about`. Food has `verb` ("Eat", "Drink"), `heals`,
 `stamina` and optional `cures`. `hand` lets a tool into the hotbar. Things from the workbench take name and text from
-`data/recipes.json`. The icon is a drawing in `scripts/hud_style.gd` (`RESOURCE_ART`), what is seen in the hand comes from
-`in_hand()` in `scripts/world_props.gd`. Test: `test_inventory.gd`.
+`data/recipes.json`. The icon is a drawing in `scripts/ui/hud_style.gd` (`RESOURCE_ART`), what is seen in the hand comes from
+`in_hand()` in `scripts/world/world_props.gd`. Test: `test_inventory.gd`.
 
 ## Add your own part
 
 1. Add an entry to `data/parts.json`: `id`, `name`, `group`, `slot` (base, floor, wall, stairs, roof, tower
    or free), `shape`, `about` and `styles` with the price for each material. Optional: `holds` (carries
    floors and roofs), `door`, `light`, `effect`, `tech` (a technology of `data/research.json`), `energy`, `machine`.
-2. Reuse an existing `shape`, or add a function for a new one in `scripts/part_shapes.gd`.
+2. Reuse an existing `shape`, or add a function for a new one in `scripts/building/part_shapes.gd`.
 
 The build menu and the pictures follow by themselves.
 
@@ -135,9 +135,9 @@ All made in code. A piece is a block or an outline with thickness (`piece()` and
 - Each side gets a letter: `r` seen with bevelled edges, `f` seen but cut off square, `s` hidden, only a groove towards the
   neighbour, `n` hidden. Hidden sides are not made, which keeps a wall at 280 (wood) or 710 (stone) triangles.
 - What it is made of is a look: `plank`, `beam`, `pale`, `ashlar`, `trim`, `paving`, `mortar`, `tile_wood`, `tile_stone`, `iron`,
-  `bronze`. They are listed in `materials.gd` and share one material (`shaders/part_build.gdshader`), so all wood, stone, slate
+  `bronze`. They are listed in `materials.gd` and share one material (`shaders/building/part_build.gdshader`), so all wood, stone, slate
   and metal of a part is one draw call. The textures are layers of `build_albedo.png` and `build_detail.png`:
-  `python tools/make_textures.py build`, then import.
+  `python tools/assets/make_textures.py build`, then import.
 - Worn, lighter edges come from the shader: each point knows its distance to four edges.
 - For the distance each mesh brings two simpler versions, without bevels and without small things.
 - `b.solid()` is what you bump into, and the outline. It does not follow the model: change it only with a reason.
@@ -151,15 +151,15 @@ them look the same. The board along a gable covers the ends of the tiles.
 
 | File | Content |
 |---|---|
-| `scripts/building.gd` | Placing, taking down, aiming, doors, lights, gathering, inventory |
-| `scripts/building_grid.gd` | What fits where and what falls |
-| `scripts/building_view.gd` | Hologram, grid, outline |
-| `scripts/part_shapes.gd`, `part_builder.gd` | The models |
-| `scripts/materials.gd`, `part_materials.gd` | Looks of the wood and stone parts; the other materials |
-| `scripts/hud_build.gd`, `hud_part_icons.gd` | Menu and pictures |
-| `scripts/storage.gd`, `hud_crate.gd`, `hud_stock.gd` | Crates, their page, the small crate at prices |
-| `scripts/building_upgrade.gd`, `crystal_shapes.gd` | Rebuilding in stone and crystal, what crystal does; its shapes |
-| `scripts/building_overview.gd`, `hud_overview.gd` | View from above |
+| `scripts/building/building.gd` | Placing, taking down, aiming, doors, lights, gathering, inventory |
+| `scripts/building/building_grid.gd` | What fits where and what falls |
+| `scripts/building/building_view.gd` | Hologram, grid, outline |
+| `scripts/building/part_shapes.gd`, `part_builder.gd` | The models |
+| `scripts/core/materials.gd`, `scripts/building/part_materials.gd` | Looks of the wood and stone parts; the other materials |
+| `scripts/ui/pages/hud_build.gd`, `scripts/ui/hud_part_icons.gd` | Menu and pictures |
+| `scripts/building/storage.gd`, `scripts/ui/pages/hud_crate.gd`, `scripts/ui/hud_stock.gd` | Crates, their page, the small crate at prices |
+| `scripts/building/building_upgrade.gd`, `crystal_shapes.gd` | Rebuilding in stone and crystal, what crystal does; its shapes |
+| `scripts/building/building_overview.gd`, `scripts/ui/hud_overview.gd` | View from above |
 
 Every building is one node with its own grid.
 

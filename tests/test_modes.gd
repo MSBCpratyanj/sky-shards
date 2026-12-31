@@ -1,8 +1,8 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## Game modes: Standard is exactly the balance of before, and every number of the others does what it says.
 ## godot --headless --fixed-fps 60 --path . --script res://tests/test_modes.gd [-- --only=numbers|harm|hunger|loss|night]
 
-const Modes = preload("res://scripts/modes.gd")
+const Modes = preload("res://scripts/saves/modes.gd")
 const KEYS := ["harm", "friends_harm", "fall_harm", "hunger", "effort", "loss", "guests", "climate"]
 
 var hurt := [] # changes of health

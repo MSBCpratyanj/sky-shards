@@ -5,11 +5,11 @@ extends Node3D
 ## in data/sky.json. A column of light shows where. Everything the player uses is one of a few points
 ## that are made once and dressed for the event.
 
-const Save = preload("res://scripts/save_game.gd")
-const Modes = preload("res://scripts/modes.gd")
-const Props = preload("res://scripts/world_props.gd")
-const Ruin = preload("res://scripts/ruin_props.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
+const Modes = preload("res://scripts/saves/modes.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const Ruin = preload("res://scripts/ruins/ruin_props.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 const Currents = preload("res://scripts/sky/currents.gd")
 const Weather = preload("res://scripts/sky/weather.gd")
 
@@ -52,7 +52,7 @@ func _ready() -> void:
 	_stage.name = "EventMark"
 	add_child(_stage)
 	_beam_look = ShaderMaterial.new()
-	_beam_look.shader = load("res://shaders/sky_updraft.gdshader")
+	_beam_look.shader = load("res://shaders/sky/sky_updraft.gdshader")
 	_beam_look.set_shader_parameter("speed", 0.0)
 	_beam_look.set_shader_parameter("strength", 0.42)
 	var beam := MeshInstance3D.new()

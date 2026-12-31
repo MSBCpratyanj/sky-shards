@@ -2,7 +2,7 @@ extends RefCounted
 ## Shapes of what is thrown, falls or stands in the boss fights: each is made once. Colours are in the vertices, their alpha
 ## is how much they shine (see material()).
 
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 
 static var _kept := {}
 
@@ -22,7 +22,7 @@ static var _material: ShaderMaterial
 static func material() -> ShaderMaterial:
 	if _material == null:
 		_material = ShaderMaterial.new()
-		_material.shader = load("res://shaders/boss_piece.gdshader")
+		_material.shader = load("res://shaders/bosses/boss_piece.gdshader")
 	return _material
 
 

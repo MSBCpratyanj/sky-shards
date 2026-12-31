@@ -2,9 +2,9 @@ extends RefCounted
 ## How the dishes look: their icons, what is seen in the hand, and the pot and the skewer over the fire. Also the icons
 ## for what a meal does. The names are those of data/items.json, data/cooking.json and data/survival.json.
 
-const Props = preload("res://scripts/world_props.gd")
-const Style = preload("res://scripts/hud_style.gd")
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const Style = preload("res://scripts/ui/hud_style.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
 
 const PALM := Vector3(0, -0.075, -0.075) ## up is up the arm, as in world_props.gd in_hand()
 const WOOD := Color(0.62, 0.40, 0.22, 0.0)

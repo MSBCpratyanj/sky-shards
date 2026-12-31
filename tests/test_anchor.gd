@@ -2,9 +2,9 @@ extends SceneTree
 ## Pulling islands home with real key presses and clicks.
 ## tools\run_hidden.ps1 -GodotArgs "--script res://tests/test_anchor.gd -- --out=C:/folder"
 
-const Controls = preload("res://scripts/controls.gd")
-const Grid = preload("res://scripts/building_grid.gd")
-const Houses = preload("res://tests/houses.gd")
+const Controls = preload("res://scripts/core/controls.gd")
+const Grid = preload("res://scripts/building/building_grid.gd")
+const Houses = preload("res://tests/support/houses.gd")
 var failed := 0
 var out := ""
 var main: Node

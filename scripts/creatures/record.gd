@@ -3,7 +3,7 @@ extends RefCounted
 ## nodes. creature.gd shows it in the world, creatures.gd owns all of them.
 
 const Species = preload("res://scripts/creatures/species.gd")
-const Save = preload("res://scripts/save_game.gd")
+const Save = preload("res://scripts/saves/save_game.gd")
 
 const BABY := 0.34 ## growth below this
 const MOST_LEVEL := 30

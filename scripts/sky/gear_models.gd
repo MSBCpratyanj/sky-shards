@@ -2,9 +2,9 @@ extends RefCounted
 ## Models and icons of the grappling hooks, the charged crystal and the charms. The launcher hangs below the hand by a handle
 ## at the origin and points along -z, like the harvest tools; the claw has its origin at the ring where the line begins.
 
-const MeshBuilder = preload("res://scripts/world_mesh.gd")
-const Props = preload("res://scripts/world_props.gd")
-const Harvest = preload("res://scripts/harvest_shapes.gd")
+const MeshBuilder = preload("res://scripts/world/world_mesh.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const Harvest = preload("res://scripts/gathering/harvest_shapes.gd")
 
 const AHEAD := Vector3(0, 0.02, -1) ## not quite straight, as _crystal() cannot make those
 const MOUTH := Vector3(0, -0.085, -0.23) ## where the line leaves the launcher

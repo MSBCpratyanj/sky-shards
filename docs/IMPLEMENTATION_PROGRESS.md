@@ -66,3 +66,7 @@
 | Outer sky: nine isles, gates, climate, finds | done, [OUTER_SKY.md](OUTER_SKY.md), [OUTER_ADVENTURE.md](OUTER_ADVENTURE.md) | `test_outer`, `test_biomes`, `test_islands` |
 | Dungeons: six kinds of rooms, combined anew for each isle and clear | done, [DUNGEONS.md](DUNGEONS.md) | `test_dungeons` |
 | Six bosses with three phases, trophies, charms, tiers | done, [BOSSES.md](BOSSES.md), [BOSSES_OF_CAP_REEF_LIGHT.md](BOSSES_OF_CAP_REEF_LIGHT.md) | `test_bosses` |
+
+## Creatures and bosses after the field guide
+
+Done on 31 December 2026: new models of all 24 species and six bosses. Tests: `test_taming`, `test_riding`, `test_friend_page`, `test_home_life`, `test_bosses`. Pictures: `showcase/field_guide`, `showcase/bosses/*_remade.jpg`.

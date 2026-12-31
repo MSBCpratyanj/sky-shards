@@ -41,7 +41,7 @@ work is in the linked documents.
 
 | Bug | Done | Where |
 |---|---|---|
-| Trees looked different far away | all four versions of a tree come from the same random numbers and colours; High and Ultra change them later and melt one into the other | `world_props.gd`, `land_field.gd`, `gfx.gd` `reach()`, `shaders/seen_range.gdshaderinc` |
+| Trees looked different far away | all four versions of a tree come from the same random numbers and colours; High and Ultra change them later and melt one into the other | `world_props.gd`, `land_field.gd`, `gfx.gd` `reach()`, `shaders/world/seen_range.gdshaderinc` |
 | High and Ultra | presets are read from the game and not from an old settings file; Ultra without SDFGI (a switch in the menu) | `gfx.gd` |
 | Thin waterfalls, hanging lake edges | streams and falls are bodies whose water speeds up as it drops, with foam and mist; lakes end at their shore; six footbridges at the outlets | `tools/world/land.py` `_stream()`, `docs/WORLD.md` |
 | No swimming | swimming on foot and in the saddle, friends swim too, wild ones stay out of deep water | `player.gd`, `riding.gd`, `creature.gd` `ground()`; test `test_water.gd` |
@@ -194,3 +194,20 @@ Two reviews of the new systems and 31 runs of `play_bot.gd` (all isles, their du
 31 December 2026: all headless groups (`tools/test_all.py`, 165 groups, 4,641 checks) with that one fault, which is fixed and was tested 15 times;
 `test_old_home.gd` was run again on its own (42 checks). All six bosses were beaten by the scripted player in Cozy and in Hard. 31 bots with new
 seeds: no script errors, no fault; where one stood still, there was always a way on (`play_bot.gd` tries all directions now).
+
+## Folders by feature (31 December 2026)
+
+527 files moved (scripts, shaders, creature models, tests, tools), every path changed with them; no model, picture or sound changed. All headless groups
+ran afterwards: 166 groups, 4,683 checks. Two had a fault, neither from the move: a fight with Rimehorn took 321 s instead of at most 320 (172 to 285 s
+in four more runs, old and new folders alike), and a light copy of Facet that was gone could still shoot (fixed in `facet.gd`). The tests with a window (save 26, build 29, game 7,
+anchor 19, settings 3) and a trial package (Vulkan and OpenGL) passed. `play/` was not made again: the game is the same.
+
+## Creatures and bosses made again (31 December 2026)
+
+| Done | Tested with | Document |
+|---|---|---|
+| New models, saddles and textures of all 24 species, after the drawings of the field guide | `test_taming`, `test_riding` (all 24), `test_friend_page`, `test_home_life` parts 1 to 3; pictures of each | `docs/CREATURES.md`, `tools/creatures/README.md` |
+| New models of the six bosses and their trophies | `test_bosses` (all six fights); pictures of phases and weak points | `docs/BOSSES.md` |
+| Clay and paint library `sculpt.py`; colours corrected for the light of the game; skin that was unfolded onto itself gets its own place (`apart()` in `kit.py`) | all models built with it | `tools/creatures/README.md` |
+| Wyrmcoil hangs in an S at rest; Lanternmoth folds its wings as drawn; what is in the way of a rider is hidden | same tests | `rig.gd` |
+| New portraits; Hollowjaw's is cut at the ground | looked at | `tests/pictures/make_portraits.gd` |

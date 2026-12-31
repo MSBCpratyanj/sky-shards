@@ -1,5 +1,6 @@
 extends SceneTree
-## Loads every script, so mistakes show up at once. Run with --headless.
+## Loads every script, so mistakes show up at once. Run with --headless. Also looks that no script or shader lies outside
+## the folders of the features, see "Where things are" in CLAUDE.md.
 
 
 func _initialize() -> void:
@@ -11,6 +12,10 @@ func _initialize() -> void:
 				if script == null or not script.can_instantiate():
 					bad += 1
 					print("FAIL ", folder.path_join(file))
+	for loose in Array(DirAccess.get_files_at("res://scripts")) + Array(DirAccess.get_files_at("res://shaders")):
+		if loose.get_extension() in ["gd", "gdshader", "gdshaderinc"] and loose != "main.gd":
+			bad += 1
+			print("FAIL ", loose, " belongs into a folder")
 	print("Results: %d failed" % bad)
 	quit(1 if bad > 0 else 0)
 

@@ -261,7 +261,7 @@ func furnish() -> void:
 		ball.rings = 7
 		heart.mesh = ball
 		var glow := ShaderMaterial.new()
-		glow.shader = load("res://shaders/fx_orb.gdshader")
+		glow.shader = load("res://shaders/effects/fx_orb.gdshader")
 		glow.set_shader_parameter("color", Color(theme["fire"]))
 		heart.material_override = glow
 		heart.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

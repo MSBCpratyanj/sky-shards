@@ -23,11 +23,54 @@ Python and Blender 4.5 are only used by `tools/` to make assets and data. No ser
    the code disagree, the code is right: fix the document.
 4. Do not build something again that is already there.
 
+## Where things are
+
+Look here before searching, and put new files in the same places. Folders are named for the part of the game (feature), as
+the Godot documentation recommends; `scripts/` and `shaders/` use the same names. All names are `snake_case`.
+
+| Working on | `scripts/` | Also |
+|---|---|---|
+| Start, order of creation, wiring | `main.gd` (the only script outside a folder) | `main.tscn`, `project.godot` |
+| Graphics settings, keys, surface materials, particles | `core/` | `shaders/effects/`, `assets/textures/` |
+| Save file, several homes, game modes | `saves/` | `data/modes.json`, `docs/SAVING.md` |
+| Player body, camera, grappling hook | `player/` | `shaders/player/` |
+| Weapons, loot | `weapons/` | `data/weapons.json`, `assets/weapons/` |
+| Harvest tool, fruit | `gathering/` | `data/harvesters.json`, `data/fruits.json` |
+| Hunger, cooking, bed, lost bags | `survival/` | `docs/SURVIVAL.md` |
+| Building parts, crates | `building/` | `data/parts.json`, `shaders/building/` |
+| Energy network, machines | `machines/` | `shaders/machines/` |
+| Creatures, taming, riding, work, expeditions | `creatures/` | `data/species.json`, `assets/creatures/<id>/`, `shaders/creatures/` |
+| Islands, ground, grass, props, water, anchor, restoration, spire | `world/` | `data/islands.json`, `assets/world/`, `shaders/world/` |
+| Day and night, weather, calendar, gliders, supply pods | `sky/` | `shaders/sky/` |
+| Isles of the outer sky, gates | `outer/`, plants and props of each biome in `biomes/` | `data/isles/`, `shaders/outer/` |
+| Ruins and their stone kit, guardians, wrecks | `ruins/`, `ancient/`, `guardians/`, `wrecks/` | `shaders/guardians/` |
+| Dungeons, bosses | `dungeons/`, `bosses/` | `data/bosses.json`, `shaders/dungeons/`, `shaders/bosses/` |
+| Quests, research, levels, tips | `progress/` | `data/quests.json`, `data/research.json` |
+| HUD, style, widgets, photo mode | `ui/`; full pages `ui/pages/`, map `ui/map/`, journal `ui/journal/` | `shaders/ui/`, `assets/icons/` |
+| Sounds, music | `sound/` | `data/sounds.json`, `assets/audio/` |
+
+| Folder | Content |
+|---|---|
+| `tests/` | `test_*.gd`, `check_scripts.gd`, `play_bot.gd`; `pictures/` screenshots, `speed/` measurements, `support/` shared base scripts |
+| `tools/` | commands for every day; `assets/` sounds and textures, `creatures/` models, `world/` islands, `data/` JSON, `pictures/` sheets for `docs/showcase` |
+| `docs/`, `memory/` | how each part works; state of the project and decisions |
+
+Rules for the layout:
+
+- A new system: `scripts/<feature>/<name>.gd`, and one line in `FOLDERS` of `scripts/main.gd`. The script that runs a feature
+  lies in the same folder as its parts (`scripts/bosses/bosses.gd`).
+- A page or display that only one feature uses may stay with it (`scripts/survival/hud_cook.gd`).
+- A new shader goes into the folder of its feature. `Props.material("name")` looks in `shaders/world/`; for another folder
+  write `"effects/name"`.
+- Move files together with their `.uid` and `.import`, change every `res://` path, then run `--import` and `check_scripts.gd`.
+  `check_scripts.gd` fails when a script or shader lies outside a folder.
+- If you add or rename a folder, change this table in the same step.
+
 ## Rules for changing code
 
 - Follow the existing architecture and style. No rewrites or refactoring that the task does not need.
 - Content goes into `data/*.json`, not into code.
-- Never break existing saves. If saved values change meaning, raise `VERSION` in `scripts/save_game.gd`, add a step
+- Never break existing saves. If saved values change meaning, raise `VERSION` in `scripts/saves/save_game.gd`, add a step
   to `_migrate()`, and check every loaded value. New systems need `save_data()` and `load_data()`.
 - Do not change the shape, `seed` or order of random calls of existing islands: players' homes stand on them.
 - Every visual effect must work, or be cleanly absent, on the OpenGL fallback (`Gfx.is_forward()` is false).

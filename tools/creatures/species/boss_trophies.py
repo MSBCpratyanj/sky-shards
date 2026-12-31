@@ -20,12 +20,12 @@ def build(k):
     k.layer = 'trophy_mycel_matron'; stand(k, '#7d6a78', '#3f3346', '#ffb45a')
     stem = [(0, 0, .38), (.05, .02, .66), (-.04, -.02, .95), (.0, 0, 1.36)]; m = roots(stem, [.24, .15, .12, .10], 5, 1.1, 6, 16, 2, .10); k.add(m, mix('#6d4a5c', '#f3dfc2', smooth(.1, .8, m.t)), 'bark', 'root', smooth=60)
     for i in range(9): d = polar(i * 40 + 9); k.add(tube([d * .12 + V(0, 0, .56), d * .27 + V(0, 0, .50), d * (.40 + .04 * (i % 2)) + V(0, 0, .455)], [.06, .05, .012], 5, 6), '#7a5666', 'bark', 'root')
-    TOP = ((0, '#15233c'), (.18, '#3c9490'), (.34, '#1b2c48'), (.50, '#8a4a70'), (.64, '#4c2a4e'), (.80, '#d4785a'), (.92, '#f6c492'), (1, '#fff2da'))
+    TOP = ((0, '#2c5c66'), (.20, '#35607a'), (.36, '#4b4078'), (.54, '#7a4a8a'), (.70, '#b0608e'), (.82, '#d97f80'), (.90, '#ea9f78'), (.95, '#f7cfa6'), (1, '#f7dcb8'))   # the colours of her gown
     for j, (z, R, n, turn) in enumerate(((1.02, .56, 5, 0), (1.26, .44, 4, 40), (1.46, .30, 3, 10))):
         for i in range(n):
             top, under, gills, at = shelf(turn + 360 / n * i, 360 / n * 1.22, (.05, z + .12), (R * (1 + .10 * ((i * 7) % 3 - 1)), z - .10), .35, .045, .025, 2, 9, 13, i + 10 * j, .03)
             k.add(kit_bm(top), bands(top.t, TOP, i), 'leaf', 'root', smooth=True); k.add(kit_bm(under), mix('#ffb45a', '#ffe9c8', under.t), 'glow', 'root', smooth=True, glow=.35); g = gills(9, .05, 5); k.add(g, mix('#ff9b35', '#ffd9a0', g.t), 'glow', 'root', smooth=True, glow=.85)
-    k.add(kit_bm(lathe([(.13, 1.52), (.20, 1.55), (.17, 1.63), (.08, 1.70), (.005, 1.71)], 14, wob=.04)), '#3c9490', 'leaf', 'root', smooth=True)
+    k.add(kit_bm(lathe([(.13, 1.52), (.20, 1.55), (.17, 1.63), (.08, 1.70), (.005, 1.71)], 14, wob=.04)), lambda v, n: mix('#94588f', '#f0b8a4', smooth(1.56, 1.72, v[:, 2])), 'leaf', 'root', smooth=True)
     for i in range(12): a = i * 30 + 12; R = .30 + .16 * ((i * 5) % 3) / 2; z = .86 - .10 * (i % 3); k.add(tube([polar(a, R, z + .16), polar(a, R + .01, z)], [.004, .004], 4, 3), '#e9d3c0', 'skin', 'root'); k.add(ball(polar(a, R + .01, z - .02), (.022, .022, .032), 1), '#9affd8' if i % 2 else '#ffce7a', 'glow', 'root', glow=1.0)
 
     # The cutter of Tidecrown, upright on coral, with a pearl between its fingers -------------------------------------

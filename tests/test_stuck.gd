@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## Nobody may be caught between solids: stands close around the spire and jumps, and walks out of the corners in which
 ## the player once stuck. Headless.
 

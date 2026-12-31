@@ -1,9 +1,9 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## The harvest tool and the fruit trees: holding the button takes time, letting go starts again, better tools are faster
 ## and stronger, bushes and fruit are picked by hand, and all of it is kept. Headless.
 ## --only= tool, limits, fruit, reach, leaves or save
 
-const Crop = preload("res://scripts/fruit_crop.gd")
+const Crop = preload("res://scripts/gathering/fruit_crop.gd")
 
 var g: Node
 var b: Node3D
@@ -277,7 +277,7 @@ func _fruit() -> void:
 	b.select(-1)
 	for fruit: Dictionary in Crop.data()["fruits"]:
 		var thing: Dictionary = b.item(fruit["id"])
-		check(thing["group"] == "food" and thing["feeds"] >= 10 and b.handy(fruit["id"]) and load("res://scripts/world_props.gd").in_hand(fruit["id"]) != null, "%s is food with a model" % thing["name"])
+		check(thing["group"] == "food" and thing["feeds"] >= 10 and b.handy(fruit["id"]) and load("res://scripts/world/world_props.gd").in_hand(fruit["id"]) != null, "%s is food with a model" % thing["name"])
 	main.player.afflict("poison")
 	give({ "mistpear": 1 })
 	check(b.consume("mistpear") and not main.player.ailing(), "a mistpear cures")
@@ -292,8 +292,8 @@ func _reach() -> void:
 		if row[0] != "" and row[0] != "berry":
 			titles[row[1]] = true
 			check(known.has(row[1]), "%s is in harvesters.json" % row[1])
-	for isle: Dictionary in load("res://scripts/outer.gd").read_rules()["isles"]:
-		var there: Dictionary = load("res://scripts/biomes.gd").kinds(isle["biome"], main.world)
+	for isle: Dictionary in load("res://scripts/outer/outer.gd").read_rules()["isles"]:
+		var there: Dictionary = load("res://scripts/biomes/biomes.gd").kinds(isle["biome"], main.world)
 		for kind: String in there:
 			if there[kind][0] != "":
 				titles[there[kind][1]] = true

@@ -5,7 +5,7 @@ extends Node3D
 ## It is a state machine: think() chooses what to do a few times a second, move() carries that out
 ## every frame. Every step is checked for ground first, so it cannot walk off an island.
 
-const Gfx = preload("res://scripts/gfx.gd")
+const Gfx = preload("res://scripts/core/gfx.gd")
 const Record = preload("res://scripts/creatures/record.gd")
 const Rig = preload("res://scripts/creatures/rig.gd")
 const Taming = preload("res://scripts/creatures/taming.gd")
@@ -1186,6 +1186,7 @@ func _draw(delta: float, distance: float, night: float, shown: Vector3) -> void:
 	rig.speed = global_basis.inverse() * (shown if not ridden else velocity) / maxf(_scale, 0.2)
 	rig.turning = _turned
 	var air: bool = flying or not _flight.is_empty() or hovers() and aloft > 0.2 or ridden and _player.riding.airborne()
+	rig.ridden = ridden
 	rig.flight = move_toward(rig.flight, 1.0 if air else 0.0, delta * 3.2)
 	rig.glide = move_toward(rig.glide, _player.riding.gliding() if ridden else (0.75 if hovers() else 0.0), delta * 2.0)
 	rig.climb = move_toward(rig.climb, 1.0 if ridden and _player.riding.climbing else 0.0, delta * 4.0)
@@ -1250,7 +1251,7 @@ func _show_bar() -> void:
 		quad.size = Vector2(1.0, 0.11)
 		_bar.mesh = quad
 		_bar.material_override = ShaderMaterial.new()
-		_bar.material_override.shader = load("res://shaders/fx_bar.gdshader")
+		_bar.material_override.shader = load("res://shaders/effects/fx_bar.gdshader")
 		_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_bar.layers = Gfx.AIDS
 		add_child(_bar)

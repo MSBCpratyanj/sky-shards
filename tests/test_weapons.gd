@@ -1,11 +1,11 @@
-extends "res://tests/creature_test.gd"
+extends "res://tests/support/creature_test.gd"
 ## Weapons, ammunition, stamina, what may be hit, the end of a creature and its loot.
 ## godot --headless --fixed-fps 60 --path . --script res://tests/test_weapons.gd -- --part=1
 
-const Loot = preload("res://scripts/loot.gd")
-const Shapes = preload("res://scripts/weapon_shapes.gd")
-const Props = preload("res://scripts/world_props.gd")
-const PlayerMesh = preload("res://scripts/player_mesh.gd")
+const Loot = preload("res://scripts/weapons/loot.gd")
+const Shapes = preload("res://scripts/weapons/weapon_shapes.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const PlayerMesh = preload("res://scripts/player/player_mesh.gd")
 
 var weapons: Node
 var at := Vector3.ZERO
@@ -117,7 +117,7 @@ func _making() -> void:
 	check(building.craft_problem(_recipe("star_blade")) == "You have one", "and once is enough")
 	for id: String in weapons.rules:
 		check(id == "fist" or building.items.has(id) and building.handy(id), "%s is a thing for the hand" % id)
-		check(id == "fist" or main.Props.in_hand(id) != null if "Props" in main else load("res://scripts/world_props.gd").in_hand(id) != null or id == "fist", "%s has a shape" % id)
+		check(id == "fist" or main.Props.in_hand(id) != null if "Props" in main else load("res://scripts/world/world_props.gd").in_hand(id) != null or id == "fist", "%s has a shape" % id)
 
 
 func _blades() -> void:

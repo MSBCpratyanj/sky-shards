@@ -4,8 +4,8 @@ extends Node3D
 
 const Sculpt = preload("res://scripts/guardians/sculpt.gd")
 const Pose = preload("res://scripts/guardians/pose.gd")
-const Props = preload("res://scripts/world_props.gd")
-const Mats = preload("res://scripts/materials.gd")
+const Props = preload("res://scripts/world/world_props.gd")
+const Mats = preload("res://scripts/core/materials.gd")
 const FORMS := {
 	"grove": preload("res://scripts/guardians/form_grove.gd"),
 	"quarry": preload("res://scripts/guardians/form_quarry.gd"),
@@ -127,7 +127,7 @@ func dress() -> void:
 
 static func _material(number: int, look: Dictionary) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/%s.gdshader" % SHADERS[number])
+	material.shader = load("res://shaders/guardians/%s.gdshader" % SHADERS[number])
 	match number:
 		Sculpt.SKIN:
 			for map: String in ["albedo", "normal", "orm"]:

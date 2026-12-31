@@ -57,7 +57,7 @@ Each of the five islands is ill in four or five ways (plants, crystals, water, o
 the page Islands of the journal; the places glow. Every place pays with knowledge, seeds or goods, and some friends do the work
 for less. The ground, the plants and the light get their colour back as the health rises. Nothing gets ill again.
 
-Numbers: `data/restoration.json`. Code: `scripts/restoration.gd`, `scripts/ruin_props.gd`. Test: `test_restoration.gd`.
+Numbers: `data/restoration.json`. Code: `scripts/world/restoration.gd`, `scripts/ruins/ruin_props.gd`. Test: `test_restoration.gd`.
 
 ## The ruins
 
@@ -75,7 +75,7 @@ the mountain. A road leads there.
 A stone beside the court starts a puzzle again. When it is solved, two places of the island are healed and its guardian has
 been calmed, the core opens and gives the fragment. Each ruin also hides a relic.
 
-Code: `scripts/ruins.gd` (places), `scripts/ruins/sanctum.gd` (what they share), one file for each puzzle, `ruin_builder.gd`
+Code: `scripts/ruins/ruins.gd` (places), `scripts/ruins/sanctum.gd` (what they share), one file for each puzzle, `ruin_builder.gd`
 (stones). A new ruin needs an entry in `data/ruins.json` and a script that extends `sanctum.gd`. Tests: `test_ruins.gd`; pictures:
 `shot_ruins.gd -- --solved`.
 
@@ -83,7 +83,7 @@ Code: `scripts/ruins.gd` (places), `scripts/ruins/sanctum.gd` (what they share),
 
 Five pairs of islands belong together (`data/resonance.json`). When both are docked and restored and their ruins are open, light runs
 between their cores and the pair gives its bonus. The page Resonance of the journal shows the pairs and what is missing.
-Code: `scripts/resonance.gd`.
+Code: `scripts/world/resonance.gd`.
 
 ## Add your own island
 
@@ -113,11 +113,11 @@ Its land comes from a design in `tools/world/<id>.py`, see [WORLD.md](WORLD.md).
 
 | File | Content |
 |---|---|
-| `scripts/anchor.gd` | The steps, the rules, the path and the docking place |
-| `scripts/anchor_view.gd` | Hologram, hook and chain |
-| `scripts/world_sky_island.gd` | One island: its place, its old middle, when it is completed |
-| `scripts/land.gd`, `land_field.gd`, `land_flora.gd`, `land_grass.gd` | The large land of an island, its trees and stones, small plants, grass |
-| `scripts/world.gd` | The home island, and what grows back (`REGROW`) |
-| `scripts/berry_bush.gd` | Berries that ripen again |
+| `scripts/world/anchor.gd` | The steps, the rules, the path and the docking place |
+| `scripts/world/anchor_view.gd` | Hologram, hook and chain |
+| `scripts/world/world_sky_island.gd` | One island: its place, its old middle, when it is completed |
+| `scripts/world/land.gd`, `land_field.gd`, `land_flora.gd`, `land_grass.gd` | The large land of an island, its trees and stones, small plants, grass |
+| `scripts/world/world.gd` | The home island, and what grows back (`REGROW`) |
+| `scripts/world/berry_bush.gd` | Berries that ripen again |
 
 Textures and grass are measured from the middle of each island, so nothing slides while it moves.

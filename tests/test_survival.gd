@@ -1,4 +1,4 @@
-extends "res://tests/expansion_test.gd"
+extends "res://tests/support/expansion_test.gd"
 ## Hunger, meals, cooking, sleeping, the bag after a fall or a knock-out, and saving all of it. Headless.
 ## --only=hunger,cooking,bed,bags,saving
 
@@ -160,8 +160,8 @@ func cooking() -> void:
 	check(c.dishes.size() >= 6 and c.dishes.size() <= 12, "%d dishes" % c.dishes.size())
 	for dish: Dictionary in c.dishes:
 		var thing: Dictionary = b.item(dish["id"])
-		var style: Script = load("res://scripts/hud_style.gd")
-		var props: Script = load("res://scripts/world_props.gd")
+		var style: Script = load("res://scripts/ui/hud_style.gd")
+		var props: Script = load("res://scripts/world/world_props.gd")
 		var mesh: Mesh = props.in_hand(dish["id"])
 		check(thing.has("dish") and thing["about"] != "" and float(thing["feeds"]) > 0.0 and thing["effects"].keys().all(func(k: String) -> bool: return s.rules["effects"].has(k))
 				and style.more_art.has(dish["id"]) and mesh != null and mesh.get_aabb().get_longest_axis_size() < 0.4 and b.handy(dish["id"]), "%s is complete" % thing["name"])
