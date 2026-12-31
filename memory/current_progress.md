@@ -8,7 +8,7 @@ Snapshot: 31 December 2026, night, branch `creature-updates`. Trust `git log` an
 skin, real moss, fur, feathers, stone). The first six (Mossback to Honeydrift) got a second round, and on 31 December 2026 a third
 (soft moss, knee of the Coralstrider, honey like glass, see-through wings; speed not measured again),
 closer still to the drawings. In the game, all tests of creatures and bosses pass. Committed on `creature-updates` and merged into `main`. The packed game in `play/`
-(545 MB, most of it textures of the creatures) was made from `67ce8f1`; it unpacks with `PLAY.bat`, starts with Vulkan (UHD 770) and saves. Later small changes to Mossback, Petalfin and Coralstrider (colours, moss, gills) are only in the source. Not tried again: OpenGL. Pictures: `docs/showcase/README.md`, "The field guide". The user has not judged the last 18 and the bosses yet.
+(545 MB, most of it textures of the creatures) was made from `67ce8f1`; it unpacks with `PLAY.bat`, starts with Vulkan (UHD 770) and saves. Later small changes to Mossback, Petalfin and Coralstrider (colours, moss, gills, one horn, tail) are only in the source. Not tried again: OpenGL. Pictures: `docs/showcase/README.md`, "The field guide". The user has not judged the last 18 and the bosses yet.
 
 31 December 2026, later: **all files were sorted into folders by feature** (scripts, shaders, creatures, tests, tools). Nothing in the game
 changed. The map is "Where things are" in [CLAUDE.md](../CLAUDE.md), the reasons are in [technical_decisions.md](technical_decisions.md).

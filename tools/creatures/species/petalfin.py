@@ -89,7 +89,7 @@ def build(k):
     q = [seen(*p) for p in curve([(302, 340), (335, 326), (375, 334), (420, 360), (470, 377), (496, 378)], 22)]; q = [(p, n) for p, n in q if p[0] < -.02]; f = V(-1, 1, 1)
     sculpt.line(k, [(p + n * .1, -n) for p, n in [(p * f, n * f) for p, n in q[::-1]] + q], .0060, '#b98f7c', rings=40, sink=.6)
     knob = left_half(Clay(.012).limb([(-.255, 1.05, 1.45), (-.268, 1.075, 1.565), (-.280, 1.115, 1.665), (-.283, 1.165, 1.690)], [.064, .052, .060, .066], .02).mesh(620))
-    k.add(knob, grad('z', (1.47, VIOLET), (1.58, '#a86a9c'), (1.72, '#cf7a9c')), 'silk', ['head', 'fin1_l'], mirror=True, smooth=True)
+    k.add(knob.mirror(), grad('z', (1.47, VIOLET), (1.58, '#a86a9c'), (1.72, '#cf7a9c')), 'silk', ['head', 'fin1_r'], smooth=True)      # one horn only, on the far side, as drawn
     for x, y, s in ((590, 418, .92), (657, 432, 1.0), (717, 457, .84)):                                   # shining gills, lying in a soft rim
         p, n = seen(x, y); up_ = look.r * .50 + look.u * .86; up_ = up_ - look.d * ((up_ @ n) / (look.d @ n)); p = p - n * .004; fr = frame(p, n, up_);  # all lean the same way in the picture
         slit = lambda v: v + np.outer(-.9 * (v[:, 1] / s) ** 2, V(1, 0, 0))

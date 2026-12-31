@@ -4,7 +4,8 @@ import sculpt
 # Colours of the field guide
 DUSK, MAUVE, SAND, NAIL = '#7f6680', '#a18a9b', '#e2b48e', '#4c3642'
 SLAB, SLAB2, STONE, SEAM = '#54486a', '#6d5876', '#93839a', '#33253a'
-MOSS, PETAL, ICE = ('#246a60', '#4fa084', '#a9d684'), '#f28098', '#4cd0da'
+MOSS, PETAL, ICE = ('#1c564c', '#3f8a6c', '#8cc068'), '#f28098', '#4cd0da'
+HEADMOSS = '#1a5753', '#3c8776', '#74b795'  # darker than drawn: the sun of the game is bright
 SKIN = ['body', 'neck1', 'neck2', 'head', 'tail1', 'tail2'] + [f'leg{i}_{s}_{p}' for i in (1, 2) for s in 'lr' for p in 'abc']
 
 # Surfaces of its own: skin whose scales differ in tone, split stone, soft moss
@@ -219,7 +220,7 @@ def build(k):
     cushion(k, area([(1200, 545), (1230, 530), (1330, 590), (1385, 650), (1390, 700), (1350, 700), (1290, 660), (1230, 600)], (1300, 610)), 90, seed=5, mirror=True, strands=((.05, .22), (.12, .18)), pale=.35)
     cushion(k, round_area(k, (0, .70, 3), (0, 0, -1), .25, .14, 6), 60, seed=6, hang=.5)
     skin_of(k, body)
-    cushion(k, round_area(k, (0, 1.02, 3), (0, 0, -1), .27, .24, 7), 110, ['neck2', 'neck1', 'head'], 7, .14, .5, thick=.035, colors=('#1f6a66', '#4fa394', '#a6dfc6')); cushion(k, round_area(k, (0, 1.20, 3), (0, 0, -1), .20, .12, 8), 60, 'head', 8, .11, .4, thick=.018, colors=('#1f6a66', '#4fa394', '#a6dfc6'))
+    cushion(k, round_area(k, (0, 1.02, 3), (0, 0, -1), .27, .24, 7), 110, ['neck2', 'neck1', 'head'], 7, .14, .5, thick=.035, colors=HEADMOSS); cushion(k, round_area(k, (0, 1.20, 3), (0, 0, -1), .20, .12, 8), 60, 'head', 8, .11, .4, thick=.018, colors=HEADMOSS)
     k._bvh = None
     def foot(x, y):
         hit, _, _, _ = k._fit().ray_cast(Vector(tuple(look.o)), Vector(tuple(look.way(x, y)))); return V(tuple(k._fit().find_nearest(Vector(tuple(look.plane(x, y, (-.3, -.5, 1.2), look.d))))[0] if hit is None else hit))
